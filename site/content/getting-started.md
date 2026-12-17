@@ -1,26 +1,48 @@
 ---
 title: Get started
-description: What to install, how to check a Luna document, and how to run one in a web page.
+description: Check your first Luna document, break it on purpose, and run it in a web page. About ten minutes.
 group: Start here
 order: 2
 ---
 
 # Get started
 
-You have three ways to use Luna. Pick the one that matches what you want to do today.
+By the end of this page you will have checked a Luna document with the real compiler, read an error the way an AI agent reads it, and shown the result in a web page. Nothing here needs an API key.
 
-| I want to... | Use | Install |
+> **Just want to look?** Open the [playground](#/playground) and edit a document in your browser. It needs nothing installed. Come back here when you want to use Luna in your own project.
+
+## How Luna fits into your app
+
+Luna has a part for the agent's side and a part for your page:
+
+| Part | What it does | Where it runs |
 |---|---|---|
-| Try Luna now | The [playground](#/playground) in your browser | Nothing |
-| Check or build Luna documents (by hand, in scripts, with an AI) | The `luna` command line tool | Rust |
-| Show a Luna UI in my own web app | The browser SDK (`packages/web` in the repository, called `@luna/web`) | Rust once, to build it; Node for your app |
+| **Registry** (a JSON file) | Lists the components an agent may use | Read by the agent and the compiler |
+| **Compiler** (`luna` command) | Checks a document and explains mistakes | Your computer, a server or CI. Also in the browser as wasm |
+| **Runtime** (wasm) | Keeps state and works out what to change | The browser |
+| **Host and components** | Turn the runtime's instructions into real buttons and cards | The browser, using your UI library |
 
-## 1. Install the tool
+## What you will learn
 
-The compiler is written in Rust, so you build it with Rust's package manager, `cargo`.
+1. **Install the `luna` tool** and check it runs.
+2. **Check a document**, then break it and read the error.
+3. **Build an artifact**: the checked, frozen form the runtime runs.
+4. **Show it in a web page** with the browser SDK.
 
-1. Install Rust from [rustup.rs](https://rustup.rs). This gives you `rustc` and `cargo`. Luna needs a recent stable Rust (it is developed on 1.97).
-2. Get the Luna source and build:
+Pick the path that matches today:
+
+| I want to... | Use | Needs |
+|---|---|---|
+| Try Luna now | The [playground](#/playground) | Nothing |
+| Check or build documents (by hand, in scripts, with an AI) | The `luna` command | Rust |
+| Show a Luna UI in my own web app | The browser SDK (`packages/web`, called `@luna/web`) | Rust once to build it, Node for your app |
+
+## Step 1: Install the tool
+
+The compiler is written in Rust, so you build it with `cargo`.
+
+1. Install Rust from [rustup.rs](https://rustup.rs). Luna needs a recent stable Rust (it is developed on 1.97).
+2. Get the source and build it:
 
 ```sh
 git clone <your Luna repository> luna
@@ -28,30 +50,26 @@ cd luna
 cargo build --release
 ```
 
-The program is now at `target/release/luna`. Add that folder to your `PATH`, or call it by its full path. Check it works:
+The program is now at `target/release/luna`. Add that folder to your `PATH`, or call it by its full path. Run it with no arguments to see its usage:
 
 ```sh
 target/release/luna
 ```
 
-Run with no arguments, it prints its usage.
+> There is no `cargo install luna` yet, because Luna is not on crates.io. Until then, build from source.
 
-> There is no `cargo install luna` yet: Luna is not published on crates.io. Until then you build from source.
-
-### Optional extras
+You do **not** need Node, wasm tools or Chrome just to check and build documents. These are optional:
 
 | Tool | Needed for | Install |
 |---|---|---|
 | **Node.js 20 or newer** | The helper tools, tests, the MCP server, Studio | [nodejs.org](https://nodejs.org) |
-| `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli` (same version as the `wasm-bindgen` crate, 0.2.130 today) | Building the browser runtime and the browser compiler | the two commands |
+| `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli` (same version as the `wasm-bindgen` crate, 0.2.130 today) | Building the browser runtime and compiler | the two commands |
 | **Google Chrome** | The browser tests (`node packages/web/test.mjs`) | [google.com/chrome](https://google.com/chrome) |
 | **The `claude` CLI** | Running the eval and Studio against a real model | [claude.com/claude-code](https://claude.com/claude-code) |
 
-You do **not** need Node, wasm tools or Chrome just to check and build documents.
+## Step 2: Check a document
 
-## 2. Check your first document
-
-Save this as `counter.json` (the same counter as the introduction):
+Save this as `counter.json`:
 
 ```json
 {
@@ -69,7 +87,7 @@ Save this as `counter.json` (the same counter as the introduction):
 }
 ```
 
-The compiler checks a document against a **registry** (the menu of allowed components). Two registries ship with Luna, and solidUI serves its registry live. Check against the one in the repository:
+The compiler checks a document against a **registry**, the list of components it may use. Two registries ship with Luna. Check against the solidUI one:
 
 ```sh
 luna check counter.json --registry registry/solidui/manifest.json
@@ -90,29 +108,27 @@ error[UI2001]: Component 'Buton' is not in registry 'solidui'
 1 error(s). Nothing written.
 ```
 
-The exit code is 1, so scripts and CI notice.
+The exit code is 1, so scripts and CI notice. This is the whole idea: the error says **where** (`/root/children/1/name`) and **what to do** (`Button`). An AI agent reads the same message and fixes its own mistake.
 
-That is the whole idea: the error says **where** (`/root/children/1/name`) and **what to do** (`Button`). An AI reads the same message and fixes its own mistake.
-
-### Useful variations
+Handy variations:
 
 ```sh
-# read the document from stdin (handy for scripts and for AI agents)
+# read the document from stdin (for scripts and AI agents)
 cat counter.json | luna check - --registry registry/solidui/manifest.json
 
-# machine-readable answer: one JSON object, exit code 1 when there are errors
+# one JSON object as the answer, exit code 1 when there are errors
 luna check counter.json --registry registry/solidui/manifest.json --json
 
-# use a registry published as a link, pinned to an exact version by its hash
+# use a registry published as a link, pinned to one exact version by its hash
 luna check counter.json --registry "https://your-site.com/luna/manifest.json#sha256=<hash>"
 
-# only allow the document to talk to servers you trust
+# only let the document talk to servers you trust
 luna check counter.json --registry registry/solidui/manifest.json --allow-host api.example.com
 ```
 
-The full list is in the [CLI reference](/luna-docs/reference-cli).
+Every option is in the [CLI reference](/luna-docs/reference-cli).
 
-## 3. Build an artifact
+## Step 3: Build an artifact
 
 `check` only validates. `build` also writes the **artifact**, the checked and frozen version the runtime runs:
 
@@ -124,9 +140,11 @@ luna build counter.json --registry registry/solidui/manifest.json --strip -o cou
 ok: 3 nodes -> counter.artifact.json (sha256:af89bf45...)
 ```
 
-## 4. Run it in a web page
+The hash is a fingerprint. If anyone changes the artifact, the fingerprint changes.
 
-The browser SDK holds the Rust runtime (as wasm) and a small DOM host. To build it from the repository:
+## Step 4: Show it in a web page
+
+The browser SDK holds the Rust runtime (as wasm) and a small DOM host. Build it once from the repository:
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -147,13 +165,12 @@ Then, in a page served over http (wasm cannot load from a `file://` address):
 
 `solidUi` is a ready set of plain-DOM components for the solidui registry. To draw with your own React or Solid components instead, see [Run Luna in your own app](/luna-docs/tutorial-embed) and [Components](/luna-docs/tutorial-components).
 
-## 5. Learn by doing
+## Other fast paths
 
-Work through the tutorials in order. Each one has an example you can edit and run on the page:
+- **Let an AI write the document.** Open the [AI Playground](#/ai), paste your own API key, and describe a screen. The key stays in your browser tab.
+- **Teach your own agent.** Give it the [agent skill](/luna-docs/agent-skill) and a registry. [Use Luna with an AI agent](/luna-docs/ai-agents) shows how, including the MCP server.
+- **Bring your own design system.** [Registries](/luna-docs/registries) explains how to turn a component library into a registry.
 
-1. [Your first UI](/luna-docs/tutorial-first-ui)
-2. [State and actions](/luna-docs/tutorial-state)
-3. [Functions](/luna-docs/tutorial-functions)
-4. [Show and hide](/luna-docs/tutorial-visibility)
-5. [Lists](/luna-docs/tutorial-lists)
-6. [API calls](/luna-docs/tutorial-api)
+## Next
+
+Work through the tutorials in order. Each one has an example you can edit and run on the page: [Your first UI](/luna-docs/tutorial-first-ui), [State and actions](/luna-docs/tutorial-state), [Functions](/luna-docs/tutorial-functions), [Show and hide](/luna-docs/tutorial-visibility), [Lists](/luna-docs/tutorial-lists), [API calls](/luna-docs/tutorial-api).

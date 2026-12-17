@@ -58,6 +58,8 @@ fn element_events() -> Vec<(String, Vec<String>)> {
 }
 const URL_PROPS: &[&str] = &["href", "src"];
 
+pub use luna_types::attrs::{is_data_or_aria, style_problem, ELEMENT_ATTRS};
+
 /// Static type of an operand in an expression.
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Ty {
@@ -508,6 +510,24 @@ impl<'a> Ctx<'a> {
                                 pp.clone(),
                                 json!({"use": "the 'on' field with allowlisted actions"}),
                             );
+                        }
+                        let lower = name.to_ascii_lowercase();
+                        if !(name.len() > 2 && lower.starts_with("on")) && !ELEMENT_ATTRS.contains(&name.as_str()) && !is_data_or_aria(&lower) {
+                            let mut hint = json!({"allowed": ELEMENT_ATTRS, "also": ["data-*", "aria-*"]});
+                            if let Some(c) = closest(name, ELEMENT_ATTRS.iter().copied()) {
+                                hint["didYouMean"] = json!(c);
+                            }
+                            self.err_hint("UI2014", format!("Attribute '{name}' is not allowed on an element"), pp.clone(), hint);
+                        }
+                        if name == "style" {
+                            match val.as_str() {
+                                Some(css) => {
+                                    if let Some(why) = style_problem(css) {
+                                        self.err_hint("UI2015", format!("This style is not allowed: {why}"), pp.clone(), json!({"use": "plain declarations such as color: var(--color-danger); padding: 8px"}));
+                                    }
+                                }
+                                None => self.err_hint("UI2015", "A style must be a literal string: it cannot be a binding or an expression, so it can be checked", pp.clone(), json!({"use": "a string of declarations, or the class attribute"})),
+                            }
                         }
                         self.check_prop_value(name, val, &pp);
                         props.insert(name.clone(), val.clone());

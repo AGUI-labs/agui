@@ -1,0 +1,44 @@
+// The browser host's copy of the rule the compiler applies to `element` attributes (crates/luna-types/src/attrs.rs). An artifact can be
+// written by hand and never meet the compiler, so the host checks again before it touches the DOM. tests/attrs-cases.json runs on both.
+export const ELEMENT_ATTRS = ["class", "id", "style", "title", "alt", "role", "lang", "dir", "tabindex", "hidden", "href", "src", "width", "height", "target", "rel", "colspan", "rowspan", "scope", "start", "for", "disabled", "open", "loading"];
+const STYLE_FNS = new Set(["var", "calc", "rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "color-mix", "min", "max", "clamp", "repeat", "minmax", "fit-content", "translate", "translatex", "translatey", "scale", "rotate", "linear-gradient", "radial-gradient", "conic-gradient", "cubic-bezier", "steps"]);
+
+export const isDataOrAria = (name) => /^(data|aria)-[a-zA-Z0-9-]+$/.test(name);
+
+/** The reason a literal style is refused, or null. */
+export function styleProblem(style) {
+  let text = "", rest = String(style);
+  for (;;) {
+    const i = rest.indexOf("/*");
+    if (i < 0) break;
+    const j = rest.indexOf("*/", i + 2);
+    if (j < 0) return "an unterminated comment";
+    text += rest.slice(0, i); rest = rest.slice(j + 2);
+  }
+  text += rest;
+  const low = text.toLowerCase();
+  for (const bad of ["\\", "<", ">", "@", "javascript:", "expression", "behavior", "-moz-binding"]) if (low.includes(bad)) return `'${bad}' is not allowed in a style`;
+  for (let i = 0; i < low.length; i++) {
+    if (low[i] !== "(") continue;
+    let s = i; while (s > 0 && /[a-z0-9-]/.test(low[s - 1])) s--;
+    const f = low.slice(s, i);
+    if (!STYLE_FNS.has(f)) return `the function '${f}()' is not allowed in a style`;
+  }
+  for (const decl of low.split(";").map((d) => d.trim()).filter(Boolean)) {
+    const k = decl.indexOf(":");
+    if (k < 0) return `'${decl}' is not a declaration`;
+    const prop = decl.slice(0, k).trim(), value = decl.slice(k + 1).trim().replace(/!important$/, "").trim();
+    if (!/^[a-z0-9-]+$/.test(prop)) return `'${prop}' is not a CSS property name`;
+    if (prop === "position" && !["static", "relative"].includes(value)) return "position can only be static or relative";
+  }
+  return null;
+}
+
+/** May this attribute with this value be set on an element? */
+export function attrAllowed(name, value) {
+  const lower = String(name).toLowerCase();
+  if (lower.startsWith("on")) return false;
+  if (!(ELEMENT_ATTRS.includes(name) || isDataOrAria(lower))) return false;
+  if (name === "style") return typeof value === "string" && styleProblem(value) === null;
+  return true;
+}

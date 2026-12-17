@@ -238,7 +238,7 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   await page.click(".ai-tabs button:nth-child(1)");
   ok(!(await vis(".ai-regseg")), "the solidUI | Native switch is not on the Prompt tab");
   await page.click(".ai-tabs button:nth-child(2)"); ok(await vis(".ai-regseg"), "it shows on the JSON tab"); await page.click(".ai-tabs button:nth-child(3)"); ok(await vis(".ai-regseg"), "and on the Preview tab"); await page.click(".ai-tabs button:nth-child(1)");
-  eq(await page.$$eval(".ai-regseg .pgchip", (b) => b.map((x) => x.textContent + (x.classList.contains("on") ? "*" : ""))), ["solidUI*", "Native"], "next to the tabs: a solidUI | Native switch, solidUI chosen");
+  eq(await page.$$eval(".ai-regseg .pgchip", (b) => b.map((x) => x.textContent + (x.classList.contains("on") ? "*" : ""))), ["solidUI*", "Native", "Luna UI"], "next to the tabs: a library switch (solidUI | Native | Luna UI), solidUI chosen");
   await page.click(".ai-tabs button:nth-child(2)");
   await page.click(".ai-regseg .pgchip:nth-child(2)");
   ok((await page.$eval(".ai-code .ai-offer", (e) => e.textContent)).includes("Generate with Native"), "Native has nothing yet: the JSON tab offers to write the same prompt with Native");
@@ -254,10 +254,22 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   await page.click(".ai-tabs button:nth-child(3)");
   await (await (await page.$("#ai-host iframe")).contentFrame()).waitForFunction(() => document.body.textContent.includes("Refined card"), { timeout: 20000 });
   ok(true, "and its preview is the solidUI one");
+  // Luna UI: Native's primitives plus composites; the document may use PricingCard, the compiler expands it, the Native kit draws it
+  answers.push(JSON.stringify({ specVersion: "1", meta: { registry: "luna-ui" }, root: { kind: "component", name: "PricingCard", props: { plan: "Starter plan", price: "$5", cta: "Pick it" }, children: [{ kind: "component", name: "Text", props: { content: "5 seats" } }] } }));
+  eq(await page.$$eval(".ai-regseg .pgchip", (b) => b.map((x) => x.textContent)), ["solidUI", "Native", "Luna UI"], "three libraries: solidUI, Native, Luna UI");
+  await page.click(".ai-tabs button:nth-child(2)");
+  await page.click(".ai-regseg .pgchip:nth-child(3)");
+  await page.click(".ai-code .ai-offer button");
+  await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok") && document.querySelector(".ai-regseg .on")?.textContent === "Luna UI", { timeout: 30000 });
+  ok(calls.length === 5 && calls[4].body.system.includes("- PricingCard:") && calls[4].body.system.includes('registry "luna-ui"'), "Luna UI: the model is told about the composites (PricingCard) and the registry id luna-ui");
+  const lf = await (await page.$("#ai-host iframe")).contentFrame();
+  await lf.waitForFunction(() => document.body.textContent.includes("Starter plan") && document.body.textContent.includes("5 seats") && document.body.textContent.includes("Pick it"), { timeout: 20000 });
+  ok(true, "the composite is drawn by the Native kit: card title, price, children and button");
+  await page.click(".ai-tabs button:nth-child(2)"); await page.click(".ai-regseg .pgchip:nth-child(1)");
   // Shift+Enter is a new line, not a send
   await page.click(".ai-tabs button:nth-child(1)");
   await page.type("#ai-host textarea", "a"); await page.keyboard.down("Shift"); await page.keyboard.press("Enter"); await page.keyboard.up("Shift"); await page.type("#ai-host textarea", "b");
-  ok((await page.$eval("#ai-host textarea", (e) => e.value)) === "a\nb" && calls.length === 4, "Shift+Enter makes a new line and sends nothing");
+  ok((await page.$eval("#ai-host textarea", (e) => e.value)) === "a\nb" && calls.length === 5, "Shift+Enter makes a new line and sends nothing");
   await page.$eval("#ai-host textarea", (e) => { e.value = ""; });
   // OpenAI: models, effort for GPT-5, request shape
   await page.select(".ai-prov", "openai");
@@ -278,7 +290,7 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   await page.type("#ai-host textarea", "a counter card"); await page.keyboard.press("Enter");
   await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok") && [...document.querySelectorAll(".ai-status")].at(-1).textContent.startsWith("Valid"), { timeout: 30000 });
   ok(gcalls.length === 1 && gcalls[0].key === "AIza-test-456" && gcalls[0].url.includes("gemini-2.5-flash:generateContent") && !gcalls[0].url.includes("AIza"), "Gemini: one request to Google, key in the header only");
-  ok(keyLeaks.length === 0 && calls.length === 4, "no key reached a platform it does not belong to");
+  ok(keyLeaks.length === 0 && calls.length === 5, "no key reached a platform it does not belong to");
   // Level sets how many automatic fixes the loop may ask for: low 1, high 5 (so 2 and 6 requests when the model never gets it right)
   await page.click(".ai-tabs button:nth-child(1)");
   await page.select(".ai-prov", "anthropic");

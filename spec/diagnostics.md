@@ -45,6 +45,10 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI2009 | Array item has the wrong type, a value outside its enum, or is a binding/expression (items are plain values) | `expected`, `allowed` |
 | UI2010 | Unknown field inside an array item | `allowed`, `didYouMean` |
 | UI2011 | Array item is missing a required field | `field`, `type` |
+| UI2012 | `slot` used outside a composite component's template | `allowed` |
+| UI2013 | Composite components nested too deep (16): a composite that uses itself | |
+| UI2014 | Attribute not allowed on an `element` (anything but the HTML attributes Luna lists, `data-*` and `aria-*`; `on*` is UI4003) | `allowed`, `also`, `didYouMean` |
+| UI2015 | `style` on an `element` is not a literal string, or has `url()`, other resource-loading functions, `@`, a backslash, `expression`, or `position` other than static/relative | `use` |
 | UI3001 | Duplicate key | `firstSeenAt` |
 | UI3002 | Action missing or not allowlisted | `allowed`, `didYouMean` |
 | UI3003 | Binding refers to undeclared state | `declared`, `didYouMean` |

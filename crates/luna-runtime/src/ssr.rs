@@ -228,8 +228,12 @@ fn render_node(nodes: &HashMap<u32, Node>, id: u32) -> String {
             }
             let mut a = String::new();
             for (k, v) in &n.props {
-                let k_ok = !k.is_empty() && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == ':');
-                if !k_ok || k.to_ascii_lowercase().starts_with("on") {
+                // the compiler's rule again: a hand-written artifact never met the compiler
+                let lower = k.to_ascii_lowercase();
+                if !(luna_types::attrs::ELEMENT_ATTRS.contains(&k.as_str()) || luna_types::attrs::is_data_or_aria(&lower)) || lower.starts_with("on") {
+                    continue;
+                }
+                if k == "style" && !v.as_str().is_some_and(|css| luna_types::attrs::style_problem(css).is_none()) {
                     continue;
                 }
                 a.push_str(&format!(" {k}=\"{}\"", esc(&to_str(v))));

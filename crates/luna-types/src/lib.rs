@@ -1,4 +1,5 @@
 //! Shared types: diagnostics (compiler + runtime emit the same format) and the compiled artifact.
+pub mod attrs;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;

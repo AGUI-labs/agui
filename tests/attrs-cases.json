@@ -1,0 +1,118 @@
+{
+ "attrs": [
+  [
+   "class",
+   true
+  ],
+  [
+   "style",
+   true
+  ],
+  [
+   "data-id",
+   true
+  ],
+  [
+   "aria-label",
+   true
+  ],
+  [
+   "ARIA-Label",
+   true
+  ],
+  [
+   "onclick",
+   false
+  ],
+  [
+   "onload",
+   false
+  ],
+  [
+   "srcdoc",
+   false
+  ],
+  [
+   "formaction",
+   false
+  ],
+  [
+   "clas",
+   false
+  ],
+  [
+   "data-",
+   false
+  ],
+  [
+   "aria_x",
+   false
+  ],
+  [
+   "href",
+   true
+  ],
+  [
+   "tabindex",
+   true
+  ]
+ ],
+ "styles": [
+  [
+   "color: red",
+   true
+  ],
+  [
+   "width: calc(100% - 8px); margin: 0 auto",
+   true
+  ],
+  [
+   "background: var(--c)",
+   true
+  ],
+  [
+   "position: relative",
+   true
+  ],
+  [
+   "background: url(x)",
+   false
+  ],
+  [
+   "background: image-set(a 1x)",
+   false
+  ],
+  [
+   "position: fixed",
+   false
+  ],
+  [
+   "position:absolute",
+   false
+  ],
+  [
+   "@import 'x'",
+   false
+  ],
+  [
+   "width: expression(1)",
+   false
+  ],
+  [
+   "color: red; background: u\\72l(x)",
+   false
+  ],
+  [
+   "color",
+   false
+  ],
+  [
+   "background: url/**/(x)",
+   false
+  ],
+  [
+   "COLOR: Red;",
+   true
+  ]
+ ]
+}

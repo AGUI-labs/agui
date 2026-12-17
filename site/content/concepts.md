@@ -1,70 +1,137 @@
 ---
 title: How Luna works
-description: Every part of Luna explained from zero, with the path a document takes from the AI to the screen.
+description: One request, followed from the person's prompt to a click on the screen, with every part explained where it appears.
 group: Start here
 order: 3
 ---
 
 # How Luna works
 
-## From prompt to UI
-
-The agent never picks a framework. It writes Luna JSON against a registry; the compiler tells it what is wrong; the host decides which components draw the result.
+This page follows **one request** from start to finish: *"a pricing card with a Choose button"*. Each part of Luna is explained at the moment it shows up.
 
 ```luna-flow
 ```
 
-## The path of a document
+The agent never picks a framework. It writes Luna JSON against a registry, the compiler says what is wrong, and the host decides which components draw the result.
 
-1. **A person asks** an AI agent for a UI: "a login form with a Remember me switch".
-2. **The agent writes a Luna document**: JSON that names components, state and actions.
-3. **The compiler checks it** against a **registry**. If something is wrong it returns precise errors, and the agent fixes them. This repeats until the document is valid.
-4. **The compiler writes an artifact**: the validated document, flattened and fingerprinted with a hash so it cannot change by accident.
-5. **The runtime runs the artifact** in the browser. It owns the state and decides what to update when state changes.
-6. **Your components draw it**: the runtime tells a *host* "create a Button with this label", and the host makes a real button.
+## What you will learn
 
-## The five words you need
+1. What a **registry** is and why the agent needs one.
+2. What the agent **writes**, and what its parts mean.
+3. How the **compiler** answers when something is wrong.
+4. What the **runtime** and the **host** do on the page.
+5. How a **click** is handled.
 
-| Word | Meaning |
-|---|---|
-| **Document** | The JSON the AI writes. It has `specVersion`, optional `state` and `resources`, and a `root` node. |
-| **Registry** | The list of components the AI may use, with each prop, event and children rule. It is a JSON file (the *manifest*) that contains no code. |
-| **Artifact** | A document the compiler accepted, in the form the runtime reads. |
-| **Runtime** | The engine: state, bindings, actions. Written in Rust and compiled to WebAssembly (about 112 KB gzipped). |
-| **Host** | The thin layer that turns the runtime's instructions into real elements (DOM, React, Solid...). |
+## Step 1: Define the registry
 
-## The parts of a document
+The agent cannot use a component that does not exist, so the first thing you give it is a **registry**: a JSON file listing every component it may use, with each setting (*prop*), event and rule about children. It contains no code. A trimmed entry looks like this:
 
 ```json
-{
-  "specVersion": "1",
-  "state":     { "name": { "type": "string", "initial": "" } },
-  "resources": { },
-  "root":      { "kind": "component", "name": "Card", "children": [ ] }
+"Button": {
+  "semantics": "A clickable button. Use it for the main action of a card or form.",
+  "props": {
+    "label":   { "type": "string", "required": true, "description": "Text on the button." },
+    "variant": { "type": "string", "enum": ["primary", "secondary"], "default": "primary", "description": "How prominent it looks." }
+  },
+  "events": { "press": { "description": "Fired when the button is pressed." } },
+  "children": { "allow": "none" }
 }
 ```
 
-- **`state`** is what the UI remembers. Every name used in a binding must be declared here with a type: `string`, `number`, `boolean` or `array`.
-- **`root`** is a tree of nodes. A node has a `kind`:
+The `semantics` line is for the agent: it says what the component is for. The compiler uses the rest to check. When the compiler later accepts a document, the artifact records the exact registry version, as a hash, that it was checked against.
+
+## Step 2: The agent writes a document
+
+The agent receives the person's request, the registry, and a short instruction file called the [skill](/luna-docs/agent-skill). It answers with a document:
+
+```luna-live title=pricing rows=26
+{
+  "specVersion": "1",
+  "state": { "picked": { "type": "string", "initial": "nothing yet" } },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Pro plan" },
+    "children": [
+      { "kind": "component", "name": "Text", "props": { "text": "$9 per month" } },
+      { "kind": "component", "name": "Button", "props": { "label": "Choose", "variant": "primary" },
+        "on": { "press": [{ "action": "state.set", "target": "picked", "value": "Pro" }] } },
+      { "kind": "component", "name": "Text",
+        "props": { "text": { "fn": "concat", "args": ["You picked: ", { "bind": "state.picked" }] } } }
+    ]
+  }
+}
+```
+
+A document has four parts:
+
+| Part | What it is |
+|---|---|
+| **`specVersion`** | The version of the Luna format. |
+| **`state`** | What the screen remembers. Every name used later must be declared here with a type: `string`, `number`, `boolean` or `array`. |
+| **`resources`** | Optional. Data fetched from an API. |
+| **`root`** | The screen: a tree of nodes. |
+
+A node has a `kind`:
 
 | kind | What it is |
 |---|---|
-| `component` | A component from the registry (`name`, `props`, `children`, `on`) |
-| `element` | A plain HTML tag from a short allowed list (`tag`) |
-| `text` | A piece of text |
-| `fragment` | A group of nodes with no wrapper element of its own |
-| `each` | Repeat children for every item of an array state |
+| `component` | A component from the registry (`name`, `props`, `children`, `on`). |
+| `element` | A plain HTML tag from a short allowed list (`tag`). |
+| `text` | A piece of text. |
+| `fragment` | A group of nodes with no wrapper of its own. |
+| `each` | Repeats its children for every item of an array state. |
 
-- **`props`** are the settings of a component. A prop can be a plain value (`"label": "Save"`), a **binding** to state (`{ "bind": "state.name" }`) or an **expression** (`{ "fn": "concat", "args": [...] }`).
-- **`on`** connects an event (like `press`) to a list of **actions** (like `state.update`).
-- **`visible`** shows or hides a node.
+A prop can be a plain value (`"label": "Choose"`), a **binding** to state (`{ "bind": "state.picked" }`), or an **expression** (`{ "fn": "concat", "args": [...] }`). The `on` field connects an event to a list of **actions**.
 
 There are no loops, no `if` statements, no variables and no callbacks. That is on purpose: a document with no code cannot do anything you did not allow, and it always finishes.
 
-## Where the components come from
+## Step 3: The compiler checks it
 
-Luna does not contain buttons. The registry says a `Button` exists and what it accepts. A **host** supplies the real component that draws it. The same document can run on plain DOM, on React or on Solid by switching the host. The AI never sees the framework. See [Components: use and create](/luna-docs/tutorial-components).
+The compiler is the strict part. It checks the document against the registry. If the agent had written `"Buton"`, this comes back:
 
-## What the compiler promises
+```
+error[UI2001]: Component 'Buton' is not in registry 'solidui'
+  --> /root/children/1/name
+  = did you mean "Button"?
+```
 
-If `luna check` says a document is valid, then every component exists, every prop has the right type, every binding refers to declared state, every action is one Luna knows, every URL is allowed, and the size limits hold (depth 64, 100,000 nodes). The runtime relies on that and does not re-check.
+Every error has a **code** (`UI2001`), a **place** (a JSON path) and usually a **hint**. The agent reads it, fixes the document and tries again. This is the **fix loop**. It repeats until the document is valid.
+
+When the document is valid, the compiler writes an **artifact**: the same document, flattened and fingerprinted with a hash. Valid means:
+
+- every component exists and every prop has the right type,
+- every binding names declared state,
+- every action is one Luna knows, and every URL is allowed,
+- the size limits hold (depth 64, 100,000 nodes).
+
+The runtime relies on that and does not check again.
+
+## Step 4: The runtime and the host draw it
+
+The **runtime** runs the artifact. It is Rust compiled to WebAssembly (about 112 KB gzipped). It owns the state and works out what must change. It knows nothing about buttons or colours. It only says things like *"create a Button with this label"* and *"set this text"*.
+
+The **host** is the thin layer that listens. It turns those instructions into real elements. The host picks the real component for each name:
+
+- Luna contains no buttons. The registry says a `Button` exists. Your host supplies the one that draws it.
+- The same document can run on plain DOM, on solidUI, or on your own React or Solid components. The agent never sees which.
+- See [Components: use and create](/luna-docs/tutorial-components).
+
+## Step 5: A click
+
+When the person presses **Choose**:
+
+1. The host tells the runtime: *the `press` event happened on this button*.
+2. The runtime runs the actions the document listed: `state.set picked = "Pro"`.
+3. It sees which texts depend on `picked` and tells the host to change only those.
+4. The host updates the text. Nothing else is touched.
+
+Nothing was sent to a server, and no agent code ran. If the document had a `resource`, the runtime would fetch it, but only from hosts you allowed.
+
+## Words used on this page
+
+**Registry**, **document**, **artifact**, **runtime**, **host**, **binding**, **action**: all are defined in the [glossary](/luna-docs/glossary).
+
+## Next
+
+- [Your first UI](/luna-docs/tutorial-first-ui) builds a document step by step.
+- [Registries](/luna-docs/registries) shows how to turn your own component library into a registry.
+- [Safety](/luna-docs/safety) lists what a document can and cannot do.

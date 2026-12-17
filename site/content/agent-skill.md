@@ -23,11 +23,14 @@ Always reply with ONE JSON document, no markdown fences, no commentary. Check it
 
 - component: `{ "kind": "component", "name": "<registry component>", "props": {...}, "on": {...}, "children": [...] }`
 - element: `{ "kind": "element", "tag": "div", ... }` (plain HTML tag; prefer components)
+  - An element's `props` may be `class`, `id`, `style`, `title`, `alt`, `role`, `lang`, `dir`, `tabindex`, `hidden`, `href`, `src`, `width`, `height`, `target`, `rel`, `colspan`, `rowspan`, `scope`, `start`, `for`, `disabled`, `open`, `loading`, and any `data-*` or `aria-*`. Anything else is UI2014; `onclick` and every `on*` is UI4003: use the `on` field.
+  - `style` is a plain string of declarations, for example `"background: var(--color-danger); padding: 8px 16px"`. It must be a literal (not a binding). No `url()` or other function that loads something, no `@`, no backslash, and `position` only `static` or `relative` (UI2015). Prefer `var(--color-...)` over hex values so the page keeps its theme.
+  - Use an element to restyle one thing a component cannot (a red signup button: `{"kind":"element","tag":"button","props":{"style":"background: var(--color-danger); color: white"},"children":[{"kind":"text","value":"Sign up"}],"on":{"press":[...]}}`). Prefer a component's own `variant` when it has the one you need.
 - text: `{ "kind": "text", "value": "<string>" | binding | expression }`
 - fragment: `{ "kind": "fragment", "children": [...] }`
 - each: repeats children per item of an array, see Lists below
 
-Use only components, props and events that the registry lists. Unknown fields on a node are errors (there is no `if`, `hidden`, `style`, `className`, `onClick`).
+Use only components, props and events that the registry lists. Unknown fields on a node are errors (there is no `if`, `hidden`, `className`, `onClick`). A component takes only the props its registry lists, so it has no `style`: to change how it looks, use its own props (`variant`, `tone`, `size`...). When no component has what you need, use an `element` node and its attributes, below.
 
 ## Reading state, expressions, conditions
 

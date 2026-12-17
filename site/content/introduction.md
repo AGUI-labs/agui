@@ -1,28 +1,15 @@
 ---
 title: Introduction
-description: What Luna is, why it exists and what you can do with it, in five minutes.
+description: What Luna is, in one minute: an AI answers with a screen you can click, and a checker makes sure it is safe.
 group: Start here
 order: 1
 ---
 
 # Introduction
 
-Luna is a way for **AI agents to build user interfaces without writing code**. The agent writes a small JSON document that says what the screen shows and what happens when someone clicks. A strict checker (the compiler) tells the agent exactly what is wrong. A fast engine (the runtime) runs the result in the browser, using your own components.
+Luna lets an **AI agent answer with an interface instead of a paragraph**: a form to fill in, a card to tap, a table to sort. The agent does not write code. It writes a small **JSON document** that says what is on the screen and what happens when someone clicks. A checker tells the agent exactly what is wrong, and your own components draw the result.
 
-Think of an order form at a restaurant. The customer cannot invent dishes. They tick items from a printed menu. The kitchen checks the form and says "line 3: we do not have *Buton*, did you mean *Button*?". Luna is that form, the menu and the kitchen.
-
-## Why not just let the AI write React?
-
-| When an AI writes framework code | When an AI writes Luna |
-|---|---|
-| It must choose a framework, and each has its own rules | It never chooses. The framework is **your** choice, made once |
-| The code can do anything a web page can do | The document can only do what Luna allows: no scripts, no cookies, no outside servers unless you allow them |
-| Errors are written for humans | Every error says **where** (a JSON path) and **how to fix it** (a hint) |
-| Hard to check before running | Checked before anything runs, in milliseconds |
-
-## A first look
-
-This is a complete Luna document: a counter. Edit it: click the buttons, then change one `"Button"` to `"Buton"` and read the error.
+Here is a complete Luna document: a counter. Click the buttons. Then change one `"Button"` to `"Buton"` and read the error.
 
 ```luna-live title=counter rows=30
 {
@@ -44,21 +31,35 @@ This is a complete Luna document: a counter. Edit it: click the buttons, then ch
 }
 ```
 
-There is no JavaScript in it. `state` remembers a number. `Text` shows it. The buttons change it. Everything on the right was checked by the real compiler (the Rust code behind the `luna` command, compiled to wasm) and runs on the real runtime, in your browser, right now.
+There is no JavaScript in it. `state` remembers a number, `Text` shows it, and the buttons change it. The real compiler checked it and the real runtime is running it, in your browser, right now.
 
-## The parts
+## How Luna works, in four steps
 
-1. **The document**: what the AI writes. JSON.
-2. **The registry**: the menu of components the AI may use (Button, Card, Table...). Your team owns it.
-3. **The compiler**: checks the document against the registry and explains every mistake.
-4. **The runtime**: keeps the state and works out what to change when something happens.
-5. **The components**: the real buttons and cards, written in any framework. Luna does not care which.
+1. **You publish a registry**: a JSON list of the components an agent may use (`Button`, `Card`, `Table`...), with their settings. It contains no code.
+2. **The agent writes a document** using only those components.
+3. **The compiler checks it.** Every mistake comes back with *where* it is and *how to fix it*, so the agent corrects itself.
+4. **Your app draws it.** A small runtime keeps the state and tells your components what to change.
 
-## Where to go next
+The [full walkthrough](/luna-docs/concepts) follows one request through all four.
 
-- **[Get started](/luna-docs/getting-started)**: install Luna, check a document, run one in a page.
-- **[How it works](/luna-docs/concepts)**: every part explained from zero.
-- **Tutorials**: [your first UI](/luna-docs/tutorial-first-ui), [state](/luna-docs/tutorial-state), [functions](/luna-docs/tutorial-functions), [lists](/luna-docs/tutorial-lists), [API calls](/luna-docs/tutorial-api), [your own components](/luna-docs/tutorial-components).
-- **[All components](/luna-docs/components)**: JSON, live preview, props and events for each of the 24.
-- **[Playground](#/playground)**: write Luna and watch it run.
-- **[Using Luna with an AI agent](/luna-docs/ai-agents)**: the skill, the MCP server and the fix loop.
+## Why not let the AI write React?
+
+| When an AI writes framework code | When an AI writes Luna |
+|---|---|
+| It has to pick a framework, and each has its own rules | It never picks. The framework is your choice, made once |
+| The code can do anything a web page can do | The document can only do what Luna allows: no scripts, no cookies, no outside servers unless you allow them |
+| Errors are written for people | Every error says **where** (a JSON path) and **how to fix it** (a hint) |
+| Hard to check before running | Checked before anything runs, in milliseconds |
+
+Not sure Luna is the right tool? [When to use Luna](/luna-docs/when-to-use) compares it with A2UI, json-render, MCP Apps and the Vercel AI SDK.
+
+## What you will find in these docs
+
+- **[Get started](/luna-docs/getting-started)** gets a document checked and running in about ten minutes.
+- **[How Luna works](/luna-docs/concepts)** explains each part with one example from start to finish.
+- **Tutorials** build up one idea at a time: [your first UI](/luna-docs/tutorial-first-ui), [state](/luna-docs/tutorial-state), [functions](/luna-docs/tutorial-functions), [lists](/luna-docs/tutorial-lists), [API calls](/luna-docs/tutorial-api).
+- **[Use Luna with an AI agent](/luna-docs/ai-agents)** shows how to give a model the registry and the skill.
+- **[Components](/luna-docs/components)** lists every component with its JSON, a live preview, props and events.
+- **[Playground](#/playground)** and **[AI Playground](#/ai)** let you try it without installing anything.
+
+New words are explained in the [glossary](/luna-docs/glossary).

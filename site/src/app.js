@@ -12,7 +12,9 @@ const ICON_COPY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" s
 // ---- compiler ----
 let compilerReady;
 const manifests = {};
-const MANIFEST_FILE = { solidui: "manifest.json", native: "manifest-native.json" };
+const MANIFEST_FILE = { solidui: "manifest.json", native: "manifest-native.json", "luna-ui": "manifest-luna-ui.json" };
+// the registry id a document names in meta.registry; luna-ui is Native's primitives plus composites, drawn by the Native kit
+const REGISTRY_ID = { solidui: "solidui", native: "minimal-ui", "luna-ui": "luna-ui" };
 async function compile(doc, reg = "solidui") {
   compilerReady ??= initCompiler();
   await compilerReady;
@@ -25,7 +27,7 @@ const ALL_MOCKS = Object.assign({}, ...Object.values(SITE.mocks));
 const themeNow = () => document.documentElement.dataset.theme || "dark";
 const frames = new Set();
 function makeFrame(table, tall, reg, stage) {
-  const f = el("iframe", "pvframe" + (tall ? " tall" : "")); f.src = "preview.html?kit=" + reg + (stage ? "&stage=1" : ""); f.title = "Preview"; f.setAttribute("loading", "lazy");
+  const f = el("iframe", "pvframe" + (tall ? " tall" : "")); f.src = "preview.html?kit=" + (reg === "luna-ui" ? "native" : reg) + (stage ? "&stage=1" : ""); f.title = "Preview"; f.setAttribute("loading", "lazy");
   let ready = false, pending;
   const post = (m) => f.contentWindow?.postMessage(m, "*");
   const api = {
@@ -183,7 +185,7 @@ $$("[data-live]").forEach((h) => io ? io.observe(h) : hydrate(h));
 // ---- playground: clean two-column layout ----
 const pgHost = $("#pg-host");
 let pgReg = "solidui", pgStarted = false, pgFrame, pgEng, pgEd;
-const regName = { solidui: "solidUI", native: "Native" };
+const regName = { solidui: "solidUI", native: "Native", "luna-ui": "Luna UI" };
 function pgSamples() { return SITE.samples.map((s, i) => ({ ...s, i })).filter((s) => s.reg === pgReg); }
 function buildPlayground() {
   pgHost.replaceChildren();
@@ -278,7 +280,7 @@ function buildAi() {
   const rem = el("input"); rem.type = "checkbox"; const remL = el("label", "ai-rem"); remL.append(rem, " Remember on this device");
   let reg = "solidui"; const regBtns = {}; const regBox = el("div", "ai-regbox");
   regBox.classList.add("ai-regseg"); regBox.setAttribute("role", "group"); regBox.setAttribute("aria-label", "Component library");
-  for (const k of ["solidui", "native"]) { const b = el("button", "pgchip" + (k === reg ? " on" : ""), regName[k]); b.type = "button"; b.setAttribute("aria-pressed", String(k === reg)); b.onclick = () => setReg(k); regBtns[k] = b; regBox.append(b); }
+  for (const k of ["solidui", "native", "luna-ui"]) { const b = el("button", "pgchip" + (k === reg ? " on" : ""), regName[k]); b.type = "button"; b.setAttribute("aria-pressed", String(k === reg)); b.onclick = () => setReg(k); regBtns[k] = b; regBox.append(b); }
   const customF = el("label", "ai-f"); const custom = el("input"); custom.placeholder = "model name"; custom.spellcheck = false; customF.append(el("span", "", "Custom model name"), custom); customF.hidden = true;
   const note = el("p", "ai-note"); note.textContent = "Your key stays in this browser tab and is sent only to the platform you chose, in a request header. Nothing goes to Luna or anyone else. Ollama needs no key.";
   settings.append(keyF, remL, customF, note);
@@ -348,7 +350,7 @@ function buildAi() {
   // ---- run
   let current = null, frame, frameReg, lastArtifact = null, busy = false, ctl, lastPrompt = "";
   // what each library produced for the prompt, so switching shows the JSON and the preview of the other one without asking again
-  const S = { solidui: { current: null, doc: null, artifact: null }, native: { current: null, doc: null, artifact: null } };
+  const S = Object.fromEntries(Object.keys(MANIFEST_FILE).map((k) => [k, { current: null, doc: null, artifact: null }]));
   const offer = () => { const other = regName[reg]; const mk = () => { const b = el("button", "pgchip on", `Generate with ${other}`); b.type = "button"; b.onclick = () => { if (!busy) run(lastPrompt); }; return b; };
     const note = (b) => { const w = el("div", "ai-offer"); w.append(el("p", "", lastPrompt ? `Nothing for ${other} yet. The same prompt, written with ${other}'s components:` : `Nothing for ${other} yet.`)); if (lastPrompt) w.append(b); return w; };
     body.replaceChildren(note(mk())); empty.replaceChildren(note(mk())); };
@@ -379,7 +381,7 @@ function buildAi() {
     try {
       skillText ??= await (await fetch("SKILL.md")).text();
       manifests[reg] ??= await (await fetch(MANIFEST_FILE[reg])).text();
-      const registryId = reg === "native" ? "minimal-ui" : "solidui";
+      const registryId = REGISTRY_ID[reg];
       const ask = makeAsk({ provider: prov.value, model: mid, key: key.value.trim(), effort: level.value, system: systemPrompt(skillText, manifests[reg], registryId), signal: ctl.signal });
       const r = await generate({ prompt, current, ask, maxFixes: LEVELS[level.value].fixes, compile: (d) => compile(d, reg), onStep: (s) => { addStep(s); say("", s.ok ? "Done." : `Attempt ${s.attempt} had errors. Asking the model to fix them…`); } });
       sent = true; lastPrompt = prompt; S[reg].doc = r.doc || null; S[reg].artifact = null;
