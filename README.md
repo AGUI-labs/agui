@@ -6,7 +6,7 @@ Language for Universal Native Applications. A versioned JSON UI language that AI
 prompt -> model -> Luna JSON -> compiler (errors + hints, fix loop) -> artifact -> runtime -> UI in your components
 ```
 
-Live status, numbers and open work: the "Luna status" artifact (`docs/status.html` is its source). Architecture: `docs/architecture.html` (its "Abhi asal mein kya hai" box is current; `docs/ARCHITECTURE.md` predates the Rust-runtime decision).
+Live status, numbers and open work: the "Luna status" artifact (`docs/status.html` is its source). **Architecture, explained from zero: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).** (`docs/architecture.html` is the older decision record; the TypeScript-runtime design is archived in `docs/archive/`.)
 
 ## What exists
 
