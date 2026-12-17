@@ -68,6 +68,11 @@
                       "type": "object"
                     }
                   ]
+                },
+                "tokens": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9-]*$",
+                  "description": "The prop takes a design token of this group: the manifest tokens named group.name. Its enum lists the accepted names, each of which must be such a token."
                 }
               },
               "required": [

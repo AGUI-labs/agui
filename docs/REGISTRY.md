@@ -64,6 +64,25 @@ Luna's core never touches your framework. It tells the platform renderer what to
 
 So an implementation is a map from component name to "how to make it, how to change a prop, how to wire an event" in your framework. Per-framework helper kits (Solid, React, Vue, Flutter, SwiftUI, Compose) will wrap this so authors write ordinary components. Kits are not built yet; today only the reference web preview and the solidUI mapping exist.
 
+## Design tokens from a Tailwind theme
+
+A prop can accept a **name from the theme** and nothing else, so "make the button red" has a real answer and `#ff0000` is an error that lists the names that work.
+
+```json
+"tokens": { "color.danger": "#e11d48", "color.primary-600": "#2563eb" },
+"components": { "Button": { "props": { "color": { "type": "string", "tokens": "color", "enum": ["primary-600", "danger"], "description": "..." } } } }
+```
+
+`tokens: "color"` means the enum must be exactly names of the manifest's `color.<name>` tokens; `luna registry check` fails an enum value that is not one, so the list cannot drift from the theme.
+
+```
+node tools/theme-tokens.mjs path/to/theme.css --into manifest.json --only primary-,danger,success --apply Button.color
+```
+
+Reads Tailwind v4 CSS (`@theme`, also `@theme inline`; read as text only) or a Tailwind v3 config (JavaScript: it is run to be read, so only a file you trust). `--only` keeps the names that start with a prefix (200 colors make a poor prompt), `--apply Component.prop` sets the token prop. Values with `url()` and anything outside `@theme` are left out.
+
+The manifest side is complete; **a host must also draw the prop** (a Button that gets `color: "danger"` has to turn it into `var(--color-danger)` or a class). The kits in this repo do not do that yet.
+
 ## Composite components: a design system written in JSON
 
 A component does not have to be code. Give a manifest entry a `template`, a tree of the registry's other components, and the compiler expands it wherever a document uses it. The artifact, the runtime and every host see only the primitives, so a composite works on every host that draws the primitives, server rendering included, with nothing to implement.

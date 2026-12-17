@@ -233,10 +233,31 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.querySelector(".ai-code")?.textContent.includes("Refined card"), { timeout: 30000 });
   ok(calls.length === 3 && calls[2].body.messages[0].content.includes("Generated card") && calls[2].body.messages[0].content.includes("rename the title"), "refine: the current document and the change are sent");
+  // solidUI | Native: each library has its own JSON and preview; switching shows the other without asking the model again
+  answers.push(JSON.stringify({ specVersion: "1", meta: { registry: "minimal-ui" }, root: { kind: "component", name: "Card", props: { title: "Native card" }, children: [{ kind: "component", name: "Text", props: { content: "Made with Native" } }] } }));
+  await page.click(".ai-tabs button:nth-child(1)");
+  ok(!(await vis(".ai-regseg")), "the solidUI | Native switch is not on the Prompt tab");
+  await page.click(".ai-tabs button:nth-child(2)"); ok(await vis(".ai-regseg"), "it shows on the JSON tab"); await page.click(".ai-tabs button:nth-child(3)"); ok(await vis(".ai-regseg"), "and on the Preview tab"); await page.click(".ai-tabs button:nth-child(1)");
+  eq(await page.$$eval(".ai-regseg .pgchip", (b) => b.map((x) => x.textContent + (x.classList.contains("on") ? "*" : ""))), ["solidUI*", "Native"], "next to the tabs: a solidUI | Native switch, solidUI chosen");
+  await page.click(".ai-tabs button:nth-child(2)");
+  await page.click(".ai-regseg .pgchip:nth-child(2)");
+  ok((await page.$eval(".ai-code .ai-offer", (e) => e.textContent)).includes("Generate with Native"), "Native has nothing yet: the JSON tab offers to write the same prompt with Native");
+  await page.click(".ai-tabs button:nth-child(3)");
+  ok(await vis(".pg-pvbody .ai-offer button") && !(await vis("#ai-host iframe")), "and so does the Preview tab");
+  await page.click(".pg-pvbody .ai-offer button");
+  await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok") && document.querySelector(".ai-regseg .on")?.textContent === "Native", { timeout: 30000 });
+  ok(calls.length === 4 && calls[3].body.system.includes("minimal-ui") && calls[3].body.messages[0].content.includes("a counter card") === false, "the model was asked again for Native with the Native components (not with the solidUI document)");
+  await page.click(".ai-tabs button:nth-child(2)");
+  ok((await page.$eval(".ai-code", (e) => e.textContent)).includes("Native card") && (await page.$eval(".ai-code", (e) => e.textContent)).includes("minimal-ui"), "the JSON tab shows the Native document");
+  await page.click(".ai-regseg .pgchip:nth-child(1)");
+  ok((await page.$eval(".ai-code", (e) => e.textContent)).includes("Refined card") && calls.length === 4, "back to solidUI: its own document is still there and nothing was asked");
+  await page.click(".ai-tabs button:nth-child(3)");
+  await (await (await page.$("#ai-host iframe")).contentFrame()).waitForFunction(() => document.body.textContent.includes("Refined card"), { timeout: 20000 });
+  ok(true, "and its preview is the solidUI one");
   // Shift+Enter is a new line, not a send
   await page.click(".ai-tabs button:nth-child(1)");
   await page.type("#ai-host textarea", "a"); await page.keyboard.down("Shift"); await page.keyboard.press("Enter"); await page.keyboard.up("Shift"); await page.type("#ai-host textarea", "b");
-  ok((await page.$eval("#ai-host textarea", (e) => e.value)) === "a\nb" && calls.length === 3, "Shift+Enter makes a new line and sends nothing");
+  ok((await page.$eval("#ai-host textarea", (e) => e.value)) === "a\nb" && calls.length === 4, "Shift+Enter makes a new line and sends nothing");
   await page.$eval("#ai-host textarea", (e) => { e.value = ""; });
   // OpenAI: models, effort for GPT-5, request shape
   await page.select(".ai-prov", "openai");
@@ -257,7 +278,7 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   await page.type("#ai-host textarea", "a counter card"); await page.keyboard.press("Enter");
   await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok") && [...document.querySelectorAll(".ai-status")].at(-1).textContent.startsWith("Valid"), { timeout: 30000 });
   ok(gcalls.length === 1 && gcalls[0].key === "AIza-test-456" && gcalls[0].url.includes("gemini-2.5-flash:generateContent") && !gcalls[0].url.includes("AIza"), "Gemini: one request to Google, key in the header only");
-  ok(keyLeaks.length === 0 && calls.length === 3, "no key reached a platform it does not belong to");
+  ok(keyLeaks.length === 0 && calls.length === 4, "no key reached a platform it does not belong to");
   // Level sets how many automatic fixes the loop may ask for: low 1, high 5 (so 2 and 6 requests when the model never gets it right)
   await page.click(".ai-tabs button:nth-child(1)");
   await page.select(".ai-prov", "anthropic");

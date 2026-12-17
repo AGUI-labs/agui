@@ -248,7 +248,7 @@ function buildAi() {
   // ---- tabs: Prompt | JSON | Preview
   const tabs = el("div", "ai-tabs"); tabs.setAttribute("role", "tablist");
   const panes = {}, tabBtns = {};
-  const showTab = (name) => { for (const k of Object.keys(panes)) { panes[k].hidden = k !== name; tabBtns[k].classList.toggle("on", k === name); tabBtns[k].setAttribute("aria-selected", String(k === name)); } if (name === "preview" && lastArtifact) showPreview(lastArtifact); };
+  const showTab = (name) => { for (const k of Object.keys(panes)) { panes[k].hidden = k !== name; tabBtns[k].classList.toggle("on", k === name); tabBtns[k].setAttribute("aria-selected", String(k === name)); } regBox.hidden = name === "prompt"; if (name === "preview" && lastArtifact) showPreview(lastArtifact); };
   for (const [k, label] of [["prompt", "Prompt"], ["json", "JSON"], ["preview", "Preview"]]) { const b = el("button", "", label); b.type = "button"; b.setAttribute("role", "tab"); b.onclick = () => showTab(k); tabBtns[k] = b; tabs.append(b); panes[k] = el("div", "ai-pane"); panes[k].setAttribute("role", "tabpanel"); }
   // ---- composer
   const comp = el("div", "ai-comp");
@@ -276,12 +276,12 @@ function buildAi() {
   const keyBox = el("span", "ai-keybox"); keyBox.append(key, reveal);
   const keyF = el("div", "ai-f"); keyF.append(el("span", "", "API key"), keyBox);
   const rem = el("input"); rem.type = "checkbox"; const remL = el("label", "ai-rem"); remL.append(rem, " Remember on this device");
-  let reg = "solidui"; const regBtns = {}; const regBox = el("div", "ai-chips");
-  for (const k of ["solidui", "native"]) { const b = el("button", "pgchip" + (k === reg ? " on" : ""), regName[k]); b.type = "button"; b.onclick = () => { reg = k; for (const [kk, bb] of Object.entries(regBtns)) bb.classList.toggle("on", kk === k); }; regBtns[k] = b; regBox.append(b); }
-  const regF = el("div", "ai-f"); regF.append(el("span", "", "Components"), regBox);
+  let reg = "solidui"; const regBtns = {}; const regBox = el("div", "ai-regbox");
+  regBox.classList.add("ai-regseg"); regBox.setAttribute("role", "group"); regBox.setAttribute("aria-label", "Component library");
+  for (const k of ["solidui", "native"]) { const b = el("button", "pgchip" + (k === reg ? " on" : ""), regName[k]); b.type = "button"; b.setAttribute("aria-pressed", String(k === reg)); b.onclick = () => setReg(k); regBtns[k] = b; regBox.append(b); }
   const customF = el("label", "ai-f"); const custom = el("input"); custom.placeholder = "model name"; custom.spellcheck = false; customF.append(el("span", "", "Custom model name"), custom); customF.hidden = true;
   const note = el("p", "ai-note"); note.textContent = "Your key stays in this browser tab and is sent only to the platform you chose, in a request header. Nothing goes to Luna or anyone else. Ollama needs no key.";
-  settings.append(keyF, remL, regF, customF, note);
+  settings.append(keyF, remL, customF, note);
   comp.append(head, ta, settings, foot);
   const dock = el("div", "ai-dock"); dock.append(comp);
   // ---- state of the selectors
@@ -329,7 +329,7 @@ function buildAi() {
   // ---- Preview pane
   const pvPanel = el("div", "pg-panel pg-pv"), ph = el("div", "pg-ph"), pvBody = el("div", "pg-pvbody"), slot = el("div"), empty = el("div", "pg-empty");
   ph.append(el("span", "pg-pt", "Live preview")); empty.innerHTML = "<b>Nothing to show yet</b><p>The preview appears when the compiler accepts the document.</p>"; slot.hidden = true; pvBody.append(empty, slot); pvPanel.append(ph, pvBody); panes.preview.append(pvPanel);
-  card.append(tabs, panes.prompt, panes.json, panes.preview, dock); aiHost.append(card);
+  const top = el("div", "ai-top"); top.append(tabs, regBox); card.append(top, panes.prompt, panes.json, panes.preview, dock); aiHost.append(card);
   // example prompts: a modal list; picking one puts it in the box
   const modal = el("div", "ai-modal"); modal.hidden = true; modal.setAttribute("role", "dialog"); modal.setAttribute("aria-modal", "true"); modal.setAttribute("aria-label", "Example prompts");
   const mbox = el("div", "ai-mbox"), mhead = el("div", "ai-mhead"), mclose = el("button", "ai-mclose", "×"); mclose.type = "button"; mclose.setAttribute("aria-label", "Close"); mclose.style.marginLeft = "auto";
@@ -346,17 +346,32 @@ function buildAi() {
   fitAi = () => { if (!card.isConnected || !aiHost.offsetParent) return; const top = card.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop; card.style.minHeight = Math.max(380, sc.clientHeight - top) + "px"; };
   new ResizeObserver(() => fitAi()).observe(sc); addEventListener("resize", () => fitAi()); fitAi(); syncProv(); showTab("prompt");
   // ---- run
-  let current = null, frame, frameReg, lastArtifact = null, busy = false, ctl;
+  let current = null, frame, frameReg, lastArtifact = null, busy = false, ctl, lastPrompt = "";
+  // what each library produced for the prompt, so switching shows the JSON and the preview of the other one without asking again
+  const S = { solidui: { current: null, doc: null, artifact: null }, native: { current: null, doc: null, artifact: null } };
+  const offer = () => { const other = regName[reg]; const mk = () => { const b = el("button", "pgchip on", `Generate with ${other}`); b.type = "button"; b.onclick = () => { if (!busy) run(lastPrompt); }; return b; };
+    const note = (b) => { const w = el("div", "ai-offer"); w.append(el("p", "", lastPrompt ? `Nothing for ${other} yet. The same prompt, written with ${other}'s components:` : `Nothing for ${other} yet.`)); if (lastPrompt) w.append(b); return w; };
+    body.replaceChildren(note(mk())); empty.replaceChildren(note(mk())); };
+  function setReg(k) {
+    if (k === reg || busy) return;
+    S[reg].current = current; reg = k; current = S[k].current;
+    for (const [kk, bb] of Object.entries(regBtns)) { bb.classList.toggle("on", kk === k); bb.setAttribute("aria-pressed", String(kk === k)); }
+    fresh.hidden = !current && !S.solidui.current && !S.native.current;
+    if (S[k].doc) showDoc(S[k].doc); else if (lastPrompt) { body.innerHTML = noDoc; } else body.innerHTML = noDoc;
+    showPreview(S[k].artifact);
+    if (!S[k].doc) { empty.hidden = false; slot.hidden = true; if (lastPrompt) offer(); }
+    ta.placeholder = current ? "Change something… (for example: make the button red, add a title)" : "Describe the screen you want…";
+  }
   const showDoc = (doc) => { const pretty = (() => { try { return JSON.stringify(JSON.parse(doc), null, 2); } catch { return doc; } })(); body.innerHTML = ""; const pre = el("pre"), code = el("code"); code.innerHTML = highlight(pretty); pre.append(code); body.append(pre); cbtn.onclick = () => copyText(cbtn, pretty); };
   function showPreview(artifact) { lastArtifact = artifact; slot.hidden = !artifact; empty.hidden = !!artifact; if (!artifact) return; if (!frame || frameReg !== reg) { slot.replaceChildren(); frame = makeFrame(ALL_MOCKS, true, reg); frameReg = reg; slot.append(frame.el); } frame.run(artifact); }
   const addStep = (s) => { log.hidden = false; log.querySelector("summary").textContent = `Details: ${s.attempt} attempt${s.attempt > 1 ? "s" : ""}`; const d = el("div", "ai-step " + (s.ok ? "ok" : "bad")); d.append(el("b", "", `Attempt ${s.attempt}`), el("span", "", s.ok ? " ✓ " + s.text : " ✗"));
     if (!s.ok) d.append(el("pre", "", s.text)); log.append(d); };
   const setBusy = (b) => { busy = b; send.innerHTML = b ? ICON_STOP : ICON_UP; send.setAttribute("aria-label", b ? "Stop" : "Generate"); send.classList.toggle("busy", b); };
   const say = (cls, t) => { status.className = "ai-status " + cls; status.textContent = t; };
-  async function run() {
+  async function run(over) {
     if (busy) { ctl?.abort(); return; }
     status = notice;
-    const prompt = ta.value.trim(); if (!prompt) return say("bad", "Write a prompt first.");
+    const prompt = (over ?? ta.value).trim(); if (!prompt) return say("bad", "Write a prompt first.");
     const p = PROVIDERS[prov.value], mid = curModel();
     if (!mid) { toggleSettings(true); custom.focus(); return say("bad", "Type the model name in Settings (+)."); }
     if (p.needsKey && !key.value.trim()) { toggleSettings(true); key.focus(); return say("bad", `Paste your ${p.vendor} API key in Settings (+). It stays in this tab.`); }
@@ -367,20 +382,20 @@ function buildAi() {
       const registryId = reg === "native" ? "minimal-ui" : "solidui";
       const ask = makeAsk({ provider: prov.value, model: mid, key: key.value.trim(), effort: level.value, system: systemPrompt(skillText, manifests[reg], registryId), signal: ctl.signal });
       const r = await generate({ prompt, current, ask, maxFixes: LEVELS[level.value].fixes, compile: (d) => compile(d, reg), onStep: (s) => { addStep(s); say("", s.ok ? "Done." : `Attempt ${s.attempt} had errors. Asking the model to fix them…`); } });
-      sent = true;
+      sent = true; lastPrompt = prompt; S[reg].doc = r.doc || null; S[reg].artifact = null;
       if (r.doc) showDoc(r.doc);
       log.open = !r.ok;
       if (r.ok) {
-        current = r.doc; fresh.hidden = false; showPreview(r.report.artifact); ta.placeholder = "Change something… (for example: make the button red, add a title)";
+        current = r.doc; S[reg].current = r.doc; S[reg].artifact = r.report.artifact; fresh.hidden = false; showPreview(r.report.artifact); ta.placeholder = "Change something… (for example: make the button red, add a title)";
         say("ok", r.attempts === 1 ? "Valid on the first try." : `Valid after ${r.attempts - 1} automatic fix${r.attempts > 2 ? "es" : ""}.`); showTab("preview");
       } else { showPreview(null); say("bad", `The model could not produce a valid document in ${r.attempts} attempts. The last one is on the JSON tab; the errors are below.`); }
     } catch (e) {
       say("bad", e.name === "AbortError" ? "Stopped." : "Could not reach the model: " + (e.message || e) + (prov.value === "ollama" ? " Is Ollama running, with OLLAMA_ORIGINS allowing this page?" : ""));
     } finally { if (!sent && !ta.value) ta.value = prompt; setBusy(false); }
   }
-  send.onclick = run;
+  send.onclick = () => run();
   ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); run(); } });
-  fresh.onclick = () => { current = null; fresh.hidden = true; ex.hidden = false; chat.replaceChildren(); status = notice; say("", ""); ta.placeholder = "Describe the screen you want…"; body.innerHTML = noDoc; showPreview(null); showTab("prompt"); };
+  fresh.onclick = () => { current = null; lastPrompt = ""; for (const k of Object.keys(S)) S[k] = { current: null, doc: null, artifact: null }; fresh.hidden = true; ex.hidden = false; chat.replaceChildren(); status = notice; say("", ""); ta.placeholder = "Describe the screen you want…"; body.innerHTML = noDoc; showPreview(null); showTab("prompt"); };
 }
 
 // ---- routing, crumbs, right rail ----

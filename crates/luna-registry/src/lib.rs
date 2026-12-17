@@ -57,6 +57,10 @@ pub struct PropSchema {
     /// `{"type":"object","fields":{name:{type,required,enum}}}` (closed object) or `{"type":"object","values":"scalar"}` (open map of scalars).
     #[serde(default)]
     pub items: Option<Value>,
+    /// The prop takes the name of a design token of this group (`"color"`: the manifest's `tokens` entries named `color.<name>`).
+    /// Its `enum` is then exactly a set of those names, so a value that is not in the theme is an error, whatever the model wrote.
+    #[serde(default)]
+    pub tokens: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

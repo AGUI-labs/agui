@@ -74,6 +74,25 @@ pub fn lint(m: &Manifest) -> Vec<Finding> {
             if s.description.trim().is_empty() {
                 warn(pat.clone(), "no description".into());
             }
+            if let Some(group) = &s.tokens {
+                let known: Vec<&str> = m.tokens.keys().filter_map(|k| k.strip_prefix(&format!("{group}."))).collect();
+                if known.is_empty() {
+                    err(format!("{pat}.tokens"), format!("the manifest has no tokens named '{group}.<name>'"));
+                }
+                match &s.choices {
+                    None => err(pat.clone(), format!("tokens '{group}' needs an enum listing the token names the prop accepts")),
+                    Some(ch) => {
+                        for v in ch {
+                            if !v.as_str().map_or(false, |n| known.contains(&n)) {
+                                err(pat.clone(), format!("enum value {v} is not a '{group}' token of this manifest (known: {})", known.join(", ")));
+                            }
+                        }
+                    }
+                }
+                if ty.map_or(false, |t| t != "string") {
+                    err(pat.clone(), "a token prop is a string".into());
+                }
+            }
             if let Some(ch) = &s.choices {
                 if ch.is_empty() {
                     err(pat.clone(), "enum is empty: nothing could be chosen".into());
@@ -431,6 +450,20 @@ mod tests {
         assert!(w.iter().any(|x| x.contains("'onClick' looks like a framework callback")), "{w:?}");
         assert!(w.iter().any(|x| x.contains("'value-change' is not camelCase")), "{w:?}");
         assert_eq!(w.len(), 3, "label and press are fine: {w:?}");
+    }
+
+    #[test]
+    fn token_props_must_name_tokens_of_the_manifest() {
+        let good = r##"{"id":"x","version":"1.0.0","tokens":{"color.danger":"#e11","color.primary":"#00f","radius.md":"8px"},"components":{"Button":{"semantics":"s","props":{"color":{"type":"string","tokens":"color","enum":["danger","primary"],"default":"primary","description":"d"}}}}}"##;
+        assert!(errors(&lint(&m(good))).is_empty(), "{:?}", lint(&m(good)));
+        let bad_value = good.replace(r#""enum":["danger","primary"]"#, r#""enum":["danger","hotpink"]"#);
+        assert!(errors(&lint(&m(&bad_value))).iter().any(|e| e.contains("not a 'color' token") && e.contains("hotpink")));
+        let no_group = good.replace(r#""tokens":"color""#, r#""tokens":"shadow""#);
+        assert!(errors(&lint(&m(&no_group))).iter().any(|e| e.contains("no tokens named 'shadow.<name>'")));
+        let no_enum = good.replace(r#""enum":["danger","primary"],"default":"primary","#, "");
+        assert!(errors(&lint(&m(&no_enum))).iter().any(|e| e.contains("needs an enum")));
+        let number = good.replace(r#""type":"string","tokens""#, r#""type":"number","tokens""#);
+        assert!(errors(&lint(&m(&number))).iter().any(|e| e.contains("a token prop is a string")));
     }
 
     #[test]
