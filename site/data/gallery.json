@@ -19,7 +19,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -64,7 +64,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:bdd3c6b481fdfc4f0eecb51b2d5d449cdce2d10c7440494e30cf69892c9bcf27"
+    "contentHash": "sha256:f2c2ee7a0f31350276384246c80e32d419f28adfde0e71aced5669ba8abd4241"
    }
   },
   {
@@ -78,7 +78,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -123,7 +123,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:611114ad192ed92177c3e3a95f140dd40ed84766d6b11dd381f6adbba76fa350"
+    "contentHash": "sha256:8fa6d67d7f77c7ef8d24594311487b1d99827074693eae1f9d42430a2b522796"
    }
   },
   {
@@ -137,7 +137,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -233,7 +233,7 @@
       "source": "/root/children/3/children/0"
      }
     ],
-    "contentHash": "sha256:4b35585c1e70f224059392252bed04be49ebf844c5720502110a8f156a870d1f"
+    "contentHash": "sha256:3d7cf3be67b13c301056da3949acb870d7b89d27f1b579723721272f745c1461"
    }
   },
   {
@@ -247,7 +247,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -287,7 +287,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:938c64c5330ea3ae6dae442cffb0203bbf056b3bc4a4c33b4e84e80d16f4e231"
+    "contentHash": "sha256:bbb4b341d77a3819951be4f3494f6545d98a8036c08be91cf892920398a14cf2"
    }
   },
   {
@@ -301,7 +301,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -343,7 +343,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:1a03691fdeea54dc5f819db8c1d8106021fb4b49c1b6fdef4bc4f7449a0d2089"
+    "contentHash": "sha256:63b92f340c9649ba3a117b03884a925a88df432527ea22f31b8609177353c610"
    }
   },
   {
@@ -357,7 +357,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -414,7 +414,7 @@
       "source": "/root/children/1/children/0"
      }
     ],
-    "contentHash": "sha256:19f19307fb368a4f8451ad935e7366348832b7870877332218b239726c9656dd"
+    "contentHash": "sha256:db2d2e92d14abf25aff3cb747be6822bcf55551ac59af268b36aeaecb77651d8"
    }
   },
   {
@@ -428,7 +428,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -476,7 +476,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:a6e201f967d5dfbe66a6817d4b7eb141c71eee637aa1699d6163ac2b89038546"
+    "contentHash": "sha256:ee5b75cb0b72e2a261dad4748e7998351bf0793bfc11f9f42fc66290315b3d2d"
    }
   },
   {
@@ -490,7 +490,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "state": {
@@ -557,7 +557,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:f1eaad160e9e9ecc6202533fb59cd8b7705be10e3b0782dd314b9ef4e8ea0f9f"
+    "contentHash": "sha256:7b0315a18b4ec8066b9638cf692a4df9efb786314d026b210da03c51e16f5a0a"
    }
   },
   {
@@ -571,7 +571,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -606,7 +606,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:b90131e442e2a2e5941b2434b8a9e3646ba4580e471fa29a04202491c70f08c9"
+    "contentHash": "sha256:3d1a6876ae6aabb9b77af8edb8d38951975937213a6bc549157008936cbd2992"
    }
   },
   {
@@ -620,7 +620,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -668,7 +668,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:e447451e8ee0702fc881c1bb647780c93af8edda204a547903eabb1206c35684"
+    "contentHash": "sha256:a86c03bc5e7af0a1f1317386f9538d070ebcfee462552cc23c3599456654a05a"
    }
   },
   {
@@ -682,7 +682,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -701,7 +701,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:dcfb1a9296d56f3af9eb45ad427c9eb2e06d9f0ec3ea001988a18f9c7616fb4f"
+    "contentHash": "sha256:3327bdf8e2f39787ac6b582b1c8afb9fa8a0af426acdb493a157a46de894cdd9"
    }
   },
   {
@@ -715,7 +715,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -731,7 +731,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:85c3b8498434f06725b82068a1b2892e065cfa5bb905d93e00d3f7c8c6ccf078"
+    "contentHash": "sha256:96b970db36df2496055b08d30b92c7d8ff3c3d275d4732c2d7210799dae8943b"
    }
   },
   {
@@ -745,7 +745,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "state": {
@@ -849,7 +849,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:9df8b3204f0d37ae34332cf3268abb6ec7c763ca7a059bf7a8bd6acb2f4291d1"
+    "contentHash": "sha256:b4b53eeafa4b40263927b42737718cb91edd592999c823b69dc47527977f513c"
    }
   },
   {
@@ -863,7 +863,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "state": {
@@ -934,7 +934,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:6905721da8ce6232d421a3d1525eb1ac2c8368b57e826589e48cdd99ef799003"
+    "contentHash": "sha256:1ef8f1bdca7d6afb012480b609317adce159324fff17b462422fda39db33594b"
    }
   },
   {
@@ -948,7 +948,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "state": {
@@ -1015,7 +1015,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:66f12e1ccc538a32a202b344552e3a35c9c34aea0c9bb0ec9639d142b62aefe9"
+    "contentHash": "sha256:bcbbadf4edd7bda26641d10fec0cae3a26d0337b80a00c3977d7454dc8c7156c"
    }
   },
   {
@@ -1029,7 +1029,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "state": {
@@ -1094,7 +1094,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:1ee9a4f848309e6f0bd4bcb31880e7fa63533056d79ca09d6533c6a290e0f816"
+    "contentHash": "sha256:48ff47f86325dc19cb282c4a40c874c5ccf8b6250a6182f631dd66e4ab0dab69"
    }
   },
   {
@@ -1108,7 +1108,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "state": {
@@ -1177,7 +1177,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:1b5fbca0af51924959ca9ca132a00d22b5395bf83224dc38e917108d0329d18a"
+    "contentHash": "sha256:5b0e8ce1a7c7fcf1d831cd5d60096d327843d019ceb81a51a56ce52d6defc83f"
    }
   },
   {
@@ -1191,7 +1191,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "state": {
@@ -1255,7 +1255,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:812a36631e6824883941dbe77e7923823f7eb453d6c53218c764a3b29dcdd5ef"
+    "contentHash": "sha256:31cc60b1f5830c79d657776ece8c5c0ecaeb7ff9d189550b6e7e87ffa0ebc5b8"
    }
   },
   {
@@ -1269,7 +1269,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "state": {
@@ -1350,7 +1350,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:ff1f7c316844e790c8bacfa0084a0832a51ff45fb7a341b4eca583def3900266"
+    "contentHash": "sha256:14adc4ac6390ce61a38e7d96346a1510c5d66fdeca33bbb9fbe545b8e50c1240"
    }
   },
   {
@@ -1364,7 +1364,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -1399,7 +1399,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:c31753db21d3e43aa6eaea96a66f117a840bf406aa0e79b35cc51ed0a380a376"
+    "contentHash": "sha256:9c1ee5aa98df7de32ab26c771b718689cfc14543eada86a522d7957aac9cc2d3"
    }
   },
   {
@@ -1413,7 +1413,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "state": {
@@ -1488,7 +1488,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:f54a232b12822649ac0eac0b52d83feb4c219a40018ee08396996843f1c4989b"
+    "contentHash": "sha256:13ba7d795e6acd4a37917622a42bde768ea2068fad53576ce03258d7c86dbd8a"
    }
   },
   {
@@ -1502,7 +1502,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -1532,7 +1532,7 @@
       "source": "/root/children/0"
      }
     ],
-    "contentHash": "sha256:ae9976bc2ffd367b5ce2a6cc838e10101e2ffd08819509ac64a974f5d3fd3dd0"
+    "contentHash": "sha256:df5c74017fb1f58ec6816493bd448be37643b4558a7c15f359a89a76e40f0519"
    }
   },
   {
@@ -1546,7 +1546,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "state": {
@@ -1646,7 +1646,7 @@
       "source": "/root/children/1/children/1"
      }
     ],
-    "contentHash": "sha256:40fb75784df28602786a08d33de24d6c9bff15a9b4c0fe74e19044299a3b6a14"
+    "contentHash": "sha256:e09f8f5cef14e9045e7a424c3b09b6ae81189b2cc4c2e794b970ce9a82e86e2d"
    }
   },
   {
@@ -1660,7 +1660,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
      }
     },
     "nodes": [
@@ -1707,7 +1707,386 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:708e7b94f75186a88a709da25eb6df59e8eb4e621f20431294222f694d4aafb0"
+    "contentHash": "sha256:dac5b844ce5baaa83885e3db0436927fd00c13c61cfe8ba01b8cb5cb4c45fcc7"
+   }
+  },
+  {
+   "name": "Tabs",
+   "group": "Layout",
+   "about": "Tab labels; show matching content with visible.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"state\": {\n    \"tab\": {\n      \"type\": \"string\",\n      \"initial\": \"Overview\"\n    }\n  },\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Stack\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"Tabs\",\n        \"props\": {\n          \"tabs\": [\n            \"Overview\",\n            \"Usage\",\n            \"Billing\"\n          ],\n          \"value\": {\n            \"bind\": \"state.tab\"\n          }\n        },\n        \"on\": {\n          \"change\": [\n            {\n              \"action\": \"state.set\",\n              \"target\": \"tab\",\n              \"value\": {\n                \"bind\": \"event.value\"\n              }\n            }\n          ]\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": \"A summary of the project.\"\n        },\n        \"visible\": {\n          \"fn\": \"eq\",\n          \"args\": [\n            {\n              \"bind\": \"state.tab\"\n            },\n            \"Overview\"\n          ]\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": \"Seats and API calls this month.\"\n        },\n        \"visible\": {\n          \"fn\": \"eq\",\n          \"args\": [\n            {\n              \"bind\": \"state.tab\"\n            },\n            \"Usage\"\n          ]\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": \"Invoices and the payment method.\"\n        },\n        \"visible\": {\n          \"fn\": \"eq\",\n          \"args\": [\n            {\n              \"bind\": \"state.tab\"\n            },\n            \"Billing\"\n          ]\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+     }
+    },
+    "state": {
+     "tab": {
+      "initial": "Overview",
+      "type": "string"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Stack",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "Tabs",
+      "parent": 0,
+      "props": {
+       "tabs": [
+        "Overview",
+        "Usage",
+        "Billing"
+       ],
+       "value": {
+        "bind": "state.tab"
+       }
+      },
+      "on": {
+       "change": [
+        {
+         "action": "state.set",
+         "target": "tab",
+         "value": {
+          "bind": "event.value"
+         }
+        }
+       ]
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": "A summary of the project."
+      },
+      "visible": {
+       "args": [
+        {
+         "bind": "state.tab"
+        },
+        "Overview"
+       ],
+       "fn": "eq"
+      },
+      "source": "/root/children/1"
+     },
+     {
+      "key": "@/root/children/2",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": "Seats and API calls this month."
+      },
+      "visible": {
+       "args": [
+        {
+         "bind": "state.tab"
+        },
+        "Usage"
+       ],
+       "fn": "eq"
+      },
+      "source": "/root/children/2"
+     },
+     {
+      "key": "@/root/children/3",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": "Invoices and the payment method."
+      },
+      "visible": {
+       "args": [
+        {
+         "bind": "state.tab"
+        },
+        "Billing"
+       ],
+       "fn": "eq"
+      },
+      "source": "/root/children/3"
+     }
+    ],
+    "contentHash": "sha256:42c701e9df16ce9c67cef070c62e686201b7421a5c1d63c38a4b5c0a207a4b49"
+   }
+  },
+  {
+   "name": "StatusDot",
+   "group": "Text and media",
+   "about": "A coloured dot for a state, with an optional label.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Stack\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"StatusDot\",\n        \"props\": {\n          \"status\": \"running\",\n          \"label\": \"Running\"\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"StatusDot\",\n        \"props\": {\n          \"status\": \"paused\",\n          \"label\": \"Paused\"\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"StatusDot\",\n        \"props\": {\n          \"status\": \"dead\",\n          \"label\": \"Failed\"\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Stack",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "StatusDot",
+      "parent": 0,
+      "props": {
+       "label": "Running",
+       "size": 8,
+       "status": "running"
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "StatusDot",
+      "parent": 0,
+      "props": {
+       "label": "Paused",
+       "size": 8,
+       "status": "paused"
+      },
+      "source": "/root/children/1"
+     },
+     {
+      "key": "@/root/children/2",
+      "kind": "component",
+      "name": "StatusDot",
+      "parent": 0,
+      "props": {
+       "label": "Failed",
+       "size": 8,
+       "status": "dead"
+      },
+      "source": "/root/children/2"
+     }
+    ],
+    "contentHash": "sha256:14653312311ecb2a8c5e8771e106eeb33a6d7350a1d97c3f837110968bd188e7"
+   }
+  },
+  {
+   "name": "Copyable",
+   "group": "Text and media",
+   "about": "Shows text with a copy button.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Copyable\",\n    \"props\": {\n      \"value\": \"sk_live_4f9a2c81d7\",\n      \"display\": \"sk_live_4f9a…\"\n    }\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Copyable",
+      "parent": null,
+      "props": {
+       "display": "sk_live_4f9a…",
+       "value": "sk_live_4f9a2c81d7"
+      },
+      "source": "/root"
+     }
+    ],
+    "contentHash": "sha256:aa7ccd5b8d94a39e4e51ebffc6ce7ebc23f2a10f9674b8511be39cc233811cce"
+   }
+  },
+  {
+   "name": "MultiSelect",
+   "group": "Inputs",
+   "about": "Several options at once; value is the chosen options joined with commas.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"state\": {\n    \"tags\": {\n      \"type\": \"string\",\n      \"initial\": \"Design,Code\"\n    }\n  },\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Stack\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"MultiSelect\",\n        \"props\": {\n          \"options\": [\n            \"Design\",\n            \"Code\",\n            \"Docs\",\n            \"Support\"\n          ],\n          \"value\": {\n            \"bind\": \"state.tags\"\n          },\n          \"placeholder\": \"Pick teams\"\n        },\n        \"on\": {\n          \"change\": [\n            {\n              \"action\": \"state.set\",\n              \"target\": \"tags\",\n              \"value\": {\n                \"bind\": \"event.value\"\n              }\n            }\n          ]\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": {\n            \"fn\": \"concat\",\n            \"args\": [\n              \"Chosen: \",\n              {\n                \"bind\": \"state.tags\"\n              }\n            ]\n          }\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+     }
+    },
+    "state": {
+     "tags": {
+      "initial": "Design,Code",
+      "type": "string"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Stack",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "MultiSelect",
+      "parent": 0,
+      "props": {
+       "disabled": false,
+       "mode": "multiple",
+       "options": [
+        "Design",
+        "Code",
+        "Docs",
+        "Support"
+       ],
+       "placeholder": "Pick teams",
+       "searchable": true,
+       "value": {
+        "bind": "state.tags"
+       }
+      },
+      "on": {
+       "change": [
+        {
+         "action": "state.set",
+         "target": "tags",
+         "value": {
+          "bind": "event.value"
+         }
+        }
+       ]
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": {
+        "args": [
+         "Chosen: ",
+         {
+          "bind": "state.tags"
+         }
+        ],
+        "fn": "concat"
+       }
+      },
+      "source": "/root/children/1"
+     }
+    ],
+    "contentHash": "sha256:3ea09a4bb5da3226f26abd46787d67a0223eb1460ea46c2f9e3ccf3b0de81d39"
+   }
+  },
+  {
+   "name": "TimePicker",
+   "group": "Inputs",
+   "about": "A time as HH:MM.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"state\": {\n    \"at\": {\n      \"type\": \"string\",\n      \"initial\": \"09:30\"\n    }\n  },\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Stack\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"TimePicker\",\n        \"props\": {\n          \"label\": \"Meeting at\",\n          \"value\": {\n            \"bind\": \"state.at\"\n          }\n        },\n        \"on\": {\n          \"change\": [\n            {\n              \"action\": \"state.set\",\n              \"target\": \"at\",\n              \"value\": {\n                \"bind\": \"event.value\"\n              }\n            }\n          ]\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": {\n            \"fn\": \"concat\",\n            \"args\": [\n              \"Starts at \",\n              {\n                \"bind\": \"state.at\"\n              }\n            ]\n          }\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+     }
+    },
+    "state": {
+     "at": {
+      "initial": "09:30",
+      "type": "string"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Stack",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "TimePicker",
+      "parent": 0,
+      "props": {
+       "format": "24h",
+       "label": "Meeting at",
+       "value": {
+        "bind": "state.at"
+       }
+      },
+      "on": {
+       "change": [
+        {
+         "action": "state.set",
+         "target": "at",
+         "value": {
+          "bind": "event.value"
+         }
+        }
+       ]
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": {
+        "args": [
+         "Starts at ",
+         {
+          "bind": "state.at"
+         }
+        ],
+        "fn": "concat"
+       }
+      },
+      "source": "/root/children/1"
+     }
+    ],
+    "contentHash": "sha256:9b6b020851b5d157404a299daf27c2db94c3af3ead18e7d49d88fe5abfacf33d"
    }
   }
  ]

@@ -45,6 +45,7 @@ async function run(file) {
     one.sort((a, b) => a - b);
     return { timings: window.__TIMINGS__, mount: window.__MOUNT_MS__, burst, one: one[10], dom: document.querySelectorAll("p").length };
   });
+  r.heap = (await page.metrics()).JSHeapUsedSize;
   await page.close();
   return r;
 }
@@ -57,5 +58,6 @@ console.log("| metric | JS reference | Rust wasm + host |\n|---|---|---|");
 console.log(`| mount (parse + build + apply) | ${f("js", "mount")} | ${f("wasm", "mount")} |`);
 console.log(`| burst: 1,000 state writes in one handler | ${f("js", "burst")} | ${f("wasm", "burst")} |`);
 console.log(`| single update (1 state, 10 nodes bound) | ${f("js", "one")} | ${f("wasm", "one")} |`);
+console.log(`| JS heap used after mount + updates (MB) | ${(median(res.js.map((r) => r.heap)) / 1048576).toFixed(1)} | ${(median(res.wasm.map((r) => r.heap)) / 1048576).toFixed(1)} |`);
 if (process.argv.includes("--phases")) console.log("wasm mount phases (ms, last run):", JSON.stringify(Object.fromEntries(Object.entries(res.wasm.at(-1).timings || {}).map(([k, v]) => [k, +v.toFixed(1)]))));
 console.log(`dom nodes: js ${res.js[0].dom}, wasm ${res.wasm[0].dom}; wasm gzip ${spawnSync("sh", ["-c", `gzip -c ${root}/packages/web/pkg/luna_runtime_bg.wasm | wc -c`], { encoding: "utf8" }).stdout.trim()} bytes`);

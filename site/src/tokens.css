@@ -1,0 +1,403 @@
+/* Tokens copied from solidUI (src/styles/theme.css, themes/ink.css, fonts.css). The Luna site uses the Ink preset. */
+@font-face {
+  font-family: "Allo";
+  src: url("fonts/allo-variable-friendly.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Allo";
+  src: url("fonts/allo-variable-friendly-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-036F, U+2000-206F, U+2070-209F, U+20A0-20CF, U+2113, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Paper Mono";
+  src: url("fonts/PaperMono-Variable.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+/* ==========================================================================
+   Centralized Warm Theme Tokens:
+   - Dark mode (default): Warm Espresso & Honey Amber
+   - Light mode (:root[data-theme="light"]): Warm Parchment & Terracotta Ink
+   All surfaces, text, accents, syntax colors, fonts, and motion curves live here.
+   ========================================================================== */
+:root {
+  /* ---------------------------------------------------------------------
+     Surfaces (Warm Espresso)
+     --------------------------------------------------------------------- */
+  --color-bg-base: #12100e;
+  --color-bg-surface: #191613;
+  --color-bg-surface-2: #221e1a;
+  --color-bg-surface-3: #2c2721;
+  --color-bg-overlay: rgba(18, 16, 14, 0.76);
+
+  --color-border-subtle: #26211c;
+  --color-border: #342d26;
+  --color-border-strong: #473e34;
+
+  /* ---------------------------------------------------------------------
+     Text (Warm Ivory & Sandstone)
+     --------------------------------------------------------------------- */
+  --color-text-primary: #f3ece1;
+  --color-text-secondary: #b7ab9a;
+  --color-text-tertiary: #887c6d;
+  --color-text-disabled: #5a5146;
+  --color-text-inverse: #12100e;
+  --color-text-link: var(--color-primary-300);
+
+  /* ---------------------------------------------------------------------
+     Primary — Warm Amber / Terracotta
+     --------------------------------------------------------------------- */
+  --color-primary-50: #fef8ee;
+  --color-primary-100: #fcecd2;
+  --color-primary-200: #f8d6a4;
+  --color-primary-300: #f2bc6d;
+  --color-primary-400: #e89b42;
+  --color-primary-500: #d97e24;
+  --color-primary-600: #c26518;
+  --color-primary-700: #9f4c14;
+  --color-primary-800: #7f3c16;
+  --color-primary-900: #683215;
+
+  --color-primary: var(--color-primary-500);
+  --color-primary-hover: var(--color-primary-600);
+  --color-primary-active: var(--color-primary-700);
+  --color-primary-subtle-bg: rgba(232, 155, 66, 0.13);
+  --color-primary-subtle-border: rgba(232, 155, 66, 0.32);
+
+  /* ---------------------------------------------------------------------
+     Secondary — Warm Copper Rose
+     --------------------------------------------------------------------- */
+  --color-secondary-50: #fdf5f2;
+  --color-secondary-100: #fae6df;
+  --color-secondary-200: #f4cbbe;
+  --color-secondary-300: #eba692;
+  --color-secondary-400: #df7f64;
+  --color-secondary-500: #cf6246;
+  --color-secondary-600: #b84d33;
+  --color-secondary-700: #993e29;
+  --color-secondary-800: #7d3525;
+  --color-secondary-900: #672f23;
+
+  --color-secondary: var(--color-secondary-500);
+  --color-secondary-hover: var(--color-secondary-600);
+  --color-secondary-active: var(--color-secondary-700);
+  --color-secondary-subtle-bg: rgba(223, 127, 100, 0.13);
+  --color-secondary-subtle-border: rgba(223, 127, 100, 0.32);
+
+  /* ---------------------------------------------------------------------
+     Status colors (warm-harmonized for eye comfort)
+     --------------------------------------------------------------------- */
+  --color-success-500: #4eb86e;
+  --color-success-600: #399a57;
+  --color-success: var(--color-success-500);
+  --color-success-subtle-bg: rgba(78, 184, 110, 0.13);
+  --color-success-subtle-text: #7dd694;
+  --color-success-subtle-border: rgba(78, 184, 110, 0.3);
+
+  --color-danger-500: #e56b5d;
+  --color-danger-600: #cc5244;
+  --color-danger: var(--color-danger-500);
+  --color-danger-subtle-bg: rgba(229, 107, 93, 0.13);
+  --color-danger-subtle-text: #f08e82;
+  --color-danger-subtle-border: rgba(229, 107, 93, 0.3);
+
+  --color-warning-500: #e6a23c;
+  --color-warning-600: #cc8824;
+  --color-warning: var(--color-warning-500);
+  --color-warning-subtle-bg: rgba(230, 162, 60, 0.13);
+  --color-warning-subtle-text: #f3c06b;
+  --color-warning-subtle-border: rgba(230, 162, 60, 0.3);
+
+  --color-info-500: #5ab8b2;
+  --color-info-600: #419a94;
+  --color-info: var(--color-info-500);
+  --color-info-subtle-bg: rgba(90, 184, 178, 0.13);
+  --color-info-subtle-text: #7fd1cb;
+  --color-info-subtle-border: rgba(90, 184, 178, 0.3);
+
+  --color-pending-500: #dfb038;
+  --color-pending-600: #c29321;
+  --color-pending: var(--color-pending-500);
+  --color-pending-subtle-bg: rgba(223, 176, 56, 0.13);
+  --color-pending-subtle-text: #f0cc69;
+  --color-pending-subtle-border: rgba(223, 176, 56, 0.3);
+
+  --color-halted-500: #8c8070;
+  --color-halted-600: #6e6355;
+  --color-halted: var(--color-halted-500);
+  --color-halted-subtle-bg: rgba(183, 171, 154, 0.12);
+  --color-halted-subtle-text: #b7ab9a;
+  --color-halted-subtle-border: rgba(183, 171, 154, 0.28);
+
+  /* ---------------------------------------------------------------------
+     Typography (Allo + Paper Mono from milindmishra.com)
+     --------------------------------------------------------------------- */
+  --font-sans: "Allo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Paper Mono", "SF Mono", SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2.5rem;
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-relaxed: 1.65;
+
+  /* ---------------------------------------------------------------------
+     Radius
+     --------------------------------------------------------------------- */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-full: 9999px;
+
+  /* ---------------------------------------------------------------------
+     Flat border-driven elevation (no drop shadows)
+     --------------------------------------------------------------------- */
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-focus-ring: 0 0 0 2px var(--color-primary-subtle-border);
+
+  /* ---------------------------------------------------------------------
+     Sidebar, Code, Syntax & Preview surfaces (Warm Dark)
+     --------------------------------------------------------------------- */
+  --sidebar-width: 240px;
+  --sidebar-bg: #151310;
+  --sidebar-border: var(--color-border);
+  --sidebar-text: var(--color-text-secondary);
+  --sidebar-text-active: var(--color-text-primary);
+  --sidebar-icon: var(--color-text-tertiary);
+  --sidebar-icon-active: var(--color-primary);
+  --sidebar-item-bg-hover: rgba(243, 236, 225, 0.05);
+  --sidebar-item-bg-active: var(--color-primary-subtle-bg);
+  --sidebar-item-radius: var(--radius-md);
+  --sidebar-section-label: var(--color-text-tertiary);
+
+  --color-sidebar-bg: var(--sidebar-bg);
+  --color-code-bg: #14110e;
+  --color-code-text: #efe6d5;
+
+  /* Syntax highlighting (Dark — Warm Espresso / Amber) */
+  --syntax-comment: #8a7f72;
+  --syntax-punctuation: #c4b59d;
+  --syntax-tag: #eb8a6b;
+  --syntax-number: #f5a25d;
+  --syntax-string: #c8bf7a;
+  --syntax-attr-name: #e6b46b;
+  --syntax-attr-value: #c8bf7a;
+  --syntax-operator: #d9a773;
+  --syntax-function: #f2be74;
+  --syntax-keyword: #e07b67;
+  --syntax-regex: #e5b567;
+
+  /* ---------------------------------------------------------------------
+     Layout & motion curves
+     --------------------------------------------------------------------- */
+  --topbar-height: 64px;
+  --content-max-width: 1440px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --transition-fast: 120ms var(--ease-out);
+  --transition-base: 180ms var(--ease-out);
+  --transition-slow: 250ms var(--ease-out);
+}
+
+:root[data-theme="light"] {
+  /* Warm Cream / Oat Paper (gentle, glare-free) */
+  --color-bg-base: #f7f3eb;
+  --color-bg-surface: #fcfaf5;
+  --color-bg-surface-2: #efe9dc;
+  --color-bg-surface-3: #e5dccb;
+  --color-bg-overlay: rgba(247, 243, 235, 0.84);
+
+  --color-border-subtle: #e7dfd0;
+  --color-border: #d8cebc;
+  --color-border-strong: #bfb29c;
+
+  --color-text-primary: #241d17;
+  --color-text-secondary: #5c5044;
+  --color-text-tertiary: #847566;
+  --color-text-disabled: #aba092;
+  --color-text-inverse: #fcfaf5;
+  --color-text-link: var(--color-primary-700);
+
+  --color-primary-subtle-bg: rgba(194, 101, 24, 0.11);
+  --color-primary-subtle-border: rgba(194, 101, 24, 0.28);
+
+  --color-success-subtle-bg: rgba(42, 111, 62, 0.11);
+  --color-success-subtle-text: #2a6f3e;
+  --color-success-subtle-border: rgba(42, 111, 62, 0.28);
+
+  --color-danger-subtle-bg: rgba(166, 58, 46, 0.1);
+  --color-danger-subtle-text: #a63a2e;
+  --color-danger-subtle-border: rgba(166, 58, 46, 0.28);
+
+  --color-warning-subtle-bg: rgba(154, 91, 19, 0.1);
+  --color-warning-subtle-text: #9a5b13;
+  --color-warning-subtle-border: rgba(154, 91, 19, 0.28);
+
+  --color-info-subtle-bg: rgba(37, 110, 107, 0.1);
+  --color-info-subtle-text: #256e6b;
+  --color-info-subtle-border: rgba(37, 110, 107, 0.28);
+
+  --color-pending-subtle-bg: rgba(140, 100, 17, 0.1);
+  --color-pending-subtle-text: #8c6411;
+  --color-pending-subtle-border: rgba(140, 100, 17, 0.28);
+
+  --color-halted-subtle-bg: rgba(92, 80, 68, 0.1);
+  --color-halted-subtle-text: #5c5044;
+  --color-halted-subtle-border: rgba(92, 80, 68, 0.26);
+
+  --sidebar-bg: #f2ece0;
+  --sidebar-item-bg-hover: rgba(36, 29, 23, 0.05);
+
+  --color-sidebar-bg: var(--sidebar-bg);
+  --color-code-bg: #f9f5ec;
+  --color-code-text: #2c241e;
+
+  /* Syntax highlighting (Light — Warm Paper / Sepia Ink) */
+  --syntax-comment: #8a7e72;
+  --syntax-punctuation: #6e6053;
+  --syntax-tag: #b5452e;
+  --syntax-number: #c2591b;
+  --syntax-string: #6c7022;
+  --syntax-attr-name: #9c5b1a;
+  --syntax-attr-value: #6c7022;
+  --syntax-operator: #8f5322;
+  --syntax-function: #b06218;
+  --syntax-keyword: #9e3b33;
+  --syntax-regex: #9a6b16;
+}
+
+/* ==========================================================================
+   Theme Preset: Ink (Monochrome)
+   - Dark: Crisp Carbon & Graphite Neutral
+   - Light: Alabaster Newsprint & Charcoal Ink
+   ========================================================================== */
+:root[data-preset="ink"][data-theme="dark"] {
+  --theme-swatch-primary: #d4d4d8;
+  --theme-swatch-surface: #141414;
+
+  --color-bg-base: #0c0c0c;
+  --color-bg-surface: #141414;
+  --color-bg-surface-2: #1c1c1c;
+  --color-bg-surface-3: #262626;
+  --color-bg-overlay: rgba(12, 12, 12, 0.8);
+
+  --color-border-subtle: #1f1f1f;
+  --color-border: #2c2c2c;
+  --color-border-strong: #404040;
+
+  --color-text-primary: #f4f4f5;
+  --color-text-secondary: #a1a1aa;
+  --color-text-tertiary: #71717a;
+  --color-text-disabled: #52525b;
+  --color-text-inverse: #0c0c0c;
+  --color-text-link: #e4e4e7;
+
+  --color-primary-300: #e4e4e7;
+  --color-primary-400: #d4d4d8;
+  --color-primary-500: #71717a;
+  --color-primary-600: #3f3f46;
+  --color-primary-700: #27272a;
+  --color-primary: var(--color-primary-500);
+  --color-primary-hover: var(--color-primary-600);
+  --color-primary-active: var(--color-primary-700);
+  --color-primary-subtle-bg: rgba(244, 244, 245, 0.08);
+  --color-primary-subtle-border: rgba(244, 244, 245, 0.22);
+
+  --sidebar-bg: #101010;
+  --sidebar-item-bg-hover: rgba(244, 244, 245, 0.05);
+  --color-sidebar-bg: var(--sidebar-bg);
+
+  --color-code-bg: #111111;
+  --color-code-text: #e4e4e7;
+
+  --syntax-comment: #71717a;
+  --syntax-punctuation: #a1a1aa;
+  --syntax-tag: #e4e4e7;
+  --syntax-number: #d4d4d8;
+  --syntax-string: #a3e6b8;
+  --syntax-attr-name: #d4d4d8;
+  --syntax-attr-value: #a3e6b8;
+  --syntax-operator: #a1a1aa;
+  --syntax-function: #f4f4f5;
+  --syntax-keyword: #f0928f;
+  --syntax-regex: #e5c687;
+}
+
+:root[data-preset="ink"][data-theme="light"] {
+  --theme-swatch-primary: #18181b;
+  --theme-swatch-surface: #ffffff;
+
+  --color-bg-base: #fafafa;
+  --color-bg-surface: #ffffff;
+  --color-bg-surface-2: #f0f0f2;
+  --color-bg-surface-3: #e4e4e7;
+  --color-bg-overlay: rgba(250, 250, 250, 0.88);
+
+  --color-border-subtle: #eaeaea;
+  --color-border: #d8d8dc;
+  --color-border-strong: #b8b8c0;
+
+  --color-text-primary: #111113;
+  --color-text-secondary: #52525b;
+  --color-text-tertiary: #71717a;
+  --color-text-disabled: #a1a1aa;
+  --color-text-inverse: #ffffff;
+  --color-text-link: #18181b;
+
+  --color-primary-300: #52525b;
+  --color-primary-400: #3f3f46;
+  --color-primary-500: #27272a;
+  --color-primary-600: #18181b;
+  --color-primary-700: #09090b;
+  --color-primary: var(--color-primary-600);
+  --color-primary-hover: var(--color-primary-700);
+  --color-primary-active: #000000;
+  --color-primary-subtle-bg: rgba(24, 24, 27, 0.07);
+  --color-primary-subtle-border: rgba(24, 24, 27, 0.2);
+
+  --sidebar-bg: #f4f4f5;
+  --sidebar-item-bg-hover: rgba(17, 17, 19, 0.05);
+  --color-sidebar-bg: var(--sidebar-bg);
+
+  --color-code-bg: #f7f7f8;
+  --color-code-text: #18181b;
+
+  --syntax-comment: #71717a;
+  --syntax-punctuation: #52525b;
+  --syntax-tag: #18181b;
+  --syntax-number: #b45309;
+  --syntax-string: #15803d;
+  --syntax-attr-name: #3f3f46;
+  --syntax-attr-value: #15803d;
+  --syntax-operator: #52525b;
+  --syntax-function: #09090b;
+  --syntax-keyword: #b91c1c;
+  --syntax-regex: #a16207;
+}

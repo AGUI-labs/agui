@@ -5,3 +5,34 @@ bench/spike/dist/
 tools/node_modules/
 tools/preview/out/
 eval/results/
+
+# generated site output (node site/build.mjs)
+site/dist/
+site/dist-*/
+dist-luna-kit/
+
+# secrets and local config: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.npmrc
+.claude/
+.claude-flow/
+
+# OS / editor / logs / local state
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.log
+*.pid
+*.tmp
+npm-debug.log*
+coverage/
+.cache/
+
+# packaging leftovers
+*.tgz

@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { highlight } from "./src/hl.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
@@ -18,11 +19,12 @@ const MOCKS = {
   users: { "https://api.example.com/users?role=admin": { delayMs: 500, body: { users: [{ name: "Asha" }, { name: "Dev" }] } }, "https://api.example.com/users?role=guest": { delayMs: 500, body: { users: [{ name: "Sam" }] } } },
 };
 const lists = JSON.parse(read("data/lists.json"));
+const { NATIVE } = await import("./data/native-gallery.mjs");
 MOCKS.lists = lists.mocks ?? {};
 
 const link = (l, h) => {
   const comp = h.match(/^\/luna-docs\/components\/(\w+)$/), page = h.match(/^\/luna-docs\/([\w-]+)$/);
-  if (comp) return `<a href="#/components/${comp[1]}">${l}</a>`;
+  if (comp) return `<a href="#/components/solidui/${comp[1]}">${l}</a>`;
   if (page) return `<a href="#/${page[1]}">${l}</a>`;
   if (h.startsWith("#/")) return `<a href="${h}">${l}</a>`;
   return `<a href="${h}" target="_blank" rel="noopener">${l}</a>`;
@@ -41,9 +43,9 @@ function md(src) {
       i++;
       if (info.startsWith("luna-live")) {
         const opt = {}; for (const m of info.matchAll(/(\w+)=(\S+)/g)) opt[m[1]] = m[2];
-        lives.push({ code: b.join("\n"), title: opt.title, mock: opt.mock });
-        o += `<div data-live="${lives.length - 1}"></div>`;
-      } else o += `<div class="code"><button class="cp">Copy</button><pre><code>${esc(b.join("\n"))}</code></pre></div>`;
+        lives.push({ code: b.join("\n"), title: opt.title, mock: opt.mock, reg: opt.reg || "solidui" });
+        o += `<div data-live="${lives.length - 1}" data-kind="doc"></div>`;
+      } else o += `<div class="code"><div class="cb"><button class="cbtn" type="button">Copy</button></div><pre><code>${highlight(b.join("\n"), info.split(/\s/)[0])}</code></pre></div>`;
       continue;
     }
     const h = s.match(/^(#{1,3})\s+(.*)$/);
@@ -55,7 +57,7 @@ function md(src) {
       o += `<div class="tw"><table><thead><tr>${hd.map((x) => `<th>${inline(x)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((x) => `<td>${inline(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
       continue;
     }
-    if (s.startsWith(">")) { const p = []; while (i < L.length && L[i].trim().startsWith(">")) p.push(L[i++].trim().replace(/^>\s?/, "")); o += `<aside class="note">${inline(p.join(" "))}</aside>`; continue; }
+    if (s.startsWith(">")) { const p = []; while (i < L.length && L[i].trim().startsWith(">")) p.push(L[i++].trim().replace(/^>\s?/, "")); { const t = p.join(" "), kind = /^\**(warning|caution|careful|never|danger)/i.test(t) ? "amber" : /^\**(tip|short answer|good to know)/i.test(t) ? "green" : /^\**(honest|limit|not yet|caveat)/i.test(t) ? "rose" : "blue"; o += `<aside class="note" data-hue="${kind}">${inline(t)}</aside>`; } continue; }
     if (/^[-*]\s+/.test(s)) { const it = []; while (i < L.length && /^[-*]\s+/.test(L[i].trim())) it.push(L[i++].trim().replace(/^[-*]\s+/, "")); o += `<ul>${it.map((x) => `<li>${inline(x)}</li>`).join("")}</ul>`; continue; }
     if (/^\d+\.\s+/.test(s)) { const it = []; while (i < L.length && /^\d+\.\s+/.test(L[i].trim())) it.push(L[i++].trim().replace(/^\d+\.\s+/, "")); o += `<ol>${it.map((x) => `<li>${inline(x)}</li>`).join("")}</ol>`; continue; }
     const p = [s]; i++;
@@ -65,6 +67,7 @@ function md(src) {
   return o;
 }
 
+
 const pages = fs.readdirSync(path.join(here, "content")).filter((f) => f.endsWith(".md")).map((f) => {
   const raw = read(`content/${f}`); const m = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   const g = (k) => m[1].match(new RegExp(`^${k}:\\s*(.+)$`, "m"))?.[1].trim();
@@ -72,58 +75,219 @@ const pages = fs.readdirSync(path.join(here, "content")).filter((f) => f.endsWit
 }).sort((a, b) => a.order - b.order);
 
 const gallery = JSON.parse(read("data/gallery.json"));
-const manifest = JSON.parse(read("data/manifest.json")).components;
+const REGS = {
+  native: { key: "native", label: "Native", registry: "minimal-ui", gallery: { groups: NATIVE.groups, items: NATIVE.items }, manifest: JSON.parse(read("data/manifest-native.json")).components,
+    blurb: "The small reference registry (minimal-ui): the Luna components drawn with plain DOM and system styling, no library. It looks like the platform's own controls." },
+  solidui: { key: "solidui", label: "solidUI", registry: "solidui", gallery, manifest: JSON.parse(read("data/manifest.json")).components,
+    blurb: "The whole solidUI library, grouped in six categories. Every component has its import, notes and props; the ones in the Luna registry also run live here." },
+};
 const groups = ["Start here", "Tutorials", "Reference", "For AI agents"];
+// ---- component sets: every solidUI library component (catalog) and the Luna registry components, grouped in the same six categories ----
+const CATS = ["Inputs & Controls", "Layout & Surfaces", "Overlays & Floating", "Navigation & Disclosure", "Data & Feedback", "Icons & Utilities"];
+const catalog = JSON.parse(read("data/solid-catalog.json"));
+const LUNA_CAT = { Button: 0, Checkbox: 0, Select: 0, Switch: 0, Input: 0, MultiSelect: 0, DatePicker: 0, TimePicker: 0, Stack: 1, Row: 1, Grid: 1, Card: 1, Divider: 1, Heading: 1, Text: 1, Modal: 2, Tooltip: 2, Tabs: 3, Accordion: 3, Table: 4, Badge: 4, Avatar: 4, Image: 4, EmptyState: 4, Progress: 4, Spinner: 4, Skeleton: 4, Copyable: 4, StatusDot: 4 };
+const CAT_OF_LUNA_ALIAS = { Badge: "Pills", Skeleton: "Skeleton & Presets" };
+const slugify = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const lunaNames = (r) => r.gallery.items.map((i) => i.name);
+const ENTRIES = { solidui: [], native: [] };
+{
+  const lunaSolid = new Set(lunaNames(REGS.solidui)), used = new Set();
+  for (const cat of CATS) {
+    for (const cd of catalog.filter((x) => x.category === cat)) {
+      const luna = [...lunaSolid].find((n) => n === cd.name || CAT_OF_LUNA_ALIAS[n] === cd.name);
+      if (luna) used.add(luna);
+      ENTRIES.solidui.push({ key: slugify(cd.name), name: cd.name, cat, cd, luna });
+    }
+    for (const n of lunaSolid) if (!used.has(n) && CATS[LUNA_CAT[n]] === cat && !catalog.some((x) => x.name === n || CAT_OF_LUNA_ALIAS[n] === x.name)) { used.add(n); ENTRIES.solidui.push({ key: slugify(n), name: n, cat, luna: n }); }
+  }
+  for (const cat of CATS) for (const n of lunaNames(REGS.native)) if (CATS[LUNA_CAT[n]] === cat) ENTRIES.native.push({ key: slugify(n), name: n, cat, luna: n });
+}
+const hrefOf = (set, lunaName) => { const e = ENTRIES[set].find((x) => x.luna === lunaName); return `#/components/${set}/${e.key}`; };
+const nSolid = ENTRIES.solidui.length, nNative = ENTRIES.native.length;
+
+const I = {
+  home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', play: '<path d="m6 3 14 9-14 9z"/>', book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',
+  grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>', bot: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M9 14h.01M15 14h.01"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', sidebar: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+};
+const ic = (n, s = 15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+const GHUE = { "Start here": "green", Tutorials: "blue", Reference: "amber", "For AI agents": "violet" };
+const CHUE = ["blue", "teal", "rose", "violet", "amber", "green"];
+const GICON = { "Start here": "home", Tutorials: "book", Reference: "list", "For AI agents": "bot" };
+
 let nav = "", html = "";
+const q = (...a) => esc(a.join(" ").toLowerCase());
+const navLink = (href, v, title, icon, pill, extra = "", tone = "") => `<a href="${href}" data-v="${v}" data-title="${esc(title)}" data-q="${q(title)}" ${extra}>${icon ? ic(icon, 17) : ""}<span class="t">${esc(title)}</span>${pill != null ? `<span class="pill ${tone}">${pill}</span>` : ""}</a>`;
+const nComp = nSolid + nNative;
+const nGuides = pages.length;
 
+nav += navLink("#/overview", "overview", "Overview", "home", nComp + nGuides);
+nav += navLink("#/playground", "playground", "Playground", "play", "Lab", "", "amber");
+nav += navLink("#/components", "components", "Native vs solidUI", "grid", "2", "", "green");
+nav += navLink("#/benchmarks", "benchmarks", "Benchmarks", "chart", "Data", "", "teal");
+nav += `<div class="sec" data-grp="registry"><span>Component registry</span><span class="pill">2</span></div>@@ACC@@`;
+let navAcc = "";
 for (const g of groups) {
-  nav += `<h4>${g}</h4>`;
-  for (const p of pages.filter((x) => x.group === g)) {
-    nav += `<a href="#/${p.slug}" data-v="${p.slug}">${esc(p.title)}</a>`;
-    html += `<section class="page" data-page="${p.slug}"><div class="eyebrow">${g}</div><h1>${esc(p.title)}</h1><p class="lead">${esc(p.desc)}</p>${md(p.body)}</section>`;
-  }
+  const ps = pages.filter((x) => x.group === g);
+  nav += `<div class="sec" data-hue="${GHUE[g]}" data-grp="${g}"><span>${g}</span><span class="pill">${ps.length}</span></div>`;
+  for (const p of ps) nav += navLink(`#/${p.slug}`, p.slug, p.title, null, null, `data-grp="${g}"`);
 }
-nav += `<h4>Playground</h4><a href="#/playground" data-v="playground">Try Luna JSON</a>`;
-html += `<section class="page" data-page="playground"><div class="eyebrow">Playground</div><h1>Playground</h1><p class="lead">Write or paste Luna JSON. The real compiler (the Rust code behind the <code>luna</code> command, compiled to wasm) checks it as you type and a valid document runs on the Rust runtime. Nothing is sent anywhere: API calls use fake servers.</p><div class="pg-head"><label>Load an example <select id="pg-select"></select></label></div><div id="pg-host"></div></section>`;
 
-nav += `<h4>Components</h4><a href="#/components" data-v="components">All ${gallery.items.length} components</a>`;
-let idx = `<section class="page" data-page="components"><div class="eyebrow">Components</div><h1>Components</h1><p class="lead">The ${gallery.items.length} components of the <code>solidui</code> registry. An agent can only use these. Each page has the Luna JSON, an editable live preview, and every prop, event and children rule.</p>`;
-for (const grp of gallery.groups) {
-  nav += `<div class="sub">${esc(grp)}</div>`; idx += `<h2>${esc(grp)}</h2><div class="cards">`;
-  for (const it of gallery.items.filter((x) => x.group === grp)) {
-    nav += `<a class="mono ind" href="#/components/${it.name}" data-v="components/${it.name}">${it.name}</a>`;
-    idx += `<a class="card-l" href="#/components/${it.name}"><b class="mono">${it.name}</b><span>${esc(it.about)}</span></a>`;
-    const c = manifest[it.name] ?? {}; const allow = c.children?.allow;
-    const ch = allow === "none" || allow === undefined ? "cannot contain other components" : allow === "any" ? "can contain any components" : "can contain: " + [].concat(allow).join(", ");
-    const props = Object.entries(c.props ?? {}), evs = Object.entries(c.events ?? {});
-    lives.push({ code: it.code, title: it.name });
-    html += `<section class="page" data-page="components/${it.name}"><div class="eyebrow">${esc(grp)}</div><h1 class="mono">${it.name}</h1><p class="lead">${esc(c.semantics ?? it.about)}</p>
-<h2>Try it</h2><p>This is the Luna JSON an agent writes for ${it.name}. Edit it: the compiler checks every keystroke.</p><div data-live="${lives.length - 1}"></div>
-<h2>Props</h2>${props.length ? `<div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody>${props.map(([n, p]) => `<tr><td class="mono">${n}${p.required ? " *" : ""}</td><td class="mono">${esc(p.enum ? p.enum.map((e) => JSON.stringify(e)).join(" | ") : p.type ?? "")}</td><td class="mono">${p.default === undefined ? "" : esc(JSON.stringify(p.default))}</td><td>${esc(p.description ?? "")}</td></tr>`).join("")}</tbody></table></div><p class="muted">* required. A prop can also be a binding to state or an expression.</p>` : `<p>${it.name} has no props.</p>`}
-<h2>Events</h2>${evs.length ? `<ul>${evs.map(([n, e]) => `<li><code>${n}</code> ${esc(e.description ?? "")}${Object.keys(e.payload ?? {}).length ? ` Carries: <code>${Object.keys(e.payload).map((k) => "event." + k).join(", ")}</code> (read with <code>{"bind": "event.&lt;field&gt;"}</code>).` : ""}</li>`).join("")}</ul>` : `<p>${it.name} sends no events.</p>`}
-<h2>Children</h2><p>${it.name} ${ch}.</p></section>`;
-  }
-  idx += "</div>";
+// overview (home)
+const cardPage = (p) => `<a class="card" data-hue="${GHUE[p.group]}" href="#/${p.slug}" data-q="${q(p.title, p.desc)}"><div class="h"><b>${esc(p.title)}</b><span class="pill">guide</span></div><p>${esc(p.desc)}</p><span class="p">#/${p.slug} →</span></a>`;
+let ov = `<section class="page" data-page="overview" data-title="Overview"><div class="ph"><div class="row"><div><div class="stats">${nComp} components · 2 component sets · ${nGuides} guides · 17 functions · 8 actions</div><h1>Luna</h1><p class="d">A JSON UI language that AI agents write, a Rust compiler that checks it and explains every mistake, and a Rust runtime that runs it, in your own components. Documentation, every component with live preview, and a playground.</p></div><input class="filter" data-filter placeholder="Filter guides and components…" aria-label="Filter"></div></div>`;
+for (const g of groups) { const ps = pages.filter((x) => x.group === g); ov += `<div class="sech"><h2>${g}</h2><span>${ps.length}</span></div><div class="grid-c">${ps.map(cardPage).join("")}</div>`; }
+for (const r of Object.values(REGS)) {
+  const es = ENTRIES[r.key];
+  ov += `<div class="sech"><h2>${r.label} components <span class="chip ${r.key}">${r.registry}</span></h2><span>${es.length}</span></div><div class="grid-c">${es.map((e) => `<a class="card" data-hue="${CHUE[CATS.indexOf(e.cat)]}" href="#/components/${r.key}/${e.key}" data-q="${q(e.name, e.cd?.summary ?? "", e.cat, r.label)}"><div class="h"><b>${esc(e.name)}</b><span class="pill">${e.luna ? "live" : "docs"}</span></div><p>${esc(e.cd?.summary ?? r.manifest[e.luna]?.semantics ?? "")}</p><span class="p">${esc(e.cat)} →</span></a>`).join("")}</div>`;
 }
-html += idx + "</section>";
-html += `<section class="page" data-page="notfound"><h1>Page not found</h1><p>There is no such page. <a href="#/introduction">Start at the introduction</a>.</p></section>`;
+html += ov + "</section>";
+
+for (const g of groups) for (const p of pages.filter((x) => x.group === g)) {
+  html += `<section class="page" data-page="${p.slug}" data-cat="${g}" data-title="${esc(p.title)}"><div class="ph"><div class="stats" data-hue="${GHUE[g]}">${g}</div><h1>${esc(p.title)}</h1><p class="d">${esc(p.desc)}</p></div><div class="prose">${md(p.body)}</div></section>`;
+}
+// ---- benchmarks (numbers measured in this repo; sources are named on the page) ----
+const bars = (rows, unit, note, hi = false) => { const max = Math.max(...rows.flatMap((r) => [r.a, r.b])); return `<div class="bench"><h3 class="bh">${rows[0].title}</h3>${note ? `<p class="muted bn">${note}</p>` : ""}${rows.map((r) => `<div class="brow"><div class="bl">${r.label}</div><div class="bb"><div class="bt"><i class="bar a ${(hi ? r.a >= r.b : r.a <= r.b) ? "win" : ""}" style="width:${(r.a / max * 100).toFixed(1)}%"></i><span>${r.fa ?? r.a} ${unit}</span></div><div class="bt"><i class="bar b ${(hi ? r.b > r.a : r.b < r.a) ? "win" : ""}" style="width:${(r.b / max * 100).toFixed(1)}%"></i><span>${r.fb ?? r.b} ${unit}</span></div></div></div>`).join("")}</div>`; };
+const legend = (a, b) => `<div class="blegend"><span><i class="bar a"></i>${a}</span><span><i class="bar b"></i>${b}</span><span class="muted">Shorter bar = better (less)</span></div>`;
+const bp = `<section class="page" data-page="benchmarks" data-cat="Start here" data-title="Benchmarks" data-path="eval/README.md · tools/bench-runtime.mjs"><div class="ph"><div class="stats">measured in this repository</div><h1>Benchmarks</h1><p class="d">Does Luna really save tokens, time and money? And how does the runtime behave in the browser? Every number on this page was measured by a script in this repository. Where Luna is not better, this page says so.</p></div>
+<div class="prose"><h2 class="rh">In plain words</h2>
+<ul><li><b>Tokens</b> are the pieces of text an AI model reads and writes. You pay for them, and writing them takes time. Fewer tokens means a cheaper and faster answer.</li><li><b>Speed</b> here is how long the browser takes to build a screen and to react to a click. It is measured in milliseconds (1 ms = a thousandth of a second).</li><li><b>Memory</b> is how much of the browser's JavaScript heap the screen uses, in MB.</li></ul>
+<aside class="note" data-hue="green"><b>Short answer.</b> Luna clearly wins on what an AI agent pays: about <b>half the output tokens</b>, about a third lower cost and about 30% less waiting, with every screen checked by the compiler. The browser runtime is in the <b>same range as a plain JavaScript renderer</b>: a little faster to start, a little slower on huge bursts, and it uses more memory. Luna does not claim to be a faster UI engine than React or Solid, and no benchmark here compares against them.</aside></div>
+<div class="gap">
+<div class="prose"><h2 class="rh">1. Tokens, cost and time: Luna JSON vs HTML + Tailwind</h2><p>Same 30 UI tasks, same model (Sonnet), run through the <code>claude</code> command. Luna answers with a Luna JSON document, the other arm with a full HTML page using Tailwind. Source: <code>eval/results/2026-12-16T23-52-51-401Z/summary.md</code>.</p></div>
+${legend("Luna", "HTML + Tailwind")}
+${bars([{ title: "Per task, average (lower is better)", label: "Output tokens (what the model writes)", a: 654, b: 1321, fa: "654", fb: "1,321" }, { label: "Cost per task", a: 0.0127, b: 0.0192, fa: "$0.0127", fb: "$0.0192" }, { label: "Time per task", a: 8.7, b: 12.2, fa: "8.7", fb: "12.2" }], "", "Cost and time are the real averages of the 30 runs. Time is in seconds.")}
+<div class="tw"><table><thead><tr><th>Measure</th><th>Luna</th><th>HTML + Tailwind</th><th>Difference</th></tr></thead><tbody>
+<tr><td>Output tokens per task</td><td>654</td><td>1,321</td><td><b>−50%</b></td></tr>
+<tr><td>Cost per task</td><td>$0.0127</td><td>$0.0192</td><td><b>−34%</b></td></tr>
+<tr><td>Seconds per task</td><td>8.7</td><td>12.2</td><td><b>−29%</b></td></tr>
+<tr><td>Input tokens per task (the prompt)</td><td>about 6.0k</td><td>about 4.4k</td><td>+36% (Luna must describe its components)</td></tr></tbody></table></div>
+<aside class="note" data-hue="amber">Luna's prompt is longer because the model needs the list of components. That cost is already inside the cost row above. Output is what is slow and expensive, so the saving still wins.</aside>
+<div class="prose"><h2 class="rh">2. Correctness: does the screen actually work?</h2><p>A smaller test with the Haiku model: 15 UI scenarios, 3 runs each, then a script clicks and types in a real browser and checks what happens (source: README, Evidence).</p></div>
+<div class="blegend"><span><i class="bar a"></i>Luna</span><span><i class="bar b"></i>HTML + JS</span><span class="muted">Longer bar = better (more correct)</span></div>
+${bars([{ title: "Scenarios that behave correctly, out of 45 (higher is better)", label: "Correct behaviour", a: 39, b: 45, fa: "45 (Luna)", fb: "39 (HTML + JS)" }].map((r) => ({ ...r, a: 45 - 45 + 45, b: 39, fa: "45 / 45", fb: "39 / 45" })), "", "Here a longer bar is better. In this test Luna used about 27% fewer output tokens as well.", true)}
+<div class="prose"><h2 class="rh">3. Speed and memory in the browser</h2><p>One screen with 10,000 text nodes and 1,000 pieces of state, in headless Chrome, median of 7 runs, script time only (no layout or painting). It compares the Rust runtime (wasm) with <code>tools/preview/render.js</code>, a <b>simple reference renderer written in JavaScript, not a tuned one</b>. Command: <code>node tools/bench-runtime.mjs 10000 7</code>. Measured on this machine today (2026-12-17).</p></div>
+${legend("JS reference renderer", "Luna (Rust wasm runtime)")}
+${bars([{ title: "Browser work (lower is better)", label: "Build the 10,000-node screen", a: 72.6, b: 62.3 }, { label: "1,000 state changes from one click", a: 8.7, b: 12.8 }, { label: "One click, one state change", a: 0.1, b: 0.2 }], "ms")}
+${bars([{ title: "Memory (lower is better)", label: "JS heap after build and clicks", a: 7.6, b: 11.3 }], "MB", "This counts the JavaScript heap only. The wasm module's own memory is separate and is not included.")}
+<div class="tw"><table><thead><tr><th>Measure</th><th>JS reference</th><th>Luna runtime</th><th>Reading</th></tr></thead><tbody>
+<tr><td>Build the screen</td><td>72.6 ms</td><td>62.3 ms</td><td>Luna about 14% faster</td></tr>
+<tr><td>1,000 state writes in one handler</td><td>8.7 ms</td><td>12.8 ms</td><td>Luna about 47% slower on this extreme case</td></tr>
+<tr><td>Single update</td><td>0.1 ms</td><td>0.2 ms</td><td>Both far below one frame (16 ms)</td></tr>
+<tr><td>JS heap</td><td>7.6 MB</td><td>11.3 MB</td><td>Luna uses more</td></tr>
+<tr><td>Runtime download</td><td>small script</td><td>112 KB gzip (wasm)</td><td>One-time download, cached after that</td></tr></tbody></table></div>
+<div class="prose"><h2 class="rh">What these numbers do not show</h2>
+<ul><li>The speed test compares Luna with a simple JavaScript renderer, <b>not with React, Solid or Svelte</b>. Those comparisons are planned and not done.</li><li>The memory number is the JS heap only. Wasm memory and the browser's own DOM memory are not included.</li><li>The token test uses one model and one registry (9 components). The harder 20-task set and the Haiku runs are in <code>eval/README.md</code>; read them as evidence, not proof.</li><li>Fewer tokens only matter if the result is as good. That is why section 2 checks behaviour, and the compiler checks every document before it runs.</li><li>"Valid" for the HTML arm only means an HTML page came back. Nothing can check it the way the Luna compiler checks Luna.</li></ul>
+<h2 class="rh">Run it yourself</h2></div>
+<div class="code"><div class="cb"><button class="cbtn" type="button">Copy</button></div><pre><code>cargo build --release
+./packages/web/build.sh
+node tools/bench-runtime.mjs 10000 7      # speed + memory in Chrome
+node eval/run.mjs --limit 3               # tokens, cost, time (needs the claude CLI)</code></pre></div>
+</div></section>`;
+
+html += bp;
+html += `<section class="page" data-page="playground" data-title="Playground"><div class="ph"><div class="stats">compiler + runtime in your browser</div><h1>Playground</h1><p class="d">Write Luna JSON on the left and see the real UI on the right. The same Rust compiler that powers the <code>luna</code> command checks every keystroke, and nothing is sent anywhere.</p></div><div id="pg-host"></div></section>`;
+
+html += `<section class="page" data-page="components" data-cat="Components" data-title="Native vs solidUI"><div class="ph"><div class="stats">2 component sets</div><h1>Native vs solidUI</h1><p class="d">Luna ships two component sets. A document is written for one of them, and the compiler checks it against that set. Pick the one that matches the look you want.</p></div><div class="gap">
+<div class="two">${Object.values(REGS).map((r) => `<a class="setcard" href="#/components/${r.key}"><span class="chip ${r.key}">${r.label}</span><b>${ENTRIES[r.key].length} components</b><p>${esc(r.blurb)}</p><div class="mini">${ENTRIES[r.key].slice(0, 14).map((e) => `<code>${e.name}</code>`).join(" ")} …</div></a>`).join("")}</div>
+<div class="prose"><h2>How they differ</h2><div class="tw"><table><thead><tr><th></th><th>Native (<code>minimal-ui</code>)</th><th>solidUI (<code>solidui</code>)</th></tr></thead><tbody>
+<tr><td>Components listed</td><td>${nNative}, all drawn live</td><td>${nSolid}, the whole solidUI library; ${REGS.solidui.gallery.items.length} of them drawn live through Luna</td></tr>
+<tr><td>Look</td><td>Plain system look: system font, blue accent, platform-style controls</td><td>solidUI look: tokens, themes, rounded surfaces, animations</td></tr>
+<tr><td>Drawn with</td><td>Plain DOM (<code>impl-minimal.js</code>), no library</td><td>The real solidUI Solid components</td></tr>
+<tr><td>Text components</td><td><code>content</code> prop (<code>Text</code>, <code>Heading</code>)</td><td><code>text</code> prop</td></tr>
+<tr><td>Good for</td><td>Apps with no component library, tests, a registry to copy from</td><td>Real product UI on top of an existing library</td></tr></tbody></table></div>
+<aside class="note">Both use the same language: state, bindings, expressions, actions, lists and API calls are identical. Only the component names, props and look differ. A document written for <code>solidui</code> will not compile against <code>minimal-ui</code> (the error says so), because the registry is what an agent is allowed to use.</aside></div></div></section>`;
+
+const codeBlock = (code, lang = "js") => `<div class="code"><div class="cb"><button class="cbtn" type="button">Copy</button></div><pre><code>${highlight(code, lang)}</code></pre></div>`;
+const md1 = (t) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>");
+const TYPE_CHIPS = (props) => props.slice(0, 6).map((p) => `<span class="chipx">${esc(p.name)}: ${esc(p.type.length > 26 ? p.type.slice(0, 24) + "…" : p.type)}</span>`).join("");
+const COPY_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const LIVE_SITE = "https://solid-ui-eta.vercel.app/components/";
+
+for (const r of Object.values(REGS)) {
+  const es = ENTRIES[r.key];
+  navAcc += `<details class="acc" data-set="${r.key}"><summary><span class="sumt">${r.key === "solidui" ? `<svg width="16" height="16" viewBox="0 0 32 32" fill="none" aria-hidden="true"><defs><linearGradient id="sulg" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="var(--color-primary-500)"/><stop offset="100%" stop-color="var(--color-primary-700)"/></linearGradient></defs><rect x="1.5" y="1.5" width="29" height="29" rx="7.5" fill="url(#sulg)"/><path d="M 21.5 11 C 21.5 8.8 19.2 7.5 16 7.5 C 12.6 7.5 10.5 9.2 10.5 11.7 C 10.5 14.3 13 15.4 16 16.2 C 19.2 17 21.7 18.2 21.7 21 C 21.7 23.6 19.3 25 15.8 25 C 12.5 25 10.3 23.7 10.3 21.5" stroke="#fcfaf5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22.5" cy="9.5" r="1.4" fill="#fcfaf5" fill-opacity=".85"/></svg>` : ic("grid", 16)}<span>${r.label}</span></span><span class="pill ${r.key === "native" ? "teal" : "green"}">${es.length}</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>`;
+  navAcc += navLink(`#/components/${r.key}`, `components/${r.key}`, `${r.label} overview`, null, es.length, `data-grp="${r.key}" hidden`, "");
+  let ovp = `<section class="page" data-page="components/${r.key}" data-cat="Components" data-title="${r.label} overview"><div class="ph"><div class="row"><div><div class="stats">${es.length} components · ${CATS.length} categories · registry ${r.registry}</div><h1>${r.label} components</h1><p class="d">${esc(r.blurb)}</p></div><input class="filter" data-filter placeholder="Filter ${r.label} components…" aria-label="Filter"></div></div><div class="catalog">`;
+  for (const cat of CATS) {
+    const inCat = es.filter((e) => e.cat === cat); if (!inCat.length) continue;
+    navAcc += `<div class="cat" data-hue="${CHUE[CATS.indexOf(cat)]}" data-grp="${r.key}"><span>${cat}</span><span class="pill">${inCat.length}</span></div>`;
+    ovp += `<h2 class="cat-grp rh" data-hue="${CHUE[CATS.indexOf(cat)]}" data-count="${inCat.length}">${esc(cat)}</h2><div class="cgrid">`;
+    for (const e of inCat) {
+      navAcc += `<a class="leaf" href="#/components/${r.key}/${e.key}" data-v="components/${r.key}/${e.key}" data-title="${esc(e.name)}" data-q="${q(e.name, e.luna ?? "", r.label, cat)}" data-grp="${r.key}"><span class="t">${esc(e.name)}</span>${e.luna ? '<i class="dotlive" title="Runs live through Luna"></i>' : ""}</a>`;
+      const lc = e.luna ? r.manifest[e.luna] : null, it = e.luna ? r.gallery.items.find((x) => x.name === e.luna) : null;
+      const summary = e.cd?.summary ?? lc?.semantics ?? "";
+      const lprops = Object.entries(lc?.props ?? {}), evs = Object.entries(lc?.events ?? {});
+      const chipHtml = r.key === "solidui" && e.cd ? TYPE_CHIPS(e.cd.props) : lprops.map(([n, p]) => `<span class="chipx">${n}: ${p.enum ? "enum" : p.type ?? "any"}${p.required ? "" : "?"}</span>`).join("");
+      const nProps = e.cd ? e.cd.props.length : lprops.length;
+      ovp += `<a href="#/components/${r.key}/${e.key}" data-q="${q(e.name, summary, r.label)}" class="cat-wrap ccard"><div class="cc-top"><span class="cc-name">${esc(e.name)}</span><span class="cc-n">${nProps}</span></div><p>${md1(summary)}</p><div class="cc-foot">${e.luna ? '<i class="dotlive"></i>live in Luna' : esc(e.cd?.sourcePath ?? "")}</div></a>`;
+
+      // ---- the component page ----
+      const other = REGS[r.key === "native" ? "solidui" : "native"], otherE = e.luna ? ENTRIES[other.key].find((x) => x.luna === e.luna) : null;
+      const allow = lc?.children?.allow;
+      const childRule = allow === undefined || allow === "none" ? "cannot contain other components" : allow === "any" ? "can contain any components" : "can contain: " + [].concat(allow).join(", ");
+      const solidMan = r.key === "native" ? "registry/minimal-ui/manifest.json" : "registry/solidui/manifest.json";
+      let livePart;
+      if (it) { const controls = lprops.filter(([n, p]) => (p.enum || p.type === "boolean") && !["open", "checked", "value", "indeterminate"].includes(n)).slice(0, 3).map(([n, p]) => ({ prop: n, options: p.enum ?? [false, true], def: p.default })); lives.push({ code: it.code, title: it.name, reg: r.key, controls }); livePart = `<div data-live="${lives.length - 1}" data-kind="comp"></div><template class="cat"><div class="gap"><div class="cat-item"><div class="cat-name mono">${esc(e.luna)}</div><p>${esc(lc.semantics ?? "")}</p><div class="chips">${lprops.map(([n, p]) => `<span class="chipx">${n}: ${p.enum ? "enum" : p.type ?? "any"}${p.required ? "" : "?"}</span>`).join("")}${evs.map(([n]) => `<span class="chipx ev">on ${n}</span>`).join("")}</div></div>${e.cd ? `<div class="nh2">Usage in solidUI (TypeScript)</div>${codeBlock(e.cd.usageCode)}` : ""}</div></template>`; }
+      else {
+        const jc = e.cd?.jsonCode ? (typeof e.cd.jsonCode === "string" ? e.cd.jsonCode : JSON.stringify(e.cd.jsonCode, null, 2)) : null;
+        livePart = `<div class="stabs"><div class="tabbar"><div class="tabs"><button class="on" type="button">JSON</button><button type="button">Catalog</button><button type="button">Preview Catalog</button></div><span class="hint"><a href="${LIVE_SITE}${e.cd.slug}" target="_blank" rel="noopener">Open in solidUI ↗</a> &nbsp; &lt;${esc(e.name)} /&gt;</span></div>
+<div class="panel sp">${jc ? `<div class="jnote">This is the JSON the solidUI JSON renderer reads. It is not a Luna document: Luna documents use <code>kind</code> and <code>name</code> (see the components that show <b>live in Luna</b>).</div>${codeBlock(jc, "json")}` : `<div class="empty-note"><b>No JSON example yet.</b><p>${esc(e.name)} is part of the solidUI library but has no Luna registry entry, so there is no Luna JSON document for it.</p></div>`}</div>
+<div class="panel sp" hidden><div class="nh2" style="padding:12px 16px 0">Usage in solidUI (TypeScript)</div>${codeBlock(e.cd.usageCode)}</div>
+<div class="panel sp" hidden><div class="empty-note"><b>Not in the Luna registry yet</b><p>A live preview here needs a registry entry: a short description of ${esc(e.name)}'s props, plus a plain-DOM or solidUI implementation. Until then this page documents the real component: how to import it, how it behaves and every prop.</p><p><a class="btn-o" href="${LIVE_SITE}${e.cd.slug}" target="_blank" rel="noopener">See it running on the solidUI site ↗</a></p></div></div></div>`;
+      }
+      const reqs = lprops.filter(([, p]) => p.required).map(([n]) => n), opts = lprops.filter(([, p]) => !p.required).map(([n]) => n);
+      const lunaNotes = lc ? [
+        `In a Luna document: ${reqs.length ? `set <code>${reqs.join("</code>, <code>")}</code> (required)` : "no prop is required"}${opts.length ? `${reqs.length ? "; optional: " : "; optional props: "}<code>${opts.join("</code>, <code>")}</code>` : ""}. Props can be plain values, bindings to state or expressions.`,
+        `In a Luna document ${e.luna} ${childRule}.`,
+        ...(evs.length ? evs.map(([n, ev]) => `Luna event <code>${n}</code>: ${esc(ev.description ?? "")}${Object.keys(ev.payload ?? {}).length ? ` Read it with <code>{"bind": "event.${Object.keys(ev.payload)[0]}"}</code>.` : ""}`) : [`${e.luna} sends no events in Luna.`]),
+        ...(otherE ? [`Also in ${other.label}: <a href="#/components/${other.key}/${otherE.key}">${esc(otherE.name)} (${other.label})</a>, with its own look.`] : []),
+      ] : [];
+      const notes = [...(e.cd ? e.cd.details.map(md1) : [esc(lc?.semantics ?? "")]), ...lunaNotes];
+      const snippet = e.luna ? `{ "kind": "component", "name": "${e.luna}" }` : null;
+      const importSec = `<div class="notes"><div class="nh"><h2 class="rh"><span>Import</span></h2><i style="font-style:normal">Click icon to copy</i></div><div class="nb" style="padding:14px 18px">${e.cd ? `<div class="impl"><code>${highlight(e.cd.importStatement, "js")}</code><button class="cbtn imp-copy" type="button" aria-label="Copy" data-copy="${esc(e.cd.importStatement)}">${COPY_SVG}</button></div><div class="chips" style="margin-top:12px">${e.cd.exports.map((x) => `<span class="chipx g">${esc(x)}</span>`).join("")}</div>` : ""}${snippet ? `<div class="lab2">In a Luna document</div><div class="impl"><code>${esc(snippet)}</code><button class="cbtn imp-copy" type="button" aria-label="Copy" data-copy='${esc(snippet)}'>${COPY_SVG}</button></div>` : ""}</div></div>`;
+      const detailSec = `<div class="notes"><div class="nh"><h2 class="rh" data-count="${notes.length}"><span>Details &amp; Behavior</span></h2><span class="pill">${notes.length} notes</span><i style="margin-left:auto;font-style:normal;font-family:var(--font-mono);font-size:12px;color:var(--color-text-tertiary)">${esc(e.cat)}</i></div><div class="nb">${notes.map((n, k) => `<div class="nr"><span class="n">${k + 1}</span><span>${n}</span></div>`).join("")}<div class="three" style="margin:14px 0 4px"><div class="box"><small>Reactivity</small><b>${r.key === "native" ? "Rust runtime" : "Solid 2.0 Fine-Grained"}</b><span>${r.key === "native" ? "Changes only the props that changed; no page re-render." : "Reads props lazily in JSX and memos without destructuring."}</span></div><div class="box"><small>Theming</small><b>${r.key === "native" ? "System look" : "7 Presets · Dark &amp; Light"}</b><span>${r.key === "native" ? "Plain DOM with system fonts and controls." : "Uses semantic CSS variables and _CN merging."}</span></div><div class="box"><small>Source path</small><b class="mono" style="font-size:12.5px;word-break:break-all">${esc(e.cd?.sourcePath ?? solidMan)}</b><span>${e.cd ? `${e.cd.exports.length} exported symbols.` : "components." + e.luna}</span></div></div></div></div>`;
+      const apiTable = (rows, head) => `<div class="tw" style="border:0;border-radius:0"><table><thead><tr><th>${head}</th><th>Type</th><th>Default</th><th>Description</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+      const catRows = (e.cd?.props ?? []).map((p) => `<tr><td class="mono">${esc(p.name)}</td><td class="mono ty">${esc(p.type)}</td><td class="mono">${p.defaultVal ? esc(p.defaultVal) : "–"}</td><td>${md1(p.description)}</td></tr>`);
+      const lunaRows = lprops.map(([n, p]) => `<tr><td class="mono">${n}${p.required ? " *" : ""}</td><td class="mono ty">${esc(p.enum ? p.enum.map((x) => JSON.stringify(x)).join(" | ") : p.type ?? "")}</td><td class="mono">${p.default === undefined ? "–" : esc(JSON.stringify(p.default))}</td><td>${esc(p.description ?? "")}</td></tr>`);
+      const apiCount = catRows.length || lunaRows.length;
+      const apiSec = `<div class="notes"><div class="nh"><h2 class="rh" data-count="${apiCount}"><span>API &amp; Props</span></h2><i></i></div>${catRows.length ? apiTable(catRows, "Prop / Member") : ""}${lunaRows.length ? `<div class="nh2">${catRows.length ? "Props a Luna document can set" : "Props"}</div>${apiTable(lunaRows, "Prop")}<p class="muted" style="padding:0 18px 12px;margin:0">* required. A prop can also be a binding to state or an expression.</p>` : ""}${apiCount ? "" : `<p class="muted" style="padding:14px 18px">${esc(e.name)} has no documented props.</p>`}</div>`;
+      const prevNext = es.indexOf(e);
+      html += `<section class="page" data-page="components/${r.key}/${e.key}" data-cat="${r.label} components" data-title="${esc(e.name)}" data-path="${esc(e.cd?.sourcePath ?? solidMan)}" data-set="${r.key}"><div class="ph"><div class="row"><div><div class="stats" data-hue="${CHUE[CATS.indexOf(e.cat)]}">${esc(e.cat)} · ${r.label}</div><h1>${esc(e.name)}</h1><p class="d">${md1(summary)}</p></div><div class="pnb"></div></div></div>
+<h2 class="rh sr"><span>Preview &amp; Code</span></h2>${livePart}
+<div class="gap" style="margin-top:20px">${importSec}${detailSec}${apiSec}</div>
+<div class="railx" hidden><h6>Quick info</h6><div>Category <b>${esc(e.cat)}</b></div>${e.cd ? `<div>Exports <b>${e.cd.exports.length}</b></div><div>Props <b>${e.cd.props.length}</b></div>` : `<div>Props <b>${lprops.length}</b></div>`}<div>Live in Luna <b>${e.luna ? "yes" : "not yet"}</b></div></div></section>`;
+    }
+    ovp += `</div>`;
+  }
+  navAcc += `</details>`;
+  html += ovp + `</div></section>`;
+}
+html += `<section class="page" data-page="notfound" data-title="Not found"><div class="ph"><h1>Page not found</h1><p class="d">There is no such page. <a href="#/overview">Back to the overview</a>.</p></div></section>`;
 
 const samples = [
-  { name: "Start with a typo", code: '{\n  "specVersion": "1",\n  "root": {\n    "kind": "component",\n    "name": "Buton",\n    "props": { "label": "Press me" }\n  }\n}' },
-  ...lists.items.map((d) => ({ name: d.name, code: d.code })),
-  ...gallery.items.map((i) => ({ name: `${i.name} (component)`, code: i.code })),
+  { reg: "solidui", name: "Start with a typo", code: '{\n  "specVersion": "1",\n  "root": {\n    "kind": "component",\n    "name": "Buton",\n    "props": { "label": "Press me" }\n  }\n}' },
+  ...lists.items.map((d) => ({ reg: "solidui", name: d.name, code: d.code })),
+  ...REGS.solidui.gallery.items.map((i) => ({ reg: "solidui", name: `${i.name} (component)`, code: i.code })),
+  { reg: "native", name: "Start with a typo", code: '{\n  "specVersion": "1",\n  "root": {\n    "kind": "component",\n    "name": "Buton",\n    "props": { "label": "Press me" }\n  }\n}' },
+  ...REGS.native.gallery.items.map((i) => ({ reg: "native", name: `${i.name} (component)`, code: i.code })),
 ];
 
 const page = `<!DOCTYPE html>
-<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-theme="dark" data-preset="ink"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Luna: JSON UI language for AI agents</title>
-<meta name="description" content="Luna is a JSON UI language that AI agents write, a Rust compiler that checks it and explains every mistake, and a Rust runtime that runs it. Documentation, 24 components with live preview, and a playground.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2716%27 fill=%27%230f172a%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-size=%2717%27 font-family=%27sans-serif%27 font-weight=%27700%27 text-anchor=%27middle%27 fill=%27white%27%3EL%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<meta name="description" content="Luna is a JSON UI language that AI agents write, a Rust compiler that checks it and explains every mistake, and a Rust runtime that runs it. Documentation, ${nComp} components with live preview, and a playground.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23d4d4d8%27/%3E%3Ctext x=%2716%27 y=%2723%27 font-size=%2719%27 font-family=%27sans-serif%27 font-weight=%27800%27 text-anchor=%27middle%27 fill=%27%230c0c0c%27%3EL%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="style.css">
 </head><body>
-<header class="top"><button id="menu" aria-label="Menu">Menu</button><a class="logo" href="#/introduction"><i>L</i>Luna <span>docs</span></a><span class="sp"></span>
-<a class="l" href="#/getting-started">Get started</a><a class="l" href="#/playground">Playground</a><a class="l" href="#/components">Components</a><button id="theme" aria-label="Toggle theme">Theme</button></header>
-<div class="wrap"><nav id="nav" aria-label="Documentation">${nav}</nav><main>${html}<div class="pn" id="pn"></div></main></div>
+<div class="app" id="app">
+<aside class="side"><div class="side-head"><a class="brand" href="#/overview"><span class="logo">L</span>Luna</a><button class="ibtn" id="toggle" aria-label="Collapse sidebar">${ic("sidebar")}</button></div>
+<div class="side-search"><label class="search">${ic("search", 14)}<input id="q" placeholder="Search docs and components…" aria-label="Search"><kbd>⌘K</kbd></label></div>
+<nav class="nav" id="nav" aria-label="Documentation">${nav.replace("@@ACC@@", navAcc)}</nav></aside>
+<div class="scrim"></div>
+<div class="col"><header class="top"><div class="l"><button class="ibtn" id="menu" aria-label="Menu" style="display:none">${ic("menu")}</button><nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav></div>
+<div class="r"><span class="fpath" id="fpath"></span><button class="ibtn" id="theme" aria-label="Toggle theme">${ic("sun")}</button></div></header>
+<main id="scroll"><div class="shell"><div class="body">${html}<div class="pn" id="pn"></div></div><aside class="rail" id="rail"></aside></div></main></div></div>
 <script>window.SITE=${JSON.stringify({ lives, samples, mocks: MOCKS }).replace(/</g, "\\u003c")}</script>
 <script type="module" src="app.js"></script>
 </body></html>`;
@@ -131,12 +295,13 @@ const page = `<!DOCTYPE html>
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(path.join(dist, "vendor/web"), { recursive: true });
 fs.writeFileSync(path.join(dist, "index.html"), page);
-fs.copyFileSync(path.join(here, "src/style.css"), path.join(dist, "style.css"));
-fs.copyFileSync(path.join(here, "src/app.js"), path.join(dist, "app.js"));
+for (const f of ["style.css", "tokens.css", "app.js", "hl.js", "preview.html", "native.css"]) fs.copyFileSync(path.join(here, "src", f), path.join(dist, f));
 fs.copyFileSync(path.join(here, "data/manifest.json"), path.join(dist, "manifest.json"));
+fs.copyFileSync(path.join(here, "data/manifest-native.json"), path.join(dist, "manifest-native.json"));
+for (const d of ["kit", "fonts"]) fs.cpSync(path.join(here, d), path.join(dist, d), { recursive: true });
 for (const f of ["index.mjs", "src", "pkg-esm", "compiler-esm"]) {
   const from = path.join(root, "packages/web", f);
   if (!fs.existsSync(from)) { console.error(`missing ${from}: run ./packages/web/build.sh first`); process.exit(1); }
   fs.cpSync(from, path.join(dist, "vendor/web", f), { recursive: true, filter: (p) => !p.endsWith(".d.ts") });
 }
-console.log(`site/dist built: ${pages.length} pages + ${gallery.items.length} components, ${lives.length} live examples, ${(page.length / 1024).toFixed(0)} KB html`);
+console.log(`site/dist built: ${pages.length} pages + ${nSolid} solidUI + ${nNative} native components, ${lives.length} live examples, ${(page.length / 1024).toFixed(0)} KB html`);

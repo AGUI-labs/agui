@@ -182,7 +182,7 @@ Rating: ({ props, emit }) => {
 
 | Registry | Components | Implementations |
 |---|---|---|
-| `minimal-ui` | 10 | plain DOM |
+| `minimal-ui` | 24 | plain DOM |
 | `solidui` | 24 (Stack, Row, Grid, Card, Heading, Text, Badge, Divider, Button, Input, Checkbox, Switch, Select, DatePicker, Progress, Spinner, Skeleton, Avatar, Image, EmptyState, Tooltip, Modal, Accordion, Table) | plain DOM, Solid 2.0 |
 | `react-demo` | 3 | React 19 (`packages/web/examples/react`) |
 

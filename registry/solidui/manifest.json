@@ -826,6 +826,163 @@
       "children": {
         "allow": "none"
       }
+    },
+    "Tabs": {
+      "semantics": "A row of tabs. Bind value to state and show the matching content with visible.",
+      "props": {
+        "tabs": {
+          "type": "array",
+          "description": "Tab labels, as an array of strings.",
+          "required": true,
+          "items": "string"
+        },
+        "value": {
+          "type": "string",
+          "description": "The selected tab. Bind to state to read it back."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "change": {
+          "description": "Fired when the user picks a tab.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      }
+    },
+    "MultiSelect": {
+      "semantics": "Pick several options from a list, with search and removable tags.",
+      "props": {
+        "options": {
+          "type": "array",
+          "description": "The choices, as an array of strings.",
+          "required": true,
+          "items": "string"
+        },
+        "value": {
+          "type": "string",
+          "description": "The chosen options joined with commas, for example \"Design,Code\". Bind to state to read it back."
+        },
+        "mode": {
+          "type": "string",
+          "description": "Pick several or only one.",
+          "enum": [
+            "multiple",
+            "single"
+          ],
+          "default": "multiple"
+        },
+        "placeholder": {
+          "type": "string",
+          "description": "Shown when nothing is chosen.",
+          "default": "Select..."
+        },
+        "searchable": {
+          "type": "boolean",
+          "description": "Shows a search box in the list.",
+          "default": true
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Blocks changing.",
+          "default": false
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "change": {
+          "description": "Fired when the choice changes. value is the chosen options joined with commas.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      }
+    },
+    "TimePicker": {
+      "semantics": "Pick a time of day.",
+      "props": {
+        "label": {
+          "type": "string",
+          "description": "Visible label."
+        },
+        "value": {
+          "type": "string",
+          "description": "The chosen time as HH:MM (24 hour). Bind to state to read it back."
+        },
+        "format": {
+          "type": "string",
+          "description": "How the time is shown.",
+          "enum": [
+            "24h",
+            "12h"
+          ],
+          "default": "24h"
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "change": {
+          "description": "Fired when a time is picked.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      }
+    },
+    "StatusDot": {
+      "semantics": "A small coloured dot for the state of something, with an optional label.",
+      "props": {
+        "status": {
+          "type": "string",
+          "description": "What state to show; sets the colour.",
+          "enum": [
+            "running",
+            "created",
+            "paused",
+            "restarting",
+            "removing",
+            "exited",
+            "dead"
+          ],
+          "required": true
+        },
+        "label": {
+          "type": "string",
+          "description": "Optional text next to the dot."
+        },
+        "size": {
+          "type": "number",
+          "description": "Dot size in pixels.",
+          "default": 8
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Copyable": {
+      "semantics": "Text with a copy button that puts a value on the clipboard.",
+      "props": {
+        "value": {
+          "type": "string",
+          "description": "What gets copied.",
+          "required": true
+        },
+        "display": {
+          "type": "string",
+          "description": "Text shown instead of the value (for example a shortened id)."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
     }
   }
 }

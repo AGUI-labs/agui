@@ -18,3 +18,11 @@ node site/serve.mjs         # http://localhost:4300   (node site/serve.mjs 8080 
 | `build.mjs`, `serve.mjs` | Build and local server |
 
 The same pages also exist inside solidUI at `/luna-docs`. `site/content` is the copy that ships with Luna.
+
+## Previews use the real solidUI components
+
+`kit/luna-kit.js` and `kit/luna-kit.css` are a standalone build of solidUI's Solid kit (about 200 KB gzip). Each preview is an iframe (`src/preview.html`) that loads it with the Luna runtime. The steps to rebuild the kit are on the "Use Luna with solidUI" page.
+
+## Two component sets
+
+The sidebar has two accordions (opening one closes the other): **solidUI** (all 73 components of the solidUI library in six categories, taken from solidUI's own catalog in `data/solid-catalog.json`; the 29 in the Luna registry also run live) and **Native** (29 Luna components drawn with plain DOM, `src/native.css`). Every component page has JSON / Catalog / Preview Catalog tabs, Import, Details & Behavior and API & Props. Components without a Luna registry entry show their real import, notes and props and say so. There is also a Benchmarks page (numbers from `eval/` and `tools/bench-runtime.mjs`) and a Playground. Refresh the catalog with `bun` from solidUI's `src/inspector/catalog.ts`.
