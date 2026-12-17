@@ -9,6 +9,13 @@ order: 9
 
 A document cannot run code, so it cannot call `fetch`. It declares a **resource** instead: "this URL, and put the answer into this state". The runtime makes the request. The compiler checks it before anything runs.
 
+## What you will learn
+
+1. Declare a **resource**: a URL whose answer goes into state.
+2. Show loading, error and success states.
+3. Refetch, and fill a list from an API, within the limits Luna sets on purpose.
+
+
 ```json
 "resources": {
   "weather": {
@@ -121,3 +128,7 @@ Use `into` with an array state. `path` must reach an array, and every item is ch
 - You cannot send data to a server (no POST). Luna is for showing and navigating, not yet for submitting.
 - A URL placeholder can never carry a password-like value (UI3020), and you can restrict which servers a document may contact (UI4006). See [Safety](/luna-docs/safety).
 - Browsers enforce CORS: the server must allow your page to read its answer.
+
+## Next
+
+[Safety](/luna-docs/safety) explains which servers a document may talk to and how you control that. [Components: use and create](/luna-docs/tutorial-components) shows how to add your own.

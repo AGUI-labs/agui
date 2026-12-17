@@ -7,6 +7,11 @@ order: 21
 
 # Document format
 
+
+## What you will learn
+
+- Find every field a document may have, in one place.
+
 ## Top level
 
 | Field | Required | Meaning |
@@ -53,3 +58,7 @@ Anywhere a value goes (props, action values) you can write:
 ## Limits
 
 Depth 64, 100,000 nodes, expression depth 16, document size is up to you. The compiler fails with UI4001, UI4002 or UI4005 beyond these.
+
+## Next
+
+[Actions reference](/luna-docs/reference-actions) and [Expressions reference](/luna-docs/reference-expressions) cover the two things a document can run. [Error codes](/luna-docs/reference-diagnostics) lists what the compiler can say.

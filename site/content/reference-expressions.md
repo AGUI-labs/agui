@@ -9,6 +9,11 @@ order: 22
 
 Form: `{ "fn": "<name>", "args": [operand, ...] }`. Operands are values, bindings or other expressions. They are pure and always finish.
 
+## What you will learn
+
+- Find the 17 functions, their arguments and result types.
+
+
 | Function | Arguments | Result |
 |---|---|---|
 | `eq`, `neq` | 2, same type | boolean |
@@ -36,3 +41,7 @@ Form: `{ "fn": "<name>", "args": [operand, ...] }`. Operands are values, binding
 | UI3012 | Unknown function name (with `didYouMean`) |
 | UI3013 | Wrong number of arguments, missing `args`, unknown key |
 | UI4005 | Nested deeper than 16 levels |
+
+## Next
+
+The [Functions](/luna-docs/tutorial-functions) tutorial builds a price calculator with them. [Error codes](/luna-docs/reference-diagnostics) explains the type errors.

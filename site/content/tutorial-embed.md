@@ -9,6 +9,13 @@ order: 11
 
 You need three things in the page: the **artifact** (from `luna build --strip`), an **implementation** (the components), and the **SDK** (`mount`).
 
+## What you will learn
+
+1. Build the browser SDK once and `mount` a document.
+2. Bring your own components.
+3. Check documents in the browser, and render the first screen on the server.
+
+
 ## 1. Build the SDK once
 
 ```sh
@@ -121,3 +128,7 @@ await mount(root, nextArtifact, myKit);
 ## What happens at runtime
 
 The runtime keeps the state. When an event arrives, it runs the actions, marks the bindings that depend on what changed, and sends the host a short list of commands (create, set prop, set text, insert, remove, listen). It does not diff a tree. Updating a counter touches one text node.
+
+## Next
+
+[Registries](/luna-docs/registries) shows how to publish and pin the registry your app uses. [Use Luna with solidUI](/luna-docs/solidui) is a full worked example.

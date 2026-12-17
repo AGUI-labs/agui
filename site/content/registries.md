@@ -9,6 +9,13 @@ order: 12
 
 A registry is the menu of components an agent may use. You can keep it in a file next to your project, or **publish it as a link** so every team and every agent reads the same one. Luna accepts both.
 
+## What you will learn
+
+1. Use a registry from a link, and pin it with a hash.
+2. Work offline and let a document name its registry.
+3. Write your own registry and use it with the browser compiler and agents.
+
+
 ## 1. Use a registry from a link
 
 Put `manifest.json` on any static host (your site, GitHub Pages, a CDN). Then:
@@ -107,3 +114,7 @@ await mount(document.getElementById("app"), artifact, myComponents);
 ```
 
 How to write one: [Components: use and create](#/tutorial-components) and [Run Luna in your own app](#/tutorial-embed). The repository has a complete React example (`packages/web/examples/react`).
+
+## Next
+
+[Use Luna with solidUI](/luna-docs/solidui) shows one registry from end to end. [Use Luna with an AI agent](/luna-docs/ai-agents) shows how an agent reads it.

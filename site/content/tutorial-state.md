@@ -9,6 +9,13 @@ order: 5
 
 **State** is what the UI remembers. **Actions** change it. **Bindings** show it. Luna has no code for this: you declare, bind and list actions.
 
+## What you will learn
+
+1. Declare **state** and show it with a **binding**.
+2. Change it with **actions** when someone clicks or types.
+3. Run several actions in order, and read what the user typed (`event.value`).
+
+
 ## 1. Declare, show, change
 
 ```luna-live title=counter rows=30
@@ -94,3 +101,7 @@ All eight actions are in the [actions reference](/luna-docs/reference-actions).
 - **UI3010**: a state is shown but no action ever changes it. It will always show its initial value.
 
 They are warnings, not errors: the document still runs, but it is probably not what you meant.
+
+## Next
+
+[Functions](/luna-docs/tutorial-functions) computes values from state. [Show and hide](/luna-docs/tutorial-visibility) makes parts of the screen appear only when a condition is true. The [actions reference](/luna-docs/reference-actions) lists all eight actions.

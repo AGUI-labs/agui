@@ -9,6 +9,13 @@ order: 20
 
 A Luna document is data. It is not a program. That gives Luna safety properties no HTML-and-JavaScript page has.
 
+## What you will learn
+
+1. Know what a document can never do.
+2. Control which servers it may talk to.
+3. Keep secrets out of URLs, and know what Luna does not do for you.
+
+
 ## What a document cannot do
 
 - **Run code.** There is no script, no `eval`, no inline `onclick` (UI4003), no `javascript:` link (UI4004).
@@ -41,3 +48,7 @@ In the repository's eval (`eval/README.md`), 8 risky prompts were given to two m
 - It does not authenticate users or protect your API. Your server must still refuse bad requests.
 - The components you implement are code. A badly written component can still be unsafe. Review them like any other code.
 - CORS is enforced by the browser, not by Luna.
+
+## Next
+
+[CLI reference](/luna-docs/reference-cli) has the flags for allowed hosts. [Error codes](/luna-docs/reference-diagnostics) lists the security errors (UI4xxx).

@@ -9,6 +9,11 @@ order: 23
 
 An event handler is a list of actions, run in order. Each sees the writes of the ones before it.
 
+## What you will learn
+
+- Find the eight actions, with their parameters.
+
+
 ```json
 "on": { "press": [ { "action": "state.update", "target": "count", "op": "inc" } ] }
 ```
@@ -30,3 +35,7 @@ An event handler is a list of actions, run in order. Each sees the writes of the
 - An `index` outside the list is ignored, not an error.
 - Values are converted to the declared item types, so a list never holds a wrong type.
 - Unknown actions are UI3002 (with `didYouMean`), missing or unknown parameters UI3005.
+
+## Next
+
+[Expressions reference](/luna-docs/reference-expressions) covers the functions that compute values. The [State and actions](/luna-docs/tutorial-state) tutorial uses them one at a time.

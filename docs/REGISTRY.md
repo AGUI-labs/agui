@@ -112,7 +112,6 @@ A template cannot read document state (take it as a prop), repeat with `each`, o
 
 `luna registry check` checks the shape of every template and then **compiles each composite once**, with every prop set, a child for the slot and a handler on each event, so a template that names a prop its inner component does not have is found by the registry's author and not by the first person who uses it.
 
-`registry/luna-ui` is a working one: `build.mjs` joins minimal-ui's 29 primitives with five composites written in `composites.json` (PricingCard, MetricCard, FormField, SearchField, ProfileCard), and `examples/plans.json` uses them. Limits of this first version: a composite has no state of its own, and the look comes from the primitives it is made of.
 
 ## Mapping: which component renders each Luna component
 

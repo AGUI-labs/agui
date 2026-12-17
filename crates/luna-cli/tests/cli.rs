@@ -188,25 +188,3 @@ fn registry_check_compiles_each_composite_once_and_finds_a_template_that_does_no
     let (code, j) = registry_check(&right, None);
     assert_eq!(code, 0, "{j}");
 }
-
-#[test]
-fn luna_ui_registry_composites_build_and_render_to_native_html() {
-    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
-    let d = tmp("composites");
-    let art = d.join("plans.artifact.json");
-    let o = Command::new(env!("CARGO_BIN_EXE_luna"))
-        .args(["build", &format!("{root}/registry/luna-ui/examples/plans.json"), "--registry", &format!("{root}/registry/luna-ui/manifest.json"), "-o"])
-        .arg(&art)
-        .output()
-        .unwrap();
-    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
-    let artifact: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&art).unwrap()).unwrap();
-    let names: Vec<&str> = artifact["nodes"].as_array().unwrap().iter().filter_map(|n| n["name"].as_str()).collect();
-    for composite in ["PricingCard", "MetricCard", "FormField", "SearchField", "ProfileCard"] {
-        assert!(!names.contains(&composite), "{composite} must be expanded away");
-    }
-    let o = Command::new(env!("CARGO_BIN_EXE_luna")).args(["ssr"]).arg(&art).output().unwrap();
-    let html = String::from_utf8_lossy(&o.stdout);
-    assert_eq!(o.status.code(), Some(0));
-    assert!(html.contains("Unlimited projects") && html.contains("Go Pro") && html.contains("Ada Lovelace") && html.contains("class=\"card\""), "{html}");
-}

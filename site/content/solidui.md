@@ -7,7 +7,14 @@ order: 13
 
 # Use Luna with solidUI (your UI library)
 
-You do not rewrite your component library to use Luna. You put **two thin layers** on top of it, and the library stays exactly as it is. solidUI is the worked example: 24 of its components are exposed to agents, and the real Solid components draw them.
+You do not rewrite your component library to use Luna. You put **two thin layers** on top of it, and the library stays exactly as it is. solidUI is the worked example: 47 of its components are exposed to agents, and the real Solid components draw them.
+
+## What you will learn
+
+1. See the published solidUI registry and a document written for it.
+2. Understand the adapter: the layer that draws each component.
+3. Follow the steps to put Luna on top of your own library.
+
 
 ```
 Your library (solidUI, unchanged)
@@ -40,7 +47,7 @@ ok: no errors (0 warning(s))
 
 (Version `solidui@0.3.0`. If the hash ever stops matching, Luna refuses the file, which means the library changed and you should look before you trust it. More on pinning in [Connect an external registry](#/registries).)
 
-The 24 components are on the [components page](#/components). Here is a document written for exactly that registry. It is the kind of thing an agent produces from "a settings card with a notifications switch and a plan picker":
+The 47 components are on the [components page](#/components). Here is a document written for exactly that registry. It is the kind of thing an agent produces from "a settings card with a notifications switch and a plan picker":
 
 ```luna-live title=settings rows=60
 {
@@ -139,3 +146,7 @@ cp dist-luna-kit/luna-kit.* ../luna/site/kit/ && rm -rf dist-luna-kit
 sed -i '' 's#url(/fonts/#url(../fonts/#g' ../luna/site/kit/luna-kit.css     # fonts are copied next to it
 cd ../luna && node site/build.mjs
 ```
+
+## Next
+
+[Registries](/luna-docs/registries) covers publishing and pinning. [Safety](/luna-docs/safety) lists what a document can never do.

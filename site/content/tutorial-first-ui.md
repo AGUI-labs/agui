@@ -9,6 +9,13 @@ order: 4
 
 Every example on this page is editable. Change it and watch the right side.
 
+## What you will learn
+
+1. Write a document with one component.
+2. Put components inside each other.
+3. Read a compiler error and fix it.
+
+
 ## A document with one component
 
 The smallest useful document is `specVersion` and a `root`. Here the root is a `Text` component.
@@ -52,4 +59,4 @@ The point of Luna is that mistakes are cheap. Change `"Row"` to `"Rwo"`, then `"
 
 ## Next
 
-Nothing here reacts to the user yet. [State and actions](/luna-docs/tutorial-state) fixes that.
+[State and actions](/luna-docs/tutorial-state) makes the card react to clicks. Then [Functions](/luna-docs/tutorial-functions) and [Lists](/luna-docs/tutorial-lists).

@@ -9,6 +9,13 @@ order: 6
 
 A prop does not have to be a fixed value or a plain binding. It can be an **expression**: a function applied to arguments.
 
+## What you will learn
+
+1. Use an **expression** instead of a fixed value.
+2. Do math, compare, join text and choose between values.
+3. Know what functions cannot do, and why.
+
+
 ```json
 { "fn": "concat", "args": ["Total: ", { "bind": "state.total" }] }
 ```
@@ -66,3 +73,7 @@ Things to notice:
 ## What functions cannot do
 
 They cannot loop, fetch, or change state. If you need to repeat something, use [lists](/luna-docs/tutorial-lists). If you need data from a server, use [API calls](/luna-docs/tutorial-api). Full table with argument counts: [expressions reference](/luna-docs/reference-expressions).
+
+## Next
+
+[Show and hide](/luna-docs/tutorial-visibility) uses expressions as conditions. The [expressions reference](/luna-docs/reference-expressions) lists all 17 functions.

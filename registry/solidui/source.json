@@ -1,6 +1,6 @@
 {
   "id": "solidui",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "compat": {
     "spec": "^1"
   },
@@ -429,6 +429,63 @@
             "reply": "onReply",
             "dismiss": "onDismiss"
           }
+        },
+        "UnicodeSpinner": {
+          "slug": "unicode-spinner",
+          "import": "components/_common/unicodeSpinner",
+          "export": "UnicodeSpinner",
+          "props": {
+            "name": "name",
+            "label": "label",
+            "shimmerLabel": "shimmerLabel",
+            "size": "size"
+          }
+        },
+        "Drawer": {
+          "slug": "drawer",
+          "import": "components/_common/drawer",
+          "export": "Drawer",
+          "adapter": "custom",
+          "props": {
+            "open": "open",
+            "title": "$none",
+            "side": "side",
+            "size": "size"
+          },
+          "events": {
+            "close": "$none"
+          },
+          "note": "composed from Drawer, Drawer.Content, Drawer.Header, Drawer.Title and Drawer.Body"
+        },
+        "Popover": {
+          "slug": "popover",
+          "import": "components/_common/popover",
+          "export": "Popover",
+          "adapter": "custom",
+          "props": {
+            "label": "$none"
+          },
+          "note": "composed from Popover, PopoverTrigger and PopoverContent; the children are the content"
+        },
+        "Breadcrumb": {
+          "slug": null,
+          "props": {
+            "items": "$none"
+          },
+          "note": "drawn by the Luna kit itself (src/luna/components.tsx): solidUI's Breadcrumb reads the router, not an items list from a document"
+        },
+        "FileTree": {
+          "slug": "file-tree",
+          "import": "components/_common/fileTree",
+          "export": "FileTree",
+          "adapter": "custom",
+          "props": {
+            "nodes": "$none"
+          },
+          "events": {
+            "select": "$none"
+          },
+          "note": "the flat list is turned into nested nodes (children) before it is given to FileTree"
         }
       }
     }
@@ -1708,6 +1765,206 @@
             "id": "string"
           }
         }
+      }
+    },
+    "UnicodeSpinner": {
+      "semantics": "A small animated text spinner for waiting states, such as thinking. Pick a style by name.",
+      "props": {
+        "name": {
+          "type": "string",
+          "description": "Which animation to show.",
+          "enum": [
+            "braille",
+            "braillewave",
+            "dna",
+            "scan",
+            "rain",
+            "scanline",
+            "pulse",
+            "snake",
+            "sparkle",
+            "cascade",
+            "columns",
+            "orbit",
+            "breathe",
+            "waverows",
+            "checkerboard",
+            "helix",
+            "fillsweep",
+            "diagswipe",
+            "ring",
+            "bounce",
+            "heartbeat",
+            "equalizer",
+            "matrix",
+            "spiral",
+            "shimmer",
+            "typing",
+            "cursor",
+            "blocks",
+            "blockwave",
+            "shade",
+            "quadsnake",
+            "corners",
+            "tracer",
+            "chevrons",
+            "dash",
+            "compass",
+            "arc",
+            "halfmoon",
+            "diamond",
+            "line"
+          ],
+          "default": "braille"
+        },
+        "label": {
+          "type": "string",
+          "description": "Text after the spinner, for example Thinking..."
+        },
+        "shimmerLabel": {
+          "type": "boolean",
+          "description": "Sweep a highlight across the label.",
+          "default": false
+        },
+        "size": {
+          "type": "number",
+          "description": "Text size in pixels.",
+          "default": 14
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Drawer": {
+      "semantics": "A panel that slides in from an edge of the screen, for details or a menu. Show it with open and put the content inside. Fires close when it is dismissed.",
+      "props": {
+        "open": {
+          "type": "boolean",
+          "description": "Whether the panel is showing. Bind it to state.",
+          "default": false
+        },
+        "title": {
+          "type": "string",
+          "description": "Heading at the top of the panel."
+        },
+        "side": {
+          "type": "string",
+          "description": "Which edge it slides from.",
+          "enum": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "default": "right"
+        },
+        "size": {
+          "type": "string",
+          "description": "How wide (or tall) it is.",
+          "enum": [
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "full"
+          ],
+          "default": "md"
+        }
+      },
+      "events": {
+        "close": {
+          "description": "Fired when the person closes it (the close button, Escape or the backdrop)."
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Popover": {
+      "semantics": "A small floating panel that opens when you press its button. Use it for extra details or a short form that should not take space on the page.",
+      "props": {
+        "label": {
+          "type": "string",
+          "description": "Text on the button that opens the panel.",
+          "required": true
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Breadcrumb": {
+      "semantics": "The path to the current page, like Home / Settings / Profile. The last item is the current page.",
+      "props": {
+        "items": {
+          "type": "array",
+          "description": "The path, first to last. Each is {label}; href is optional and only https, mailto, relative or # links work.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "href": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "FileTree": {
+      "semantics": "A tree of folders and files, like a project explorer. Give a flat list: each item names its parent folder. Fires select with the id of the item pressed.",
+      "props": {
+        "nodes": {
+          "type": "array",
+          "description": "The items. Each is {id, name, type}: type is file or folder; parent is the id of the folder it is in (leave it out for the top level); badge is optional text.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "name": {
+                "type": "string",
+                "required": true
+              },
+              "type": {
+                "type": "string",
+                "required": true,
+                "enum": [
+                  "file",
+                  "folder"
+                ]
+              },
+              "parent": {
+                "type": "string"
+              },
+              "badge": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "events": {
+        "select": {
+          "description": "Fired when an item is pressed.",
+          "payload": {
+            "id": "string"
+          }
+        }
+      },
+      "children": {
+        "allow": "none"
       }
     }
   }

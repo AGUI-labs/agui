@@ -9,6 +9,13 @@ order: 10
 
 An agent needs only two things to build UI with Luna:
 
+## What you will learn
+
+1. Give an agent the language (the skill) and the compiler's answer (the fix loop).
+2. Pick the route that fits your agent: shell, MCP, hosted model, local model or your own code.
+3. Keep the agent inside your limits.
+
+
 1. **To know the language**: the guide (`skills/luna/SKILL.md`) and the list of components in your registry.
 2. **To get the compiler's answer**: after it writes a document, it runs the check, reads the errors, and fixes them. This is the **fix loop**.
 
@@ -116,3 +123,7 @@ LUNA_DENY_EXTERNAL=1 node tools/agent-loop.mjs "a form"        # no external ser
 ```
 
 This works for the CLI, the MCP server and the loop script, because they all call the same compiler. See [Safety](/luna-docs/safety).
+
+## Next
+
+Try the same loop without installing anything in the [AI Playground](#/ai). The [agent skill](/luna-docs/agent-skill) is the exact text an agent reads.

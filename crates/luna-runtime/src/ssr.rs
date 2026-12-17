@@ -32,10 +32,9 @@ struct Node {
 pub fn render_html(artifact_json: &str) -> Result<Ssr, String> {
     let doc: Value = serde_json::from_str(artifact_json).map_err(|e| format!("invalid artifact: {e}"))?;
     let regs: Vec<String> = doc.pointer("/pins/registry").and_then(|r| r.as_object()).map(|m| m.keys().cloned().collect()).unwrap_or_default();
-    // luna-ui is minimal-ui's primitives plus composites, which the compiler already expanded: the artifact holds only primitives
-    if !regs.iter().any(|r| r == "minimal-ui" || r == "luna-ui") {
+    if !regs.iter().any(|r| r == "minimal-ui") {
         return Err(format!(
-            "server rendering has a kit for registries 'minimal-ui' and 'luna-ui' only; this artifact is pinned to {}",
+            "server rendering has a kit for registry 'minimal-ui' only; this artifact is pinned to {}",
             if regs.is_empty() { "no registry".to_string() } else { regs.join(", ") }
         ));
     }

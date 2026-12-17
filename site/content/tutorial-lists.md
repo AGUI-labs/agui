@@ -9,6 +9,13 @@ order: 8
 
 A list is an **array state** plus an **`each`** node that repeats a template once per item.
 
+## What you will learn
+
+1. Declare an array state and repeat a template with `each`.
+2. Add, remove and change items with the list actions.
+3. Know the rules: one level of `each`, matching by position.
+
+
 ## Declare an array
 
 ```json
@@ -80,3 +87,7 @@ The four list actions: `list.append` (add to the end), `list.remove` (by `index`
 ## Lists you give to a component
 
 A few components take a fixed array as a prop, like `Select.options` (`["Free", "Pro"]`) and `Table.columns` / `Table.rows`. Those arrays are written straight in the document; see [Select](/luna-docs/components/Select) and [Table](/luna-docs/components/Table).
+
+## Next
+
+[API calls](/luna-docs/tutorial-api) fills a list from a server.

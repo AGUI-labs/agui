@@ -318,7 +318,6 @@ fs.writeFileSync(path.join(dist, "index.html"), page);
 for (const f of ["style.css", "tokens.css", "app.js", "hl.js", "ai-llm.js", "preview.html", "native.css"]) fs.copyFileSync(path.join(here, "src", f), path.join(dist, f));
 fs.copyFileSync(path.join(here, "data/manifest.json"), path.join(dist, "manifest.json"));
 fs.copyFileSync(path.join(here, "data/manifest-native.json"), path.join(dist, "manifest-native.json"));
-fs.copyFileSync(path.join(root, "registry/luna-ui/manifest.json"), path.join(dist, "manifest-luna-ui.json"));
 for (const d of ["kit", "fonts"]) fs.cpSync(path.join(here, d), path.join(dist, d), { recursive: true });
 for (const f of ["index.mjs", "src", "pkg-esm", "compiler-esm"]) {
   const from = path.join(root, "packages/web", f);

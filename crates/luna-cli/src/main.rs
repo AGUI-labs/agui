@@ -32,7 +32,7 @@ registry check   is this manifest something agents can rely on? Errors: wrong ty
         {name, doc} or {name, code}, like registry/solidui/gallery.json) every example must compile and every component must be
         used by at least one example.
 ssr     luna ssr <artifact.json | -> [-o <out.html>] [--json]
-        Runs a built artifact once and writes the first screen as HTML (Native kit: registry minimal-ui or luna-ui). The browser then
+        Runs a built artifact once and writes the first screen as HTML (Native kit, registry minimal-ui). The browser then
         mounts the same artifact over it (mount(..., {replace: true})). Nothing is fetched: a resource that starts on mount
         shows its loading state and is listed on stderr (or in --json under \"pending\").
 Exit code is 1 when there are errors.";

@@ -9,6 +9,11 @@ order: 25
 
 Every diagnostic has a `code`, a `severity` (error or warning), a `message`, a `pointer` to the exact place, and often a `hint`. The code groups tell you where to look:
 
+## What you will learn
+
+- Find the meaning of every error code and what to do about it.
+
+
 | Range | Meaning |
 |---|---|
 | UI1xxx | The JSON is not shaped like a Luna document |
@@ -43,3 +48,7 @@ Every diagnostic has a `code`, a `severity` (error or warning), a `message`, a `
 | UI4006 | Server not allowed by the host's policy | Remove it or ask the host to allow it |
 
 The complete table, with every hint field, is in `spec/diagnostics.md` in the repository. Open the [playground](#/playground) and cause each one on purpose: the fastest way to learn them.
+
+## Next
+
+[CLI reference](/luna-docs/reference-cli) shows how to get the errors as JSON. [Glossary](/luna-docs/glossary) defines the words used here.

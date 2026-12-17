@@ -9,6 +9,13 @@ order: 7
 
 Any node except a fragment can have `"visible"`. It takes `true`, `false`, a binding to a boolean state, or an expression that returns a boolean. The node exists only while it is true.
 
+## What you will learn
+
+1. Show or hide any node with `visible`.
+2. Choose between hiding a node and disabling it.
+3. Build a dialog that opens and closes.
+
+
 ```luna-live title=visible rows=48
 {
   "specVersion": "1",
@@ -61,3 +68,7 @@ The `Modal` component has its own boolean `open` prop, and a `close` event for t
   }
 }
 ```
+
+## Next
+
+[Lists](/luna-docs/tutorial-lists) shows how to repeat part of the screen for every item of an array.

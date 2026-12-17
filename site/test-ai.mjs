@@ -233,44 +233,23 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.querySelector(".ai-code")?.textContent.includes("Refined card"), { timeout: 30000 });
   ok(calls.length === 3 && calls[2].body.messages[0].content.includes("Generated card") && calls[2].body.messages[0].content.includes("rename the title"), "refine: the current document and the change are sent");
-  // solidUI | Native: each library has its own JSON and preview; switching shows the other without asking the model again
-  answers.push(JSON.stringify({ specVersion: "1", meta: { registry: "minimal-ui" }, root: { kind: "component", name: "Card", props: { title: "Native card" }, children: [{ kind: "component", name: "Text", props: { content: "Made with Native" } }] } }));
-  await page.click(".ai-tabs button:nth-child(1)");
-  ok(!(await vis(".ai-regseg")), "the solidUI | Native switch is not on the Prompt tab");
-  await page.click(".ai-tabs button:nth-child(2)"); ok(await vis(".ai-regseg"), "it shows on the JSON tab"); await page.click(".ai-tabs button:nth-child(3)"); ok(await vis(".ai-regseg"), "and on the Preview tab"); await page.click(".ai-tabs button:nth-child(1)");
-  eq(await page.$$eval(".ai-regseg .pgchip", (b) => b.map((x) => x.textContent + (x.classList.contains("on") ? "*" : ""))), ["solidUI*", "Native", "Luna UI"], "next to the tabs: a library switch (solidUI | Native | Luna UI), solidUI chosen");
-  await page.click(".ai-tabs button:nth-child(2)");
-  await page.click(".ai-regseg .pgchip:nth-child(2)");
-  ok((await page.$eval(".ai-code .ai-offer", (e) => e.textContent)).includes("Generate with Native"), "Native has nothing yet: the JSON tab offers to write the same prompt with Native");
-  await page.click(".ai-tabs button:nth-child(3)");
-  ok(await vis(".pg-pvbody .ai-offer button") && !(await vis("#ai-host iframe")), "and so does the Preview tab");
-  await page.click(".pg-pvbody .ai-offer button");
-  await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok") && document.querySelector(".ai-regseg .on")?.textContent === "Native", { timeout: 30000 });
-  ok(calls.length === 4 && calls[3].body.system.includes("minimal-ui") && calls[3].body.messages[0].content.includes("a counter card") === false, "the model was asked again for Native with the Native components (not with the solidUI document)");
-  await page.click(".ai-tabs button:nth-child(2)");
-  ok((await page.$eval(".ai-code", (e) => e.textContent)).includes("Native card") && (await page.$eval(".ai-code", (e) => e.textContent)).includes("minimal-ui"), "the JSON tab shows the Native document");
-  await page.click(".ai-regseg .pgchip:nth-child(1)");
-  ok((await page.$eval(".ai-code", (e) => e.textContent)).includes("Refined card") && calls.length === 4, "back to solidUI: its own document is still there and nothing was asked");
-  await page.click(".ai-tabs button:nth-child(3)");
-  await (await (await page.$("#ai-host iframe")).contentFrame()).waitForFunction(() => document.body.textContent.includes("Refined card"), { timeout: 20000 });
-  ok(true, "and its preview is the solidUI one");
-  // Luna UI: Native's primitives plus composites; the document may use PricingCard, the compiler expands it, the Native kit draws it
-  answers.push(JSON.stringify({ specVersion: "1", meta: { registry: "luna-ui" }, root: { kind: "component", name: "PricingCard", props: { plan: "Starter plan", price: "$5", cta: "Pick it" }, children: [{ kind: "component", name: "Text", props: { content: "5 seats" } }] } }));
-  eq(await page.$$eval(".ai-regseg .pgchip", (b) => b.map((x) => x.textContent)), ["solidUI", "Native", "Luna UI"], "three libraries: solidUI, Native, Luna UI");
-  await page.click(".ai-tabs button:nth-child(2)");
-  await page.click(".ai-regseg .pgchip:nth-child(3)");
-  await page.click(".ai-code .ai-offer button");
-  await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok") && document.querySelector(".ai-regseg .on")?.textContent === "Luna UI", { timeout: 30000 });
-  ok(calls.length === 5 && calls[4].body.system.includes("- PricingCard:") && calls[4].body.system.includes('registry "luna-ui"'), "Luna UI: the model is told about the composites (PricingCard) and the registry id luna-ui");
-  const lf = await (await page.$("#ai-host iframe")).contentFrame();
-  await lf.waitForFunction(() => document.body.textContent.includes("Starter plan") && document.body.textContent.includes("5 seats") && document.body.textContent.includes("Pick it"), { timeout: 20000 });
-  ok(true, "the composite is drawn by the Native kit: card title, price, children and button");
-  await page.click(".ai-tabs button:nth-child(2)"); await page.click(".ai-regseg .pgchip:nth-child(1)");
   // Shift+Enter is a new line, not a send
   await page.click(".ai-tabs button:nth-child(1)");
   await page.type("#ai-host textarea", "a"); await page.keyboard.down("Shift"); await page.keyboard.press("Enter"); await page.keyboard.up("Shift"); await page.type("#ai-host textarea", "b");
-  ok((await page.$eval("#ai-host textarea", (e) => e.value)) === "a\nb" && calls.length === 5, "Shift+Enter makes a new line and sends nothing");
+  ok((await page.$eval("#ai-host textarea", (e) => e.value)) === "a\nb" && calls.length === 3, "Shift+Enter makes a new line and sends nothing");
   await page.$eval("#ai-host textarea", (e) => { e.value = ""; });
+  // "make the signup button red": the model first tries a style that is not allowed, reads UI2015, then writes an allowed one
+  const redDoc = (style) => JSON.stringify({ specVersion: "1", meta: { registry: "solidui" }, root: { kind: "component", name: "Card", props: { title: "Sign up" }, children: [
+    { kind: "element", tag: "button", props: { id: "signup", style, "aria-label": "Sign up" }, children: [{ kind: "text", value: "Sign up" }] }] } });
+  answers.push(redDoc("background: red; position: fixed; inset: 0"), redDoc("background: rgb(220, 38, 38); color: white; padding: 8px 16px; border: 0; border-radius: 6px"));
+  await page.click(".ai-tabs button:nth-child(1)");
+  await page.type("#ai-host textarea", "make the signup button red"); await page.keyboard.press("Enter");
+  await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok") && document.querySelector(".ai-code, .pg-pvbody"), { timeout: 30000 });
+  ok(calls.length === 5 && calls[4].body.messages.at(-1).content.includes("UI2015") && calls[4].body.messages.at(-1).content.includes("position"), "the style that is not allowed comes back to the model as UI2015, naming the problem");
+  const rf = await (await page.$("#ai-host iframe")).contentFrame();
+  await rf.waitForSelector("#signup", { timeout: 20000 });
+  const bg = await rf.$eval("#signup", (b) => getComputedStyle(b).backgroundColor);
+  ok(bg === "rgb(220, 38, 38)", `the signup button is red in the preview (${bg})`);
   // OpenAI: models, effort for GPT-5, request shape
   await page.select(".ai-prov", "openai");
   eq(await page.$$eval(".ai-model option", (o) => o.map((x) => x.textContent)), ["GPT-5", "GPT-5 mini", "GPT-4.1", "Custom…"], "OpenAI: its own models");

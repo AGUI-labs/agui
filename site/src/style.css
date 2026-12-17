@@ -351,7 +351,3 @@ svg.logo{display:block;width:28px;height:28px;border-radius:7px;background:none!
 .ai-mitem{text-align:left;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:var(--color-text-primary);font:inherit;font-size:14px;cursor:pointer}.ai-mitem:hover,.ai-mitem:focus-visible{background:var(--color-bg-surface-2);outline:none}
 .ai-mclose{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--color-text-secondary);font-size:20px;cursor:pointer}.ai-mclose:hover{background:var(--color-bg-surface-2)}
 
-.ai-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.ai-regbox{display:flex;gap:6px}.ai-regseg{margin:0;flex-wrap:nowrap}
-.ai-offer{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:20px;color:var(--color-text-secondary);font-size:14px}.ai-offer p{margin:0}
-.ai-regbox[hidden]{display:none}

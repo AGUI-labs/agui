@@ -7,6 +7,11 @@ order: 24
 
 # CLI reference
 
+
+## What you will learn
+
+- Find every flag of `luna check`, `luna build` and `luna registry check`.
+
 ```
 luna check <doc.json | -> [--registry <manifest | link>] [--offline] [--allow-host <host>]... [--deny-external] [--json]
 luna build <doc.json | -> [--registry <manifest | link>] [--offline] [--allow-host <host>]... [--strip] [--pretty] -o <artifact.json>
@@ -53,3 +58,7 @@ The exit code is 1 when there are errors, 0 otherwise.
 | `node tools/mcp/server.mjs` | MCP server for Claude Desktop, Cursor and others |
 | `node tools/studio/server.mjs` | Local prompt-to-preview Studio (uses the `claude` CLI) |
 | `node packages/web/test.mjs` | Browser tests of the runtime (needs Chrome) |
+
+## Next
+
+[Get started](/luna-docs/getting-started) uses the commands step by step. [Error codes](/luna-docs/reference-diagnostics) explains what they print.
