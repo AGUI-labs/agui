@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" role="img" aria-labelledby="t d" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <title id="t">How Luna turns a prompt into a running UI</title>
+  <desc id="d">A prompt goes to an AI agent, which writes a Luna JSON document. The Rust compiler checks it against the component registry; errors go back to the agent. A valid document becomes an artifact that the Rust runtime runs, drawing real components in the browser.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#475569"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#dc2626"/></marker>
+    <style>
+      .box{fill:#ffffff;stroke:#334155;stroke-width:1.5}
+      .hot{fill:#eff6ff;stroke:#2563eb;stroke-width:2}
+      .reg{fill:#fefce8;stroke:#ca8a04;stroke-width:1.5}
+      .t{font-size:15px;font-weight:600;fill:#0f172a;text-anchor:middle}
+      .s{font-size:12px;fill:#475569;text-anchor:middle}
+      .l{font-size:12px;fill:#dc2626;text-anchor:middle;font-weight:600}
+      .n{font-size:11px;fill:#64748b;font-weight:600;text-anchor:middle}
+    </style>
+  </defs>
+  <rect width="960" height="330" fill="#f8fafc" rx="14"/>
+  <!-- row of boxes -->
+  <g>
+    <rect class="box" x="24" y="70" width="140" height="78" rx="10"/><text class="t" x="94" y="104">Person</text><text class="s" x="94" y="124">asks in plain words</text>
+    <rect class="box" x="200" y="70" width="140" height="78" rx="10"/><text class="t" x="270" y="104">AI agent</text><text class="s" x="270" y="124">Claude, GPT, local</text>
+    <rect class="box" x="376" y="70" width="140" height="78" rx="10"/><text class="t" x="446" y="104">Luna JSON</text><text class="s" x="446" y="124">the document</text>
+    <rect class="hot" x="552" y="70" width="140" height="78" rx="10"/><text class="t" x="622" y="104">Compiler</text><text class="s" x="622" y="124">Rust, checks + hints</text>
+    <rect class="hot" x="728" y="70" width="140" height="78" rx="10"/><text class="t" x="798" y="104">Runtime</text><text class="s" x="798" y="124">Rust → wasm, 112 KB</text>
+  </g>
+  <g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M164 109H196"/><path d="M340 109H372"/><path d="M516 109H548"/><path d="M692 109H724"/>
+  </g>
+  <!-- host -->
+  <rect class="box" x="728" y="206" width="140" height="78" rx="10"/><text class="t" x="798" y="240">Components</text><text class="s" x="798" y="260">DOM · Solid · React</text>
+  <path d="M798 148V202" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text class="n" x="846" y="182">commands</text>
+  <!-- registry -->
+  <rect class="reg" x="470" y="206" width="170" height="78" rx="10"/><text class="t" x="555" y="238">Registry</text><text class="s" x="555" y="258">the menu of components</text><text class="s" x="555" y="274">(JSON, no code)</text>
+  <path d="M622 206V152" stroke="#ca8a04" stroke-width="1.6" fill="none" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <path d="M640 245H724" stroke="#ca8a04" stroke-width="1.6" fill="none" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <text class="n" x="682" y="236">same names</text>
+  <!-- fix loop -->
+  <path d="M622 66V30H270V66" stroke="#dc2626" stroke-width="1.8" fill="none" marker-end="url(#r)"/>
+  <text class="l" x="446" y="22">errors with a JSON path and a fix, until the document is valid</text>
+  <text class="s" x="480" y="314">A valid document becomes an artifact pinned by a hash. The runtime owns the state; components only draw what it says.</text>
+</svg>

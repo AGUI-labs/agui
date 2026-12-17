@@ -1,0 +1,82 @@
+---
+title: Lists
+description: Show an array with each, and add, remove and change items with list actions.
+group: Tutorials
+order: 8
+---
+
+# Lists
+
+A list is an **array state** plus an **`each`** node that repeats a template once per item.
+
+## Declare an array
+
+```json
+"state": {
+  "todos": {
+    "type": "array",
+    "items": { "fields": { "title": "string", "done": "boolean" } },
+    "initial": [{ "title": "Write the spec", "done": true }]
+  }
+}
+```
+
+`items` says what each element is: a plain type (`"string"`, `"number"`, `"boolean"`) or an object with typed `fields`. The compiler checks every initial item.
+
+## Repeat with `each`
+
+```json
+{ "kind": "each", "of": { "bind": "state.todos" }, "as": "todo", "children": [ ... ] }
+```
+
+Inside, `{ "bind": "todo.title" }` reads a field of the current item (for plain-value items just `{ "bind": "todo" }`), and `{ "bind": "index" }` is the 0-based position.
+
+## A todo list
+
+```luna-live title=todos rows=60
+{
+  "specVersion": "1",
+  "state": {
+    "todos": { "type": "array", "items": { "fields": { "title": "string", "done": "boolean" } },
+      "initial": [{ "title": "Write the spec", "done": true }, { "title": "Ship the runtime", "done": false }] },
+    "draft": { "type": "string", "initial": "" }
+  },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Todos" },
+    "children": [
+      { "kind": "component", "name": "Row", "children": [
+        { "kind": "component", "name": "Input", "props": { "label": "New todo", "value": { "bind": "state.draft" } },
+          "on": { "change": [{ "action": "state.set", "target": "draft", "value": { "bind": "event.value" } }] } },
+        { "kind": "component", "name": "Button",
+          "props": { "label": "Add", "variant": "primary", "disabled": { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.draft" }] }, 0] } },
+          "on": { "press": [
+            { "action": "list.append", "target": "todos", "value": { "title": { "bind": "state.draft" }, "done": false } },
+            { "action": "state.set", "target": "draft", "value": "" }
+          ] } }
+      ] },
+      { "kind": "each", "of": { "bind": "state.todos" }, "as": "todo", "children": [
+        { "kind": "component", "name": "Row", "children": [
+          { "kind": "component", "name": "Checkbox", "props": { "label": { "bind": "todo.title" }, "checked": { "bind": "todo.done" } },
+            "on": { "change": [{ "action": "list.set", "target": "todos", "index": { "bind": "index" }, "field": "done", "value": { "bind": "event.checked" } }] } },
+          { "kind": "component", "name": "Button", "props": { "label": "Remove", "variant": "ghost", "size": "sm" },
+            "on": { "press": [{ "action": "list.remove", "target": "todos", "index": { "bind": "index" } }] } }
+        ] }
+      ] },
+      { "kind": "component", "name": "Text",
+        "props": { "text": { "fn": "concat", "args": [{ "fn": "length", "args": [{ "bind": "state.todos" }] }, " items"] } } }
+    ]
+  }
+}
+```
+
+The four list actions: `list.append` (add to the end), `list.remove` (by `index`), `list.set` (change one item, or one `field` of it) and `list.clear`.
+
+## Rules to remember
+
+- **One level only.** An `each` inside another `each` is an error (UI3017).
+- **An array is not a value.** You cannot show it or compare it. Only `each.of` and `length` accept an array state (UI3016).
+- Items are matched by **position**, not by an id. Removing the first item shifts the others up.
+
+## Lists you give to a component
+
+A few components take a fixed array as a prop, like `Select.options` (`["Free", "Pro"]`) and `Table.columns` / `Table.rows`. Those arrays are written straight in the document; see [Select](/luna-docs/components/Select) and [Table](/luna-docs/components/Table).

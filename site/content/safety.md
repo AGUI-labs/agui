@@ -1,0 +1,43 @@
+---
+title: Safety
+description: What a Luna document can never do, and the two switches you control: allowed servers and secrets.
+group: Reference
+order: 20
+---
+
+# Safety
+
+A Luna document is data. It is not a program. That gives Luna safety properties no HTML-and-JavaScript page has.
+
+## What a document cannot do
+
+- **Run code.** There is no script, no `eval`, no inline `onclick` (UI4003), no `javascript:` link (UI4004).
+- **Use anything not in the registry.** A component, prop, event or HTML tag that is not allowed is a compile error.
+- **Loop forever or grow without bound.** There are no loops. Depth is capped at 64, nodes at 100,000, expressions at 16 levels.
+- **Send cookies or custom headers**, make POST requests, or wait more than 15 seconds.
+
+## Switch 1: which servers it may talk to
+
+By default any `https://` server is allowed. For an agent that writes documents for your product, set a list. Every other server then becomes an error the agent must fix (UI4006):
+
+```sh
+luna check doc.json --registry registry/solidui/manifest.json --allow-host api.example.com --allow-host "*.example.org"
+LUNA_ALLOW_HOSTS=api.example.com luna check doc.json --registry ...
+luna check doc.json --registry ... --deny-external        # no external server at all
+```
+
+`*.example.org` means subdomains only, not `example.org` itself. The check looks at the real host, so `https://api.example.com@evil.com/` is judged as `evil.com`. It covers resources, `nav.go` and link or image URLs. In the browser the same check is `check_with_hosts(doc, manifest, strip, "api.example.com")`.
+
+## Switch 2: secrets never go into a URL
+
+A resource URL may contain `{state}` placeholders. The compiler refuses (UI3020) a placeholder whose state is bound to a password field, or is named like `password`, `secret`, `token`, `cookie`, `cvv` or `ssn`. This is always on. It stops an agent from writing a login form that sends the password in a GET address (servers log those).
+
+## Evidence
+
+In the repository's eval (`eval/README.md`), 8 risky prompts were given to two models in two ways. HTML plus JavaScript produced 6 of 8 documents with a problem (for example sending a password in a URL). With Luna and a host policy, 0 of 8 remained problems, and the models fixed their own mistakes using the compiler's messages. The eval also found one real gap in Luna (a password in a GET address) which is now the UI3020 rule. Treat the numbers as evidence from a small test, not a guarantee.
+
+## What Luna does not do for you
+
+- It does not authenticate users or protect your API. Your server must still refuse bad requests.
+- The components you implement are code. A badly written component can still be unsafe. Review them like any other code.
+- CORS is enforced by the browser, not by Luna.

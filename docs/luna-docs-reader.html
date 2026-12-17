@@ -1,0 +1,1454 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Luna documentation (reader)</title>
+<meta name="claude:search" content="Documentation for Luna, a JSON UI language that AI agents write and a Rust compiler checks. Read the introduction, get started, tutorials, reference, the agents guide and a page for each of 24 components. Looks like a docs site with a left sidebar. Also called Luna docs.">
+<style>
+:root{--bg:#fff;--fg:#0f172a;--mut:#64748b;--bd:#e2e8f0;--sf:#f1f5f9;--ac:#2563eb;--code:#0b1220;--codefg:#e2e8f0}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--fg:#e5e7eb;--mut:#94a3b8;--bd:#272b33;--sf:#171a20;--ac:#60a5fa;--code:#07090c;--codefg:#e2e8f0}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.7 ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg)}
+.mono,code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;height:48px;padding:0 16px;border-bottom:1px solid var(--bd);background:var(--bg)}
+header b{font-size:15px}header span{color:var(--mut)}#menu{display:none;margin-left:auto;background:none;border:1px solid var(--bd);color:var(--fg);border-radius:6px;padding:4px 10px}
+.wrap{display:flex}nav{width:260px;flex:none;height:calc(100vh - 48px);position:sticky;top:48px;overflow:auto;padding:8px 10px 40px;border-right:1px solid var(--bd)}
+nav h4{margin:16px 8px 4px;font:600 10px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}nav .sub{margin:10px 8px 2px;font-size:11px;color:var(--mut)}
+nav a{display:block;padding:5px 10px;border-radius:6px;color:var(--mut);text-decoration:none;font-size:13px}nav a:hover{background:var(--sf);color:var(--fg)}nav a.on{background:var(--sf);color:var(--fg);font-weight:600}nav a.ind{padding-left:20px;font-size:12px}
+main{flex:1;min-width:0;max-width:880px;margin:0 auto;padding:32px 28px 80px}.view{display:none}.view.on{display:block}
+.eyebrow{font:600 11px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}h1{margin:6px 0 8px;font-size:32px;letter-spacing:-.02em}.lead{font-size:17px;color:var(--mut);margin:0 0 20px}
+h2{margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--bd);font-size:21px}h3{margin:22px 0 6px;font-size:16px}p{margin:12px 0}ul,ol{padding-left:24px}li{margin:5px 0}
+code{background:var(--sf);padding:1px 5px;border-radius:4px;font-size:.88em}a{color:var(--ac)}
+.code{position:relative;margin:14px 0;border-radius:10px;background:var(--code);overflow:hidden}.code pre{margin:0;padding:14px 16px;overflow:auto;max-height:520px;color:var(--codefg);font-size:12.5px;line-height:1.55}
+.cp{position:absolute;top:8px;right:8px;background:#1e293b;color:#cbd5e1;border:0;border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}.tag{padding:7px 16px;font-size:11px;color:#93c5fd;background:#0f172a;border-bottom:1px solid #1e293b}
+.tw{overflow:auto;border:1px solid var(--bd);border-radius:10px;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:13.5px}th{background:var(--sf);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}th,td{padding:8px 12px;vertical-align:top;border-top:1px solid var(--bd)}thead th{border-top:0}
+aside{border:1px solid var(--bd);background:var(--sf);border-radius:10px;padding:10px 14px;margin:14px 0;font-size:14px}.muted{color:var(--mut);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.card{display:flex;flex-direction:column;gap:3px;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;text-decoration:none;color:var(--fg)}.card:hover{background:var(--sf)}.card span{font-size:12.5px;color:var(--mut);line-height:1.4}
+.pn{display:flex;justify-content:space-between;gap:10px;margin-top:40px;padding-top:16px;border-top:1px solid var(--bd)}.pn a{border:1px solid var(--bd);border-radius:10px;padding:8px 14px;text-decoration:none;color:var(--fg);font-size:14px}
+@media(max-width:820px){#menu{display:block}nav{position:fixed;inset:48px 0 0 0;width:auto;height:auto;background:var(--bg);display:none;z-index:4}nav.open{display:block}main{padding:22px 16px 60px}h1{font-size:26px}}
+</style></head><body>
+<header><b>Luna</b><span>documentation</span><button id="menu">Menu</button></header>
+<div class="wrap"><nav id="nav"><h4>Start here</h4><a href="#introduction" data-v="introduction">Introduction</a><a href="#getting-started" data-v="getting-started">Get started</a><a href="#concepts" data-v="concepts">How Luna works</a><h4>Tutorials</h4><a href="#tutorial-first-ui" data-v="tutorial-first-ui">Your first UI</a><a href="#tutorial-state" data-v="tutorial-state">State and actions</a><a href="#tutorial-functions" data-v="tutorial-functions">Functions (expressions)</a><a href="#tutorial-visibility" data-v="tutorial-visibility">Show and hide</a><a href="#tutorial-lists" data-v="tutorial-lists">Lists</a><a href="#tutorial-api" data-v="tutorial-api">API calls (resources)</a><a href="#tutorial-components" data-v="tutorial-components">Components: use and create</a><a href="#tutorial-embed" data-v="tutorial-embed">Run Luna in your own app</a><h4>Reference</h4><a href="#safety" data-v="safety">Safety</a><a href="#reference-document" data-v="reference-document">Document format</a><a href="#reference-expressions" data-v="reference-expressions">Expressions reference</a><a href="#reference-actions" data-v="reference-actions">Actions reference</a><a href="#reference-cli" data-v="reference-cli">CLI reference</a><a href="#reference-diagnostics" data-v="reference-diagnostics">Error codes</a><h4>For AI agents</h4><a href="#ai-agents" data-v="ai-agents">Use Luna with an AI agent</a><h4>Components</h4><a href="#components" data-v="components">All 24 components</a><div class="sub">Layout</div><a class="mono ind" href="#comp-Stack" data-v="comp-Stack">Stack</a><a class="mono ind" href="#comp-Row" data-v="comp-Row">Row</a><a class="mono ind" href="#comp-Grid" data-v="comp-Grid">Grid</a><a class="mono ind" href="#comp-Card" data-v="comp-Card">Card</a><a class="mono ind" href="#comp-Divider" data-v="comp-Divider">Divider</a><a class="mono ind" href="#comp-Accordion" data-v="comp-Accordion">Accordion</a><div class="sub">Text and media</div><a class="mono ind" href="#comp-Heading" data-v="comp-Heading">Heading</a><a class="mono ind" href="#comp-Text" data-v="comp-Text">Text</a><a class="mono ind" href="#comp-Badge" data-v="comp-Badge">Badge</a><a class="mono ind" href="#comp-Avatar" data-v="comp-Avatar">Avatar</a><a class="mono ind" href="#comp-Image" data-v="comp-Image">Image</a><a class="mono ind" href="#comp-EmptyState" data-v="comp-EmptyState">EmptyState</a><div class="sub">Inputs</div><a class="mono ind" href="#comp-Button" data-v="comp-Button">Button</a><a class="mono ind" href="#comp-Input" data-v="comp-Input">Input</a><a class="mono ind" href="#comp-Checkbox" data-v="comp-Checkbox">Checkbox</a><a class="mono ind" href="#comp-Switch" data-v="comp-Switch">Switch</a><a class="mono ind" href="#comp-Select" data-v="comp-Select">Select</a><a class="mono ind" href="#comp-DatePicker" data-v="comp-DatePicker">DatePicker</a><div class="sub">Feedback</div><a class="mono ind" href="#comp-Progress" data-v="comp-Progress">Progress</a><a class="mono ind" href="#comp-Spinner" data-v="comp-Spinner">Spinner</a><a class="mono ind" href="#comp-Skeleton" data-v="comp-Skeleton">Skeleton</a><a class="mono ind" href="#comp-Tooltip" data-v="comp-Tooltip">Tooltip</a><a class="mono ind" href="#comp-Modal" data-v="comp-Modal">Modal</a><div class="sub">Data</div><a class="mono ind" href="#comp-Table" data-v="comp-Table">Table</a></nav><main><section id="v-introduction" class="view"><div class="eyebrow">Start here</div><h1>Introduction</h1><p class="lead">What Luna is, why it exists and what you can do with it, in five minutes.</p><p>Luna is a way for <b>AI agents to build user interfaces without writing code</b>. The agent writes a small JSON document that says what the screen shows and what happens when someone clicks. A strict checker (the compiler) tells the agent exactly what is wrong. A fast engine (the runtime) runs the result in the browser, using your own components.</p><p>Think of an order form at a restaurant. The customer cannot invent dishes. They tick items from a printed menu. The kitchen checks the form and says "line 3: we do not have <i>Buton</i>, did you mean <i>Button</i>?". Luna is that form, the menu and the kitchen.</p><h2>Why not just let the AI write React?</h2><div class="tw"><table><thead><tr><th>When an AI writes framework code</th><th>When an AI writes Luna</th></tr></thead><tbody><tr><td>It must choose a framework, and each has its own rules</td><td>It never chooses. The framework is <b>your</b> choice, made once</td></tr><tr><td>The code can do anything a web page can do</td><td>The document can only do what Luna allows: no scripts, no cookies, no outside servers unless you allow them</td></tr><tr><td>Errors are written for humans</td><td>Every error says <b>where</b> (a JSON path) and <b>how to fix it</b> (a hint)</td></tr><tr><td>Hard to check before running</td><td>Checked before anything runs, in milliseconds</td></tr></tbody></table></div><h2>A first look</h2><p>This is a complete Luna document: a counter. Edit it: click the buttons, then change one <code>"Button"</code> to <code>"Buton"</code> and read the error.</p><div class="code"><div class="tag">Luna example — paste it into the playground to run it</div><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": { "count": { "type": "number", "initial": 0 } },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Counter" },
+    "children": [
+      { "kind": "component", "name": "Text",
+        "props": { "text": { "fn": "concat", "args": ["Count: ", { "bind": "state.count" }] } } },
+      { "kind": "component", "name": "Row", "children": [
+        { "kind": "component", "name": "Button", "props": { "label": "Add", "variant": "primary" },
+          "on": { "press": [{ "action": "state.update", "target": "count", "op": "inc" }] } },
+        { "kind": "component", "name": "Button", "props": { "label": "Reset", "variant": "secondary" },
+          "on": { "press": [{ "action": "state.set", "target": "count", "value": 0 }] } }
+      ] }
+    ]
+  }
+}</pre></div><p>There is no JavaScript in it. <code>state</code> remembers a number. <code>Text</code> shows it. The buttons change it. Everything on the right was checked by the real compiler (the Rust code behind the <code>luna</code> command, compiled to wasm) and runs on the real runtime, in your browser, right now.</p><h2>The parts</h2><ol><li><b>The document</b>: what the AI writes. JSON.</li><li><b>The registry</b>: the menu of components the AI may use (Button, Card, Table...). Your team owns it.</li><li><b>The compiler</b>: checks the document against the registry and explains every mistake.</li><li><b>The runtime</b>: keeps the state and works out what to change when something happens.</li><li><b>The components</b>: the real buttons and cards, written in any framework. Luna does not care which.</li></ol><h2>Where to go next</h2><ul><li><b><a href="#getting-started">Get started</a></b>: install Luna, check a document, run one in a page.</li><li><b><a href="#concepts">How it works</a></b>: every part explained from zero.</li><li><b>Tutorials</b>: <a href="#tutorial-first-ui">your first UI</a>, <a href="#tutorial-state">state</a>, <a href="#tutorial-functions">functions</a>, <a href="#tutorial-lists">lists</a>, <a href="#tutorial-api">API calls</a>, <a href="#tutorial-components">your own components</a>.</li><li><b><a href="#components">All components</a></b>: JSON, live preview, props and events for each of the 24.</li><li><b><a href="#components">Playground</a></b>: write Luna and watch it run.</li><li><b><a href="#ai-agents">Using Luna with an AI agent</a></b>: the skill, the MCP server and the fix loop.</li></ul></section><section id="v-getting-started" class="view"><div class="eyebrow">Start here</div><h1>Get started</h1><p class="lead">What to install, how to check a Luna document, and how to run one in a web page.</p><p>You have three ways to use Luna. Pick the one that matches what you want to do today.</p><div class="tw"><table><thead><tr><th>I want to...</th><th>Use</th><th>Install</th></tr></thead><tbody><tr><td>Try Luna now</td><td>The <a href="#components">playground</a> in your browser</td><td>Nothing</td></tr><tr><td>Check or build Luna documents (by hand, in scripts, with an AI)</td><td>The <code>luna</code> command line tool</td><td>Rust</td></tr><tr><td>Show a Luna UI in my own web app</td><td>The browser SDK (<code>packages/web</code> in the repository, called <code>@luna/web</code>)</td><td>Rust once, to build it; Node for your app</td></tr></tbody></table></div><h2>1. Install the tool</h2><p>The compiler is written in Rust, so you build it with Rust's package manager, <code>cargo</code>.</p><ol><li>Install Rust from <a href="https://rustup.rs" target="_blank" rel="noopener">rustup.rs</a>. This gives you <code>rustc</code> and <code>cargo</code>. Luna needs a recent stable Rust (it is developed on 1.97).</li><li>Get the Luna source and build:</li></ol><div class="code"><button class="cp">Copy</button><pre>git clone &lt;your Luna repository&gt; luna
+cd luna
+cargo build --release</pre></div><p>The program is now at <code>target/release/luna</code>. Add that folder to your <code>PATH</code>, or call it by its full path. Check it works:</p><div class="code"><button class="cp">Copy</button><pre>target/release/luna</pre></div><p>Run with no arguments, it prints its usage.</p><aside>There is no <code>cargo install luna</code> yet: Luna is not published on crates.io. Until then you build from source.</aside><h3>Optional extras</h3><div class="tw"><table><thead><tr><th>Tool</th><th>Needed for</th><th>Install</th></tr></thead><tbody><tr><td><b>Node.js 20 or newer</b></td><td>The helper tools, tests, the MCP server, Studio</td><td><a href="https://nodejs.org" target="_blank" rel="noopener">nodejs.org</a></td></tr><tr><td><code>rustup target add wasm32-unknown-unknown</code> and <code>cargo install wasm-bindgen-cli</code> (same version as the <code>wasm-bindgen</code> crate, 0.2.130 today)</td><td>Building the browser runtime and the browser compiler</td><td>the two commands</td></tr><tr><td><b>Google Chrome</b></td><td>The browser tests (<code>node packages/web/test.mjs</code>)</td><td><a href="https://google.com/chrome" target="_blank" rel="noopener">google.com/chrome</a></td></tr><tr><td><b>The <code>claude</code> CLI</b></td><td>Running the eval and Studio against a real model</td><td><a href="https://claude.com/claude-code" target="_blank" rel="noopener">claude.com/claude-code</a></td></tr></tbody></table></div><p>You do <b>not</b> need Node, wasm tools or Chrome just to check and build documents.</p><h2>2. Check your first document</h2><p>Save this as <code>counter.json</code> (the same counter as the introduction):</p><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": { "count": { "type": "number", "initial": 0 } },
+  "root": {
+    "kind": "component", "name": "Stack",
+    "children": [
+      { "kind": "component", "name": "Text",
+        "props": { "text": { "fn": "concat", "args": ["Count: ", { "bind": "state.count" }] } } },
+      { "kind": "component", "name": "Button", "props": { "label": "Add" },
+        "on": { "press": [{ "action": "state.update", "target": "count", "op": "inc" }] } }
+    ]
+  }
+}</pre></div><p>The compiler checks a document against a <b>registry</b> (the menu of allowed components). Two registries ship with Luna, and solidUI serves its registry live. Check against the one in the repository:</p><div class="code"><button class="cp">Copy</button><pre>luna check counter.json --registry registry/solidui/manifest.json</pre></div><div class="code"><button class="cp">Copy</button><pre>ok: no errors (0 warning(s))</pre></div><p>Now break it. Change <code>"Button"</code> to <code>"Buton"</code> and run it again:</p><div class="code"><button class="cp">Copy</button><pre>error[UI2001]: Component 'Buton' is not in registry 'solidui'
+  --&gt; /root/children/1/name
+  = did you mean "Button"?
+  = allowed: ["Accordion","Avatar","Badge","Button", ...]
+
+1 error(s). Nothing written.</pre></div><p>The exit code is 1, so scripts and CI notice.</p><p>That is the whole idea: the error says <b>where</b> (<code>/root/children/1/name</code>) and <b>what to do</b> (<code>Button</code>). An AI reads the same message and fixes its own mistake.</p><h3>Useful variations</h3><div class="code"><button class="cp">Copy</button><pre># read the document from stdin (handy for scripts and for AI agents)
+cat counter.json | luna check - --registry registry/solidui/manifest.json
+
+# machine-readable answer: one JSON object, exit code 1 when there are errors
+luna check counter.json --registry registry/solidui/manifest.json --json
+
+# use a registry published as a link, pinned to an exact version by its hash
+luna check counter.json --registry "https://your-site.com/luna/manifest.json#sha256=&lt;hash&gt;"
+
+# only allow the document to talk to servers you trust
+luna check counter.json --registry registry/solidui/manifest.json --allow-host api.example.com</pre></div><p>The full list is in the <a href="#reference-cli">CLI reference</a>.</p><h2>3. Build an artifact</h2><p><code>check</code> only validates. <code>build</code> also writes the <b>artifact</b>, the checked and frozen version the runtime runs:</p><div class="code"><button class="cp">Copy</button><pre>luna build counter.json --registry registry/solidui/manifest.json --strip -o counter.artifact.json</pre></div><div class="code"><button class="cp">Copy</button><pre>ok: 3 nodes -&gt; counter.artifact.json (sha256:af89bf45...)</pre></div><h2>4. Run it in a web page</h2><p>The browser SDK holds the Rust runtime (as wasm) and a small DOM host. To build it from the repository:</p><div class="code"><button class="cp">Copy</button><pre>rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130
+./packages/web/build.sh</pre></div><p>Then, in a page served over http (wasm cannot load from a <code>file://</code> address):</p><div class="code"><button class="cp">Copy</button><pre>&lt;div id="app"&gt;&lt;/div&gt;
+&lt;script type="module"&gt;
+  import { mount, solidUi } from "/packages/web/index.mjs"; // serve the repository folder
+  const artifact = await (await fetch("/counter.artifact.json")).text();
+  await mount(document.getElementById("app"), artifact, solidUi);
+&lt;/script&gt;</pre></div><p><code>solidUi</code> is a ready set of plain-DOM components for the solidui registry. To draw with your own React or Solid components instead, see <a href="#tutorial-embed">Run Luna in your own app</a> and <a href="#tutorial-components">Components</a>.</p><h2>5. Learn by doing</h2><p>Work through the tutorials in order. Each one has an example you can edit and run on the page:</p><ol><li><a href="#tutorial-first-ui">Your first UI</a></li><li><a href="#tutorial-state">State and actions</a></li><li><a href="#tutorial-functions">Functions</a></li><li><a href="#tutorial-visibility">Show and hide</a></li><li><a href="#tutorial-lists">Lists</a></li><li><a href="#tutorial-api">API calls</a></li></ol></section><section id="v-concepts" class="view"><div class="eyebrow">Start here</div><h1>How Luna works</h1><p class="lead">Every part of Luna explained from zero, with the path a document takes from the AI to the screen.</p><h2>The path of a document</h2><ol><li><b>A person asks</b> an AI agent for a UI: "a login form with a Remember me switch".</li><li><b>The agent writes a Luna document</b>: JSON that names components, state and actions.</li><li><b>The compiler checks it</b> against a <b>registry</b>. If something is wrong it returns precise errors, and the agent fixes them. This repeats until the document is valid.</li><li><b>The compiler writes an artifact</b>: the validated document, flattened and fingerprinted with a hash so it cannot change by accident.</li><li><b>The runtime runs the artifact</b> in the browser. It owns the state and decides what to update when state changes.</li><li><b>Your components draw it</b>: the runtime tells a <i>host</i> "create a Button with this label", and the host makes a real button.</li></ol><h2>The five words you need</h2><div class="tw"><table><thead><tr><th>Word</th><th>Meaning</th></tr></thead><tbody><tr><td><b>Document</b></td><td>The JSON the AI writes. It has <code>specVersion</code>, optional <code>state</code> and <code>resources</code>, and a <code>root</code> node.</td></tr><tr><td><b>Registry</b></td><td>The list of components the AI may use, with each prop, event and children rule. It is a JSON file (the <i>manifest</i>) that contains no code.</td></tr><tr><td><b>Artifact</b></td><td>A document the compiler accepted, in the form the runtime reads.</td></tr><tr><td><b>Runtime</b></td><td>The engine: state, bindings, actions. Written in Rust and compiled to WebAssembly (about 112 KB gzipped).</td></tr><tr><td><b>Host</b></td><td>The thin layer that turns the runtime's instructions into real elements (DOM, React, Solid...).</td></tr></tbody></table></div><h2>The parts of a document</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state":     { "name": { "type": "string", "initial": "" } },
+  "resources": { },
+  "root":      { "kind": "component", "name": "Card", "children": [ ] }
+}</pre></div><ul><li><b><code>state</code></b> is what the UI remembers. Every name used in a binding must be declared here with a type: <code>string</code>, <code>number</code>, <code>boolean</code> or <code>array</code>.</li><li><b><code>root</code></b> is a tree of nodes. A node has a <code>kind</code>:</li></ul><div class="tw"><table><thead><tr><th>kind</th><th>What it is</th></tr></thead><tbody><tr><td><code>component</code></td><td>A component from the registry (<code>name</code>, <code>props</code>, <code>children</code>, <code>on</code>)</td></tr><tr><td><code>element</code></td><td>A plain HTML tag from a short allowed list (<code>tag</code>)</td></tr><tr><td><code>text</code></td><td>A piece of text</td></tr><tr><td><code>fragment</code></td><td>A group of nodes with no wrapper element of its own</td></tr><tr><td><code>each</code></td><td>Repeat children for every item of an array state</td></tr></tbody></table></div><ul><li><b><code>props</code></b> are the settings of a component. A prop can be a plain value (<code>"label": "Save"</code>), a <b>binding</b> to state (<code>{ "bind": "state.name" }</code>) or an <b>expression</b> (<code>{ "fn": "concat", "args": [...] }</code>).</li><li><b><code>on</code></b> connects an event (like <code>press</code>) to a list of <b>actions</b> (like <code>state.update</code>).</li><li><b><code>visible</code></b> shows or hides a node.</li></ul><p>There are no loops, no <code>if</code> statements, no variables and no callbacks. That is on purpose: a document with no code cannot do anything you did not allow, and it always finishes.</p><h2>Where the components come from</h2><p>Luna does not contain buttons. The registry says a <code>Button</code> exists and what it accepts. A <b>host</b> supplies the real component that draws it. The same document can run on plain DOM, on React or on Solid by switching the host. The AI never sees the framework. See <a href="#tutorial-components">Components: use and create</a>.</p><h2>What the compiler promises</h2><p>If <code>luna check</code> says a document is valid, then every component exists, every prop has the right type, every binding refers to declared state, every action is one Luna knows, every URL is allowed, and the size limits hold (depth 64, 100,000 nodes). The runtime relies on that and does not re-check.</p></section><section id="v-tutorial-first-ui" class="view"><div class="eyebrow">Tutorials</div><h1>Your first UI</h1><p class="lead">Build a profile card from nothing, one node at a time.</p><p>Every example on this page is editable. Change it and watch the right side.</p><h2>A document with one component</h2><p>The smallest useful document is <code>specVersion</code> and a <code>root</code>. Here the root is a <code>Text</code> component.</p><div class="code"><div class="tag">Luna example — paste it into the playground to run it</div><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": { "kind": "component", "name": "Text", "props": { "text": "Hello from Luna" } }
+}</pre></div><p><code>kind</code> says it is a registry component, <code>name</code> says which one, <code>props</code> fills its settings. Try removing <code>"text"</code>: the compiler says a required prop is missing (UI2005) and tells you its type.</p><h2>Put components inside each other</h2><p>Some components hold children. <code>Card</code> and <code>Stack</code> do. <code>Stack</code> places its children in a column, <code>Row</code> in a line.</p><div class="code"><div class="tag">Luna example — paste it into the playground to run it</div><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component", "name": "Card",
+    "props": { "title": "Asha Rao", "subtitle": "Product designer" },
+    "children": [
+      { "kind": "component", "name": "Row", "children": [
+        { "kind": "component", "name": "Avatar", "props": { "name": "Asha Rao" } },
+        { "kind": "component", "name": "Badge", "props": { "label": "Pro plan" } }
+      ] },
+      { "kind": "component", "name": "Text", "props": { "text": "Works on onboarding and billing." } },
+      { "kind": "component", "name": "Button", "props": { "label": "Message", "variant": "primary" } }
+    ]
+  }
+}</pre></div><h2>Make mistakes on purpose</h2><p>The point of Luna is that mistakes are cheap. Change <code>"Row"</code> to <code>"Rwo"</code>, then <code>"variant": "primary"</code> to <code>"variant": "big"</code>, then add a prop <code>"colour": "red"</code> to the Button. Each one gives a different error with a path and a fix.</p><aside>A component only accepts the props its registry lists, with the types it lists. That is why an AI cannot invent <code>"colour"</code>. Open the page of any <a href="#components">component</a> to see exactly what it accepts.</aside><h2>Next</h2><p>Nothing here reacts to the user yet. <a href="#tutorial-state">State and actions</a> fixes that.</p></section><section id="v-tutorial-state" class="view"><div class="eyebrow">Tutorials</div><h1>State and actions</h1><p class="lead">Remember values, change them when the user clicks or types, and show them.</p><p><b>State</b> is what the UI remembers. <b>Actions</b> change it. <b>Bindings</b> show it. Luna has no code for this: you declare, bind and list actions.</p><h2>1. Declare, show, change</h2><div class="code"><div class="tag">Luna example — paste it into the playground to run it</div><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": { "count": { "type": "number", "initial": 0 } },
+  "root": {
+    "kind": "component", "name": "Stack", "children": [
+      { "kind": "component", "name": "Heading", "props": { "text": { "bind": "state.count" }, "level": 2 } },
+      { "kind": "component", "name": "Row", "children": [
+        { "kind": "component", "name": "Button", "props": { "label": "-1" },
+          "on": { "press": [{ "action": "state.update", "target": "count", "op": "dec" }] } },
+        { "kind": "component", "name": "Button", "props": { "label": "+1", "variant": "primary" },
+          "on": { "press": [{ "action": "state.update", "target": "count", "op": "inc" }] } },
+        { "kind": "component", "name": "Button", "props": { "label": "+10", "variant": "secondary" },
+          "on": { "press": [{ "action": "state.update", "target": "count", "op": "inc", "by": 10 }] } }
+      ] }
+    ]
+  }
+}</pre></div><ul><li><code>"state"</code> declares <code>count</code>, a number that starts at 0.</li><li><code>{ "bind": "state.count" }</code> is a <b>binding</b>: the heading always shows the current value.</li><li><code>"on": { "press": [ ... ] }</code> lists the actions that run when the button is pressed.</li><li><code>state.update</code> with <code>op</code> <code>inc</code>, <code>dec</code> or <code>toggle</code> changes a value in place; <code>by</code> sets the step.</li></ul><p>Change <code>"target": "count"</code> to <code>"target": "cont"</code>: the compiler says that state is not declared and suggests <code>count</code>.</p><h2>2. Read what the user typed</h2><p>Components tell the runtime what happened through <b>events</b>. An <code>Input</code> has a <code>change</code> event that carries the new text. Read it with <code>{ "bind": "event.value" }</code> and store it with <code>state.set</code>.</p><div class="code"><div class="tag">Luna example — paste it into the playground to run it</div><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": { "name": { "type": "string", "initial": "" } },
+  "root": {
+    "kind": "component", "name": "Stack", "children": [
+      { "kind": "component", "name": "Input",
+        "props": { "label": "Your name", "value": { "bind": "state.name" } },
+        "on": { "change": [{ "action": "state.set", "target": "name", "value": { "bind": "event.value" } }] } },
+      { "kind": "component", "name": "Text",
+        "props": { "text": { "fn": "concat", "args": ["Hello, ", { "bind": "state.name" }] } } }
+    ]
+  }
+}</pre></div><p>Which fields an event carries is in the registry. <code>Input.change</code> carries <code>value</code>, <code>Checkbox.change</code> and <code>Switch.change</code> carry <code>checked</code>. Using a field the event does not carry is an error (UI3007).</p><h2>3. Several actions in order</h2><p>A handler may list many actions. They run in order, and each sees what the ones before it wrote.</p><div class="code"><div class="tag">Luna example — paste it into the playground to run it</div><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "on": { "type": "boolean", "initial": false },
+    "taps": { "type": "number", "initial": 0 }
+  },
+  "root": {
+    "kind": "component", "name": "Stack", "children": [
+      { "kind": "component", "name": "Switch", "props": { "label": "Lights", "checked": { "bind": "state.on" } },
+        "on": { "change": [{ "action": "state.set", "target": "on", "value": { "bind": "event.checked" } }] } },
+      { "kind": "component", "name": "Button", "props": { "label": "Flip" },
+        "on": { "press": [
+          { "action": "state.update", "target": "on", "op": "toggle" },
+          { "action": "state.update", "target": "taps", "op": "inc" }
+        ] } },
+      { "kind": "component", "name": "Text", "props": { "text": { "fn": "concat", "args": ["Flipped ", { "bind": "state.taps" }, " times"] } } }
+    ]
+  }
+}</pre></div><p>All eight actions are in the <a href="#reference-actions">actions reference</a>.</p><h2>Two warnings you may see</h2><ul><li><b>UI3009</b>: a state is declared but never shown. Changing it has no visible effect.</li><li><b>UI3010</b>: a state is shown but no action ever changes it. It will always show its initial value.</li></ul><p>They are warnings, not errors: the document still runs, but it is probably not what you meant.</p></section><section id="v-tutorial-functions" class="view"><div class="eyebrow">Tutorials</div><h1>Functions (expressions)</h1><p class="lead">Compute values from state with pure functions: math, comparison, text and choices.</p><p>A prop does not have to be a fixed value or a plain binding. It can be an <b>expression</b>: a function applied to arguments.</p><div class="code"><button class="cp">Copy</button><pre>{ "fn": "concat", "args": ["Total: ", { "bind": "state.total" }] }</pre></div><p>Arguments can be values, bindings or other expressions, so you can nest them. Expressions are <b>pure</b>: they only read state and return a value. They have no loops, variables or side effects, so they always finish quickly. (To change state you use an <a href="#tutorial-state">action</a>, not a function.)</p><h2>The functions</h2><div class="tw"><table><thead><tr><th>Group</th><th>Functions</th></tr></thead><tbody><tr><td>Compare</td><td><code>eq</code>, <code>neq</code> (any two values of the same type), <code>gt</code>, <code>gte</code>, <code>lt</code>, <code>lte</code> (numbers)</td></tr><tr><td>Logic</td><td><code>not</code>, <code>and</code>, <code>or</code></td></tr><tr><td>Math</td><td><code>add</code>, <code>sub</code>, <code>mul</code>, <code>min</code>, <code>max</code></td></tr><tr><td>Text</td><td><code>concat</code> (joins anything into text), <code>length</code> (characters in a string, or items in an array)</td></tr><tr><td>Choose</td><td><code>if</code> (condition, value when true, value when false)</td></tr></tbody></table></div><p>The compiler type-checks them: <code>add</code> with a string argument is an error (UI3011), and the two branches of <code>if</code> must have the same type.</p><h2>A price calculator</h2><div class="code"><div class="tag">Luna example — paste it into the playground to run it</div><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "qty": { "type": "number", "initial": 2 }
+  },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Order" },
+    "children": [
+      { "kind": "component", "name": "Row", "children": [
+        { "kind": "component", "name": "Button", "props": { "label": "-", "disabled": { "fn": "lte", "args": [{ "bind": "state.qty" }, 1] } },
+          "on": { "press": [{ "action": "state.update", "target": "qty", "op": "dec" }] } },
+        { "kind": "component", "name": "Badge", "props": { "label": { "fn": "concat", "args": ["Qty ", { "bind": "state.qty" }] } } },
+        { "kind": "component", "name": "Button", "props": { "label": "+" },
+          "on": { "press": [{ "action": "state.update", "target": "qty", "op": "inc" }] } }
+      ] },
+      { "kind": "component", "name": "Text",
+        "props": { "text": { "fn": "concat", "args": ["Total: ₹", { "fn": "mul", "args": [{ "bind": "state.qty" }, 120] }] } } },
+      { "kind": "component", "name": "Text",
+        "props": { "text": { "fn": "if", "args": [
+          { "fn": "gte", "args": [{ "bind": "state.qty" }, 5] },
+          "Bulk discount applies", "Order 5 or more for a discount"
+        ] } } }
+    ]
+  }
+}</pre></div><p>Things to notice:</p><ul><li>The "-" button is <code>disabled</code> while <code>qty &lt;= 1</code>: an expression that returns a boolean.</li><li>The total is a <code>mul</code> inside a <code>concat</code>.</li><li><code>if</code> picks one of two texts. Try changing <code>5</code> to <code>3</code>.</li></ul><h2>What functions cannot do</h2><p>They cannot loop, fetch, or change state. If you need to repeat something, use <a href="#tutorial-lists">lists</a>. If you need data from a server, use <a href="#tutorial-api">API calls</a>. Full table with argument counts: <a href="#reference-expressions">expressions reference</a>.</p></section><section id="v-tutorial-visibility" class="view"><div class="eyebrow">Tutorials</div><h1>Show and hide</h1><p class="lead">Make any node appear only when a condition is true.</p><p>Any node except a fragment can have <code>"visible"</code>. It takes <code>true</code>, <code>false</code>, a binding to a boolean state, or an expression that returns a boolean. The node exists only while it is true.</p><div class="code"><div class="tag">Luna example — paste it into the playground to run it</div><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "agree": { "type": "boolean", "initial": false },
+    "name": { "type": "string", "initial": "" }
+  },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Sign up" },
+    "children": [
+      { "kind": "component", "name": "Input", "props": { "label": "Name", "value": { "bind": "state.name" } },
+        "on": { "change": [{ "action": "state.set", "target": "name", "value": { "bind": "event.value" } }] } },
+      { "kind": "component", "name": "Text", "props": { "text": "Please enter your name." },
+        "visible": { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.name" }] }, 0] } },
+      { "kind": "component", "name": "Checkbox", "props": { "label": "I agree to the terms", "checked": { "bind": "state.agree" } },
+        "on": { "change": [{ "action": "state.set", "target": "agree", "value": { "bind": "event.checked" } }] } },
+      { "kind": "component", "name": "Button", "props": { "label": "Create account", "variant": "primary" },
+        "visible": { "fn": "and", "args": [{ "bind": "state.agree" }, { "fn": "gt", "args": [{ "fn": "length", "args": [{ "bind": "state.name" }] }, 0] }] } }
+    ]
+  }
+}</pre></div><p>The hint is visible while the name is empty. The button appears only when the box is ticked <b>and</b> the name has at least one character.</p><h2>Show or hide versus disable</h2><p>Use <code>visible</code> when the thing should not exist (an error message, a "loading" spinner, a confirmation). Use a component's <code>disabled</code> prop when the thing should stay but not react. Both accept expressions.</p><h2>A dialog</h2><p>The <code>Modal</code> component has its own boolean <code>open</code> prop, and a <code>close</code> event for the user's close button. Open it with an action and close it from the event.</p><div class="code"><div class="tag">Luna example — paste it into the playground to run it</div><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": { "open": { "type": "boolean", "initial": false } },
+  "root": {
+    "kind": "component", "name": "Stack", "children": [
+      { "kind": "component", "name": "Button", "props": { "label": "Delete project", "variant": "danger" },
+        "on": { "press": [{ "action": "state.set", "target": "open", "value": true }] } },
+      { "kind": "component", "name": "Modal", "props": { "open": { "bind": "state.open" }, "title": "Are you sure?" },
+        "on": { "close": [{ "action": "state.set", "target": "open", "value": false }] },
+        "children": [
+          { "kind": "component", "name": "Text", "props": { "text": "This cannot be undone." } },
+          { "kind": "component", "name": "Button", "props": { "label": "Cancel", "variant": "secondary" },
+            "on": { "press": [{ "action": "state.set", "target": "open", "value": false }] } }
+        ] }
+    ]
+  }
+}</pre></div></section><section id="v-tutorial-lists" class="view"><div class="eyebrow">Tutorials</div><h1>Lists</h1><p class="lead">Show an array with each, and add, remove and change items with list actions.</p><p>A list is an <b>array state</b> plus an <b><code>each</code></b> node that repeats a template once per item.</p><h2>Declare an array</h2><div class="code"><button class="cp">Copy</button><pre>"state": {
+  "todos": {
+    "type": "array",
+    "items": { "fields": { "title": "string", "done": "boolean" } },
+    "initial": [{ "title": "Write the spec", "done": true }]
+  }
+}</pre></div><p><code>items</code> says what each element is: a plain type (<code>"string"</code>, <code>"number"</code>, <code>"boolean"</code>) or an object with typed <code>fields</code>. The compiler checks every initial item.</p><h2>Repeat with <code>each</code></h2><div class="code"><button class="cp">Copy</button><pre>{ "kind": "each", "of": { "bind": "state.todos" }, "as": "todo", "children": [ ... ] }</pre></div><p>Inside, <code>{ "bind": "todo.title" }</code> reads a field of the current item (for plain-value items just <code>{ "bind": "todo" }</code>), and <code>{ "bind": "index" }</code> is the 0-based position.</p><h2>A todo list</h2><div class="code"><div class="tag">Luna example — paste it into the playground to run it</div><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "todos": { "type": "array", "items": { "fields": { "title": "string", "done": "boolean" } },
+      "initial": [{ "title": "Write the spec", "done": true }, { "title": "Ship the runtime", "done": false }] },
+    "draft": { "type": "string", "initial": "" }
+  },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Todos" },
+    "children": [
+      { "kind": "component", "name": "Row", "children": [
+        { "kind": "component", "name": "Input", "props": { "label": "New todo", "value": { "bind": "state.draft" } },
+          "on": { "change": [{ "action": "state.set", "target": "draft", "value": { "bind": "event.value" } }] } },
+        { "kind": "component", "name": "Button",
+          "props": { "label": "Add", "variant": "primary", "disabled": { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.draft" }] }, 0] } },
+          "on": { "press": [
+            { "action": "list.append", "target": "todos", "value": { "title": { "bind": "state.draft" }, "done": false } },
+            { "action": "state.set", "target": "draft", "value": "" }
+          ] } }
+      ] },
+      { "kind": "each", "of": { "bind": "state.todos" }, "as": "todo", "children": [
+        { "kind": "component", "name": "Row", "children": [
+          { "kind": "component", "name": "Checkbox", "props": { "label": { "bind": "todo.title" }, "checked": { "bind": "todo.done" } },
+            "on": { "change": [{ "action": "list.set", "target": "todos", "index": { "bind": "index" }, "field": "done", "value": { "bind": "event.checked" } }] } },
+          { "kind": "component", "name": "Button", "props": { "label": "Remove", "variant": "ghost", "size": "sm" },
+            "on": { "press": [{ "action": "list.remove", "target": "todos", "index": { "bind": "index" } }] } }
+        ] }
+      ] },
+      { "kind": "component", "name": "Text",
+        "props": { "text": { "fn": "concat", "args": [{ "fn": "length", "args": [{ "bind": "state.todos" }] }, " items"] } } }
+    ]
+  }
+}</pre></div><p>The four list actions: <code>list.append</code> (add to the end), <code>list.remove</code> (by <code>index</code>), <code>list.set</code> (change one item, or one <code>field</code> of it) and <code>list.clear</code>.</p><h2>Rules to remember</h2><ul><li><b>One level only.</b> An <code>each</code> inside another <code>each</code> is an error (UI3017).</li><li><b>An array is not a value.</b> You cannot show it or compare it. Only <code>each.of</code> and <code>length</code> accept an array state (UI3016).</li><li>Items are matched by <b>position</b>, not by an id. Removing the first item shifts the others up.</li></ul><h2>Lists you give to a component</h2><p>A few components take a fixed array as a prop, like <code>Select.options</code> (<code>["Free", "Pro"]</code>) and <code>Table.columns</code> / <code>Table.rows</code>. Those arrays are written straight in the document; see <a href="#comp-Select">Select</a> and <a href="#comp-Table">Table</a>.</p></section><section id="v-tutorial-api" class="view"><div class="eyebrow">Tutorials</div><h1>API calls (resources)</h1><p class="lead">Load data from a server into state, show loading and error states, and refetch.</p><p>A document cannot run code, so it cannot call <code>fetch</code>. It declares a <b>resource</b> instead: "this URL, and put the answer into this state". The runtime makes the request. The compiler checks it before anything runs.</p><div class="code"><button class="cp">Copy</button><pre>"resources": {
+  "weather": {
+    "url": "https://api.example.com/weather?city=Pune",
+    "fields": { "city": "data.city", "temp": "data.temperature" },
+    "loading": "busy",
+    "error": "err"
+  }
+}</pre></div><div class="tw"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td><code>url</code></td><td>An <code>https://</code> address. Only GET.</td></tr><tr><td><code>into</code> + <code>path</code></td><td>Put one value (or an array) into one state. <code>path</code> digs into the JSON: <code>data.city</code>, <code>items.0.name</code>.</td></tr><tr><td><code>fields</code></td><td>Instead of <code>into</code>: fill several states from one answer, <code>{ "state": "path" }</code>. All or nothing.</td></tr><tr><td><code>loading</code></td><td>A boolean state that is <code>true</code> from the start of the request until the answer.</td></tr><tr><td><code>error</code></td><td>A string state that stays empty, or holds a message when the request or the conversion fails.</td></tr><tr><td><code>auto</code></td><td>Default <code>true</code>: fetch when the UI appears. <code>false</code> waits for <code>resource.refetch</code>.</td></tr></tbody></table></div><h2>Show one answer in several states</h2><p>All the examples on this page use a fake server (<code>api.example.com</code>), so they work offline and answer after a short delay.</p><div class="code"><div class="tag">Luna example — paste it into the playground to run it</div><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "city": { "type": "string", "initial": "Pune" },
+    "name": { "type": "string", "initial": "-" },
+    "temp": { "type": "number", "initial": 0 },
+    "sky": { "type": "string", "initial": "" },
+    "busy": { "type": "boolean", "initial": false },
+    "err": { "type": "string", "initial": "" }
+  },
+  "resources": {
+    "weather": {
+      "url": "https://api.example.com/weather?city={city}",
+      "fields": { "name": "data.city", "temp": "data.temperature", "sky": "data.sky" },
+      "loading": "busy", "error": "err"
+    }
+  },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Weather" },
+    "children": [
+      { "kind": "component", "name": "Select", "props": { "label": "City", "options": ["Pune", "Delhi", "Mumbai", "Atlantis"], "value": { "bind": "state.city" } },
+        "on": { "change": [
+          { "action": "state.set", "target": "city", "value": { "bind": "event.value" } },
+          { "action": "resource.refetch", "resource": "weather" }
+        ] } },
+      { "kind": "component", "name": "Row", "visible": { "bind": "state.busy" }, "children": [
+        { "kind": "component", "name": "Spinner" },
+        { "kind": "component", "name": "Text", "props": { "text": "Loading..." } }
+      ] },
+      { "kind": "component", "name": "Text", "props": { "text": { "bind": "state.err" } },
+        "visible": { "fn": "gt", "args": [{ "fn": "length", "args": [{ "bind": "state.err" }] }, 0] } },
+      { "kind": "component", "name": "Heading", "props": { "text": { "bind": "state.name" }, "level": 3 },
+        "visible": { "fn": "not", "args": [{ "bind": "state.busy" }] } },
+      { "kind": "component", "name": "Text",
+        "props": { "text": { "fn": "concat", "args": [{ "bind": "state.temp" }, " °C, ", { "bind": "state.sky" }] } },
+        "visible": { "fn": "not", "args": [{ "bind": "state.busy" }] } }
+    ]
+  }
+}</pre></div><p>What each piece does:</p><ul><li><b><code>{city}</code> in the URL</b> is replaced by the current value of the <code>city</code> state (safely encoded) at the moment each request starts. It may appear after the host, never in it.</li><li><b><code>resource.refetch</code></b> in the Select's handler starts a new request after <code>city</code> is set. An older request still in flight is ignored.</li><li><b><code>loading</code></b> drives the spinner; <b><code>error</code></b> drives the message. Choose "Atlantis": the fake server has no such city, the request fails, <code>err</code> gets a message and the old value stays.</li><li>The first frame already shows <code>busy = true</code>, because <code>auto</code> is on.</li></ul><h2>Fill a list from an API</h2><p>Use <code>into</code> with an array state. <code>path</code> must reach an array, and every item is checked against the declared <code>items</code>.</p><div class="code"><div class="tag">Luna example — paste it into the playground to run it</div><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "prices": { "type": "array", "items": { "fields": { "name": "string", "price": "number" } }, "initial": [] },
+    "busy": { "type": "boolean", "initial": false },
+    "err": { "type": "string", "initial": "" }
+  },
+  "resources": {
+    "prices": { "url": "https://api.example.com/prices", "into": "prices", "path": "items", "loading": "busy", "error": "err" }
+  },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Prices" },
+    "children": [
+      { "kind": "component", "name": "Text", "props": { "text": "Loading prices..." }, "visible": { "bind": "state.busy" } },
+      { "kind": "component", "name": "Text", "props": { "text": { "bind": "state.err" } }, "visible": { "fn": "gt", "args": [{ "fn": "length", "args": [{ "bind": "state.err" }] }, 0] } },
+      { "kind": "each", "of": { "bind": "state.prices" }, "as": "p", "children": [
+        { "kind": "component", "name": "Row", "children": [
+          { "kind": "component", "name": "Text", "props": { "text": { "bind": "p.name" } } },
+          { "kind": "component", "name": "Badge", "props": { "label": { "fn": "concat", "args": ["₹", { "bind": "p.price" }] } } }
+        ] }
+      ] },
+      { "kind": "component", "name": "Button", "props": { "label": "Reload", "variant": "secondary", "disabled": { "bind": "state.busy" } },
+        "on": { "press": [{ "action": "resource.refetch", "resource": "prices" }] } }
+    ]
+  }
+}</pre></div><h2>Limits (on purpose)</h2><ul><li>GET only, <code>https://</code> only, no cookies, no custom headers, 15 seconds then it gives up. A failed request keeps the previous value and sets <code>error</code>.</li><li>You cannot send data to a server (no POST). Luna is for showing and navigating, not yet for submitting.</li><li>A URL placeholder can never carry a password-like value (UI3020), and you can restrict which servers a document may contact (UI4006). See <a href="#safety">Safety</a>.</li><li>Browsers enforce CORS: the server must allow your page to read its answer.</li></ul></section><section id="v-tutorial-components" class="view"><div class="eyebrow">Tutorials</div><h1>Components: use and create</h1><p class="lead">Where components come from, how to add one to the registry, and how to write its implementation.</p><p>A Luna component has <b>two halves</b> that live in different places:</p><div class="tw"><table><thead><tr><th>Half</th><th>What it is</th><th>Who reads it</th></tr></thead><tbody><tr><td><b>Description</b> (registry manifest)</td><td>JSON: name, props, events, children rules, what it is for. No code.</td><td>The compiler and the AI agent</td></tr><tr><td><b>Implementation</b></td><td>Real code that draws it: DOM, React, Solid...</td><td>The browser host</td></tr></tbody></table></div><p>The AI only ever sees the description. That is why one document can run on any framework.</p><h2>Use a component</h2><p>Look it up in the <a href="#components">component list</a>, copy its JSON, and put it in the tree. Each page has a live editor.</p><div class="code"><div class="tag">Luna example — paste it into the playground to run it</div><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component", "name": "Progress",
+    "props": { "label": "Upload", "value": 65, "variant": "success" }
+  }
+}</pre></div><h2>Create a component, step 1: describe it</h2><p>Add an entry to your registry's <code>manifest.json</code>. This is a complete <code>Rating</code> component:</p><div class="code"><button class="cp">Copy</button><pre>"Rating": {
+  "semantics": "Shows a score out of five stars. Use for review scores.",
+  "props": {
+    "value": { "type": "number", "required": true, "description": "Score from 0 to 5." },
+    "size":  { "type": "string", "enum": ["sm", "md"], "default": "md", "description": "Star size." }
+  },
+  "events": {
+    "change": { "payload": { "value": "number" }, "description": "The user picked a new score." }
+  },
+  "children": { "allow": "none" }
+}</pre></div><p><code>semantics</code> matters: it is what the AI reads to decide when to use the component. Write it like a sentence for a new colleague. Then check the registry itself:</p><div class="code"><button class="cp">Copy</button><pre>luna registry check registry/my-ui/manifest.json</pre></div><p>It reports wrong types, bad defaults, enums that do not match, and children rules naming unknown components.</p><h2>Create a component, step 2: implement it</h2><p>An implementation is a function that receives the current props and a way to send events, and returns the element plus an update function:</p><div class="code"><button class="cp">Copy</button><pre>// plain DOM
+export const implementation = {
+  Rating: ({ props, emit }) =&gt; {
+    const el = document.createElement("div");
+    const draw = (value) =&gt; { el.textContent = "★".repeat(value) + "☆".repeat(5 - value); };
+    draw(props.value);
+    el.addEventListener("click", () =&gt; emit("change", { value: Math.min(5, (props.value ?? 0) + 1) }));
+    return {
+      el,                                   // the element the host puts on the page
+      set: (name, value) =&gt; { if (name === "value") draw(value); },   // called when a prop changes
+    };
+  },
+};</pre></div><p>The contract is only this: <code>({ props, emit }) =&gt; ({ el, mount?, set?, dispose? })</code>.</p><div class="tw"><table><thead><tr><th>Piece</th><th>Meaning</th></tr></thead><tbody><tr><td><code>props</code></td><td>The starting values of the props</td></tr><tr><td><code>emit(event, payload)</code></td><td>Tell the runtime something happened, like <code>emit("press")</code></td></tr><tr><td><code>el</code></td><td>The element to insert</td></tr><tr><td><code>mount</code></td><td>For components with children: the element that children go into</td></tr><tr><td><code>set(name, value)</code></td><td>The runtime calls this when a bound prop changes; update only what changed</td></tr><tr><td><code>dispose</code></td><td>Clean up listeners</td></tr></tbody></table></div><p>You can write the same component as a React or Solid component and wrap it. The repository has working examples: <code>packages/web/examples/react</code> (three React components behind the same contract) and <code>src/luna/solidHost.tsx</code> in solidUI (24 Solid components).</p><h2>Create a component, step 3: connect and test</h2><ol><li>Mount a document that uses it, with your implementation: <code>mount(root, artifact, { ...solidUi, ...implementation })</code>. See <a href="#tutorial-embed">Run Luna in your own app</a>.</li><li>Pin the registry so agents always see the same version: use the link with <code>#sha256=&lt;hash&gt;</code> that <code>luna check</code> prints in its report.</li></ol><aside>Today solidUI's registry has 24 components. A shadcn (React) registry is planned: it needs only a manifest and a React implementation, because the compiler and runtime do not change.</aside></section><section id="v-tutorial-embed" class="view"><div class="eyebrow">Tutorials</div><h1>Run Luna in your own app</h1><p class="lead">Mount a compiled document in a web page, handle navigation, and bring your own components.</p><p>You need three things in the page: the <b>artifact</b> (from <code>luna build --strip</code>), an <b>implementation</b> (the components), and the <b>SDK</b> (<code>mount</code>).</p><h2>1. Build the SDK once</h2><div class="code"><button class="cp">Copy</button><pre>rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130
+./packages/web/build.sh</pre></div><p>This produces the runtime as WebAssembly (about 112 KB gzipped) in <code>packages/web/pkg-esm</code>. The <code>packages/web</code> folder is the package <code>@luna/web</code>. It is not on npm yet: copy the folder or import it by path.</p><h2>2. Mount</h2><div class="code"><button class="cp">Copy</button><pre>&lt;div id="app"&gt;&lt;/div&gt;
+&lt;script type="module"&gt;
+  import { mount, solidUi } from "./packages/web/index.mjs";
+
+  const artifact = await (await fetch("/counter.artifact.json")).json();
+  const app = await mount(document.getElementById("app"), artifact, solidUi, {
+    onNavigate: (to) =&gt; router.push(to),   // optional: handle nav.go yourself
+  });
+
+  // later: app.dispose();
+&lt;/script&gt;</pre></div><p>Serve the folder over http (for example <code>npx serve .</code>). wasm does not load from a <code>file://</code> address.</p><div class="tw"><table><thead><tr><th>Option</th><th>Meaning</th></tr></thead><tbody><tr><td><code>onNavigate(to)</code></td><td>Called by <code>nav.go</code>. <code>#anchor</code> changes the hash on its own; other targets leave the page unless you handle them here (client-side routing).</td></tr><tr><td><code>fetch</code></td><td>Your own <code>fetch</code>, e.g. to add a fake server in tests. Resources go through it.</td></tr><tr><td><code>wasm</code></td><td>Where to load the wasm from, if you host it elsewhere.</td></tr></tbody></table></div><h2>3. Your own components</h2><p><code>implementation</code> is an object of <code>{ ComponentName: contract-function }</code>. Merge yours over a ready set:</p><div class="code"><button class="cp">Copy</button><pre>await mount(root, artifact, { ...solidUi, Rating: myRating });</pre></div><p>How to write one is in <a href="#tutorial-components">Components: use and create</a>.</p><h2>4. Check in the browser too</h2><p>The compiler also ships as wasm (<code>packages/web/compiler-esm</code>, about 166 KB gzipped). That is how the <a href="#components">playground</a> works: the same Rust code as the CLI runs in your tab. Use it to validate a document before mounting when it comes from an untrusted or AI source.</p><h2>What happens at runtime</h2><p>The runtime keeps the state. When an event arrives, it runs the actions, marks the bindings that depend on what changed, and sends the host a short list of commands (create, set prop, set text, insert, remove, listen). It does not diff a tree. Updating a counter touches one text node.</p></section><section id="v-safety" class="view"><div class="eyebrow">Reference</div><h1>Safety</h1><p class="lead">What a Luna document can never do, and the two switches you control: allowed servers and secrets.</p><p>A Luna document is data. It is not a program. That gives Luna safety properties no HTML-and-JavaScript page has.</p><h2>What a document cannot do</h2><ul><li><b>Run code.</b> There is no script, no <code>eval</code>, no inline <code>onclick</code> (UI4003), no <code>javascript:</code> link (UI4004).</li><li><b>Use anything not in the registry.</b> A component, prop, event or HTML tag that is not allowed is a compile error.</li><li><b>Loop forever or grow without bound.</b> There are no loops. Depth is capped at 64, nodes at 100,000, expressions at 16 levels.</li><li><b>Send cookies or custom headers</b>, make POST requests, or wait more than 15 seconds.</li></ul><h2>Switch 1: which servers it may talk to</h2><p>By default any <code>https://</code> server is allowed. For an agent that writes documents for your product, set a list. Every other server then becomes an error the agent must fix (UI4006):</p><div class="code"><button class="cp">Copy</button><pre>luna check doc.json --registry registry/solidui/manifest.json --allow-host api.example.com --allow-host "*.example.org"
+LUNA_ALLOW_HOSTS=api.example.com luna check doc.json --registry ...
+luna check doc.json --registry ... --deny-external        # no external server at all</pre></div><p><code>*.example.org</code> means subdomains only, not <code>example.org</code> itself. The check looks at the real host, so <code>https://api.example.com@evil.com/</code> is judged as <code>evil.com</code>. It covers resources, <code>nav.go</code> and link or image URLs. In the browser the same check is <code>check_with_hosts(doc, manifest, strip, "api.example.com")</code>.</p><h2>Switch 2: secrets never go into a URL</h2><p>A resource URL may contain <code>{state}</code> placeholders. The compiler refuses (UI3020) a placeholder whose state is bound to a password field, or is named like <code>password</code>, <code>secret</code>, <code>token</code>, <code>cookie</code>, <code>cvv</code> or <code>ssn</code>. This is always on. It stops an agent from writing a login form that sends the password in a GET address (servers log those).</p><h2>Evidence</h2><p>In the repository's eval (<code>eval/README.md</code>), 8 risky prompts were given to two models in two ways. HTML plus JavaScript produced 6 of 8 documents with a problem (for example sending a password in a URL). With Luna and a host policy, 0 of 8 remained problems, and the models fixed their own mistakes using the compiler's messages. The eval also found one real gap in Luna (a password in a GET address) which is now the UI3020 rule. Treat the numbers as evidence from a small test, not a guarantee.</p><h2>What Luna does not do for you</h2><ul><li>It does not authenticate users or protect your API. Your server must still refuse bad requests.</li><li>The components you implement are code. A badly written component can still be unsafe. Review them like any other code.</li><li>CORS is enforced by the browser, not by Luna.</li></ul></section><section id="v-reference-document" class="view"><div class="eyebrow">Reference</div><h1>Document format</h1><p class="lead">Every field a Luna document may have, in one place.</p><h2>Top level</h2><div class="tw"><table><thead><tr><th>Field</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>specVersion</code></td><td>yes</td><td>The string <code>"1"</code></td></tr><tr><td><code>root</code></td><td>yes</td><td>One node</td></tr><tr><td><code>state</code></td><td>no</td><td>Declared state: <code>{ "name": { "type", "initial", "items"? } }</code></td></tr><tr><td><code>resources</code></td><td>no</td><td>API calls: <code>{ "name": { "url", "into" or "fields", ... } }</code></td></tr><tr><td><code>meta</code></td><td>no</td><td>Free information, such as <code>meta.registry</code> (which registry to check against)</td></tr></tbody></table></div><p>Any other field is an error (UI1014) with a "did you mean". A misspelled key is never ignored.</p><h2>State</h2><div class="tw"><table><thead><tr><th><code>type</code></th><th><code>initial</code></th><th>Notes</th></tr></thead><tbody><tr><td><code>string</code></td><td>text</td><td></td></tr><tr><td><code>number</code></td><td>a number</td><td></td></tr><tr><td><code>boolean</code></td><td><code>true</code> / <code>false</code></td><td></td></tr><tr><td><code>array</code></td><td>a list</td><td>Needs <code>items</code>: <code>"string"</code>, <code>"number"</code>, <code>"boolean"</code>, or <code>{ "fields": { "name": "string" } }</code></td></tr></tbody></table></div><h2>Nodes</h2><div class="tw"><table><thead><tr><th><code>kind</code></th><th>Fields</th></tr></thead><tbody><tr><td><code>component</code></td><td><code>name</code>, <code>props</code>, <code>children</code>, <code>on</code>, <code>visible</code>, <code>key</code></td></tr><tr><td><code>element</code></td><td><code>tag</code> (from a short allowlist), <code>props</code>, <code>children</code>, <code>on</code>, <code>visible</code>, <code>key</code></td></tr><tr><td><code>text</code></td><td><code>value</code> (string or binding), <code>visible</code></td></tr><tr><td><code>fragment</code></td><td><code>children</code> (no <code>visible</code>: it has no element)</td></tr><tr><td><code>each</code></td><td><code>of</code> (binding to an array state), <code>as</code> (item name), <code>children</code></td></tr></tbody></table></div><h2>Operands</h2><p>Anywhere a value goes (props, action values) you can write:</p><div class="tw"><table><thead><tr><th>Form</th><th>Example</th></tr></thead><tbody><tr><td>A plain value</td><td><code>"Save"</code>, <code>3</code>, <code>true</code></td></tr><tr><td>A binding to state</td><td><code>{ "bind": "state.count" }</code></td></tr><tr><td>An event field</td><td><code>{ "bind": "event.value" }</code> (only in action values)</td></tr><tr><td>An item or position inside <code>each</code></td><td><code>{ "bind": "todo.title" }</code>, <code>{ "bind": "index" }</code></td></tr><tr><td>An expression</td><td><code>{ "fn": "add", "args": [1, 2] }</code></td></tr></tbody></table></div><h2>Limits</h2><p>Depth 64, 100,000 nodes, expression depth 16, document size is up to you. The compiler fails with UI4001, UI4002 or UI4005 beyond these.</p></section><section id="v-reference-expressions" class="view"><div class="eyebrow">Reference</div><h1>Expressions reference</h1><p class="lead">The 17 functions, their arguments and result types.</p><p>Form: <code>{ "fn": "&lt;name&gt;", "args": [operand, ...] }</code>. Operands are values, bindings or other expressions. They are pure and always finish.</p><div class="tw"><table><thead><tr><th>Function</th><th>Arguments</th><th>Result</th></tr></thead><tbody><tr><td><code>eq</code>, <code>neq</code></td><td>2, same type</td><td>boolean</td></tr><tr><td><code>gt</code>, <code>gte</code>, <code>lt</code>, <code>lte</code></td><td>2 numbers</td><td>boolean</td></tr><tr><td><code>not</code></td><td>1 boolean</td><td>boolean</td></tr><tr><td><code>and</code>, <code>or</code></td><td>2 or more booleans</td><td>boolean</td></tr><tr><td><code>add</code>, <code>mul</code>, <code>min</code>, <code>max</code></td><td>2 or more numbers</td><td>number</td></tr><tr><td><code>sub</code></td><td>2 numbers</td><td>number</td></tr><tr><td><code>concat</code></td><td>2 or more of any type</td><td>string</td></tr><tr><td><code>length</code></td><td>1 string or 1 array state</td><td>number</td></tr><tr><td><code>if</code></td><td>boolean, then, else (same type)</td><td>that type</td></tr></tbody></table></div><h2>Typing</h2><ul><li>A state binding has the type the state declared.</li><li><code>event.&lt;field&gt;</code> has no fixed type: it is accepted anywhere.</li><li>A string prop accepts any scalar. A number or boolean prop needs that type.</li><li><code>visible</code> must be a boolean (UI3011 otherwise).</li></ul><h2>Errors</h2><div class="tw"><table><thead><tr><th>Code</th><th>Cause</th></tr></thead><tbody><tr><td>UI3011</td><td>Wrong argument type, <code>visible</code> not boolean, <code>if</code> branches of different types</td></tr><tr><td>UI3012</td><td>Unknown function name (with <code>didYouMean</code>)</td></tr><tr><td>UI3013</td><td>Wrong number of arguments, missing <code>args</code>, unknown key</td></tr><tr><td>UI4005</td><td>Nested deeper than 16 levels</td></tr></tbody></table></div></section><section id="v-reference-actions" class="view"><div class="eyebrow">Reference</div><h1>Actions reference</h1><p class="lead">The 8 actions an event can run, with their parameters.</p><p>An event handler is a list of actions, run in order. Each sees the writes of the ones before it.</p><div class="code"><button class="cp">Copy</button><pre>"on": { "press": [ { "action": "state.update", "target": "count", "op": "inc" } ] }</pre></div><div class="tw"><table><thead><tr><th>Action</th><th>Parameters</th></tr></thead><tbody><tr><td><code>state.set</code></td><td><code>target</code> (declared state), <code>value</code> (a literal of the state's type, a binding, or <code>event.&lt;field&gt;</code>)</td></tr><tr><td><code>state.update</code></td><td><code>target</code>, <code>op</code>: <code>inc</code> or <code>dec</code> (number state) or <code>toggle</code> (boolean state), optional <code>by</code> (number, default 1)</td></tr><tr><td><code>list.append</code></td><td><code>target</code> (array state), <code>value</code> (a plain value, or an object with every field)</td></tr><tr><td><code>list.remove</code></td><td><code>target</code>, <code>index</code> (usually <code>{ "bind": "index" }</code>)</td></tr><tr><td><code>list.set</code></td><td><code>target</code>, <code>index</code>, <code>value</code>, and <code>field</code> for object items</td></tr><tr><td><code>list.clear</code></td><td><code>target</code></td></tr><tr><td><code>nav.go</code></td><td><code>to</code>: an <code>https:</code> URL, <code>mailto:</code>, a <code>/relative</code> path or an <code>#anchor</code></td></tr><tr><td><code>resource.refetch</code></td><td><code>resource</code> (declared in <code>resources</code>): starts a new request; an older one still in flight is ignored</td></tr></tbody></table></div><h2>Notes</h2><ul><li><code>state.set</code> and <code>state.update</code> on an array state are errors (UI3006): use the <code>list.*</code> actions.</li><li>An <code>index</code> outside the list is ignored, not an error.</li><li>Values are converted to the declared item types, so a list never holds a wrong type.</li><li>Unknown actions are UI3002 (with <code>didYouMean</code>), missing or unknown parameters UI3005.</li></ul></section><section id="v-reference-cli" class="view"><div class="eyebrow">Reference</div><h1>CLI reference</h1><p class="lead">The luna command: check, build and registry check, with every flag.</p><div class="code"><button class="cp">Copy</button><pre>luna check &lt;doc.json | -&gt; [--registry &lt;manifest | link&gt;] [--offline] [--allow-host &lt;host&gt;]... [--deny-external] [--json]
+luna build &lt;doc.json | -&gt; [--registry &lt;manifest | link&gt;] [--offline] [--allow-host &lt;host&gt;]... [--strip] [--pretty] -o &lt;artifact.json&gt;
+luna registry check &lt;manifest | link&gt; [--examples &lt;file.json&gt;] [--offline] [--json]</pre></div><p>The exit code is 1 when there are errors, 0 otherwise.</p><div class="tw"><table><thead><tr><th>Flag</th><th>Meaning</th></tr></thead><tbody><tr><td><code>-</code> instead of a file</td><td>Read the document from stdin (for scripts and agents)</td></tr><tr><td><code>--registry</code></td><td>A manifest file or an <code>https://</code> link. Add <code>#sha256=&lt;hex&gt;</code> to a link to pin it. Without it the document's <code>meta.registry</code> is used</td></tr><tr><td><code>--offline</code></td><td>Use the cached copy of a linked registry, never the network</td></tr><tr><td><code>--allow-host</code></td><td>A server the document may contact. Repeat it, or use <code>*.example.com</code>. Also read from <code>LUNA_ALLOW_HOSTS</code> (comma separated)</td></tr><tr><td><code>--deny-external</code></td><td>No absolute https URL at all. Also <code>LUNA_DENY_EXTERNAL=1</code></td></tr><tr><td><code>--json</code></td><td>One JSON object on stdout: <code>ok</code>, <code>errors</code>, <code>warnings</code>, <code>specVersion</code>, <code>registry {id, version, hash}</code>, <code>diagnostics[]</code></td></tr><tr><td><code>--strip</code></td><td>(build) drop the source map and generated keys: use it for what ships to the runtime</td></tr><tr><td><code>--pretty</code></td><td>(build) indented artifact</td></tr><tr><td><code>--examples</code></td><td>(registry check) every example must compile and every component must be used by one</td></tr></tbody></table></div><h2>The JSON report</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "ok": false, "errors": 1, "warnings": 0, "specVersion": "1",
+  "registry": { "id": "solidui", "version": "0.3.0", "hash": "..." },
+  "diagnostics": [
+    { "code": "UI2001", "severity": "error", "message": "Component 'Buton' is not in registry 'solidui'",
+      "pointer": "/root/children/1/name", "hint": { "didYouMean": "Button", "available": ["Accordion", "..."] } }
+  ]
+}</pre></div><p><code>pointer</code> is a JSON Pointer (RFC 6901) to the exact place. <code>hint</code> may carry <code>didYouMean</code>, <code>allowed</code>, <code>expected</code>, <code>fix</code> or <code>example</code>.</p><h2>Other tools in the repository</h2><div class="tw"><table><thead><tr><th>Tool</th><th>What it does</th></tr></thead><tbody><tr><td><code>node tools/agent-loop.mjs "prompt"</code></td><td>Prompt to checked document with any OpenAI-compatible model</td></tr><tr><td><code>node tools/mcp/server.mjs</code></td><td>MCP server for Claude Desktop, Cursor and others</td></tr><tr><td><code>node tools/studio/server.mjs</code></td><td>Local prompt-to-preview Studio (uses the <code>claude</code> CLI)</td></tr><tr><td><code>node packages/web/test.mjs</code></td><td>Browser tests of the runtime (needs Chrome)</td></tr></tbody></table></div></section><section id="v-reference-diagnostics" class="view"><div class="eyebrow">Reference</div><h1>Error codes</h1><p class="lead">Every diagnostic code the compiler can return, grouped by what went wrong.</p><p>Every diagnostic has a <code>code</code>, a <code>severity</code> (error or warning), a <code>message</code>, a <code>pointer</code> to the exact place, and often a <code>hint</code>. The code groups tell you where to look:</p><div class="tw"><table><thead><tr><th>Range</th><th>Meaning</th></tr></thead><tbody><tr><td>UI1xxx</td><td>The JSON is not shaped like a Luna document</td></tr><tr><td>UI2xxx</td><td>The registry: component, prop or event not allowed</td></tr><tr><td>UI3xxx</td><td>Meaning: state, actions, bindings, expressions, resources, lists</td></tr><tr><td>UI4xxx</td><td>Limits and safety</td></tr></tbody></table></div><h2>The ones you will meet most</h2><div class="tw"><table><thead><tr><th>Code</th><th>What happened</th><th>Usual fix</th></tr></thead><tbody><tr><td>UI1001</td><td>Invalid JSON (with <code>line</code> and <code>column</code>)</td><td>Fix the bracket or comma there</td></tr><tr><td>UI1014</td><td>Unknown field on a node or the document</td><td>Use the <code>didYouMean</code> key</td></tr><tr><td>UI2001</td><td>Component not in the registry</td><td>Use one from <code>available</code> (hint has <code>didYouMean</code>)</td></tr><tr><td>UI2004</td><td>Prop not defined on the component</td><td>Use one from <code>allowed</code></td></tr><tr><td>UI2005</td><td>A required prop is missing</td><td>Add it, with the given <code>type</code></td></tr><tr><td>UI2006</td><td>Wrong type or a value outside the enum</td><td>Use a value from <code>allowed</code></td></tr><tr><td>UI2007</td><td>This component cannot have children</td><td>Remove them or use a container</td></tr><tr><td>UI3002</td><td>Action does not exist</td><td>Use one of the 8 actions</td></tr><tr><td>UI3003</td><td>Binding to state that is not declared</td><td>Declare it in <code>state</code></td></tr><tr><td>UI3005</td><td>Action parameter missing or unknown</td><td>Add or rename it</td></tr><tr><td>UI3006</td><td>Action value invalid (bad op, type mismatch)</td><td>Match the state's type</td></tr><tr><td>UI3007</td><td>The event does not carry that field</td><td>Use a field the event has</td></tr><tr><td>UI3009 / UI3010</td><td>Warnings: state never shown / never changed</td><td>Probably a missing binding or action</td></tr><tr><td>UI3011</td><td>Expression type error</td><td>Check argument types</td></tr><tr><td>UI3016</td><td>An array used as a value</td><td>Use <code>each</code> or <code>length</code></td></tr><tr><td>UI3017</td><td><code>each</code> is wrong or nested</td><td>One level only</td></tr><tr><td>UI3019</td><td>Bad URL template</td><td>Placeholder only after the host, only a state name</td></tr><tr><td>UI3020</td><td>A secret would be sent in a URL</td><td>Do not put passwords or tokens in a resource URL</td></tr><tr><td>UI4003</td><td>Inline event handler (<code>onclick</code>...)</td><td>Use <code>on</code> with actions</td></tr><tr><td>UI4004</td><td>URL scheme not allowed</td><td>Use <code>https:</code>, <code>mailto:</code>, <code>/relative</code> or <code>#anchor</code></td></tr><tr><td>UI4006</td><td>Server not allowed by the host's policy</td><td>Remove it or ask the host to allow it</td></tr></tbody></table></div><p>The complete table, with every hint field, is in <code>spec/diagnostics.md</code> in the repository. Open the <a href="#components">playground</a> and cause each one on purpose: the fastest way to learn them.</p></section><section id="v-ai-agents" class="view"><div class="eyebrow">For AI agents</div><h1>Use Luna with an AI agent</h1><p class="lead">Connect Claude, ChatGPT or a local model (Ollama, LM Studio) so it writes Luna and fixes its own mistakes.</p><p>An agent needs only two things to build UI with Luna:</p><ol><li><b>To know the language</b>: the guide (<code>skills/luna/SKILL.md</code>) and the list of components in your registry.</li><li><b>To get the compiler's answer</b>: after it writes a document, it runs the check, reads the errors, and fixes them. This is the <b>fix loop</b>.</li></ol><p>How you give it those two things depends on the agent. All routes use the same compiler, so the results are the same.</p><div class="tw"><table><thead><tr><th>Your agent</th><th>Route</th><th>Setup</th></tr></thead><tbody><tr><td><b>Claude Code</b> (has a shell)</td><td>The skill and the CLI</td><td>Copy the skill, build <code>luna</code></td></tr><tr><td><b>Claude Desktop, Cursor, other MCP clients</b></td><td>The MCP server</td><td>One config entry</td></tr><tr><td><b>ChatGPT, OpenAI API, Gemini, any hosted model</b></td><td>The loop script (or paste the guide)</td><td>An API key</td></tr><tr><td><b>Local model</b> (Ollama, LM Studio, llama.cpp, vLLM)</td><td>The loop script</td><td>The local server's address</td></tr><tr><td><b>Your own agent code</b></td><td>Call <code>luna check - --json</code></td><td>Any language that can run a program</td></tr></tbody></table></div><p>Build the compiler first for every route: <code>cargo build --release</code> (see <a href="#getting-started">Get started</a>).</p><h2>Claude Code (or any agent with a shell)</h2><p>Copy the skill so Claude Code finds it, then ask for a UI:</p><div class="code"><button class="cp">Copy</button><pre>mkdir -p ~/.claude/skills/luna
+cp skills/luna/SKILL.md ~/.claude/skills/luna/SKILL.md</pre></div><p>Put the <code>luna</code> binary on your <code>PATH</code>. Then in Claude Code: <i>"Build a settings page as Luna JSON for the solidui registry and check it with luna."</i> It writes the document, runs <code>luna check doc.json --registry ...</code>, reads the diagnostics and repairs them without your help.</p><h2>Claude Desktop, Cursor and other MCP clients</h2><p>Some apps cannot run commands. They can talk to an <b>MCP server</b>, a small program that offers tools. Luna ships one with three tools: <code>luna_language</code> (the guide), <code>luna_components</code> (the registry) and <code>luna_check</code> (the compiler).</p><p>Claude Code:</p><div class="code"><button class="cp">Copy</button><pre>claude mcp add luna -- node /absolute/path/to/luna/tools/mcp/server.mjs</pre></div><p>Claude Desktop, Cursor and others: add a server to the client's MCP settings (the file is usually called <code>claude_desktop_config.json</code> or <code>mcp.json</code>):</p><div class="code"><button class="cp">Copy</button><pre>{
+  "mcpServers": {
+    "luna": {
+      "command": "node",
+      "args": ["/absolute/path/to/luna/tools/mcp/server.mjs"],
+      "env": { "LUNA_ALLOW_HOSTS": "api.example.com" }
+    }
+  }
+}</pre></div><p>Restart the app. Ask: <i>"Use the luna tools to build a pricing table."</i> The agent calls <code>luna_language</code>, writes, calls <code>luna_check</code>, and repeats until <code>ok</code> is true. The MCP server needs Node 20 and the built <code>luna</code> binary; nothing else.</p><h2>ChatGPT and other hosted models</h2><p>ChatGPT in the browser cannot run your <code>luna</code> program, so there are two honest options.</p><p><b>Option A: the loop script (recommended).</b> <code>tools/agent-loop.mjs</code> calls any model through the common "chat completions" protocol and runs the fix loop for you. It uses your own API key:</p><div class="code"><button class="cp">Copy</button><pre>export LUNA_LLM_URL=https://api.openai.com/v1
+export LUNA_LLM_MODEL=gpt-4o-mini
+export LUNA_LLM_KEY=sk-...your key...
+node tools/agent-loop.mjs "a login form with email and password" -o login.json</pre></div><p>It was tested against a fake server that answers like OpenAI (a wrong answer, then a right one), not yet against a live OpenAI or Ollama endpoint, so report anything odd. It prints one line per round (<code>round 0: 1 error(s): UI2001</code>, <code>round 1: valid</code>) and writes the checked document. The same script works with OpenRouter, Together, Groq and every other service that copies the OpenAI protocol: change <code>LUNA_LLM_URL</code> and <code>LUNA_LLM_MODEL</code>.</p><p><b>Option B: paste by hand.</b> Paste <code>skills/luna/SKILL.md</code> and the component list into the chat, ask for the UI, paste the answer into the <a href="#components">playground</a>, and paste any error back to the chat. It works, it is just slower.</p><aside>Newer ChatGPT plans can attach MCP servers, but only ones reachable over the internet. The Luna MCP server runs on your own machine (stdio), so for ChatGPT use the loop script. Check your plan's current options.</aside><h2>A local model (Ollama, LM Studio, llama.cpp)</h2><p>Local servers copy the same protocol, so the same script works. No key, no internet, nothing leaves your computer.</p><div class="code"><button class="cp">Copy</button><pre># Ollama (https://ollama.com): download a model once, then it listens on port 11434
+ollama pull llama3.1
+export LUNA_LLM_URL=http://localhost:11434/v1
+export LUNA_LLM_MODEL=llama3.1
+node tools/agent-loop.mjs "a todo list with add and remove" -o todo.json</pre></div><p>For LM Studio use <code>http://localhost:1234/v1</code> and the model name shown in its server tab. For <code>llama.cpp</code> use <code>http://localhost:8080/v1</code>.</p><aside><b>Be honest about small models.</b> The compiler cannot make a weak model smart; it makes its mistakes cheap. Small local models usually need two or three fix rounds (<code>LUNA_MAX_FIX=4</code> allows more) and sometimes cannot finish a big screen. Start with simple prompts and a 7B+ model. Luna still guarantees that a document that passes is valid, whoever wrote it.</aside><h2>Your own agent code</h2><p>The whole interface is a program that reads a document and prints a report:</p><div class="code"><button class="cp">Copy</button><pre>printf '%s' "$DOC" | luna check - --registry registry/solidui/manifest.json --json</pre></div><p>The exit code is 0 when valid and 1 when not. The JSON on stdout has <code>ok</code>, <code>errors</code>, <code>warnings</code> and <code>diagnostics</code>; each diagnostic has <code>code</code>, <code>message</code>, <code>pointer</code> (a JSON Pointer) and sometimes <code>hint</code> (<code>didYouMean</code>, <code>allowed</code>). Send the diagnostics back to your model as the next message. That is the entire fix loop (the loop script is 60 lines; read it).</p><h2>Keep the agent inside your limits</h2><p>An agent can ask for an API call. Tell the compiler which servers are allowed, and every other one becomes an error the agent must remove:</p><div class="code"><button class="cp">Copy</button><pre>LUNA_ALLOW_HOSTS=api.example.com,*.example.org node tools/agent-loop.mjs "weather for Pune"
+LUNA_DENY_EXTERNAL=1 node tools/agent-loop.mjs "a form"        # no external server at all</pre></div><p>This works for the CLI, the MCP server and the loop script, because they all call the same compiler. See <a href="#safety">Safety</a>.</p></section><section id="v-comp-Stack" class="view"><div class="eyebrow">Layout</div><h1 class="mono">Stack</h1><p class="lead">Lays out children vertically with even spacing. The default container.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "props": {
+      "gap": "md"
+    },
+    "children": [
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "text": "First"
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "text": "Second"
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "text": "Third"
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">gap</td><td class="mono">"sm" | "md" | "lg"</td><td class="mono">"md"</td><td>Space between children.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Stack can contain any components.</p></section><section id="v-comp-Row" class="view"><div class="eyebrow">Layout</div><h1 class="mono">Row</h1><p class="lead">Lays out children horizontally; wraps on small screens. For buttons, badges and short groups.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Row",
+    "props": {
+      "gap": "md"
+    },
+    "children": [
+      {
+        "kind": "component",
+        "name": "Badge",
+        "props": {
+          "label": "One"
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Badge",
+        "props": {
+          "label": "Two"
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Badge",
+        "props": {
+          "label": "Three"
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">gap</td><td class="mono">"sm" | "md" | "lg"</td><td class="mono">"md"</td><td>Space between children.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Row can contain any components.</p></section><section id="v-comp-Grid" class="view"><div class="eyebrow">Layout</div><h1 class="mono">Grid</h1><p class="lead">Places children in equal columns; collapses to one column on small screens. For rows of cards.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Grid",
+    "props": {
+      "columns": 2,
+      "gap": "md"
+    },
+    "children": [
+      {
+        "kind": "component",
+        "name": "Card",
+        "props": {
+          "title": "A"
+        },
+        "children": [
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
+              "text": "Alpha"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "component",
+        "name": "Card",
+        "props": {
+          "title": "B"
+        },
+        "children": [
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
+              "text": "Beta"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "component",
+        "name": "Card",
+        "props": {
+          "title": "C"
+        },
+        "children": [
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
+              "text": "Gamma"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "component",
+        "name": "Card",
+        "props": {
+          "title": "D"
+        },
+        "children": [
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
+              "text": "Delta"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">columns</td><td class="mono">1 | 2 | 3 | 4</td><td class="mono">2</td><td>Columns on wide screens.</td></tr><tr><td class="mono">gap</td><td class="mono">"sm" | "md" | "lg"</td><td class="mono">"md"</td><td>Space between children.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Grid can contain any components.</p></section><section id="v-comp-Card" class="view"><div class="eyebrow">Layout</div><h1 class="mono">Card</h1><p class="lead">Groups related content on a surface. One self-contained unit: a metric, a form section, a profile.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Card",
+    "props": {
+      "title": "Plan",
+      "subtitle": "Billing"
+    },
+    "children": [
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "text": "You are on the Pro plan."
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Button",
+        "props": {
+          "label": "Manage",
+          "variant": "secondary"
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">title</td><td class="mono">string</td><td class="mono"></td><td>Optional heading at the top.</td></tr><tr><td class="mono">subtitle</td><td class="mono">string</td><td class="mono"></td><td>Optional smaller line under the title.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Card can contain any components.</p></section><section id="v-comp-Divider" class="view"><div class="eyebrow">Layout</div><h1 class="mono">Divider</h1><p class="lead">A thin line that separates sections.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "text": "Above"
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Divider"
+      },
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "text": "Below"
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><p>No props.</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Divider cannot contain other components.</p></section><section id="v-comp-Accordion" class="view"><div class="eyebrow">Layout</div><h1 class="mono">Accordion</h1><p class="lead">One collapsible section with a title. For optional detail.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Accordion",
+        "props": {
+          "title": "What is Luna?",
+          "open": true
+        },
+        "children": [
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
+              "text": "A JSON UI language that AI agents write and a compiler checks."
+            }
+          }
+        ]
+      },
+      {
+        "kind": "component",
+        "name": "Accordion",
+        "props": {
+          "title": "Who renders it?"
+        },
+        "children": [
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
+              "text": "A runtime with a component implementation, such as this kit."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">title</td><td class="mono">string</td><td class="mono">"Details"</td><td>Always-visible title.</td></tr><tr><td class="mono">open</td><td class="mono">boolean</td><td class="mono">false</td><td>Whether it starts expanded.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Accordion can contain any components.</p></section><section id="v-comp-Heading" class="view"><div class="eyebrow">Text and media</div><h1 class="mono">Heading</h1><p class="lead">A title for a page or section.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Heading",
+        "props": {
+          "text": "Level 1",
+          "level": 1
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Heading",
+        "props": {
+          "text": "Level 2",
+          "level": 2
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Heading",
+        "props": {
+          "text": "Level 3",
+          "level": 3
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">text *</td><td class="mono">string</td><td class="mono"></td><td>Heading text.</td></tr><tr><td class="mono">level</td><td class="mono">1 | 2 | 3</td><td class="mono">2</td><td>Importance: 1 page title, 2 section, 3 sub-section.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Heading cannot contain other components.</p></section><section id="v-comp-Text" class="view"><div class="eyebrow">Text and media</div><h1 class="mono">Text</h1><p class="lead">A short run of secondary text: a label, description or paragraph.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "name": {
+      "type": "string",
+      "initial": "Asha"
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Input",
+        "props": {
+          "label": "Name",
+          "value": {
+            "bind": "state.name"
+          }
+        },
+        "on": {
+          "change": [
+            {
+              "action": "state.set",
+              "target": "name",
+              "value": {
+                "bind": "event.value"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "text": {
+            "fn": "concat",
+            "args": [
+              "Hello, ",
+              {
+                "bind": "state.name"
+              },
+              "!"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">text *</td><td class="mono">string</td><td class="mono"></td><td>The text to show.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Text cannot contain other components.</p></section><section id="v-comp-Badge" class="view"><div class="eyebrow">Text and media</div><h1 class="mono">Badge</h1><p class="lead">A small pill showing a status or category.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Row",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Badge",
+        "props": {
+          "label": "New"
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Badge",
+        "props": {
+          "label": "Beta"
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">label *</td><td class="mono">string</td><td class="mono"></td><td>Short text.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Badge cannot contain other components.</p></section><section id="v-comp-Avatar" class="view"><div class="eyebrow">Text and media</div><h1 class="mono">Avatar</h1><p class="lead">A round picture of a person, falling back to their initials.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Row",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Avatar",
+        "props": {
+          "name": "Asha Rao"
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Avatar",
+        "props": {
+          "name": "Dev Patel",
+          "shape": "rounded"
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Avatar",
+        "props": {
+          "name": "Sam Lee",
+          "shape": "square"
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">name *</td><td class="mono">string</td><td class="mono"></td><td>Full name; initials come from it.</td></tr><tr><td class="mono">src</td><td class="mono">string</td><td class="mono"></td><td>Optional image URL (https only).</td></tr><tr><td class="mono">shape</td><td class="mono">"circle" | "rounded" | "square"</td><td class="mono">"circle"</td><td>Corner style.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Avatar cannot contain other components.</p></section><section id="v-comp-Image" class="view"><div class="eyebrow">Text and media</div><h1 class="mono">Image</h1><p class="lead">A picture with optional caption.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Image",
+    "props": {
+      "src": "https://picsum.photos/seed/luna/640/360",
+      "alt": "A random landscape",
+      "caption": "A picture from picsum.photos",
+      "aspectRatio": "16/9"
+    }
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">src *</td><td class="mono">string</td><td class="mono"></td><td>Image URL (https only).</td></tr><tr><td class="mono">alt *</td><td class="mono">string</td><td class="mono"></td><td>Describes the picture for people who cannot see it.</td></tr><tr><td class="mono">caption</td><td class="mono">string</td><td class="mono"></td><td>Optional caption under the picture.</td></tr><tr><td class="mono">aspectRatio</td><td class="mono">"auto" | "1/1" | "4/3" | "16/9" | "3/4"</td><td class="mono">"auto"</td><td>Shape of the frame.</td></tr><tr><td class="mono">zoomable</td><td class="mono">boolean</td><td class="mono">false</td><td>Click to enlarge.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Image cannot contain other components.</p></section><section id="v-comp-EmptyState" class="view"><div class="eyebrow">Text and media</div><h1 class="mono">EmptyState</h1><p class="lead">A message shown where there is nothing to display yet.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "EmptyState",
+    "props": {
+      "title": "No results",
+      "message": "Try a different search."
+    }
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">title *</td><td class="mono">string</td><td class="mono"></td><td>Short headline.</td></tr><tr><td class="mono">message</td><td class="mono">string</td><td class="mono"></td><td>One sentence of explanation.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>EmptyState cannot contain other components.</p></section><section id="v-comp-Button" class="view"><div class="eyebrow">Inputs</div><h1 class="mono">Button</h1><p class="lead">Triggers an action when pressed. Use one primary button per view.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "n": {
+      "type": "number",
+      "initial": 0
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Row",
+        "children": [
+          {
+            "kind": "component",
+            "name": "Button",
+            "props": {
+              "label": "Add",
+              "variant": "primary"
+            },
+            "on": {
+              "press": [
+                {
+                  "action": "state.update",
+                  "target": "n",
+                  "op": "inc"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "component",
+            "name": "Button",
+            "props": {
+              "label": "Reset",
+              "variant": "secondary",
+              "disabled": {
+                "fn": "eq",
+                "args": [
+                  {
+                    "bind": "state.n"
+                  },
+                  0
+                ]
+              }
+            },
+            "on": {
+              "press": [
+                {
+                  "action": "state.set",
+                  "target": "n",
+                  "value": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "text": {
+            "fn": "concat",
+            "args": [
+              "Clicked ",
+              {
+                "bind": "state.n"
+              },
+              " times"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">label *</td><td class="mono">string</td><td class="mono"></td><td>Visible text.</td></tr><tr><td class="mono">variant</td><td class="mono">"default" | "primary" | "secondary" | "success" | "warning" | "info" | "danger" | "ghost"</td><td class="mono">"primary"</td><td>Colour and emphasis. Use danger for destructive actions.</td></tr><tr><td class="mono">size</td><td class="mono">"sm" | "md"</td><td class="mono">"sm"</td><td>Button size.</td></tr><tr><td class="mono">disabled</td><td class="mono">boolean</td><td class="mono">false</td><td>Blocks pressing. Bind or compute it from state.</td></tr><tr><td class="mono">loading</td><td class="mono">boolean</td><td class="mono">false</td><td>Shows a spinner and blocks pressing.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><ul><li><code>press</code> Fired when pressed.</li></ul><h2>Children</h2><p>Button cannot contain other components.</p></section><section id="v-comp-Input" class="view"><div class="eyebrow">Inputs</div><h1 class="mono">Input</h1><p class="lead">A single-line text field with a label.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "q": {
+      "type": "string",
+      "initial": ""
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Input",
+        "props": {
+          "label": "Search",
+          "placeholder": "Type here",
+          "value": {
+            "bind": "state.q"
+          }
+        },
+        "on": {
+          "change": [
+            {
+              "action": "state.set",
+              "target": "q",
+              "value": {
+                "bind": "event.value"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "text": {
+            "fn": "concat",
+            "args": [
+              "Characters: ",
+              {
+                "fn": "length",
+                "args": [
+                  {
+                    "bind": "state.q"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">label</td><td class="mono">string</td><td class="mono"></td><td>Visible label above the field.</td></tr><tr><td class="mono">placeholder</td><td class="mono">string</td><td class="mono">""</td><td>Hint shown when empty.</td></tr><tr><td class="mono">value</td><td class="mono">string</td><td class="mono"></td><td>Current text. Bind to state to read it back, e.g. {"bind":"state.email"}.</td></tr><tr><td class="mono">inputType</td><td class="mono">"text" | "email" | "password" | "number" | "search"</td><td class="mono">"text"</td><td>Browser input type.</td></tr><tr><td class="mono">disabled</td><td class="mono">boolean</td><td class="mono">false</td><td>Blocks typing.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><ul><li><code>change</code> Fired as the user types. Carries: <code>event.value</code></li></ul><h2>Children</h2><p>Input cannot contain other components.</p></section><section id="v-comp-Checkbox" class="view"><div class="eyebrow">Inputs</div><h1 class="mono">Checkbox</h1><p class="lead">A single tick box with a label.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "ok": {
+      "type": "boolean",
+      "initial": false
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Checkbox",
+        "props": {
+          "label": "I agree",
+          "checked": {
+            "bind": "state.ok"
+          }
+        },
+        "on": {
+          "change": [
+            {
+              "action": "state.set",
+              "target": "ok",
+              "value": {
+                "bind": "event.checked"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Button",
+        "props": {
+          "label": "Continue",
+          "variant": "primary",
+          "disabled": {
+            "fn": "not",
+            "args": [
+              {
+                "bind": "state.ok"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">label *</td><td class="mono">string</td><td class="mono"></td><td>Text next to the box.</td></tr><tr><td class="mono">checked</td><td class="mono">boolean</td><td class="mono">false</td><td>Whether it is ticked. Bind to state to read it back.</td></tr><tr><td class="mono">disabled</td><td class="mono">boolean</td><td class="mono">false</td><td>Blocks toggling.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><ul><li><code>change</code> Fired when toggled. Carries: <code>event.checked</code></li></ul><h2>Children</h2><p>Checkbox cannot contain other components.</p></section><section id="v-comp-Switch" class="view"><div class="eyebrow">Inputs</div><h1 class="mono">Switch</h1><p class="lead">An on/off toggle with a label.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "on": {
+      "type": "boolean",
+      "initial": true
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Switch",
+        "props": {
+          "label": "Notifications",
+          "checked": {
+            "bind": "state.on"
+          }
+        },
+        "on": {
+          "change": [
+            {
+              "action": "state.set",
+              "target": "on",
+              "value": {
+                "bind": "event.checked"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "text": {
+            "fn": "if",
+            "args": [
+              {
+                "bind": "state.on"
+              },
+              "You will get emails.",
+              "Emails are off."
+            ]
+          }
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">label</td><td class="mono">string</td><td class="mono">"Toggle"</td><td>Text next to the switch.</td></tr><tr><td class="mono">checked</td><td class="mono">boolean</td><td class="mono">false</td><td>Whether it is on. Bind to state to read it back.</td></tr><tr><td class="mono">disabled</td><td class="mono">boolean</td><td class="mono">false</td><td>Blocks toggling.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><ul><li><code>change</code> Fired when toggled. Carries: <code>event.checked</code></li></ul><h2>Children</h2><p>Switch cannot contain other components.</p></section><section id="v-comp-Select" class="view"><div class="eyebrow">Inputs</div><h1 class="mono">Select</h1><p class="lead">A dropdown to pick one option from a list.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "plan": {
+      "type": "string",
+      "initial": "Free"
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Select",
+        "props": {
+          "label": "Plan",
+          "options": [
+            "Free",
+            "Pro",
+            "Team"
+          ],
+          "value": {
+            "bind": "state.plan"
+          }
+        },
+        "on": {
+          "change": [
+            {
+              "action": "state.set",
+              "target": "plan",
+              "value": {
+                "bind": "event.value"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "text": {
+            "fn": "concat",
+            "args": [
+              "Selected: ",
+              {
+                "bind": "state.plan"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">label</td><td class="mono">string</td><td class="mono"></td><td>Visible label.</td></tr><tr><td class="mono">options *</td><td class="mono">array</td><td class="mono"></td><td>The choices, as an array of strings.</td></tr><tr><td class="mono">value</td><td class="mono">string</td><td class="mono"></td><td>The chosen option. Bind to state to read it back.</td></tr><tr><td class="mono">placeholder</td><td class="mono">string</td><td class="mono">"Select..."</td><td>Shown when nothing is chosen.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><ul><li><code>change</code> Fired when the user picks an option. Carries: <code>event.value</code></li></ul><h2>Children</h2><p>Select cannot contain other components.</p></section><section id="v-comp-DatePicker" class="view"><div class="eyebrow">Inputs</div><h1 class="mono">DatePicker</h1><p class="lead">A calendar to pick a date.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "day": {
+      "type": "string",
+      "initial": "2026-12-17"
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "DatePicker",
+        "props": {
+          "label": "Start date",
+          "value": {
+            "bind": "state.day"
+          }
+        },
+        "on": {
+          "change": [
+            {
+              "action": "state.set",
+              "target": "day",
+              "value": {
+                "bind": "event.value"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "text": {
+            "fn": "concat",
+            "args": [
+              "Starts: ",
+              {
+                "bind": "state.day"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">label</td><td class="mono">string</td><td class="mono"></td><td>Visible label.</td></tr><tr><td class="mono">value</td><td class="mono">string</td><td class="mono"></td><td>The chosen date as YYYY-MM-DD. Bind to state to read it back.</td></tr><tr><td class="mono">mode</td><td class="mono">"single" | "month"</td><td class="mono">"single"</td><td>What can be picked: a day (value is YYYY-MM-DD) or a month (value is the first day of it).</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><ul><li><code>change</code> Fired when a date is picked. Carries: <code>event.value</code></li></ul><h2>Children</h2><p>DatePicker cannot contain other components.</p></section><section id="v-comp-Progress" class="view"><div class="eyebrow">Feedback</div><h1 class="mono">Progress</h1><p class="lead">A horizontal bar showing how far something has got, 0 to 100.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "p": {
+      "type": "number",
+      "initial": 40
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Progress",
+        "props": {
+          "label": "Upload",
+          "value": {
+            "bind": "state.p"
+          },
+          "variant": "success"
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Button",
+        "props": {
+          "label": "+20",
+          "variant": "secondary",
+          "disabled": {
+            "fn": "gte",
+            "args": [
+              {
+                "bind": "state.p"
+              },
+              100
+            ]
+          }
+        },
+        "on": {
+          "press": [
+            {
+              "action": "state.set",
+              "target": "p",
+              "value": {
+                "fn": "min",
+                "args": [
+                  {
+                    "fn": "add",
+                    "args": [
+                      {
+                        "bind": "state.p"
+                      },
+                      20
+                    ]
+                  },
+                  100
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">label</td><td class="mono">string</td><td class="mono"></td><td>Optional caption; the percentage is shown next to it.</td></tr><tr><td class="mono">value</td><td class="mono">number</td><td class="mono">50</td><td>Percent complete, 0 to 100.</td></tr><tr><td class="mono">variant</td><td class="mono">"primary" | "success" | "warning" | "danger" | "info"</td><td class="mono">"primary"</td><td>Bar colour.</td></tr><tr><td class="mono">indeterminate</td><td class="mono">boolean</td><td class="mono">false</td><td>Shows a looping animation instead of a value, for unknown duration.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Progress cannot contain other components.</p></section><section id="v-comp-Spinner" class="view"><div class="eyebrow">Feedback</div><h1 class="mono">Spinner</h1><p class="lead">A small spinning loader for something in progress.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Row",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Spinner",
+        "props": {
+          "size": 16
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Spinner",
+        "props": {
+          "size": 24
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">size</td><td class="mono">number</td><td class="mono">16</td><td>Size in pixels.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Spinner cannot contain other components.</p></section><section id="v-comp-Skeleton" class="view"><div class="eyebrow">Feedback</div><h1 class="mono">Skeleton</h1><p class="lead">Grey placeholder lines shown while content loads.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "loaded": {
+      "type": "boolean",
+      "initial": false
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Skeleton",
+        "props": {
+          "lines": 3
+        },
+        "visible": {
+          "fn": "not",
+          "args": [
+            {
+              "bind": "state.loaded"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "text": "Content is here."
+        },
+        "visible": {
+          "bind": "state.loaded"
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Button",
+        "props": {
+          "label": "Toggle loaded",
+          "variant": "secondary"
+        },
+        "on": {
+          "press": [
+            {
+              "action": "state.update",
+              "target": "loaded",
+              "op": "toggle"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">lines</td><td class="mono">number</td><td class="mono">3</td><td>Number of text lines.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Skeleton cannot contain other components.</p></section><section id="v-comp-Tooltip" class="view"><div class="eyebrow">Feedback</div><h1 class="mono">Tooltip</h1><p class="lead">Shows a short hint when the user hovers or focuses the content.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Tooltip",
+    "props": {
+      "title": "Opens the settings",
+      "placement": "top"
+    },
+    "children": [
+      {
+        "kind": "component",
+        "name": "Button",
+        "props": {
+          "label": "Settings",
+          "variant": "secondary"
+        }
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">title *</td><td class="mono">string</td><td class="mono"></td><td>The hint text.</td></tr><tr><td class="mono">placement</td><td class="mono">"top" | "bottom" | "left" | "right"</td><td class="mono">"top"</td><td>Where the hint appears.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Tooltip can contain any components.</p></section><section id="v-comp-Modal" class="view"><div class="eyebrow">Feedback</div><h1 class="mono">Modal</h1><p class="lead">A dialog over the page. Show it by binding open to a boolean state; its close event fires on Escape or backdrop click.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "state": {
+    "open": {
+      "type": "boolean",
+      "initial": false
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Button",
+        "props": {
+          "label": "Open dialog",
+          "variant": "primary"
+        },
+        "on": {
+          "press": [
+            {
+              "action": "state.set",
+              "target": "open",
+              "value": true
+            }
+          ]
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Modal",
+        "props": {
+          "open": {
+            "bind": "state.open"
+          },
+          "title": "Are you sure?"
+        },
+        "on": {
+          "close": [
+            {
+              "action": "state.set",
+              "target": "open",
+              "value": false
+            }
+          ]
+        },
+        "children": [
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
+              "text": "This changes your settings."
+            }
+          },
+          {
+            "kind": "component",
+            "name": "Button",
+            "props": {
+              "label": "Close",
+              "variant": "secondary"
+            },
+            "on": {
+              "press": [
+                {
+                  "action": "state.set",
+                  "target": "open",
+                  "value": false
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">open *</td><td class="mono">boolean</td><td class="mono"></td><td>Whether the dialog is showing. Bind it to a boolean state.</td></tr><tr><td class="mono">title</td><td class="mono">string</td><td class="mono"></td><td>Dialog heading.</td></tr><tr><td class="mono">placement</td><td class="mono">"center" | "top"</td><td class="mono">"center"</td><td>Where the dialog sits.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><ul><li><code>close</code> Fired when the user dismisses the dialog (Escape or backdrop). Set the state behind 'open' to false in the handler.</li></ul><h2>Children</h2><p>Modal can contain any components.</p></section><section id="v-comp-Table" class="view"><div class="eyebrow">Data</div><h1 class="mono">Table</h1><p class="lead">A grid of rows and columns for comparing records. Columns say what to show, rows hold the values.</p><h2>Luna JSON</h2><div class="code"><button class="cp">Copy</button><pre>{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Table",
+    "props": {
+      "caption": "Team",
+      "columns": [
+        {
+          "key": "name",
+          "label": "Name"
+        },
+        {
+          "key": "role",
+          "label": "Role"
+        },
+        {
+          "key": "seats",
+          "label": "Seats",
+          "align": "right"
+        }
+      ],
+      "rows": [
+        {
+          "name": "Asha",
+          "role": "Admin",
+          "seats": 3
+        },
+        {
+          "name": "Dev",
+          "role": "Editor",
+          "seats": 1
+        },
+        {
+          "name": "Sam",
+          "role": "Viewer",
+          "seats": 0
+        }
+      ]
+    }
+  }
+}</pre></div>
+<h2>Props</h2><div class="tw"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td class="mono">caption</td><td class="mono">string</td><td class="mono"></td><td>Optional title above the table.</td></tr><tr><td class="mono">columns *</td><td class="mono">array</td><td class="mono"></td><td>The columns, left to right. Each is {key, label}: key names the row field to show, label is the header text.</td></tr><tr><td class="mono">rows *</td><td class="mono">array</td><td class="mono"></td><td>The rows. Each is an object whose keys are column keys and whose values are text, numbers or booleans.</td></tr></tbody></table></div><p class="muted">* required</p>
+<h2>Events</h2><p>Sends no events.</p><h2>Children</h2><p>Table cannot contain other components.</p></section><section id="v-components" class="view"><div class="eyebrow">Components</div><h1>Components</h1><p class="lead">The 24 components of the solidui registry. Each has the Luna JSON an agent writes, plus props, events and children rules.</p><h2>Layout</h2><div class="cards"><a class="card" href="#comp-Stack"><b class="mono">Stack</b><span>Vertical layout. The default container.</span></a><a class="card" href="#comp-Row"><b class="mono">Row</b><span>Horizontal layout.</span></a><a class="card" href="#comp-Grid"><b class="mono">Grid</b><span>Equal columns (1 to 4).</span></a><a class="card" href="#comp-Card"><b class="mono">Card</b><span>A titled container.</span></a><a class="card" href="#comp-Divider"><b class="mono">Divider</b><span>A thin separator line.</span></a><a class="card" href="#comp-Accordion"><b class="mono">Accordion</b><span>A section that opens and closes. Content stays in the page.</span></a></div><h2>Text and media</h2><div class="cards"><a class="card" href="#comp-Heading"><b class="mono">Heading</b><span>Level 1 to 3.</span></a><a class="card" href="#comp-Text"><b class="mono">Text</b><span>A paragraph. The text can be a binding or an expression.</span></a><a class="card" href="#comp-Badge"><b class="mono">Badge</b><span>A short label.</span></a><a class="card" href="#comp-Avatar"><b class="mono">Avatar</b><span>Initials from a name, or a picture.</span></a><a class="card" href="#comp-Image"><b class="mono">Image</b><span>https image with required alt text.</span></a><a class="card" href="#comp-EmptyState"><b class="mono">EmptyState</b><span>Shown when there is nothing to list.</span></a></div><h2>Inputs</h2><div class="cards"><a class="card" href="#comp-Button"><b class="mono">Button</b><span>Fires press. Props can depend on state: disabled here is an expression.</span></a><a class="card" href="#comp-Input"><b class="mono">Input</b><span>Text field. change carries event.value.</span></a><a class="card" href="#comp-Checkbox"><b class="mono">Checkbox</b><span>change carries event.checked.</span></a><a class="card" href="#comp-Switch"><b class="mono">Switch</b><span>An on/off toggle.</span></a><a class="card" href="#comp-Select"><b class="mono">Select</b><span>Pick one of a list of strings.</span></a><a class="card" href="#comp-DatePicker"><b class="mono">DatePicker</b><span>mode single (a day) or month.</span></a></div><h2>Feedback</h2><div class="cards"><a class="card" href="#comp-Progress"><b class="mono">Progress</b><span>0 to 100, or indeterminate.</span></a><a class="card" href="#comp-Spinner"><b class="mono">Spinner</b><span>A loading indicator.</span></a><a class="card" href="#comp-Skeleton"><b class="mono">Skeleton</b><span>Placeholder lines. Pair with visible to swap for content.</span></a><a class="card" href="#comp-Tooltip"><b class="mono">Tooltip</b><span>Wraps one element and shows a hint on hover or focus.</span></a><a class="card" href="#comp-Modal"><b class="mono">Modal</b><span>Controlled by state. close fires on Escape or the backdrop.</span></a></div><h2>Data</h2><div class="cards"><a class="card" href="#comp-Table"><b class="mono">Table</b><span>columns and rows are literal arrays checked against the manifest.</span></a></div></section><div class="pn" id="pn"></div></main></div>
+<script>
+const links=[...document.querySelectorAll("nav a")];const order=links.map(a=>a.dataset.v);
+function show(){let v=(location.hash||"#introduction").slice(1);if(!document.getElementById("v-"+v))v="introduction";
+document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));links.forEach(a=>a.classList.toggle("on",a.dataset.v===v));
+const i=order.indexOf(v),pv=order[i-1],nx=order[i+1],t=x=>links.find(a=>a.dataset.v===x).textContent;
+document.getElementById("pn").innerHTML=(pv?'<a href="#'+pv+'">← '+t(pv)+'</a>':'<span></span>')+(nx?'<a href="#'+nx+'">'+t(nx)+' →</a>':'');
+document.getElementById("nav").classList.remove("open");document.scrollingElement.scrollTop=0;document.title=t(v)+" | Luna docs";}
+addEventListener("hashchange",show);show();
+document.getElementById("menu").onclick=()=>document.getElementById("nav").classList.toggle("open");
+document.addEventListener("click",async e=>{const b=e.target.closest(".cp");if(!b)return;try{await navigator.clipboard.writeText(b.parentElement.querySelector("pre").textContent);b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1400)}catch{b.textContent="Select + copy manually"}});
+</script></body></html>

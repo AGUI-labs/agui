@@ -1,0 +1,118 @@
+---
+title: Use Luna with an AI agent
+description: Connect Claude, ChatGPT or a local model (Ollama, LM Studio) so it writes Luna and fixes its own mistakes.
+group: For AI agents
+order: 10
+---
+
+# Use Luna with an AI agent
+
+An agent needs only two things to build UI with Luna:
+
+1. **To know the language**: the guide (`skills/luna/SKILL.md`) and the list of components in your registry.
+2. **To get the compiler's answer**: after it writes a document, it runs the check, reads the errors, and fixes them. This is the **fix loop**.
+
+How you give it those two things depends on the agent. All routes use the same compiler, so the results are the same.
+
+| Your agent | Route | Setup |
+|---|---|---|
+| **Claude Code** (has a shell) | The skill and the CLI | Copy the skill, build `luna` |
+| **Claude Desktop, Cursor, other MCP clients** | The MCP server | One config entry |
+| **ChatGPT, OpenAI API, Gemini, any hosted model** | The loop script (or paste the guide) | An API key |
+| **Local model** (Ollama, LM Studio, llama.cpp, vLLM) | The loop script | The local server's address |
+| **Your own agent code** | Call `luna check - --json` | Any language that can run a program |
+
+Build the compiler first for every route: `cargo build --release` (see [Get started](/luna-docs/getting-started)).
+
+## Claude Code (or any agent with a shell)
+
+Copy the skill so Claude Code finds it, then ask for a UI:
+
+```sh
+mkdir -p ~/.claude/skills/luna
+cp skills/luna/SKILL.md ~/.claude/skills/luna/SKILL.md
+```
+
+Put the `luna` binary on your `PATH`. Then in Claude Code: *"Build a settings page as Luna JSON for the solidui registry and check it with luna."* It writes the document, runs `luna check doc.json --registry ...`, reads the diagnostics and repairs them without your help.
+
+## Claude Desktop, Cursor and other MCP clients
+
+Some apps cannot run commands. They can talk to an **MCP server**, a small program that offers tools. Luna ships one with three tools: `luna_language` (the guide), `luna_components` (the registry) and `luna_check` (the compiler).
+
+Claude Code:
+
+```sh
+claude mcp add luna -- node /absolute/path/to/luna/tools/mcp/server.mjs
+```
+
+Claude Desktop, Cursor and others: add a server to the client's MCP settings (the file is usually called `claude_desktop_config.json` or `mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "luna": {
+      "command": "node",
+      "args": ["/absolute/path/to/luna/tools/mcp/server.mjs"],
+      "env": { "LUNA_ALLOW_HOSTS": "api.example.com" }
+    }
+  }
+}
+```
+
+Restart the app. Ask: *"Use the luna tools to build a pricing table."* The agent calls `luna_language`, writes, calls `luna_check`, and repeats until `ok` is true. The MCP server needs Node 20 and the built `luna` binary; nothing else.
+
+## ChatGPT and other hosted models
+
+ChatGPT in the browser cannot run your `luna` program, so there are two honest options.
+
+**Option A: the loop script (recommended).** `tools/agent-loop.mjs` calls any model through the common "chat completions" protocol and runs the fix loop for you. It uses your own API key:
+
+```sh
+export LUNA_LLM_URL=https://api.openai.com/v1
+export LUNA_LLM_MODEL=gpt-4o-mini
+export LUNA_LLM_KEY=sk-...your key...
+node tools/agent-loop.mjs "a login form with email and password" -o login.json
+```
+
+It was tested against a fake server that answers like OpenAI (a wrong answer, then a right one), not yet against a live OpenAI or Ollama endpoint, so report anything odd. It prints one line per round (`round 0: 1 error(s): UI2001`, `round 1: valid`) and writes the checked document. The same script works with OpenRouter, Together, Groq and every other service that copies the OpenAI protocol: change `LUNA_LLM_URL` and `LUNA_LLM_MODEL`.
+
+**Option B: paste by hand.** Paste `skills/luna/SKILL.md` and the component list into the chat, ask for the UI, paste the answer into the [playground](#/playground), and paste any error back to the chat. It works, it is just slower.
+
+> Newer ChatGPT plans can attach MCP servers, but only ones reachable over the internet. The Luna MCP server runs on your own machine (stdio), so for ChatGPT use the loop script. Check your plan's current options.
+
+## A local model (Ollama, LM Studio, llama.cpp)
+
+Local servers copy the same protocol, so the same script works. No key, no internet, nothing leaves your computer.
+
+```sh
+# Ollama (https://ollama.com): download a model once, then it listens on port 11434
+ollama pull llama3.1
+export LUNA_LLM_URL=http://localhost:11434/v1
+export LUNA_LLM_MODEL=llama3.1
+node tools/agent-loop.mjs "a todo list with add and remove" -o todo.json
+```
+
+For LM Studio use `http://localhost:1234/v1` and the model name shown in its server tab. For `llama.cpp` use `http://localhost:8080/v1`.
+
+> **Be honest about small models.** The compiler cannot make a weak model smart; it makes its mistakes cheap. Small local models usually need two or three fix rounds (`LUNA_MAX_FIX=4` allows more) and sometimes cannot finish a big screen. Start with simple prompts and a 7B+ model. Luna still guarantees that a document that passes is valid, whoever wrote it.
+
+## Your own agent code
+
+The whole interface is a program that reads a document and prints a report:
+
+```sh
+printf '%s' "$DOC" | luna check - --registry registry/solidui/manifest.json --json
+```
+
+The exit code is 0 when valid and 1 when not. The JSON on stdout has `ok`, `errors`, `warnings` and `diagnostics`; each diagnostic has `code`, `message`, `pointer` (a JSON Pointer) and sometimes `hint` (`didYouMean`, `allowed`). Send the diagnostics back to your model as the next message. That is the entire fix loop (the loop script is 60 lines; read it).
+
+## Keep the agent inside your limits
+
+An agent can ask for an API call. Tell the compiler which servers are allowed, and every other one becomes an error the agent must remove:
+
+```sh
+LUNA_ALLOW_HOSTS=api.example.com,*.example.org node tools/agent-loop.mjs "weather for Pune"
+LUNA_DENY_EXTERNAL=1 node tools/agent-loop.mjs "a form"        # no external server at all
+```
+
+This works for the CLI, the MCP server and the loop script, because they all call the same compiler. See [Safety](/luna-docs/safety).

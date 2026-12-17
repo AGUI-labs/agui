@@ -1,59 +1,270 @@
-# Luna
+<h1 align="center">Luna</h1>
 
-Language for Universal Native Applications. A versioned JSON UI language that AI agents write, a Rust compiler that checks it against a component registry and tells the agent exactly what is wrong, and a Rust runtime (browser first) that runs the result. The goal: agents build UI easily, without choosing a framework. The framework is the host's choice.
+<p align="center">
+  <b>A JSON UI language that AI agents write, a Rust compiler that checks it, and a Rust runtime that runs it.</b><br/>
+  The agent never picks a framework. Every mistake comes back with a path and a fix.
+</p>
 
-```
-prompt -> model -> Luna JSON -> compiler (errors + hints, fix loop) -> artifact -> runtime -> UI in your components
-```
-
-Live status, numbers and open work: the "Luna status" artifact (`docs/status.html` is its source). **Architecture, explained from zero: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).** (`docs/architecture.html` is the older decision record; the TypeScript-runtime design is archived in `docs/archive/`.)
-
-## What exists
-
-| Part | Where | State |
-|---|---|---|
-| Spec 1.0 to 1.5: `visible`, 17 typed expressions, typed arrays, Table, `resources` (https fetch, `fields`, `{state}` in urls), `nav.go`, array state, `each`, `list.*` actions | `spec/`, `tests/conformance` (135 fixtures) | done |
-| Compiler: parse, resolve, validate, flat node table, pinned artifact, all errors at once with JSON Pointer and hints | `crates/luna-compiler` | done |
-| CLI: `luna check` / `build` (document from a file or stdin `-`, `--json` report), `luna registry check` | `crates/luna-cli` | done |
-| Compiler as wasm (browser, Node), same answers as the CLI | `crates/luna-compiler-wasm`, `packages/web/test-compiler.mjs` | done |
-| Runtime in Rust: state, fine-grained updates, `visible`, `each`, resources, command buffer; wasm ~112 KB gzip | `crates/luna-runtime` | browser only |
-| Browser SDK `@luna/web` (not on npm) | `packages/web` | done |
-| Registries: `minimal-ui` (10 components), `solidui` (24), pinned by `#sha256=` links | `registry/`, `docs/REGISTRY.md` | done |
-| Agent skill (how to write Luna, JavaScript analogies, common errors) | `skills/luna/SKILL.md` | done |
-| Studio: prompt -> UI with the compiler fix loop | `tools/studio/` + solidUI `/luna/studio` | local only |
-| MCP server (`luna_language`, `luna_components`, `luna_check`) | `tools/mcp/` | tested at protocol level, not with a real client |
-| Agent eval (validity, behaviour on the Rust runtime, prompt arms) | `eval/` | small samples |
-
-Not done: native renderers (Swift/Kotlin), hosted registry, nested `each` and item keys (rows are matched by position), a Chart component, a hosted Studio (needs a backend with an API key), `@luna/web` on npm.
-
-## Try it
+<p align="center">
+  <img src="docs/assets/pipeline.svg" alt="Person asks an AI agent. The agent writes Luna JSON. The Rust compiler checks it against the component registry and sends errors back until it is valid. The Rust runtime then runs it and draws your own components." width="100%"/>
+</p>
 
 ```sh
-cargo build --release
-target/release/luna check spec/examples/counter.broken.json --registry registry/minimal-ui/manifest.json
-echo '{"specVersion":"1","root":{"kind":"component","name":"Buton"}}' | target/release/luna check - --registry registry/solidui/manifest.json --json
-target/release/luna registry check registry/solidui/manifest.json --examples ../solidUI/src/luna/gallery.json
-cargo test                                   # conformance, runtime, CLI, wasm-compiler crate
+$ echo '{"specVersion":"1","root":{"kind":"component","name":"Buton","props":{"label":"Hi"}}}' \
+    | luna check - --registry registry/solidui/manifest.json
+
+error[UI2001]: Component 'Buton' is not in registry 'solidui'
+  --> /root/name
+  = did you mean "Button"?
+  = allowed: ["Accordion","Avatar","Badge","Button","Card", ...]
+
+1 error(s). Nothing written.
+```
+
+An agent reads that message, fixes its own document, and checks again. That loop is the product.
+
+## Contents
+
+[Why Luna](#why-luna) · [What a document looks like](#what-a-document-looks-like) · [Install](#install) · [Use it](#use-it) · [Connect an AI agent](#connect-an-ai-agent) · [Run it in a web page](#run-it-in-a-web-page) · [Components and registries](#components-and-registries) · [Safety](#safety) · [Evidence](#evidence) · [Documentation](#documentation) · [Develop and test](#develop-and-test) · [Repository layout](#repository-layout) · [Status](#status)
+
+## Why Luna
+
+When an AI writes React or HTML, it must choose a framework, can do anything a web page can do, and gets errors written for humans. When it writes Luna:
+
+| | AI writes framework code | AI writes Luna |
+|---|---|---|
+| **Framework** | The model decides | You decide once (DOM, Solid, React...) |
+| **Power** | Anything a page can do | Only what the registry and the language allow |
+| **Errors** | Free text | Code + JSON Pointer + `didYouMean` / `allowed` |
+| **Checked** | When it runs | Before anything runs, in milliseconds |
+| **Secrets and servers** | Up to the model | Compiler rules: no password in a URL, allowed hosts only |
+
+## What a document looks like
+
+A counter, with no JavaScript in it:
+
+```json
+{
+  "specVersion": "1",
+  "state": { "count": { "type": "number", "initial": 0 } },
+  "root": {
+    "kind": "component", "name": "Stack",
+    "children": [
+      { "kind": "component", "name": "Text",
+        "props": { "text": { "fn": "concat", "args": ["Count: ", { "bind": "state.count" }] } } },
+      { "kind": "component", "name": "Button", "props": { "label": "Add" },
+        "on": { "press": [{ "action": "state.update", "target": "count", "op": "inc" }] } }
+    ]
+  }
+}
+```
+
+| Piece | What it does |
+|---|---|
+| `state` | What the UI remembers (`string`, `number`, `boolean`, `array`) |
+| `{ "bind": "state.count" }` | Shows state; updates when it changes |
+| `{ "fn": "concat", ... }` | One of 17 pure functions (math, compare, text, `if`) |
+| `on.press` | Events run **actions**: `state.set`, `state.update`, `list.*`, `nav.go`, `resource.refetch` |
+| `visible`, `each`, `resources` | Show/hide, repeat over a list, load data from an https API |
+
+<p align="center">
+  <img src="docs/assets/docs-live-example.png" alt="The documentation site: the counter as editable JSON on the left, the running UI on the right" width="92%"/>
+</p>
+
+## Install
+
+Luna is built from source with Rust. Nothing is published to crates.io or npm yet.
+
+| You need | For | Get it |
+|---|---|---|
+| **Rust** (stable, developed on 1.97) | The compiler and CLI: required | [rustup.rs](https://rustup.rs) |
+| **Node.js 20+** | MCP server, agent loop, Studio, tests | [nodejs.org](https://nodejs.org) |
+| `wasm32` target and `wasm-bindgen-cli` 0.2.130 | Building the browser runtime and browser compiler | `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli --version 0.2.130` |
+| **Google Chrome** | Browser tests only | [google.com/chrome](https://google.com/chrome) |
+
+```sh
+git clone <this repository> luna
+cd luna
+cargo build --release          # the compiler: target/release/luna
+export PATH="$PWD/target/release:$PATH"
+luna                           # prints usage
+```
+
+To only check and build documents, Rust is enough.
+
+## Use it
+
+```sh
+# check a document (exit code 1 when there are errors)
+luna check counter.json --registry registry/solidui/manifest.json
+
+# machine-readable report for scripts and agents
+luna check counter.json --registry registry/solidui/manifest.json --json
+
+# read the document from stdin (agents that hold the text, not a file)
+cat counter.json | luna check - --registry registry/solidui/manifest.json
+
+# write the compiled artifact the runtime runs
+luna build counter.json --registry registry/solidui/manifest.json --strip -o counter.artifact.json
+
+# lint a registry (and require every example in it to compile)
+luna registry check registry/solidui/manifest.json --examples ../solidUI/src/luna/gallery.json
+
+# a registry published as a link, pinned to one exact version
+luna check counter.json --registry "https://example.com/luna/manifest.json#sha256=<hash>"
+
+# only let a document talk to servers you trust
+luna check counter.json --registry registry/solidui/manifest.json --allow-host api.example.com --deny-external
+```
+
+The `--json` report has `ok`, `errors`, `warnings`, the `registry {id, version, hash}` that was used, and `diagnostics[]` (each with `code`, `severity`, `message`, `pointer`, `hint`). Error codes are in [`spec/diagnostics.md`](spec/diagnostics.md).
+
+## Connect an AI agent
+
+Every route uses the same compiler, so results are the same.
+
+| Agent | How | Setup |
+|---|---|---|
+| **Claude Code** | The skill + the CLI | `cp skills/luna/SKILL.md ~/.claude/skills/luna/` and put `luna` on your `PATH` |
+| **Claude Desktop, Cursor, any MCP client** | MCP server (`luna_language`, `luna_components`, `luna_check`) | `claude mcp add luna -- node /abs/path/luna/tools/mcp/server.mjs`, or add that command to the client's MCP config |
+| **ChatGPT API, OpenRouter, any hosted model** | Loop script | `LUNA_LLM_URL=https://api.openai.com/v1 LUNA_LLM_MODEL=gpt-4o-mini LUNA_LLM_KEY=... node tools/agent-loop.mjs "a login form" -o login.json` |
+| **Local model** (Ollama, LM Studio, llama.cpp) | Same loop script, no key | `LUNA_LLM_URL=http://localhost:11434/v1 LUNA_LLM_MODEL=llama3.1 node tools/agent-loop.mjs "a todo list"` |
+| **Your own agent code** | Call the CLI | `luna check - --json`, send `diagnostics` back to the model |
+
+`tools/agent-loop.mjs` speaks the OpenAI chat-completions protocol, so it works with OpenAI, Ollama, LM Studio, llama.cpp, vLLM, OpenRouter, Groq and others. It prints one line per round (`round 0: 1 error(s): UI2001`, `round 1: valid`). It was tested here against a fake server only, not against a live OpenAI or Ollama endpoint. The browser version of ChatGPT cannot run local programs and can only attach remote MCP servers; use the loop script, or paste `skills/luna/SKILL.md` and the answer by hand. Small local models need more fix rounds (`LUNA_MAX_FIX=4`) and may not finish large screens: the compiler makes mistakes cheap, it does not make a weak model smarter.
+
+Keep agents inside your limits with `LUNA_ALLOW_HOSTS=api.example.com` or `LUNA_DENY_EXTERNAL=1`. These work for the CLI, the MCP server and the loop script. Details: [`tools/mcp/README.md`](tools/mcp/README.md).
+
+## Run it in a web page
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130
+./packages/web/build.sh        # runtime (~112 KB gzip) and compiler (~166 KB gzip) as wasm
+```
+
+```html
+<div id="app"></div>
+<script type="module">
+  import { mount, solidUi } from "./packages/web/index.mjs";   // serve over http, not file://
+  const artifact = await (await fetch("/counter.artifact.json")).json();
+  await mount(document.getElementById("app"), artifact, solidUi, {
+    onNavigate: (to) => router.push(to),    // optional: handle nav.go yourself
+  });
+</script>
+```
+
+`packages/web` is `@luna/web` (not on npm yet: copy it or import it by path). The compiler also ships as wasm (`packages/web/compiler-esm`), so a page can check a document before running it.
+
+## Components and registries
+
+A component has two halves. The **description** lives in the registry manifest (JSON, no code): name, props, events, children rules, and a sentence on when to use it. The **implementation** is real code that draws it. The agent only sees the description.
+
+```json
+"Rating": {
+  "semantics": "Shows a score out of five stars. Use for review scores.",
+  "props": { "value": { "type": "number", "required": true, "description": "Score from 0 to 5." } },
+  "events": { "change": { "payload": { "value": "number" }, "description": "The user picked a new score." } },
+  "children": { "allow": "none" }
+}
+```
+
+```js
+// the implementation, in plain DOM: ({ props, emit }) => ({ el, mount?, set?, dispose? })
+Rating: ({ props, emit }) => {
+  const el = document.createElement("div");
+  const draw = (v) => { el.textContent = "★".repeat(v) + "☆".repeat(5 - v); };
+  draw(props.value);
+  el.onclick = () => emit("change", { value: Math.min(5, (props.value ?? 0) + 1) });
+  return { el, set: (name, v) => name === "value" && draw(v) };
+}
+```
+
+| Registry | Components | Implementations |
+|---|---|---|
+| `minimal-ui` | 10 | plain DOM |
+| `solidui` | 24 (Stack, Row, Grid, Card, Heading, Text, Badge, Divider, Button, Input, Checkbox, Switch, Select, DatePicker, Progress, Spinner, Skeleton, Avatar, Image, EmptyState, Tooltip, Modal, Accordion, Table) | plain DOM, Solid 2.0 |
+| `react-demo` | 3 | React 19 (`packages/web/examples/react`) |
+
+Registries are pinned by hash (`#sha256=`), so an agent always sees the version you tested. A shadcn (React) registry is a later option: it needs only a manifest and a React implementation. See [`docs/REGISTRY.md`](docs/REGISTRY.md).
+
+<p align="center">
+  <img src="docs/assets/component-page.png" alt="A component page in the documentation: editable Luna JSON for Table with its live preview, then props and events" width="92%"/>
+</p>
+
+## Safety
+
+A document is data, not a program. It cannot run code (no scripts, no `onclick`, no `javascript:` links), use a component or tag that is not in the registry, loop forever (depth 64, 100,000 nodes, expression depth 16), send cookies or custom headers, or wait more than 15 seconds. Two rules you control:
+
+- **Allowed servers** (`UI4006`): list the hosts a document may contact; everything else is an error the agent must fix.
+- **No secrets in URLs** (`UI3020`): a resource URL may not carry a password field's state or a state named like `token`, `secret` or `cookie`. Always on.
+
+Luna does not protect your API, authenticate users, or review the components you write. Browsers still enforce CORS.
+
+## Evidence
+
+Small tests, run with the `claude` CLI. Read them as evidence, not proof (details in [`eval/README.md`](eval/README.md)).
+
+| Test | Result |
+|---|---|
+| 15 UI scenarios, 3 runs, Luna vs HTML+JS (Haiku) | Luna **45/45** behave correctly, HTML+JS 39/45; Luna used ~27% fewer output tokens |
+| 8 risky prompts (password in a URL, unknown server...), 2 models | HTML+JS: 6/8 flagged. Luna with a host policy: 0/8 flagged, 100% / 89% valid after the fix loop. The test also found a real gap in Luna (now `UI3020`) |
+| Indented vs compact JSON, 40 tasks per arm | Indented: first-try 39 vs 37, cost −19% (now the default) |
+| Real MCP client (Claude CLI) | Connected, called all three tools, produced a valid document |
+
+<p align="center">
+  <img src="docs/assets/playground-error.png" alt="The playground: a typo in a component name, and the compiler's answer with a hint" width="92%"/>
+</p>
+
+## Documentation
+
+- **The docs site** is in this repository: `./packages/web/build.sh && node site/build.mjs && node site/serve.mjs`, then open `http://localhost:4300` (details in [`site/README.md`](site/README.md); `site/dist` is static and can be hosted anywhere). The same pages are in solidUI at `/luna-docs`. It has: introduction, get started, how it works, tutorials (first UI, state, functions, show/hide, lists, API calls, components, embedding), reference (document format, expressions, actions, CLI, error codes, safety), an agents page, a page on connecting external registries, a page for **each of the 24 components** with editable JSON and live preview, and a **playground**. In solidUI, reach it from the *Luna* item in the homepage navbar.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): every part explained from zero, for beginners.
+- [`docs/REGISTRY.md`](docs/REGISTRY.md): writing, pinning and linting a registry.
+- [`spec/diagnostics.md`](spec/diagnostics.md): the language rules and every error code.
+- [`skills/luna/SKILL.md`](skills/luna/SKILL.md): the guide an agent reads.
+- [`docs/PRIORITIES.md`](docs/PRIORITIES.md) and `docs/status.html`: what is done and what is next.
+
+<p align="center">
+  <img src="docs/assets/api-tutorial.png" alt="The API tutorial: a resource loads the weather into state, shown with loading and error states" width="92%"/>
+</p>
+
+## Develop and test
+
+```sh
+cargo test                                   # conformance (138 fixtures), runtime, CLI, wasm compiler
 ./packages/web/build.sh                      # runtime + compiler to wasm
 node packages/web/test.mjs                   # real Chrome: SDK checks
 node packages/web/test-compiler.mjs          # wasm compiler agrees with the Rust compiler on every fixture
+node packages/web/examples/react/test.mjs    # the React host example
 node tools/mcp/test.mjs                      # MCP protocol checks
-node tools/studio/server.mjs                 # local server for solidUI's /luna/studio
+node tools/check-skill.mjs                   # the examples in the skill compile
+node tools/studio/server.mjs                 # local prompt-to-preview Studio (uses the claude CLI)
 node eval/run.mjs --limit 3                  # agent eval (uses the claude CLI)
-node tools/sync-solidui.mjs --to ../solidUI  # refresh what solidUI's /luna pages show
+node tools/sync-solidui.mjs --to ../solidUI  # refresh what solidUI's Luna pages show
 ```
 
-## Layout
+The helper tools need `cd tools && npm install` once (ajv, puppeteer-core).
+
+## Repository layout
 
 ```
 spec/           JSON Schemas, diagnostics codes, examples
-registry/       registry manifests (minimal-ui, solidui) + examples and demos for solidui
-crates/         luna-types, luna-registry (+ manifest lint), luna-compiler, luna-compiler-wasm, luna-runtime, luna-cli
-packages/web/   @luna/web: wasm runtime + DOM host + plain-DOM components, compiler wasm, browser tests
+registry/       registry manifests (minimal-ui, solidui) + examples and demos
+crates/         luna-types, luna-registry, luna-compiler, luna-compiler-wasm, luna-runtime, luna-cli
+packages/web/   @luna/web: wasm runtime + DOM host + plain-DOM components, compiler wasm, React example
 skills/luna/    the agent skill
 tests/          conformance fixtures
-eval/           agent eval harness, prompts (prompt.mjs), tasks, behaviour scenarios, results
-tools/          studio server, MCP server, sync to solidUI, schema check, JS reference preview (no each/resources)
+eval/           agent eval harness, prompts, tasks, behaviour scenarios, results
+tools/          agent-loop, MCP server, Studio server, sync to solidUI, schema check
 bench/spike/    TS vs Rust/WASM benchmark
-docs/           status, architecture, registry guide, priorities
+docs/           architecture, registry guide, priorities, status, README images
 ```
+
+## Status
+
+Working: spec 1.0 to 1.5, compiler, CLI, compiler and runtime as wasm, browser SDK, two registries plus a React example, agent skill, MCP server, agent loop, local Studio, eval harness, docs site and playground in solidUI.
+
+Not done: native renderers (Swift, Kotlin), a hosted registry and hosted Studio, nested `each` and item keys (rows are matched by position), a Chart component, POST requests, `@luna/web` on npm, a `cargo install` release.
+
+License: Apache-2.0.

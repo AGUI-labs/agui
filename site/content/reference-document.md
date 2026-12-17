@@ -1,0 +1,55 @@
+---
+title: Document format
+description: Every field a Luna document may have, in one place.
+group: Reference
+order: 21
+---
+
+# Document format
+
+## Top level
+
+| Field | Required | Meaning |
+|---|---|---|
+| `specVersion` | yes | The string `"1"` |
+| `root` | yes | One node |
+| `state` | no | Declared state: `{ "name": { "type", "initial", "items"? } }` |
+| `resources` | no | API calls: `{ "name": { "url", "into" or "fields", ... } }` |
+| `meta` | no | Free information, such as `meta.registry` (which registry to check against) |
+
+Any other field is an error (UI1014) with a "did you mean". A misspelled key is never ignored.
+
+## State
+
+| `type` | `initial` | Notes |
+|---|---|---|
+| `string` | text | |
+| `number` | a number | |
+| `boolean` | `true` / `false` | |
+| `array` | a list | Needs `items`: `"string"`, `"number"`, `"boolean"`, or `{ "fields": { "name": "string" } }` |
+
+## Nodes
+
+| `kind` | Fields |
+|---|---|
+| `component` | `name`, `props`, `children`, `on`, `visible`, `key` |
+| `element` | `tag` (from a short allowlist), `props`, `children`, `on`, `visible`, `key` |
+| `text` | `value` (string or binding), `visible` |
+| `fragment` | `children` (no `visible`: it has no element) |
+| `each` | `of` (binding to an array state), `as` (item name), `children` |
+
+## Operands
+
+Anywhere a value goes (props, action values) you can write:
+
+| Form | Example |
+|---|---|
+| A plain value | `"Save"`, `3`, `true` |
+| A binding to state | `{ "bind": "state.count" }` |
+| An event field | `{ "bind": "event.value" }` (only in action values) |
+| An item or position inside `each` | `{ "bind": "todo.title" }`, `{ "bind": "index" }` |
+| An expression | `{ "fn": "add", "args": [1, 2] }` |
+
+## Limits
+
+Depth 64, 100,000 nodes, expression depth 16, document size is up to you. The compiler fails with UI4001, UI4002 or UI4005 beyond these.
