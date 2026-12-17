@@ -1,0 +1,1 @@
+{"name":"array items cannot be bindings","expect":["UI2009"],"input":{"specVersion":"1","root":{"kind":"component","name":"Table","props":{"columns":[{"key":"name","label":"Name"},{"key":"qty","label":"Qty","align":"right"}],"rows":[{"name":{"bind":"state.x"}}]}},"state":{"x":{"type":"string","initial":""}}}}

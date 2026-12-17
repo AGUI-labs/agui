@@ -1,0 +1,1 @@
+{"name":"row must be an object","expect":["UI2009"],"input":{"specVersion":"1","root":{"kind":"component","name":"Table","props":{"columns":[{"key":"name","label":"Name"},{"key":"qty","label":"Qty","align":"right"}],"rows":["Tea"]}}}}

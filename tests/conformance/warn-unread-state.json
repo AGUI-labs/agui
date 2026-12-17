@@ -1,0 +1,1 @@
+{"name":"declared state that is never shown warns","expect":[],"warnings":["UI3009"],"input":{"specVersion":"1","state":{"open":{"type":"boolean","initial":false}},"root":{"kind":"component","name":"Button","props":{"label":"Show details"},"on":{"press":[{"action":"state.update","target":"open","op":"toggle"}]}}}}

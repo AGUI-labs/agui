@@ -1,0 +1,1 @@
+{"name":"tag not allowlisted","expect":["UI2002"],"input":{"specVersion":"1","root":{"kind":"element","tag":"script"}}}

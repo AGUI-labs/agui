@@ -1,0 +1,1 @@
+{"name":"literal does not match state type","expect":["UI3006"],"input":{"specVersion":"1","state":{"name":{"type":"string","initial":""},"count":{"type":"number","initial":0},"on":{"type":"boolean","initial":false}},"root":{"kind":"component","name":"Button","props":{"label":"x"},"on":{"press":[{"action":"state.set","target":"count","value":"five"}]}}}}

@@ -1,0 +1,1 @@
+{"name":"refetch of an undeclared resource","expect":["UI3006"],"input":{"specVersion":"1","root":{"kind":"component","name":"Button","props":{"label":"x"},"on":{"press":[{"action":"resource.refetch","resource":"stats"}]}}}}

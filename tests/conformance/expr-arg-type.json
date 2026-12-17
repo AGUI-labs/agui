@@ -1,0 +1,1 @@
+{"name":"string argument to gt","expect":["UI3011"],"input":{"specVersion":"1","root":{"kind":"fragment","children":[{"kind":"component","name":"Button","props":{"label":"Go"}},{"kind":"component","name":"Text","props":{"content":"x"},"visible":{"fn":"gt","args":[{"bind":"state.s"},1]}}]},"state":{"s":{"type":"string","initial":""}}}}

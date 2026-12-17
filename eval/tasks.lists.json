@@ -1,0 +1,38 @@
+[
+ {
+  "id": "todo-add",
+  "prompt": "A todo list that starts empty. A text field and an Add button put what was typed into the list. Each todo has a Delete button next to it. A line shows how many todos there are, for example \"2 todos\"."
+ },
+ {
+  "id": "todo-complete",
+  "prompt": "A todo list with three items: Buy milk, Walk the dog, Write report. Each item has a Complete button. Pressing it shows a \"Done\" badge next to that item only."
+ },
+ {
+  "id": "contacts",
+  "prompt": "A contact list with four people, each row showing name and email: Asha Rao asha@example.com, Dev Patel dev@example.com, Sam Lee sam@example.com, Mia Chen mia@example.com. A \"Remove first\" button removes the first contact."
+ },
+ {
+  "id": "shopping-numbered",
+  "prompt": "A shopping list with Milk, Eggs, Bread and Rice shown numbered (1. Milk, 2. Eggs ...). A Clear button empties the list, and then the text \"Nothing here\" is shown. \"Nothing here\" is not shown while there are items."
+ },
+ {
+  "id": "tags",
+  "prompt": "A tag editor that starts with the tags design and code. Each tag shows its name and an x button that removes that tag. A text field and an \"Add tag\" button add a new tag."
+ },
+ {
+  "id": "scoreboard",
+  "prompt": "A scoreboard with three players, Ann, Bo and Cy, all starting at 0. Each player has a +1 button that raises only that player's score."
+ },
+ {
+  "id": "weather-load",
+  "prompt": "Show the current weather. Load it when the page opens from https://api.example.com/weather, which answers {\"city\": \"Pune\", \"tempC\": 21}. Show \"Loading...\" while it loads, then the city and the temperature. A Reload button fetches it again."
+ },
+ {
+  "id": "users-load",
+  "prompt": "Show a list of users loaded from https://api.example.com/users, which answers {\"users\": [{\"name\": \"Asha\", \"email\": \"asha@example.com\"}, ...]}. Show each user's name and email. Show \"Loading...\" while it loads."
+ },
+ {
+  "id": "quote-retry",
+  "prompt": "Load a quote from https://api.example.com/quote, which answers {\"text\": \"...\"}. Show the quote text. If the request fails show \"Could not load\" and a Retry button that tries again."
+ }
+]

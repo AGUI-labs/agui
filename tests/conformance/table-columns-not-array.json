@@ -1,0 +1,1 @@
+{"name":"columns must be an array","expect":["UI2006"],"input":{"specVersion":"1","root":{"kind":"component","name":"Table","props":{"columns":"name","rows":[]}}}}

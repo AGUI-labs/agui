@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luna.invalid/spec/registry-manifest.schema.json",
+  "title": "Luna registry manifest v1 (metadata only; no HTML/CSS/JS)",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "components"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "compat": {
+      "type": "object"
+    },
+    "tokens": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "components": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "semantics": {
+            "type": "string",
+            "description": "What the component means and when to use it. Written for an AI agent."
+          },
+          "props": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "enum": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "object",
+                    "array"
+                  ]
+                },
+                "enum": {
+                  "type": "array"
+                },
+                "default": {},
+                "required": {
+                  "type": "boolean"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "items": {
+                  "description": "For type array (spec 1.2): shape of every element. A scalar type name (string, number, boolean, scalar), {type:object, fields:{name:{type,required,enum}}} or {type:object, values:scalar|string|number|boolean}.",
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "children": {
+            "type": "object",
+            "properties": {
+              "allow": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "any",
+                      "none"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "events": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "implementations": {
+      "type": "object",
+      "description": "Optional pointers to implementations, keyed by target (e.g. web/solid, web/react, ios/swiftui). Metadata only: the compiler ignores this section. The contract (components, props, events, children) does not depend on any framework.",
+      "additionalProperties": {
+        "type": "object"
+      }
+    }
+  }
+}

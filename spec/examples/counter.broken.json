@@ -1,0 +1,17 @@
+{
+  "specVersion": "1",
+  "state": { "count": { "type": "number", "initial": 0 } },
+  "root": {
+    "kind": "component", "name": "Card",
+    "props": { "varient": "elevated" },
+    "children": [
+      { "kind": "component", "name": "Text", "props": { "content": { "bind": "state.cuont" }, "size": "huge" } },
+      { "kind": "component", "name": "Buton", "props": { "label": "Add" } },
+      {
+        "kind": "component", "name": "Button", "props": {},
+        "on": { "pres": [ { "action": "state.updat" } ] },
+        "children": [ { "kind": "text", "value": "no children allowed" } ]
+      }
+    ]
+  }
+}

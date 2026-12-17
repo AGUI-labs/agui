@@ -1,0 +1,1 @@
+{"name":"typed array props accepted","expect":[],"input":{"specVersion":"1","root":{"kind":"component","name":"Table","props":{"columns":[{"key":"name","label":"Name"},{"key":"qty","label":"Qty","align":"right"}],"rows":[{"name":"Tea","qty":2},{"name":"Rice","qty":10}]}}}}

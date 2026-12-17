@@ -1,0 +1,1 @@
+{"name":"prop has wrong type","expect":["UI2006"],"input":{"specVersion":"1","root":{"kind":"component","name":"Text","props":{"content":5}}}}

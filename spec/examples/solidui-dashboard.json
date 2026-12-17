@@ -1,0 +1,25 @@
+{
+  "specVersion": "1",
+  "state": { "email": { "type": "string", "initial": "" } },
+  "root": {
+    "kind": "component", "name": "Stack",
+    "children": [
+      { "kind": "component", "name": "Heading", "props": { "text": "Team overview" } },
+      {
+        "kind": "component", "name": "Grid",
+        "children": [
+          { "kind": "component", "name": "Card", "props": { "title": "Active users", "subtitle": "Last 7 days" },
+            "children": [ { "kind": "component", "name": "Heading", "props": { "text": "1,284" } }, { "kind": "component", "name": "Badge", "props": { "label": "+12%" } } ] },
+          { "kind": "component", "name": "Card", "props": { "title": "Storage" },
+            "children": [ { "kind": "component", "name": "Progress", "props": { "label": "Used", "value": 72, "variant": "warning" } } ] }
+        ]
+      },
+      { "kind": "component", "name": "Card", "props": { "title": "Invite someone" },
+        "children": [
+          { "kind": "component", "name": "Input", "props": { "label": "Email", "inputType": "email", "value": { "bind": "state.email" } },
+            "on": { "change": [ { "action": "state.set", "target": "email", "value": { "bind": "event.value" } } ] } },
+          { "kind": "component", "name": "Row", "children": [ { "kind": "component", "name": "Button", "props": { "label": "Send invite" } } ] }
+        ] }
+    ]
+  }
+}

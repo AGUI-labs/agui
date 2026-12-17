@@ -1,0 +1,1 @@
+{"name":"misspelled column field: unknown field and the missing one are both reported","expect":["UI2010","UI2011"],"input":{"specVersion":"1","root":{"kind":"component","name":"Table","props":{"columns":[{"key":"name","lable":"Name"}],"rows":[]}}}}

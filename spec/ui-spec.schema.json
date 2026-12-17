@@ -1,0 +1,705 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luna.invalid/spec/ui-spec.schema.json",
+  "title": "Luna UI spec v1",
+  "description": "Authoring format. JSON only: no code strings. Components come from a registry manifest; the compiler checks props, children and events against it.",
+  "type": "object",
+  "required": [
+    "specVersion",
+    "root"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "specVersion": {
+      "const": "1"
+    },
+    "meta": {
+      "type": "object"
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "string",
+              "number",
+              "boolean",
+              "array"
+            ]
+          },
+          "initial": {},
+          "items": {
+            "description": "Item type of an array state: a scalar type name or {fields: {name: type}}.",
+            "oneOf": [
+              {
+                "enum": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              {
+                "type": "object",
+                "required": [
+                  "fields"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "object"
+                  },
+                  "fields": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "additionalProperties": {
+                      "enum": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "root": {
+      "$ref": "#/$defs/node"
+    },
+    "resources": {
+      "type": "object",
+      "description": "Declared data resources: one HTTPS GET each, answer lands in a state. resource.refetch may only name these.",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "into": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "loading": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "auto": {
+            "type": "boolean"
+          },
+          "fields": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "state name -> path in the answer: one request fills several states. Use instead of into/path."
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "into"
+            ],
+            "not": {
+              "required": [
+                "fields"
+              ]
+            }
+          },
+          {
+            "required": [
+              "fields"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "into"
+                  ]
+                },
+                {
+                  "required": [
+                    "path"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "binding": {
+      "type": "object",
+      "required": [
+        "bind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bind": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.]*$"
+        }
+      },
+      "description": "Reads declared state ('state.<name>'), or inside an each the item ('<as>', '<as>.<field>') or its position ('index'). The compiler checks which of these exist."
+    },
+    "actions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/action"
+        }
+      }
+    },
+    "children": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "node": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "text"
+            },
+            "key": {
+              "type": "string"
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/binding"
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
+              ]
+            },
+            "visible": {
+              "$ref": "#/$defs/visible"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "tag"
+          ],
+          "properties": {
+            "kind": {
+              "const": "element"
+            },
+            "key": {
+              "type": "string"
+            },
+            "tag": {
+              "type": "string"
+            },
+            "props": {
+              "type": "object"
+            },
+            "on": {
+              "$ref": "#/$defs/actions"
+            },
+            "children": {
+              "$ref": "#/$defs/children"
+            },
+            "visible": {
+              "$ref": "#/$defs/visible"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "name"
+          ],
+          "properties": {
+            "kind": {
+              "const": "component"
+            },
+            "key": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "props": {
+              "type": "object"
+            },
+            "on": {
+              "$ref": "#/$defs/actions"
+            },
+            "children": {
+              "$ref": "#/$defs/children"
+            },
+            "visible": {
+              "$ref": "#/$defs/visible"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "fragment"
+            },
+            "children": {
+              "$ref": "#/$defs/children"
+            },
+            "visible": {
+              "$ref": "#/$defs/visible"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "of",
+            "children"
+          ],
+          "description": "Repeats its children once per item of an array state. Item fields: {bind: '<as>.<field>'}, position: {bind: 'index'}.",
+          "properties": {
+            "kind": {
+              "const": "each"
+            },
+            "key": {
+              "type": "string"
+            },
+            "of": {
+              "$ref": "#/$defs/stateBinding"
+            },
+            "as": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+              "not": {
+                "enum": [
+                  "state",
+                  "event",
+                  "index"
+                ]
+              }
+            },
+            "children": {
+              "$ref": "#/$defs/children"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "valueBinding": {
+      "type": "object",
+      "required": [
+        "bind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bind": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.]*$"
+        }
+      },
+      "description": "Inside an action: state.<name>, event.<field> (payload of the event the handler is attached to), or inside an each the item / index."
+    },
+    "action": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "target",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "state.set"
+            },
+            "target": {
+              "type": "string"
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/valueBinding"
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "target",
+            "op"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "state.update"
+            },
+            "target": {
+              "type": "string"
+            },
+            "op": {
+              "enum": [
+                "inc",
+                "dec",
+                "toggle"
+              ]
+            },
+            "by": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "to"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "nav.go"
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^(https://|mailto:|/|#)"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "resource"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "resource.refetch"
+            },
+            "resource": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "target",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "list.append"
+            },
+            "target": {
+              "type": "string"
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "$ref": "#/$defs/valueBinding"
+                    },
+                    {
+                      "$ref": "#/$defs/expr"
+                    }
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "$ref": "#/$defs/valueBinding"
+                      },
+                      {
+                        "$ref": "#/$defs/expr"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "target",
+            "index"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "list.remove"
+            },
+            "target": {
+              "type": "string"
+            },
+            "index": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/valueBinding"
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "target",
+            "index",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "list.set"
+            },
+            "target": {
+              "type": "string"
+            },
+            "index": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/valueBinding"
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
+              ]
+            },
+            "field": {
+              "type": "string"
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/valueBinding"
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "list.clear"
+            },
+            "target": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "operand": {
+      "description": "A literal, a binding or an expression.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/valueBinding"
+        },
+        {
+          "$ref": "#/$defs/expr"
+        }
+      ]
+    },
+    "expr": {
+      "type": "object",
+      "required": [
+        "fn",
+        "args"
+      ],
+      "additionalProperties": false,
+      "description": "A pure function of state. Argument count and types are checked by the compiler (UI3011-UI3013).",
+      "properties": {
+        "fn": {
+          "enum": [
+            "eq",
+            "neq",
+            "gt",
+            "gte",
+            "lt",
+            "lte",
+            "not",
+            "and",
+            "or",
+            "add",
+            "sub",
+            "mul",
+            "min",
+            "max",
+            "concat",
+            "length",
+            "if"
+          ]
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operand"
+          }
+        }
+      }
+    },
+    "visible": {
+      "description": "The node exists only while this is true. Boolean literal, binding or expression producing a boolean.",
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/binding"
+        },
+        {
+          "$ref": "#/$defs/expr"
+        }
+      ]
+    },
+    "stateBinding": {
+      "type": "object",
+      "required": [
+        "bind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bind": {
+          "type": "string",
+          "pattern": "^state\\.[A-Za-z_][A-Za-z0-9_]*$"
+        }
+      },
+      "description": "Reads one declared state (used by each.of)."
+    }
+  }
+}

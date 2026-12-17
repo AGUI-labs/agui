@@ -1,0 +1,20 @@
+{
+  "specVersion": "1",
+  "state": { "count": { "type": "number", "initial": 0 } },
+  "root": {
+    "kind": "component", "name": "Card", "key": "counter-card",
+    "props": { "variant": "elevated", "title": "Counter" },
+    "children": [
+      {
+        "kind": "component", "name": "Stack", "props": { "direction": "row" },
+        "children": [
+          { "kind": "component", "name": "Text", "props": { "content": { "bind": "state.count" }, "size": "lg" } },
+          {
+            "kind": "component", "name": "Button", "props": { "label": "Add" },
+            "on": { "press": [ { "action": "state.update", "target": "count", "op": "inc" } ] }
+          }
+        ]
+      }
+    ]
+  }
+}

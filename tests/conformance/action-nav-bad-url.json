@@ -1,0 +1,1 @@
+{"name":"nav.go to javascript url","expect":["UI4004"],"input":{"specVersion":"1","root":{"kind":"component","name":"Button","props":{"label":"x"},"on":{"press":[{"action":"nav.go","to":"javascript:alert(1)"}]}}}}

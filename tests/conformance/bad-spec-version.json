@@ -1,0 +1,1 @@
+{"name":"wrong specVersion","expect":["UI1003"],"input":{"specVersion":"9","root":{"kind":"text","value":"x"}}}

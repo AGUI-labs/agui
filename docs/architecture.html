@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSON UI runtime architecture</title>
+<meta name="claude:search" content="Technical architecture reference for a JSON-driven UI platform: a versioned JSON UI language, a Rust compiler, pluggable component registries, a signal-based TypeScript runtime and DOM renderer, plus an optional AI layer. Includes system and compiler diagrams, data contracts, repo layout, security model and a step-by-step build order. Reads like an engineering design doc or RFC.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: single-column engineering doc, wide diagrams and tables scroll inside their own box. */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --ink:#16202b; --muted:#5a6776; --line:#d6dce4;
+  --accent:#0b6e8a; --accent-soft:#dff0f5; --warn:#a4570a;
+  --code-bg:#eef1f5;
+  --font-display:"IBM Plex Serif",Georgia,serif;
+  --font-body:"IBM Plex Sans",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f151c; --surface:#161e27; --ink:#e4e9ef; --muted:#97a3b1; --line:#2a3541;
+    --accent:#5cc3de; --accent-soft:#143240; --warn:#e5a35c; --code-bg:#1b2530;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f151c; --surface:#161e27; --ink:#e4e9ef; --muted:#97a3b1; --line:#2a3541;
+  --accent:#5cc3de; --accent-soft:#143240; --warn:#e5a35c; --code-bg:#1b2530;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--font-body)}
+main{max-width:920px;margin:0 auto;padding:40px 20px 80px}
+header{margin-bottom:32px}
+.kicker{font:500 12px var(--font-mono);color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
+h1{font:600 clamp(28px,5vw,40px)/1.15 var(--font-display);margin:8px 0 12px;text-wrap:balance}
+.lede{color:var(--muted);max-width:68ch;margin:0}
+h2{font:600 24px/1.25 var(--font-display);margin:0 0 12px;text-wrap:balance}
+h3{font:600 15px/1.3 var(--font-body);margin:24px 0 8px}
+section{padding:36px 0 4px;border-top:1px solid var(--line);margin-top:28px}
+p{margin:0 0 12px;max-width:72ch}
+code,pre{font-family:var(--font-mono);font-size:13px}
+code{background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;margin:0 0 16px;line-height:1.55}
+pre code{background:none;padding:0}
+.scroll{overflow-x:auto;margin:0 0 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--code-bg);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td:first-child{white-space:nowrap}
+figure{margin:0 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;overflow-x:auto}
+figure svg{display:block;width:100%;min-width:620px;height:auto;color:var(--ink)}
+figcaption{margin-top:10px;font-size:13px;color:var(--muted);max-width:72ch}
+svg text{font-family:var(--font-body);font-size:12.5px;fill:currentColor}
+svg .t{font-weight:600;font-size:14px}
+svg .s{fill:var(--muted);font-size:11.5px}
+svg .box{fill:var(--surface);stroke:currentColor;stroke-width:1.4}
+svg .core{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.8}
+svg .opt{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:5 4}
+svg .ln{stroke:currentColor;stroke-width:1.4;fill:none}
+svg .dg{stroke:var(--warn);stroke-width:1.2;fill:none;stroke-dasharray:3 3}
+svg .bar{fill:none;stroke:var(--warn);stroke-width:1.4}
+svg .acc{fill:var(--accent)}
+svg .warnt{fill:var(--warn)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h3{margin:0 0 6px}
+.card p{margin:0;font-size:14px;color:var(--muted)}
+.mvp{background:var(--accent-soft)}
+.pill{font:500 11px var(--font-mono);padding:2px 7px;border-radius:99px;border:1px solid var(--accent);color:var(--accent);white-space:nowrap}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-bottom:10px}
+summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:15px}
+summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details pre{margin:0 14px 14px}
+details p{margin:0 14px 12px;font-size:14px;color:var(--muted)}
+ol.dec{padding-left:20px;max-width:72ch}
+ol.dec li{margin-bottom:10px}
+.rec{color:var(--accent);font-weight:600}
+footer{margin-top:48px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">Architecture v0.3 · implementation view · Rust core</div>
+  <h1>JSON UI runtime</h1>
+  <p class="lede">PDF mein <em>kya</em> aur <em>kyun</em> tay hua tha. Is page mein <em>kaise</em> hai: packages, data contracts, interfaces aur build order. Compiler deterministic hai, AI optional hai, runtime core Rust mein hai (browser mein WASM), aur renderer ek trait ke peeche hai. Web par renderer <code>web-sys</code> se seedha DOM chalata hai.</p>
+</header>
+
+<div class="card mvp" id="decided" style="margin-bottom:28px">
+  <h3>Decided (17 December 2026)</h3>
+  <ul style="margin:6px 0 0;padding-left:20px">
+    <li><strong>Option 1:</strong> ek core, uske upar patle language SDKs. Har language mein alag runtime nahi banega.</li>
+    <li><strong>Compiler aur runtime dono Rust mein</strong> honge, ek hi core mein (section 11).</li>
+    <li><strong>Web renderer: command buffer chuna gaya aur ban gaya</strong> (u32 ops + interned strings, DOM host <code>host.js</code>). Seedha <code>web-sys</code> nahi.</li>
+  </ul>
+</div>
+<div class="card mvp" id="current" style="margin-bottom:28px">
+  <h3>Abhi asal mein kya hai (status page se, 17 December 2026)</h3>
+  <p style="margin:6px 0">Is page ke baaki sections design ke time ke hain. Ye box code ki sthiti batata hai; farq ho to ye sahi hai.</p>
+  <ul style="margin:6px 0 0;padding-left:20px">
+    <li><strong>Spec 1.4:</strong> <code>visible</code>, 17 typed expressions, typed arrays aur Table (1.2), <code>resources</code> (https fetch, loading/error, <code>fields</code> se ek request kai states) aur <code>nav.go</code> (1.3), array state, <code>each</code> aur <code>list.append/remove/set/clear</code> (1.4). 125 conformance fixtures.</li>
+    <li><strong>Runtime Rust mein, TypeScript mein nahi:</strong> <code>crates/luna-runtime</code> (fine-grained sites, dynamic instances for <code>each</code>, stale-answer guard), wasm ~99 KB gzip, <code>@luna/web</code> SDK. 10k nodes mount JS reference ke barabar (~60 ms); burst thoda dheema (12 vs 9 ms). 5,000-row list: edit ka kharch rows ke saath badhta hai (position matching, key nahi).</li>
+    <li><strong>Agents:</strong> <code>skills/luna/SKILL.md</code> + eval arms. Kuch bhi batana hi farq laata hai (bina bataye models lists nakli banate hain); JS-analogy skill aur chhota reference 9 tasks par barabar nikle.</li>
+    <li><strong>Baaki:</strong> solidUI ka Solid kit Rust runtime par nahi chalta (<code>each</code>/resources nahi), native renderers, URL templating, item <code>key</code>, nested each, Chart, <code>luna registry check</code>, hosted registry (zarurat padne par).</li>
+  </ul>
+</div>
+
+<section id="system"style="border-top:0;padding-top:0;margin-top:0">
+  <h2>1. System view</h2>
+  <figure>
+    <svg viewBox="0 0 770 480" role="img" aria-label="Developer JSON ya AI se UI spec compiler mein jaata hai, compiler registry metadata se validate karke artifact runtime ko deta hai, runtime Renderer trait ke through DOM ya native views update karta hai. AI Operations API se runtime ko seedha patch bhi karta hai.">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+        <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warn)"/></marker>
+      </defs>
+      <!-- AI -->
+      <rect class="opt" x="230" y="20" width="300" height="60" rx="8"/>
+      <text class="t" x="380" y="46" text-anchor="middle">AI layer (optional)</text>
+      <text class="s" x="380" y="64" text-anchor="middle">intent → plan → JSON → fix → patch</text>
+      <!-- Developer -->
+      <rect class="box" x="50" y="145" width="140" height="60" rx="8"/>
+      <text class="t" x="120" y="171" text-anchor="middle">Developer JSON</text>
+      <text class="s" x="120" y="189" text-anchor="middle">hand-authored</text>
+      <!-- Compiler -->
+      <rect class="core" x="230" y="140" width="300" height="70" rx="8"/>
+      <text class="t" x="380" y="168" text-anchor="middle">Compiler (Rust)</text>
+      <text class="s" x="380" y="187" text-anchor="middle">pure, deterministic, no network / AI</text>
+      <!-- Registry -->
+      <rect class="box" x="600" y="145" width="150" height="60" rx="8"/>
+      <text class="t" x="675" y="171" text-anchor="middle">Registry</text>
+      <text class="s" x="675" y="189" text-anchor="middle">metadata + impl pkgs</text>
+      <!-- Runtime -->
+      <rect class="core" x="230" y="270" width="300" height="70" rx="8"/>
+      <text class="t" x="380" y="298" text-anchor="middle">Runtime core (Rust)</text>
+      <text class="s" x="380" y="317" text-anchor="middle">tree · signals · scheduler · events · resources</text>
+      <!-- Renderer -->
+      <rect class="box" x="230" y="400" width="300" height="60" rx="8"/>
+      <text class="t" x="380" y="426" text-anchor="middle">Renderer (Rust trait)</text>
+      <text class="s" x="380" y="444" text-anchor="middle">web-sys now, native later</text>
+      <!-- arrows -->
+      <line class="ln" x1="300" y1="80" x2="300" y2="138" marker-end="url(#ar)"/>
+      <text class="s" x="292" y="114" text-anchor="end">UI spec JSON</text>
+      <line class="dg" x1="460" y1="138" x2="460" y2="82" marker-end="url(#arw)"/>
+      <text class="s warnt" x="468" y="114">diagnostics</text>
+      <line class="ln" x1="190" y1="175" x2="228" y2="175" marker-end="url(#ar)"/>
+      <line class="ln" x1="600" y1="175" x2="532" y2="175" marker-end="url(#ar)"/>
+      <text class="s" x="566" y="167" text-anchor="middle">metadata</text>
+      <line class="ln" x1="380" y1="210" x2="380" y2="268" marker-end="url(#ar)"/>
+      <text class="s" x="388" y="244">compiled artifact</text>
+      <line class="ln" x1="380" y1="340" x2="380" y2="398" marker-end="url(#ar)"/>
+      <text class="s" x="388" y="374">Renderer calls</text>
+      <polyline class="ln" points="675,205 675,305 532,305" marker-end="url(#ar)"/>
+      <text class="s" x="604" y="297" text-anchor="middle">impl packages</text>
+      <polyline class="ln" stroke-dasharray="5 4" points="230,50 20,50 20,305 228,305" marker-end="url(#ar)"/>
+      <text class="s" x="30" y="236">Operations API</text>
+      <text class="s" x="30" y="251">(txn patches)</text>
+    </svg>
+    <figcaption>Teen raste hain. Developer ya AI ka JSON compiler se guzarta hai. AI ke diagnostics wapas aate hain. AI runtime ko sirf Operations API se patch karta hai, internals ko nahi chhoota.</figcaption>
+  </figure>
+
+  <h3>Boundary rules</h3>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>Kyun</th></tr>
+    <tr><td>Compiler AI, network ya clock ko call nahi karta</td><td>Same input aur same registry version se same artifact milta hai</td></tr>
+    <tr><td>Runtime compile ya validate nahi karta (sirf patch-time checks)</td><td>Hot path chhota rehta hai</td></tr>
+    <tr><td>Renderer sirf <code>Renderer</code> trait ke calls leta hai, signals ya AST nahi</td><td>Native renderers baad mein plug ho sakte hain</td></tr>
+    <tr><td>AI sirf Operations API se runtime ko chhoota hai</td><td>Runtime internals safe rehte hain</td></tr>
+    <tr><td>Registry metadata aur implementation alag packages hain</td><td>Compiler ko code nahi chahiye, renderer ko schema nahi</td></tr>
+  </table></div>
+</section>
+
+<section id="repo">
+  <h2>2. Repo layout</h2>
+  <pre><code>json-ui-runtime/
+├── spec/                    # single source of truth (Phase 0)
+│   ├── ui-spec.schema.json
+│   ├── registry-manifest.schema.json
+│   ├── artifact.schema.json
+│   └── diagnostics.md       # error codes + format
+├── crates/                  # Rust (almost everything)
+│   ├── ui-ast/              # Node, Props, Binding, ActionRef, NodeId
+│   ├── ui-registry-model/   # Manifest, ComponentContract, PropSchema
+│   ├── ui-compiler/         # pipeline (section 4)
+│   ├── ui-signals/          # zero-DOM reactive core
+│   ├── ui-runtime-core/     # tree, scheduler, events, resources, patch engine, trait Renderer
+│   ├── ui-ops/              # Operations API + UI5xxx diagnostics
+│   ├── renderer-web/        # web-sys: direct DOM calls (MVP)
+│   ├── renderer-web-batched/# command buffer + tiny JS applier (only if bench says so)
+│   ├── ui-wasm/             # wasm-bindgen entry: compiler + runtime for browsers
+│   ├── ui-compiler-cli/     # uic build | check | inspect
+│   └── registry-service/    # manifests, versions, integrity hashes
+├── packages/                # TypeScript (small)
+│   ├── registry-web-base/   # declarative template components (Box, Text, Button, Card)
+│   ├── ai-agent/            # generate → compile → fix loop calling ui-ops tools (optional)
+│   └── js-bridge/           # escape hatch for custom JS components (later)
+├── bench/                   # vs React and Solid, plus WASM boundary cost
+└── tests/
+    ├── conformance/         # input.json → expected artifact / diagnostics
+    └── e2e/</code></pre>
+  <p><code>spec/</code> aur <code>tests/conformance/</code> Rust aur TS dono ke liye common hain. Compiler aur runtime ab ek hi Rust types (<code>ui-ast</code>) share karte hain. JSON Schema external contract hai: AI, TS tooling aur doosre implementers ke liye.</p>
+</section>
+
+<section id="contracts">
+  <h2>3. Core data contracts</h2>
+  <details open>
+    <summary>UI spec (authoring format)</summary>
+    <pre><code>{
+  "specVersion": "1",
+  "meta": { "title": "Analytics", "registry": "https://reg.example/minimal-ui@1.2.0" },
+  "state": { "count": { "type": "number", "initial": 0 } },
+  "root": {
+    "kind": "component", "key": "card-1", "name": "Card",
+    "props": { "variant": "elevated" },
+    "children": [
+      { "kind": "text", "value": { "bind": "state.count" } },
+      { "kind": "component", "name": "Button", "props": { "label": "Add" },
+        "on": { "press": [ { "action": "state.update", "target": "count", "op": "inc" } ] } }
+    ]
+  }
+}</code></pre>
+    <p>Node kinds: <code>element | text | component | fragment</code>, aur Phase 6 mein <code>if | for | match</code>. Expression strings eval nahi hote. Actions allowlisted names hain. Har node ki stable <code>key</code> hoti hai. Agar nahi di to compiler path-hash se deterministic key deta hai.</p>
+  </details>
+  <details>
+    <summary>Registry manifest (metadata only)</summary>
+    <pre><code>{
+  "id": "minimal-ui", "version": "1.2.0",
+  "compat": { "spec": "^1", "runtime": "^0.2" },
+  "integrity": "sha384-...",
+  "implementation": { "web": { "url": ".../web.js", "integrity": "sha384-..." } },
+  "components": {
+    "Card": {
+      "semantics": "Groups related content",
+      "props": { "variant": { "enum": ["flat","elevated"], "default": "flat" } },
+      "children": { "allow": "any" },
+      "events": {},
+      "a11y": { "role": "group" },
+      "platforms": ["web","android","ios"]
+    }
+  },
+  "tokens": { "radius.md": "8px" }
+}</code></pre>
+  </details>
+  <details>
+    <summary>Compiled artifact</summary>
+    <pre><code>{
+  "artifactVersion": "1",
+  "pins": { "spec": "1.0.0", "compiler": "0.3.1",
+            "registry": { "minimal-ui": "1.2.0#sha384..." } },
+  "strings":  ["Analytics", "elevated"],
+  "nodes":    [ /* flat array, parent/child by index */ ],
+  "static":   [ /* subtrees that never change: create once */ ],
+  "bindings": [ { "node": 4, "slot": "text", "deps": ["count"] } ],
+  "handlers": [ { "node": 7, "event": "press", "actions": [] } ],
+  "resources":[],
+  "sourceMap": { }
+}</code></pre>
+    <p>MVP mein artifact inspectable JSON hai. Binary format tab aayega jab profiling mein zaroorat dikhe.</p>
+  </details>
+  <details>
+    <summary>Diagnostics (compiler aur runtime dono yahi emit karte hain)</summary>
+    <pre><code>{ "code": "UI2004", "severity": "error",
+  "message": "Prop 'varient' is not defined on Card",
+  "pointer": "/root/props/varient",
+  "hint": { "didYouMean": "variant", "allowed": ["flat","elevated"] } }</code></pre>
+    <p>Ranges: UI1xxx parse, UI2xxx registry/props, UI3xxx semantic, UI4xxx limits/security, UI5xxx runtime patch. <code>hint</code> machine-readable hai kyunki AI feedback loop isi se chalta hai.</p>
+  </details>
+  <details>
+    <summary>Patch transaction</summary>
+    <pre><code>{ "txn": "t-91", "baseVersion": 14, "scope": "page:dashboard",
+  "ops": [
+    { "op": "insert_node",  "parent": "card-1", "position": 2, "node": {} },
+    { "op": "update_props", "node": "btn-3", "patch": { "label": "Save" } }
+  ] }</code></pre>
+    <p>Runtime patch ko pehle validator se guzarta hai, phir atomically apply karta hai. Purana <code>baseVersion</code> ya koi failed op aaye to poora txn rollback hota hai.</p>
+  </details>
+</section>
+
+<section id="compiler">
+  <h2>4. Compiler (Rust)</h2>
+  <figure>
+    <svg viewBox="0 0 880 190" role="img" aria-label="Compiler pipeline: parse, resolve, validate, lower, optimize, emit. Har pass diagnostics bar mein errors bhejta hai, bina rukke.">
+      <defs>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+      </defs>
+      <text class="s" x="35" y="64" text-anchor="middle">JSON</text>
+      <line class="ln" x1="55" y1="60" x2="68" y2="60" marker-end="url(#ar2)"/>
+      <g>
+        <rect class="core" x="70" y="30" width="100" height="60" rx="8"/><text class="t" x="120" y="56" text-anchor="middle">parse</text><text class="s" x="120" y="74" text-anchor="middle">AST + spans</text>
+        <rect class="core" x="190" y="30" width="100" height="60" rx="8"/><text class="t" x="240" y="56" text-anchor="middle">resolve</text><text class="s" x="240" y="74" text-anchor="middle">registry</text>
+        <rect class="core" x="310" y="30" width="100" height="60" rx="8"/><text class="t" x="360" y="56" text-anchor="middle">validate</text><text class="s" x="360" y="74" text-anchor="middle">contracts</text>
+        <rect class="core" x="430" y="30" width="100" height="60" rx="8"/><text class="t" x="480" y="56" text-anchor="middle">lower</text><text class="s" x="480" y="74" text-anchor="middle">flat IR</text>
+        <rect class="core" x="550" y="30" width="100" height="60" rx="8"/><text class="t" x="600" y="56" text-anchor="middle">optimize</text><text class="s" x="600" y="74" text-anchor="middle">static hoist</text>
+        <rect class="core" x="670" y="30" width="100" height="60" rx="8"/><text class="t" x="720" y="56" text-anchor="middle">emit</text><text class="s" x="720" y="74" text-anchor="middle">pins + hash</text>
+      </g>
+      <line class="ln" x1="170" y1="60" x2="188" y2="60" marker-end="url(#ar2)"/>
+      <line class="ln" x1="290" y1="60" x2="308" y2="60" marker-end="url(#ar2)"/>
+      <line class="ln" x1="410" y1="60" x2="428" y2="60" marker-end="url(#ar2)"/>
+      <line class="ln" x1="530" y1="60" x2="548" y2="60" marker-end="url(#ar2)"/>
+      <line class="ln" x1="650" y1="60" x2="668" y2="60" marker-end="url(#ar2)"/>
+      <line class="ln" x1="770" y1="60" x2="792" y2="60" marker-end="url(#ar2)"/>
+      <text class="s" x="798" y="64">artifact</text>
+      <g>
+        <line class="dg" x1="120" y1="90" x2="120" y2="132"/>
+        <line class="dg" x1="240" y1="90" x2="240" y2="132"/>
+        <line class="dg" x1="360" y1="90" x2="360" y2="132"/>
+        <line class="dg" x1="480" y1="90" x2="480" y2="132"/>
+        <line class="dg" x1="600" y1="90" x2="600" y2="132"/>
+      </g>
+      <rect class="bar" x="70" y="132" width="700" height="38" rx="8"/>
+      <text class="t warnt" x="420" y="156" text-anchor="middle">Diagnostics: collect-all, never panic</text>
+    </svg>
+    <figcaption>Har pass pure function hai. Error aane par bhi compile chalta rehta hai, taaki AI ko ek baar mein saare errors mil jaayein.</figcaption>
+  </figure>
+  <div class="scroll"><table>
+    <tr><th>Pass</th><th>Module</th><th>Kaam</th></tr>
+    <tr><td>parse</td><td><code>parse.rs</code></td><td><code>serde_json</code> + span tracking (JSON pointer ↔ byte offset), <code>specVersion</code> gate</td></tr>
+    <tr><td>resolve</td><td><code>resolve.rs</code></td><td>Pinned registry manifest load (trait <code>RegistryProvider</code>), component → contract</td></tr>
+    <tr><td>validate</td><td><code>validate/*</code></td><td>props, children, events, bindings, keys, limits, URL allowlist, binding cycles</td></tr>
+    <tr><td>lower</td><td><code>lower.rs</code></td><td>Defaults inline, fragments flatten, keys assign, string interning, flat node table</td></tr>
+    <tr><td>optimize</td><td><code>opt/*</code></td><td>Static subtree marking, constant folding, dead-branch removal</td></tr>
+    <tr><td>emit</td><td><code>emit.rs</code></td><td>Pins + deterministic ordering + content hash</td></tr>
+  </table></div>
+  <p><code>RegistryProvider</code> ek trait hai (<code>fs</code>, <code>http+cache</code>, <code>in-memory</code>), isliye compiler testable aur offline-capable rehta hai. Incremental compile Phase 8 mein aayega. MVP mein full recompile hota hai.</p>
+</section>
+
+<section id="runtime">
+  <h2>5. Runtime (Rust core)</h2>
+  <h3><code>ui-signals</code></h3>
+  <p><code>Signal&lt;T&gt;</code>, <code>Memo</code>, <code>Effect</code>, <code>batch</code>, <code>untrack</code>, <code>on_cleanup</code>, <code>Scope</code> (owner/disposal tree). Isme <code>web-sys</code> ya DOM ka koi dependency nahi, isliye native par bhi chalta hai. Cycle detection aur max-iteration guard pehle din se rahega.</p>
+  <h3><code>ui-runtime-core</code> modules</h3>
+  <div class="scroll"><table>
+    <tr><th>Module</th><th>Responsibility</th></tr>
+    <tr><td><code>tree/</code></td><td><code>RuntimeNode { id, key, kind, comp, props, children, parent, handle, scope }</code>. Nodes arena (slotmap) mein rehte hain, aur <code>HashMap&lt;Key, NodeId&gt;</code> index hai</td></tr>
+    <tr><td><code>instantiate/</code></td><td>Artifact se tree banata hai. <code>static</code> subtrees ek hi baar mount hote hain</td></tr>
+    <tr><td><code>bindings/</code></td><td>Har binding ek <code>effect</code> hai jo ek hi slot patch karta hai. Isme VDOM nahi hai</td></tr>
+    <tr><td><code>structural/</code></td><td><code>if</code> / <code>for</code> ke liye keyed insert, move, remove, sirf list level par</td></tr>
+    <tr><td><code>scheduler/</code></td><td>Microtask batching, priority (input &gt; update &gt; resource), error boundary</td></tr>
+    <tr><td><code>events/</code></td><td>Ek delegated listener. <code>press → actions[]</code> allowlist se resolve hota hai</td></tr>
+    <tr><td><code>actions/</code></td><td><code>state.*</code>, <code>nav.go</code>, <code>resource.*</code>. Plugins registry se capability le kar register hote hain</td></tr>
+    <tr><td><code>resources/</code></td><td><code>idle → pending → success | error | cancelled</code>, cancellation token (web par <code>AbortController</code>), request-id stale guard, cache / retry / timeout</td></tr>
+    <tr><td><code>patch/</code></td><td>Txn apply, version check, rollback log, <code>UI5xxx</code> diagnostics</td></tr>
+    <tr><td><code>limits/</code></td><td>Node count, depth, updates/sec, concurrent resources</td></tr>
+  </table></div>
+  <h3>Renderer trait</h3>
+  <pre><code>pub trait Renderer {
+    type Handle: Clone;
+    fn create_element(&amp;mut self, tag: &amp;str, ns: Option&lt;&amp;str&gt;) -&gt; Self::Handle;
+    fn create_text(&amp;mut self, value: &amp;str) -&gt; Self::Handle;
+    fn set_prop(&amp;mut self, h: &amp;Self::Handle, name: &amp;str, v: &amp;PropValue);
+    fn set_text(&amp;mut self, h: &amp;Self::Handle, value: &amp;str);
+    fn insert(&amp;mut self, parent: &amp;Self::Handle, child: &amp;Self::Handle, before: Option&lt;&amp;Self::Handle&gt;);
+    fn move_node(&amp;mut self, parent: &amp;Self::Handle, child: &amp;Self::Handle, before: Option&lt;&amp;Self::Handle&gt;);
+    fn remove(&amp;mut self, h: &amp;Self::Handle);
+    fn listen(&amp;mut self, h: &amp;Self::Handle, event: &amp;str, cb: EventCb) -&gt; Unlisten;
+}</code></pre>
+  <p>Core sirf is trait ko jaanta hai. <code>renderer-web</code> ise <code>web-sys</code> se implement karta hai (<code>set_text_content</code> / <code>set_attribute</code>, kabhi <code>innerHTML</code> nahi).</p>
+  <h3>Rust ↔ browser boundary</h3>
+  <div class="scroll"><table>
+    <tr><th>Renderer</th><th>Kaise kaam karta hai</th><th>Kab</th></tr>
+    <tr><td><code>renderer-web</code></td><td><code>web-sys</code> se har DOM call seedha Rust se. Andar JS glue hota hai, to har call boundary cross karti hai</td><td>MVP</td></tr>
+    <tr><td><code>renderer-web-batched</code></td><td>Ek frame ke ops typed-array command buffer mein, ek hi crossing, chhota JS applier DOM par apply karta hai</td><td>Sirf agar benchmark kahe</td></tr>
+    <tr><td>native renderers</td><td>Android, iOS, desktop ke apne trait implementations</td><td>Web contracts stable hone ke baad</td></tr>
+  </table></div>
+  <p>Do cheezein dhyan mein rakhni hain. Strings UTF-8 aur UTF-16 ke beech convert hoti hain. Event closures (<code>Closure::wrap</code>) ko dispose par drop karna padta hai, nahi to leak hota hai, isliye listener ka lifetime <code>Scope</code> se bandha hai. WASM ko direct DOM access dene wale proposals (Component Model, Web IDL bindings) ship hone par <code>renderer-web</code> ka glue hat jaayega aur upar ka code wahi rahega. Abhi wo ship nahi hue.</p>
+</section>
+
+<section id="ai">
+  <h2>6. AI layer</h2>
+  <div class="cols">
+    <div class="card"><h3><code>ui-ops</code></h3><p>PDF §16 ke 9 operations Rust mein, typed tool definitions ke saath. Har call mein <code>scope</code>, <code>baseVersion</code> aur auth token.</p></div>
+    <div class="card"><h3><code>ai-agent</code></h3><p>Alag TS package. Loop: discover → schema → generate → validate → revise (max N) → commit → inspect. Hata do to bhi product chalta hai.</p></div>
+    <div class="card"><h3><code>inspect_ui_tree</code></h3><p>Redacted snapshot deta hai: ids, kinds, scope-allowed props. Raw state nahi.</p></div>
+  </div>
+</section>
+
+<section id="security">
+  <h2>7. Security model</h2>
+  <div class="scroll"><table>
+    <tr><th>Surface</th><th>Control</th></tr>
+    <tr><td>JSON input</td><td>Max bytes, depth, node count compile-time (<code>UI4xxx</code>) aur patch-time par</td></tr>
+    <tr><td>Tags, props, events</td><td>Registry contract se allowlist. List mein nahi hai to reject</td></tr>
+    <tr><td>Expressions</td><td>Typed expr AST. <code>eval</code> aur <code>Function</code> nahi</td></tr>
+    <tr><td>Strings</td><td>Hamesha text nodes. <code>href</code> / <code>src</code> par scheme allowlist (<code>https</code>, <code>mailto</code>, relative)</td></tr>
+    <tr><td>Registry fetch</td><td>Version pin + SRI hash + optional signature. Hash match na ho to load nahi hota</td></tr>
+    <tr><td>Impl packages</td><td>Trust level <code>builtin | verified | untrusted</code>. Untrusted sandbox mein, post-MVP</td></tr>
+    <tr><td>Resources</td><td>Handler allowlist + permission manifest (network origins, storage)</td></tr>
+    <tr><td>AI patches</td><td>Scope-limited, version-checked, transactional, rate-limited</td></tr>
+  </table></div>
+</section>
+
+<section id="testing">
+  <h2>8. Testing and benchmarks</h2>
+  <div class="cols">
+    <div class="card"><h3>Conformance suite</h3><p><code>input.json + registry.json → artifact | diagnostics</code>. Rust aur TS dono pass karte hain.</p></div>
+    <div class="card"><h3>Property and patch fuzz</h3><p>Random valid specs ke invariants (no dangling nodes, cleanup complete). Random op sequences par rollback correctness.</p></div>
+    <div class="card"><h3>Bench</h3><p>Mount 1k / 10k nodes, single-signal update (DOM nodes touched), list reorder, memory, WASM boundary cost, wasm bundle size aur startup. React aur Solid ke saath same machine par. Numbers aane tak "faster" claim nahi.</p></div>
+  </div>
+</section>
+
+<section id="order">
+  <h2>9. Build order</h2>
+  <div class="scroll"><table>
+    <tr><th>#</th><th>Deliverable</th><th>Done when</th><th></th></tr>
+    <tr class="mvp"><td>0</td><td><code>spec/</code> schemas, diagnostics codes, 20 conformance fixtures</td><td>Schemas Rust aur TS dono mein validate hote hain</td><td><span class="pill">MVP</span></td></tr>
+    <tr class="mvp"><td>1</td><td><code>ui-ast</code> + parse + <code>renderer-web</code> (web-sys) + static mount</td><td>Hello-world JSON DOM mein render hota hai</td><td><span class="pill">MVP</span></td></tr>
+    <tr class="mvp"><td>2</td><td>Registry manifest + resolve + props/children validation</td><td>Galat prop par <code>UI2004</code> hint ke saath aata hai</td><td><span class="pill">MVP</span></td></tr>
+    <tr class="mvp"><td>3</td><td>lower + emit + artifact schema + <code>uic build</code></td><td>Same input par byte-identical artifact</td><td><span class="pill">MVP</span></td></tr>
+    <tr class="mvp"><td>4</td><td>Runtime tree (arena) + stable keys + disposal</td><td>Mount/unmount par leak nahi</td><td><span class="pill">MVP</span></td></tr>
+    <tr class="mvp"><td>5</td><td>Boundary benchmark spike (throwaway): 10k nodes, 1k signal updates, <code>renderer-web</code> vs batched</td><td>Numbers record hain. Decision: <code>renderer-web</code> par raho ya batched banao</td><td><span class="pill">MVP gate</span></td></tr>
+    <tr class="mvp"><td>6</td><td><code>ui-signals</code> + bindings + scheduler</td><td>Counter demo mein sirf 1 text node patch hota hai</td><td><span class="pill">MVP</span></td></tr>
+    <tr class="mvp"><td>7</td><td>Events + actions allowlist (listener lifetime = <code>Scope</code>)</td><td>Button se state update, arbitrary code zero, closure leak nahi</td><td><span class="pill">MVP</span></td></tr>
+    <tr><td>8</td><td><code>if</code> / <code>for</code> keyed structural ops</td><td>List reorder mein minimal moves</td><td></td></tr>
+    <tr><td>9</td><td>Resources state machine</td><td>Stale response test pass</td><td></td></tr>
+    <tr><td>10</td><td>Patch engine + <code>ui-ops</code> (bina AI ke)</td><td>Txn rollback tests pass</td><td></td></tr>
+    <tr><td>11</td><td><code>ai-agent</code> loop</td><td>Prompt → valid UI, ≤ 3 revise rounds</td><td></td></tr>
+    <tr><td>12</td><td><code>js-bridge</code>, hardening, full bench report</td><td>Custom JS component chalta hai, benchmark report publish</td><td></td></tr>
+  </table></div>
+</section>
+
+<section id="ts-vs-rust">
+  <h2>10. Runtime: TypeScript ya Rust</h2>
+  <p>Do runtime banane ka matlab hai ek hi artifact par teen variants ko naapna. Neeche pros/cons hain, aur uske baad benchmark plan. <strong>Pehle spike ke measured numbers hain, uske baad purane estimates.</strong> Benchmark plan ka "Expected" column hypothesis hai, result nahi.</p>
+
+  <h3>Pros and cons</h3>
+  <div class="scroll"><table>
+    <tr><th>Dimension</th><th>TS runtime</th><th>Rust core (WASM)</th></tr>
+    <tr><td>DOM access</td><td>Seedha, koi boundary nahi</td><td>JS glue ke through. Har call boundary cross karti hai</td></tr>
+    <tr><td>Startup</td><td>JS parse + run. Chhota</td><td>WASM fetch + compile + instantiate. Bada bundle</td></tr>
+    <tr><td>Hot path (signal → DOM patch)</td><td>JIT optimized, DOM ke bahut paas</td><td>Core logic tez ho sakta hai, par DOM patch par boundary cost judti hai</td></tr>
+    <tr><td>Memory</td><td>GC pauses, closures ka overhead</td><td>Arena allocation, predictable. Par WASM memory kam nahi hoti</td></tr>
+    <tr><td>Native reuse (Android/iOS/desktop)</td><td>Runtime dobara likhna ya JS engine embed karna</td><td>Wahi core, sirf naya <code>Renderer</code> impl</td></tr>
+    <tr><td>Code sharing with compiler</td><td>Types do jagah, schema se sync</td><td>Ek hi <code>ui-ast</code> aur diagnostics crate</td></tr>
+    <tr><td>Custom JS components</td><td>Natural</td><td>Callback bridge chahiye (<code>js-bridge</code>)</td></tr>
+    <tr><td>Event closures aur cleanup</td><td>GC sambhalta hai</td><td>Manually drop karna padta hai, leak risk</td></tr>
+    <tr><td>Iteration aur debugging</td><td>Tez reload, browser devtools seedha</td><td>Build loop bhari, source-map debugging kamzor</td></tr>
+    <tr><td>Correctness</td><td>Runtime errors, type holes (<code>any</code>)</td><td>Ownership aur type system compile-time par pakadte hain</td></tr>
+    <tr><td>Prior art</td><td>Solid, Preact signals</td><td>Leptos, Sycamore (Solid ke aas-paas, dramatically tez nahi)</td></tr>
+  </table></div>
+
+  <h3>Measured: spike results</h3>
+  <p>Maine teeno variants ka ek chhota working spike banaya aur headless Chrome mein chalaya. <strong>Ye asli measured numbers hain</strong>, par ek simplified runtime ke hain (neeche limits dekho). Machine: Apple M2 Pro, Chrome 158, production build. Workload: 10,000 nodes (3,333 rows, har row mein div, span, bound text). Startup ke 15 page loads ka median, baaki metrics 5 alag page loads ke median ka median.</p>
+  <div class="scroll"><table>
+    <tr><th>Metric</th><th>A. TS</th><th>B. Rust + <code>web-sys</code></th><th>C. Rust + batched</th></tr>
+    <tr><td>Download, gzip</td><td>0.4 KB</td><td>16.4 KB</td><td>10.8 KB</td></tr>
+    <tr><td>Download, brotli</td><td>0.4 KB</td><td>14.1 KB</td><td>9.3 KB</td></tr>
+    <tr><td>Startup, cold cache</td><td>3.3 ms</td><td>7.7 ms</td><td>7.2 ms</td></tr>
+    <tr><td>Startup, warm cache</td><td>2.4 ms</td><td>5.0 ms</td><td>4.5 ms</td></tr>
+    <tr><td>Mount 10k nodes, script only</td><td>2.45 ms</td><td>5.32 ms (+117%)</td><td>2.12 ms (−13%)</td></tr>
+    <tr><td>Mount 10k nodes, with forced layout</td><td>13.9 ms</td><td>16.6 ms (+19%)</td><td>13.5 ms (−3%)</td></tr>
+    <tr><td>Single update, event → DOM</td><td>0.22 µs</td><td>0.34 µs (+55%)</td><td>0.24 µs (+9%)</td></tr>
+    <tr><td>Burst: 1k signals, one flush</td><td>0.115 ms</td><td>0.465 ms (4.0×)</td><td>0.120 ms (+4%)</td></tr>
+    <tr><td>Burst: 1k signals, with layout</td><td>3.65 ms</td><td>4.11 ms (+13%)</td><td>3.62 ms (−1%)</td></tr>
+    <tr><td>JS heap growth after mount</td><td>160 KB</td><td>1,890 KB</td><td>247 KB</td></tr>
+    <tr><td>WASM linear memory</td><td>0</td><td>1,344 KB</td><td>1,408 KB</td></tr>
+  </table></div>
+  <p>Run-to-run spread chhota raha. Misaal ke liye mount (script only) ka median A mein 2.36 se 2.62 ms, B mein 5.18 se 5.50 ms, C mein 2.10 se 2.25 ms ke beech raha. Har run mein DOM ka final text check hua, to teeno variants wahi kaam karte hain.</p>
+  <h3>Is se kya nikalta hai</h3>
+  <ul>
+    <li><strong>B (seedha <code>web-sys</code>) saaf dhima hai</strong> jab script time dekho: mount 2.2×, burst 4×. Layout jodne par farak 13 se 19% reh jaata hai, kyunki DOM aur layout ka kharch dono mein barabar hai.</li>
+    <li><strong>C (command buffer) TS ke barabar hai.</strong> Mount, burst aur single update teeno mein farak noise ke aas-paas ya 10% ke andar hai. Isse pata chalta hai ki dhimapan Rust ki wajah se nahi, har DOM call ki boundary crossing ki wajah se tha.</li>
+    <li><strong>Bundle aur startup ki kimat asli hai par chhoti hai:</strong> +10 se 16 KB gzip, aur startup mein +2.1 se 2.6 ms (warm cache) ya +3.9 se 4.4 ms (cold cache). Dono 10k-node mount ke saamne chhote hain.</li>
+    <li><strong>Heap:</strong> B mein JS heap 1.9 MB badhta hai (har node ka JS handle). C aur A mein 0.2 MB ke aas-paas.</li>
+    <li><strong>Sabse kaam ki baat:</strong> Rust core ko web par TS jitna tez rakhna possible hai, shart ye hai ki DOM ko batched command buffer se chalao. Isliye <code>renderer-web</code> ko MVP default rakhna sahi nahi lagta. <code>renderer-web-batched</code> pehle din se banao.</li>
+  </ul>
+  <h3>Is spike ki limits</h3>
+  <ul>
+    <li>Runtime bahut simplified hai: flat artifact, signal-to-node binding table, dirty list. Dependency tracking, scope/disposal, events, registry, patch engine, keyed list ops nahi hain. Asli runtime bada hoga, to asli bundle sizes yahan se kai guna zyada honge.</li>
+    <li>Sirf ek machine (M2 Pro, Chrome 158, headless). Low-end mobile par WASM ka kharch zyada ho sakta hai, isliye wahan alag se naapna hoga.</li>
+    <li>Single update ka kaam sub-microsecond hai (text node ki value badalna), isliye 55% ka farak absolute mein 0.12 µs hai. Isse user ko kuch nahi dikhega.</li>
+    <li>Rust wasm par <code>wasm-opt</code> nahi chala. Chalane par wasm size aur thodi speed behtar ho sakti hai.</li>
+    <li>Code aur script <code>json-ui-runtime/bench-spike/</code> mein hain. Dobara chalane ke liye <code>./build.sh && node run.mjs</code>.</li>
+  </ul>
+
+  <h3>Pehle ke estimates (measure se pehle likhe the)</h3>
+  <p><strong>Ye estimates hain, is project par measure nahi hue.</strong> Spike ke numbers upar hain, aur kai jagah ye estimates galat nikle: bundle estimate bahut bada tha, aur C ke mount aur burst estimates thode pessimistic the. Ye isi tarah ke systems (signal-based UI, WASM + <code>web-sys</code>, vanilla JS DOM) ke typical ranges hain. Reference machine: mid-range laptop, Chrome, production build, 10k-node screen. Confidence low se medium. Low-end mobile par WASM ka startup aur compute cost 2 se 4 guna ho sakta hai. Step 5 ka spike inhe asli numbers se replace karega.</p>
+  <div class="scroll"><table>
+    <tr><th>Metric</th><th>A. TS</th><th>B. Rust + <code>web-sys</code></th><th>C. Rust + batched</th><th>B vs A</th></tr>
+    <tr><td>Runtime download (gzip)</td><td>8 – 25 KB</td><td>80 – 250 KB</td><td>80 – 250 KB</td><td>+70 – 230 KB</td></tr>
+    <tr><td>Startup (parse / compile / instantiate)</td><td>2 – 10 ms</td><td>10 – 50 ms</td><td>10 – 50 ms</td><td>+8 – 40 ms</td></tr>
+    <tr><td>Mount 10k nodes</td><td>25 – 60 ms</td><td>35 – 90 ms</td><td>28 – 70 ms</td><td>+20 – 50% slower</td></tr>
+    <tr><td>Single signal → DOM patch</td><td>0.02 – 0.1 ms</td><td>0.03 – 0.15 ms</td><td>0.03 – 0.12 ms</td><td>Frame (16 ms) ke mukable invisible</td></tr>
+    <tr><td>Burst: 1k updates in one frame</td><td>1 – 4 ms</td><td>2 – 8 ms</td><td>1.5 – 5 ms</td><td>~2× slower, par frame budget ke andar</td></tr>
+    <tr><td>List reorder 10k rows</td><td>30 – 80 ms</td><td>30 – 90 ms</td><td>30 – 85 ms</td><td>±10%, layout aur paint dominate karte hain</td></tr>
+    <tr><td>Extra memory at idle</td><td>0.5 – 2 MB</td><td>1 – 4 MB</td><td>1 – 4 MB</td><td>+1 – 2 MB</td></tr>
+    <tr><td>GC pauses (core)</td><td>Kabhi kabhi 1 – 5 ms</td><td>Core mein kam, JS glue mein kuch</td><td>Core mein kam</td><td>Chhota sudhaar</td></tr>
+    <tr><td>Dev rebuild</td><td>0.1 – 1 s (HMR)</td><td>5 – 40 s</td><td>5 – 40 s</td><td>10 – 100× slower</td></tr>
+  </table></div>
+  <h3>Seedha jawab</h3>
+  <ul>
+    <li><strong>Web par Rust se app tez nahi hoga.</strong> Mount par 20 se 50% (B), ya 5 se 15% (C) dhima ho sakta hai. Ek signal update ka farak user ko dikhega nahi.</li>
+    <li><strong>Asli kimat bundle, startup aur dev speed mein hai:</strong> +70 se 230 KB, +10 se 50 ms startup, aur 10 se 100 guna slow rebuild.</li>
+    <li><strong>Asli faayda web speed nahi hai.</strong> Native renderers ke liye runtime dobara nahi likhna padta, aur compiler ke saath ek hi types aur diagnostics rehte hain.</li>
+    <li><strong>C B se behtar hoga</strong> kyunki crossings kam hote hain, par ek JS applier aur command-buffer format ka kaam badh jaata hai.</li>
+    <li><strong>Ye numbers tab badlenge</strong> agar tumhari screens mein 100k+ nodes hon, kaam mostly pure logic ho (DOM kam), ya WASM direct DOM access ship ho jaye. Tab Rust ka paksh mazboot hota hai.</li>
+  </ul>
+
+  <h3>Benchmark plan</h3>
+  <p>Teen variants, ek hi compiled artifact, ek hi machine:</p>
+  <div class="cols">
+    <div class="card"><h3>A. TS runtime</h3><p>TS signals + runtime + DOM adapter.</p></div>
+    <div class="card"><h3>B. Rust + <code>renderer-web</code></h3><p>Rust core, har DOM call <code>web-sys</code> se seedha.</p></div>
+    <div class="card"><h3>C. Rust + batched</h3><p>Rust core, ek frame ke ops command buffer mein, ek crossing.</p></div>
+  </div>
+  <p>Baselines: React aur Solid, production builds, same browser aur device, har test kam se kam 20 baar, median aur p95 report ho.</p>
+  <div class="scroll"><table>
+    <tr><th>Metric</th><th>Kaise naapein</th><th>Expected (hypothesis)</th></tr>
+    <tr><td>Startup</td><td>Fetch se first paint tak, cold aur warm cache</td><td>A behtar. B/C par WASM compile ka cost</td></tr>
+    <tr><td>Bundle size</td><td>gzip aur brotli, runtime + glue</td><td>A chhota. B/C bada</td></tr>
+    <tr><td>Initial mount</td><td>1k, 10k nodes, <code>performance.now()</code> + trace</td><td>B mein crossing cost dikhega. C B se behtar</td></tr>
+    <tr><td>Single signal update</td><td>Input se DOM patch tak latency, DOM nodes touched</td><td>A aur B/C ke beech kam farak. Boundary dominate kar sakta hai</td></tr>
+    <tr><td>Burst update</td><td>1k signals ek frame mein</td><td>C ko B se behtar hona chahiye</td></tr>
+    <tr><td>List reorder</td><td>10k rows, shuffle, insert, remove</td><td>Core logic mein Rust ko edge mil sakta hai</td></tr>
+    <tr><td>Memory</td><td>Heap + WASM memory, GC pause length 10k nodes par</td><td>Rust mein pauses kam, total memory barabar ho sakti hai</td></tr>
+    <tr><td>Boundary calls per update</td><td>Instrumented counter</td><td>A: 0. B: nodes touched ke barabar. C: 1</td></tr>
+    <tr><td>Cleanup correctness</td><td>Mount/unmount loop, heap snapshot, listener count</td><td>Dono mein leak nahi hona chahiye. B/C mein closure leak par khaas nazar</td></tr>
+  </table></div>
+
+  <h3>Decision rule (proposal)</h3>
+  <ul>
+    <li>Pehle ek startup aur update-latency budget tay karo, phir variants us par judge karo.</li>
+    <li>Agar native roadmap par hai aur B ya C budget ke andar hai, to Rust core chuno.</li>
+    <li>Agar B budget se bahar hai par C andar hai, to batched path banao.</li>
+    <li>Agar dono bahar hain, ya native door hai, to TS runtime rakho aur <code>Renderer</code> boundary clean rakho taaki baad mein core port ho sake.</li>
+  </ul>
+</section>
+
+<section id="sdk">
+  <h2>11. SDK strategy: ek core ya har language ka runtime</h2>
+  <p>Maintainability ek hi jagah chahiye, to logic ek Rust core mein rahega. Language-dependent SDK phir bhi diye ja sakte hain: har SDK core ka patla wrapper hai, aur apne platform ke views chalane ke liye ek chhota applier likhta hai.</p>
+  <figure>
+    <svg viewBox="0 0 860 320" role="img" aria-label="Ek Rust core language-neutral RenderOps command buffer ke through paanch SDKs ko chalata hai: TS, Swift, Kotlin, Python aur C ABI. Har SDK ka apna applier hai.">
+      <defs>
+        <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+      </defs>
+      <rect class="core" x="230" y="15" width="400" height="65" rx="8"/>
+      <text class="t" x="430" y="42" text-anchor="middle">Rust core (ek hi jagah)</text>
+      <text class="s" x="430" y="62" text-anchor="middle">compiler · signals · scheduler · patch engine · ops</text>
+      <line class="ln" x1="430" y1="80" x2="430" y2="113" marker-end="url(#ar3)"/>
+      <rect class="box" x="15" y="115" width="830" height="36" rx="8"/>
+      <text class="t" x="430" y="138" text-anchor="middle">RenderOps command buffer (language-neutral protocol)</text>
+      <g>
+        <line class="ln" x1="90" y1="151" x2="90" y2="193" marker-end="url(#ar3)"/>
+        <line class="ln" x1="260" y1="151" x2="260" y2="193" marker-end="url(#ar3)"/>
+        <line class="ln" x1="430" y1="151" x2="430" y2="193" marker-end="url(#ar3)"/>
+        <line class="ln" x1="600" y1="151" x2="600" y2="193" marker-end="url(#ar3)"/>
+        <line class="ln" x1="770" y1="151" x2="770" y2="193" marker-end="url(#ar3)"/>
+      </g>
+      <rect class="box" x="15" y="195" width="150" height="62" rx="8"/><text class="t" x="90" y="220" text-anchor="middle">TS SDK</text><text class="s" x="90" y="240" text-anchor="middle">wasm-bindgen</text>
+      <rect class="box" x="185" y="195" width="150" height="62" rx="8"/><text class="t" x="260" y="220" text-anchor="middle">Swift SDK</text><text class="s" x="260" y="240" text-anchor="middle">UniFFI</text>
+      <rect class="box" x="355" y="195" width="150" height="62" rx="8"/><text class="t" x="430" y="220" text-anchor="middle">Kotlin SDK</text><text class="s" x="430" y="240" text-anchor="middle">UniFFI</text>
+      <rect class="box" x="525" y="195" width="150" height="62" rx="8"/><text class="t" x="600" y="220" text-anchor="middle">Python SDK</text><text class="s" x="600" y="240" text-anchor="middle">UniFFI or PyO3</text>
+      <rect class="box" x="695" y="195" width="150" height="62" rx="8"/><text class="t" x="770" y="220" text-anchor="middle">C ABI</text><text class="s" x="770" y="240" text-anchor="middle">Go, C#, Java</text>
+      <text class="s" x="90" y="282" text-anchor="middle">applier: DOM</text>
+      <text class="s" x="260" y="282" text-anchor="middle">applier: UIKit / SwiftUI</text>
+      <text class="s" x="430" y="282" text-anchor="middle">applier: Views / Compose</text>
+      <text class="s" x="600" y="282" text-anchor="middle">applier: headless / tests</text>
+      <text class="s" x="770" y="282" text-anchor="middle">applier: host-defined</text>
+    </svg>
+    <figcaption>Logic sirf core mein hai. Har SDK ka kaam do cheezein hain: core ko apni language ke idiomatic API mein wrap karna, aur ops buffer ka ek chhota applier likhna (kareeb 100 se 300 lines).</figcaption>
+  </figure>
+
+  <h3>Pros and cons</h3>
+  <div class="scroll"><table>
+    <tr><th></th><th>Option 1: ek core + language SDKs</th><th>Option 2: har language mein alag runtime</th></tr>
+    <tr><td>Bug fix</td><td>Ek baar fix, sab SDKs mein pahunchta hai</td><td>N baar fix karna padta hai</td></tr>
+    <tr><td>Behavior</td><td>Sab platforms par ek jaisa</td><td>Drift hota hai, same JSON alag chal sakta hai</td></tr>
+    <tr><td>Naya platform</td><td>Binding + applier, kam kaam</td><td>Poora runtime dobara likhna</td></tr>
+    <tr><td>Web bundle</td><td>+10 se 16 KB gzip, startup +2 se 4 ms (spike numbers)</td><td>Sabse chhota. Spike mein TS runtime 0.4 KB gzip tha</td></tr>
+    <tr><td>Performance</td><td>Command buffer se TS ke barabar (spike C variant)</td><td>Native speed, har platform par</td></tr>
+    <tr><td>Host callbacks (custom components, actions)</td><td>Mushkil. Har language mein lifetime aur threading rules alag</td><td>Natural, apni hi language</td></tr>
+    <tr><td>Release process</td><td>Ek core version par har SDK build, test, publish. CI matrix chahiye</td><td>Har runtime ka apna alag release</td></tr>
+    <tr><td>Contributors</td><td>Rust aani chahiye, boundary ke paar debugging mushkil</td><td>Har team apni language mein kaam karti hai</td></tr>
+    <tr><td>Testing</td><td>Core ek baar test hota hai, applier ke liye conformance test</td><td>Har runtime ke liye poora conformance suite</td></tr>
+    <tr><td>Toolchain dependency</td><td>Ek core ya toolchain par sab nirbhar</td><td>Koi dependency nahi</td></tr>
+  </table></div>
+
+  <h3>Bindings kaise banenge</h3>
+  <div class="scroll"><table>
+    <tr><th>Target</th><th>Tool</th><th>Note</th></tr>
+    <tr><td>Web (TS / JS)</td><td><code>wasm-bindgen</code></td><td>Spike mein yahi use hua. Prebuilt npm package do, jisme <code>.wasm</code> bundle ho</td></tr>
+    <tr><td>Swift, Kotlin, Python</td><td>UniFFI</td><td>Rust se bindings generate hoti hain, haath se nahi likhni padtin</td></tr>
+    <tr><td>Go, C#, Java aur baaki</td><td>C ABI</td><td>Ek stable <code>extern "C"</code> surface jise koi bhi language call kar sake</td></tr>
+    <tr><td>Server, headless, tests</td><td>Seedha Rust crate</td><td>AI aur SSR path ke liye</td></tr>
+  </table></div>
+
+  <h3>Dhyan rakhne wali baatein</h3>
+  <ul>
+    <li><strong>API surface chhota rakho.</strong> Core ke bahar sirf <code>compile</code>, <code>mount</code>, <code>dispatch_event</code>, <code>apply_patch</code>, <code>take_ops</code>. Jitna bada surface, utni bindings aur testing.</li>
+    <li><strong>Host callbacks baad mein.</strong> Pehle declarative components rakho. Callbacks ke liye UniFFI callback interfaces use honge, par threading rules har SDK mein alag hain.</li>
+    <li><strong>Applier ke liye shared conformance test.</strong> Wahi ops buffer do aur har platform ka expected view tree check karo. Isse SDKs ke beech drift nahi hota.</li>
+    <li><strong>Seedha <code>web-sys</code> wala variant multi-SDK ke liye nahi chalega.</strong> Wo sirf web par hai, aur spike mein dhima bhi tha. Command buffer (C variant) hi SDKs ka common protocol banta hai.</li>
+    <li><strong>Repo mein <code>sdks/</code> folder:</strong> <code>sdks/ts</code>, <code>sdks/swift</code>, <code>sdks/kotlin</code>, <code>sdks/python</code>, <code>sdks/c</code>, aur <code>tests/applier-conformance/</code>.</li>
+  </ul>
+
+  <h3>Faisla</h3>
+  <div class="scroll"><table>
+    <tr><th>Priority</th><th>Choice</th></tr>
+    <tr class="mvp"><td>Maintainability ek hi jagah</td><td><strong>Decided: Option 1.</strong> Compiler aur runtime dono Rust mein. Ek Rust core, C-variant ops buffer, pehle TS SDK, phir UniFFI se Swift aur Kotlin</td></tr>
+    <tr><td>Web bundle size hard constraint</td><td>Option 2, sirf web ke liye, conformance suite ke saath</td></tr>
+    <tr><td>Dono chahiye</td><td>Option 1 se shuru karo. Web par size dikkat bane to baad mein ek TS runtime add karo</td></tr>
+  </table></div>
+</section>
+
+<section id="existing">
+  <h2>12. Existing projects: json-render aur A2UI</h2>
+  <p>Do open projects isi idea par pehle se kaam kar rahe hain. Ye comparison unke docs ke un pages par based hai jo 17 December 2026 ko padhe gaye (json-render: 6 pages, A2UI: 10 pages). Jo docs mein nahi mila, wahan "documented nahi" likha hai. Iska matlab ye nahi ki wo cheez exist nahi karti.</p>
+  <div class="scroll"><table>
+    <tr><th></th><th>json-render</th><th>A2UI</th><th>Ye design</th></tr>
+    <tr><td>Kya hai</td><td>React-centric library. Footer par "Vercel OSS", maintainer page par likha nahi</td><td>Streaming protocol + framework, Apache 2.0. Spec v1.0 "Current", last update 8 Jun 2026</td><td>Platform: spec + compiler + runtime + registry</td></tr>
+    <tr><td>Catalog</td><td><code>defineCatalog</code> (Zod), app code mein</td><td>JSON file, app developer likhta hai. <code>catalogId</code> resolvable URL nahi hai</td><td>Hosted registry ka manifest</td></tr>
+    <tr><td>Implementation</td><td>App ke React / RN functions (<code>defineRegistry</code>)</td><td>Har renderer mein local (React, Lit, Angular, Flutter, SwiftUI, Compose)</td><td>Hosted, versioned packages</td></tr>
+    <tr><td>Hosted registry</td><td>Documented nahi</td><td>Documented nahi</td><td>Haan</td></tr>
+    <tr><td>Spec format</td><td>Flat element map, <code>$state</code> JSON Pointer</td><td>Flat list with IDs, ek component <code>"id": "root"</code>, <code>@path</code> / <code>@call</code></td><td>Flat artifact table. Authoring format abhi nested</td></tr>
+    <tr><td>Streaming</td><td>JSONL + RFC 6902 JSON Patch</td><td><code>createSurface</code>, <code>updateComponents</code>, <code>updateDataModel</code> (JSONL)</td><td>Abhi design nahi hua</td></tr>
+    <tr><td>Validation</td><td><code>validateSpec</code> (structure)</td><td>SDK output ko catalog aur live surface state se check karta hai. <code>VALIDATION_FAILED</code> + JSON Pointer LLM ko wapas. <code>allowedParents</code> / <code>allowedChildren</code></td><td>Compiler + <code>UIxxxx</code> diagnostics</td></tr>
+    <tr><td>Platforms</td><td>React, React Native, email, Remotion (video)</td><td>React, Lit, Angular, Flutter, SwiftUI, Compose, plus community renderers</td><td>Web pehle, baaki SDKs ke through</td></tr>
+    <tr><td>Transport</td><td>Vercel AI SDK stream</td><td>AG-UI, A2A, MCP, WebSocket</td><td>Tay nahi</td></tr>
+    <tr><td>Core per language</td><td>Nahi, React package</td><td>Alag packages (<code>@a2ui/web_core</code>, <code>a2ui-core</code>, <code>A2UISwiftCore</code>, <code>androidx.a2ui</code>). Docs se pata nahi ki code shared hai ya alag implementations</td><td>Ek Rust core (decided)</td></tr>
+    <tr><td>Versioning / integrity</td><td>Documented nahi</td><td><code>protocolVersion</code> hai. Hash ya signing documented nahi</td><td>Pins, SRI hash, trust levels</td></tr>
+    <tr><td>Reactivity</td><td><code>StateProvider</code></td><td>Core SDK mein "reactive state containers". Signals ka naam nahi</td><td>Rust signals</td></tr>
+  </table></div>
+
+  <h3>Kya nikalta hai</h3>
+  <ul>
+    <li><strong>A2UI is design ke json-render se zyada kareeb hai.</strong> Native renderers, compiler/validator ke saath AI feedback loop, flat adjacency list aur streaming A2UI mein pehle se hain.</li>
+    <li><strong>Docs mein jo nahi dikha, wahi differentiation ho sakti hai:</strong> hosted versioned registry aur integrity/signing. A2UI ne <code>catalogId</code> ko jaan-boojh kar non-resolvable rakha hai. Isse pehle ye poochna padega ki agents ko hosted registry sach mein chahiye ya local catalog kaafi hai.</li>
+    <li><strong>A2UI ne per-language core choose kiya hai</strong>, aur ye design ek Rust core. Ye section 11 ke Option 1 aur 2 ka hi trade-off hai.</li>
+    <li><strong>Standard wire format ka risk.</strong> Agar agents A2UI bolte hain aur transports (A2A, MCP, AG-UI) wahi hain, to apna spec ek aur format hoga.</li>
+  </ul>
+
+  <h3>Jo in projects se seekh sakte ho</h3>
+  <ul>
+    <li><strong>Flat element map ya adjacency list.</strong> <code>id → element</code> AI patches ke liye aasan hai, stable keys milti hain aur chhote edits sasta hote hain.</li>
+    <li><strong>JSON Pointer (RFC 6901) aur JSON Patch (RFC 6902).</strong> Custom ops ki jagah standard use kar sakte ho. LLMs inhe jaante hain.</li>
+    <li><strong>Manifest se prompt generate karo.</strong> json-render ka <code>catalog.prompt()</code> aur A2UI ke <code>instructions</code> ka idea: manifest AI ka system prompt khud banaye.</li>
+    <li><strong>Validation errors LLM ko wapas bhejo, JSON Pointer ke saath.</strong> Ye tumhare <code>UIxxxx</code> diagnostics ka hi roop hai.</li>
+    <li><strong>Placement rules.</strong> A2UI ke <code>allowedParents</code> / <code>allowedChildren</code> manifest ke children rules mein jodna.</li>
+    <li><strong>Streaming.</strong> AI jaise JSON likhta hai, UI waise-waise banta hai.</li>
+  </ul>
+
+  <h3>A2UI ke saath compatibility: do raaste</h3>
+  <div class="scroll"><table>
+    <tr><th>Raasta</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td>Apna spec rakho, A2UI import/export banao</td><td>Registry aur compiler ke hisaab se design karne ki azaadi. Compatibility baad mein, jab chahiye</td><td>Do formats maintain karne padenge. Transports ke liye mapping layer chahiye</td></tr>
+    <tr><td>A2UI messages ko hi wire format maano</td><td>A2A, MCP, AG-UI transports aur renderers ka ecosystem milta hai. AST aur ops A2UI se map karna aasan hai</td><td>Spec A2UI ke versions (v0.8 se v1.0 tak breaking changes) ke saath badlega. Registry ke versioning aur integrity ke liye extension chahiye</td></tr>
+  </table></div>
+  <p>Meri recommendation: apne AST aur ops ko A2UI ke concepts se mil-julta rakho (flat list, JSON Pointer, streaming messages), aur A2UI import/export ek chhote adapter ke roop mein banao. Open decisions section 13 mein hain.</p>
+</section>
+
+<section id="open">
+  <h2>13. Open decisions</h2>
+  <ol class="dec">
+    <li><strong>Expression language.</strong> Sirf <code>bind</code> (path) rakhein, ya typed <code>expr</code> tree bhi? <span class="rec">MVP mein sirf <code>bind</code>.</span></li>
+    <li><strong>State ownership.</strong> Spec ke andar declare ho, ya host inject kare? <span class="rec">Spec mein declare, plus host <code>externalState</code> inject kar sake.</span></li>
+    <li><strong>Compiler hosting.</strong> Server-first ya wasm-first? <span class="rec">CLI aur wasm pehle</span>, kyunki offline aur test dono aasan hote hain. Server compiler baad mein thin wrapper.</li>
+    <li><strong>Registry impl loading.</strong> ESM dynamic import (simple) ya sandboxed (safe)? <span class="rec">MVP mein sirf <code>builtin</code> aur <code>verified</code>.</span></li>
+    <li><strong>Key stability for AI.</strong> Auto keys patch ke baad badal sakti hain. <span class="rec">AI se explicit keys force karo, validator warning de.</span></li>
+    <li><strong>Renderer web path.</strong> Seedha <code>web-sys</code> ya command buffer? <span class="rec">MVP mein <code>web-sys</code>. Step 5 ka benchmark batched path tay karega.</span></li>
+    <li><strong>Custom JS components.</strong> Rust runtime se JS callbacks kaise bridge hon? <span class="rec">Registry components jahan tak ho sake declarative templates rakho, aur <code>js-bridge</code> ko step 12 tak taalo.</span></li>
+    <li><strong>A2UI compatibility.</strong> Apna spec + adapter ya A2UI wire format apnao? <span class="rec">Apna AST A2UI ke concepts se mila-julta rakho aur adapter banao. Section 12 dekho.</span></li>
+    <li><strong>Hosted registry ki zaroorat.</strong> Agents ko sach mein hosted versioned registry chahiye, ya local catalog kaafi hai? <span class="rec">Eval mein dono test karo. Ye tumhari differentiation ka sabse bada sawal hai.</span></li>
+  </ol>
+</section>
+
+<footer>Source: JSON-Driven UI Runtime — Architecture v0.2 (16 December 2026), v0.3 mein runtime Rust core. MVP boundary step 0 se 7 tak hai.</footer>
+</main>
+</body>
+</html>

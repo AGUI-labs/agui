@@ -1,0 +1,14 @@
+{
+  "specVersion": "1",
+  "state": { "name": { "type": "string", "initial": "" } },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Greeting" },
+    "children": [
+      {
+        "kind": "component", "name": "Input", "props": { "label": "Your name", "placeholder": "Type here", "value": { "bind": "state.name" } },
+        "on": { "change": [ { "action": "state.set", "target": "name", "value": { "bind": "event.value" } } ] }
+      },
+      { "kind": "component", "name": "Heading", "props": { "level": 2, "content": { "bind": "state.name" } } }
+    ]
+  }
+}

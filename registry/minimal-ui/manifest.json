@@ -1,0 +1,290 @@
+{
+  "id": "minimal-ui",
+  "version": "0.1.0",
+  "compat": {
+    "spec": "^1"
+  },
+  "components": {
+    "Stack": {
+      "semantics": "Lays out its children in a row or a column with even spacing.",
+      "props": {
+        "direction": {
+          "type": "string",
+          "enum": [
+            "row",
+            "column"
+          ],
+          "default": "column",
+          "description": "Main axis."
+        },
+        "gap": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "description": "Space between children."
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Card": {
+      "semantics": "Groups related content in a bordered surface. Use for one self-contained unit such as a metric or a form section.",
+      "props": {
+        "variant": {
+          "type": "string",
+          "enum": [
+            "flat",
+            "elevated"
+          ],
+          "default": "flat",
+          "description": "Visual weight."
+        },
+        "title": {
+          "type": "string",
+          "description": "Optional heading shown at the top of the card."
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Text": {
+      "semantics": "A run of text. Use for labels, values and paragraphs.",
+      "props": {
+        "content": {
+          "type": "string",
+          "required": true,
+          "description": "The text to show, or a state binding."
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "description": "Type size."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Button": {
+      "semantics": "Triggers an action when pressed. Use one primary button per view.",
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Visible button text."
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary"
+          ],
+          "default": "primary",
+          "description": "Emphasis."
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Blocks interaction. Bind or compute it from state, e.g. disabled while a field is empty."
+        }
+      },
+      "events": {
+        "press": {
+          "description": "Fired when the user presses the button."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Heading": {
+      "semantics": "A section or page title. Use level 1 once per view, then 2 and 3 for sub-sections.",
+      "props": {
+        "content": {
+          "type": "string",
+          "required": true,
+          "description": "Heading text, or a state binding."
+        },
+        "level": {
+          "type": "number",
+          "enum": [
+            1,
+            2,
+            3
+          ],
+          "default": 2,
+          "description": "1 is the largest."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Badge": {
+      "semantics": "A small label that shows a status or category.",
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Short text."
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "neutral",
+            "success",
+            "warning",
+            "danger"
+          ],
+          "default": "neutral",
+          "description": "Meaning of the status."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Input": {
+      "semantics": "A single-line text field with a label.",
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Visible field label."
+        },
+        "placeholder": {
+          "type": "string",
+          "description": "Hint text shown when empty."
+        },
+        "value": {
+          "type": "string",
+          "description": "Current text. Bind to state to read it, e.g. {\"bind\":\"state.email\"}."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "text",
+            "email",
+            "password",
+            "search"
+          ],
+          "default": "text",
+          "description": "Input type."
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Blocks interaction. Bind or compute it from state, e.g. disabled while a field is empty."
+        }
+      },
+      "events": {
+        "change": {
+          "description": "Fired when the text changes. Payload: value (the new text). Read it with {\"bind\": \"event.value\"} inside the handler.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Divider": {
+      "semantics": "A thin line that separates two groups of content.",
+      "props": {},
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Grid": {
+      "semantics": "Places its children in equal-width columns. Use for rows of cards or stats.",
+      "props": {
+        "columns": {
+          "type": "number",
+          "enum": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "default": 2,
+          "description": "Number of columns."
+        },
+        "gap": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "description": "Space between cells."
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Table": {
+      "semantics": "A grid of rows and columns for comparing records. Columns say what to show, rows hold the values.",
+      "props": {
+        "caption": {
+          "type": "string",
+          "description": "Optional title above the table."
+        },
+        "columns": {
+          "type": "array",
+          "required": true,
+          "description": "The columns, left to right. Each is {key, label}: key names the row field to show, label is the header text.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "key": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "align": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "right"
+                ]
+              }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "required": true,
+          "description": "The rows. Each is an object whose keys are column keys and whose values are text, numbers or booleans.",
+          "items": {
+            "type": "object",
+            "values": "scalar"
+          }
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    }
+  },
+  "tokens": {
+    "radius.md": "8px",
+    "space.md": "12px"
+  }
+}

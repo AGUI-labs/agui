@@ -1,0 +1,1 @@
+{"name":"event.value outside a handler","expect":["UI3007"],"input":{"specVersion":"1","root":{"kind":"fragment","children":[{"kind":"component","name":"Button","props":{"label":"Go"}},{"kind":"component","name":"Text","props":{"content":"x"},"visible":{"fn":"eq","args":[{"bind":"event.value"},"a"]}}]},"state":{"s":{"type":"string","initial":""}}}}

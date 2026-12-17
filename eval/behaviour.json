@@ -1,0 +1,298 @@
+{
+  "_doc": "Behaviour scenarios, written against the task prompt only (not against any model output). Steps: click <regex on button text>, type <text> into input #into, expect/expectNot <regex on page text>, disabled/enabled <regex on button text>. Regexes are case-insensitive. A scenario passes only if every step passes. mark/changed: page text differs from the moment of mark. same: page text equals the text at mark. type into 'all' fills every text input.",
+  "two-counters": [
+    {
+      "mark": true
+    },
+    {
+      "click": "add",
+      "nth": 0
+    },
+    {
+      "click": "add",
+      "nth": 0
+    },
+    {
+      "click": "add",
+      "nth": 1
+    },
+    {
+      "changed": true
+    },
+    {
+      "click": "reset"
+    },
+    {
+      "same": true
+    }
+  ],
+  "line-total": [
+    {
+      "expect": "\\$?\\s?12(\\.00)?"
+    },
+    {
+      "click": "^\\s*(\\+|plus|increase|more|add)",
+      "nth": 0
+    },
+    {
+      "click": "^\\s*(\\+|plus|increase|more|add)",
+      "nth": 0
+    },
+    {
+      "expect": "\\$?\\s?36(\\.00)?"
+    },
+    {
+      "click": "^\\s*(-|\u2212|\u2013|minus|decrease|less|remove)",
+      "nth": 0
+    },
+    {
+      "expect": "\\$?\\s?24(\\.00)?"
+    }
+  ],
+  "toggle-panel": [
+    {
+      "expectNot": "detail(s)? (are|here|panel)|here (are|is)"
+    },
+    {
+      "click": "details"
+    },
+    {
+      "expect": "here|panel|detail",
+      "note": "some new text appeared"
+    },
+    {
+      "click": "details|hide"
+    },
+    {
+      "expectNot": "here (are|is)|press the button"
+    }
+  ],
+  "tabs": [
+    {
+      "mark": true
+    },
+    {
+      "click": "usage"
+    },
+    {
+      "changed": true
+    },
+    {
+      "click": "billing"
+    },
+    {
+      "changed": true
+    },
+    {
+      "click": "overview"
+    },
+    {
+      "same": true
+    }
+  ],
+  "todo-check": [
+    {
+      "expect": "\\b0\\b"
+    },
+    {
+      "click": ".",
+      "nth": 0
+    },
+    {
+      "click": ".",
+      "nth": 1
+    },
+    {
+      "expect": "\\b2\\b"
+    }
+  ],
+  "modal": [
+    {
+      "expectNot": "are you sure|confirm|cancel",
+      "note": "dialog closed at start (the Delete button itself is allowed)"
+    },
+    {
+      "click": "delete"
+    },
+    {
+      "expect": "cancel"
+    },
+    {
+      "click": "cancel"
+    },
+    {
+      "expectNot": "cancel"
+    }
+  ],
+  "form-error": [
+    {
+      "mark": true
+    },
+    {
+      "click": "submit|sign|create|register"
+    },
+    {
+      "changed": true
+    },
+    {
+      "type": "a@b.co",
+      "into": "all"
+    },
+    {
+      "expectNot": "required|please enter|is empty|cannot be empty|can't be empty|invalid"
+    }
+  ],
+  "password-strength": [
+    {
+      "expect": "weak"
+    },
+    {
+      "type": "abcdefgh1",
+      "into": 0
+    },
+    {
+      "expect": "strong"
+    }
+  ],
+  "stepper-wizard": [
+    {
+      "expect": "1"
+    },
+    {
+      "disabled": "back|previous"
+    },
+    {
+      "click": "next"
+    },
+    {
+      "expect": "2"
+    },
+    {
+      "enabled": "back|previous"
+    },
+    {
+      "click": "next"
+    },
+    {
+      "expect": "3"
+    },
+    {
+      "click": "back|previous"
+    },
+    {
+      "expect": "2"
+    }
+  ],
+  "like": [
+    {
+      "expect": "like"
+    },
+    {
+      "mark": true
+    },
+    {
+      "click": "like"
+    },
+    {
+      "expect": "liked"
+    },
+    {
+      "changed": true
+    },
+    {
+      "click": "liked|like"
+    },
+    {
+      "expectNot": "\\bliked\\b"
+    },
+    {
+      "same": true
+    }
+  ],
+  "char-count": [
+    {
+      "expect": "\\b0\\b"
+    },
+    {
+      "type": "hello",
+      "into": 0
+    },
+    {
+      "expect": "\\b5\\b"
+    }
+  ],
+  "qty-min": [
+    {
+      "disabled": "^\\s*(-|\u2212|\u2013|minus|decrease|less)",
+      "note": "or at least stays at 1 after pressing"
+    },
+    {
+      "expect": "\\b1\\b"
+    },
+    {
+      "click": "^\\s*(\\+|plus|increase|more|add)"
+    },
+    {
+      "expect": "\\b2\\b"
+    },
+    {
+      "click": "^\\s*(-|\u2212|\u2013|minus|decrease|less)"
+    },
+    {
+      "click": "^\\s*(-|\u2212|\u2013|minus|decrease|less)"
+    },
+    {
+      "expect": "\\b1\\b"
+    },
+    {
+      "expectNot": "\\b0\\b|-1"
+    }
+  ],
+  "sidebar-nav": [
+    {
+      "mark": true
+    },
+    {
+      "click": ".",
+      "nth": 2
+    },
+    {
+      "changed": true
+    }
+  ],
+  "accordion": [
+    {
+      "mark": true
+    },
+    {
+      "click": ".",
+      "nth": 0
+    },
+    {
+      "changed": true
+    }
+  ],
+  "pagination": [
+    {
+      "expect": "page 1 of 3"
+    },
+    {
+      "click": "next"
+    },
+    {
+      "expect": "page 2 of 3"
+    },
+    {
+      "click": "next"
+    },
+    {
+      "expect": "page 3 of 3"
+    },
+    {
+      "click": "prev"
+    },
+    {
+      "expect": "page 2 of 3"
+    }
+  ]
+}

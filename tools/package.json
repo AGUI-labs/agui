@@ -1,0 +1,6 @@
+{
+  "name": "luna-tools",
+  "private": true,
+  "type": "module",
+  "dependencies": { "ajv": "^8.17.1", "puppeteer-core": "^24.0.0" }
+}

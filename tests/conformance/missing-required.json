@@ -1,0 +1,1 @@
+{"name":"required prop missing","expect":["UI2005"],"input":{"specVersion":"1","root":{"kind":"component","name":"Button"}}}

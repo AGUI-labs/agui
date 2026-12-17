@@ -1,0 +1,1 @@
+{"name":"onclick prop rejected","expect":["UI4003"],"input":{"specVersion":"1","root":{"kind":"element","tag":"div","props":{"onclick":"x()"}}}}

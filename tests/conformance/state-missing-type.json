@@ -1,0 +1,1 @@
+{"name":"state without type","expect":["UI3008"],"input":{"specVersion":"1","state":{"n":{"initial":1}},"root":{"kind":"text","value":"x"}}}

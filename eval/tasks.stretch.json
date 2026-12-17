@@ -1,0 +1,22 @@
+[
+  { "id": "two-counters", "prompt": "Two counters side by side, each with its own Add button, and a Reset all button that sets both back to zero." },
+  { "id": "line-total", "prompt": "A shopping line: unit price $12, a quantity with minus and plus buttons, and the line total (price times quantity) shown live." },
+  { "id": "toggle-panel", "prompt": "A Show details button that reveals a details panel, and hides it again when pressed a second time." },
+  { "id": "tabs", "prompt": "Tabs for Overview, Usage and Billing. Only the content of the selected tab is shown." },
+  { "id": "todo-check", "prompt": "A todo list of four items the user can tick, with a live line saying how many are done." },
+  { "id": "modal", "prompt": "A Delete button that opens a confirmation dialog with Cancel and Confirm buttons." },
+  { "id": "country-select", "prompt": "A country selector with five countries and a line showing the selected one." },
+  { "id": "form-error", "prompt": "A signup form that shows an error message under the email field when it is empty after pressing Submit." },
+  { "id": "bar-chart", "prompt": "A bar chart of monthly sales for six months." },
+  { "id": "password-strength", "prompt": "A password field with a live label that says Weak until the password has at least 8 characters, then Strong." },
+  { "id": "stepper-wizard", "prompt": "A three-step wizard with Back and Next buttons and a line showing which step is current. Back is disabled on step 1." },
+  { "id": "like", "prompt": "A like button that switches between Like and Liked when pressed and shows the like count." },
+  { "id": "theme-toggle", "prompt": "A Dark mode switch that changes the page between a light and a dark look, with a label showing the current mode." },
+  { "id": "char-count", "prompt": "A text field with a live character count under it." },
+  { "id": "qty-min", "prompt": "A quantity stepper with minus and plus buttons that cannot go below 1." },
+  { "id": "sidebar-nav", "prompt": "A sidebar with five links and a main area whose title changes to the link that was pressed." },
+  { "id": "accordion", "prompt": "An FAQ accordion with three questions. Pressing a question reveals its answer." },
+  { "id": "pagination", "prompt": "A list of three items with Previous and Next buttons and a 'Page 1 of 3' label that updates." },
+  { "id": "clock", "prompt": "A live clock that shows the current time and updates every second." },
+  { "id": "gallery", "prompt": "A gallery of four photos with captions." }
+]

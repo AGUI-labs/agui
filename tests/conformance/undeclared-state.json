@@ -1,0 +1,1 @@
+{"name":"binding to undeclared state","expect":["UI3003"],"input":{"specVersion":"1","root":{"kind":"component","name":"Text","props":{"content":{"bind":"state.nope"}}}}}

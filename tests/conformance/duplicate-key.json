@@ -1,0 +1,1 @@
+{"name":"duplicate keys","expect":["UI3001"],"input":{"specVersion":"1","root":{"kind":"fragment","children":[{"kind":"text","key":"a","value":"1"},{"kind":"text","key":"a","value":"2"}]}}}

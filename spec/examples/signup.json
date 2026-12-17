@@ -1,0 +1,26 @@
+{
+  "specVersion": "1",
+  "state": {
+    "name": { "type": "string", "initial": "" },
+    "open": { "type": "boolean", "initial": false },
+    "qty": { "type": "number", "initial": 1 }
+  },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Order" },
+    "children": [
+      { "kind": "component", "name": "Input", "props": { "label": "Name", "value": { "bind": "state.name" } },
+        "on": { "change": [ { "action": "state.set", "target": "name", "value": { "bind": "event.value" } } ] } },
+      { "kind": "component", "name": "Text", "props": { "content": { "fn": "concat", "args": [ "Hello, ", { "bind": "state.name" } ] } },
+        "visible": { "fn": "gt", "args": [ { "fn": "length", "args": [ { "bind": "state.name" } ] }, 0 ] } },
+      { "kind": "component", "name": "Text", "props": { "content": { "fn": "concat", "args": [ "Quantity: ", { "bind": "state.qty" } ] } } },
+      { "kind": "component", "name": "Button", "props": { "label": "More", "variant": "secondary" },
+        "on": { "press": [ { "action": "state.update", "target": "qty", "op": "inc" } ] } },
+      { "kind": "component", "name": "Button", "props": { "label": "Less", "variant": "secondary",
+          "disabled": { "fn": "lte", "args": [ { "bind": "state.qty" }, 1 ] } },
+        "on": { "press": [ { "action": "state.update", "target": "qty", "op": "dec" } ] } },
+      { "kind": "component", "name": "Button", "props": { "label": "Toggle details" },
+        "on": { "press": [ { "action": "state.update", "target": "open", "op": "toggle" } ] } },
+      { "kind": "component", "name": "Text", "props": { "content": "Delivery in 3 to 5 days." }, "visible": { "bind": "state.open" } }
+    ]
+  }
+}

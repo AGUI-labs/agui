@@ -1,0 +1,1 @@
+{"name":"align outside the enum","expect":["UI2009"],"input":{"specVersion":"1","root":{"kind":"component","name":"Table","props":{"columns":[{"key":"a","label":"A","align":"middle"}],"rows":[]}}}}

@@ -1,0 +1,1 @@
+{"name":"valid text and card","expect":[],"input":{"specVersion":"1","root":{"kind":"component","name":"Card","children":[{"kind":"component","name":"Text","props":{"content":"hi"}}]}}}

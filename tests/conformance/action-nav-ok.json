@@ -1,0 +1,1 @@
+{"name":"nav.go to a relative path","expect":[],"input":{"specVersion":"1","root":{"kind":"component","name":"Button","props":{"label":"x"},"on":{"press":[{"action":"nav.go","to":"/pricing"}]}}}}

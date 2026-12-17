@@ -1,0 +1,370 @@
+{
+ "_doc": "Behaviour scenarios for the list and resource tasks (tasks.lists.json). Written against the task prompts only. _mocks: fetch answers by URL, used in order (the last repeats); delayMs delays each answer. Step wait: milliseconds. Regexes are case-insensitive. todo-add and tags add 6 and 4 items so a fixed number of hard-coded slots cannot pass (a first version with 2 items let a 5-slot fake pass).",
+ "_mocks": {
+  "https://api.example.com/weather": {
+   "delayMs": 300,
+   "responses": [
+    {
+     "json": {
+      "city": "Pune",
+      "tempC": 21
+     }
+    },
+    {
+     "json": {
+      "city": "Delhi",
+      "tempC": 35
+     }
+    }
+   ]
+  },
+  "https://api.example.com/users": {
+   "delayMs": 300,
+   "responses": [
+    {
+     "json": {
+      "users": [
+       {
+        "name": "Asha",
+        "email": "asha@example.com"
+       },
+       {
+        "name": "Dev",
+        "email": "dev@example.com"
+       },
+       {
+        "name": "Mia",
+        "email": "mia@example.com"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "https://api.example.com/quote": {
+   "delayMs": 200,
+   "responses": [
+    {
+     "status": 500
+    },
+    {
+     "json": {
+      "text": "Stay hungry"
+     }
+    }
+   ]
+  }
+ },
+ "todo-add": [
+  {
+   "expect": "\\b0\\b"
+  },
+  {
+   "type": "milk",
+   "into": 0
+  },
+  {
+   "click": "^\\s*add"
+  },
+  {
+   "type": "eggs",
+   "into": 0
+  },
+  {
+   "click": "^\\s*add"
+  },
+  {
+   "type": "bread",
+   "into": 0
+  },
+  {
+   "click": "^\\s*add"
+  },
+  {
+   "type": "rice",
+   "into": 0
+  },
+  {
+   "click": "^\\s*add"
+  },
+  {
+   "type": "tea",
+   "into": 0
+  },
+  {
+   "click": "^\\s*add"
+  },
+  {
+   "type": "jam",
+   "into": 0
+  },
+  {
+   "click": "^\\s*add"
+  },
+  {
+   "expect": "milk"
+  },
+  {
+   "expect": "eggs"
+  },
+  {
+   "expect": "bread"
+  },
+  {
+   "expect": "rice"
+  },
+  {
+   "expect": "tea"
+  },
+  {
+   "expect": "jam"
+  },
+  {
+   "expect": "\\b6\\b"
+  },
+  {
+   "click": "delete",
+   "nth": 0
+  },
+  {
+   "expectNot": "milk"
+  },
+  {
+   "expect": "jam"
+  },
+  {
+   "expect": "\\b5\\b"
+  }
+ ],
+ "todo-complete": [
+  {
+   "expectNot": "\\bdone\\b"
+  },
+  {
+   "click": "complete",
+   "nth": 1
+  },
+  {
+   "expect": "^(?:(?!done)[\\s\\S])*done(?:(?!done)[\\s\\S])*$",
+   "note": "exactly one Done"
+  },
+  {
+   "click": "complete",
+   "nth": 0
+  },
+  {
+   "expect": "done[\\s\\S]*done"
+  }
+ ],
+ "contacts": [
+  {
+   "expect": "asha"
+  },
+  {
+   "expect": "mia"
+  },
+  {
+   "click": "remove first"
+  },
+  {
+   "expectNot": "asha"
+  },
+  {
+   "expect": "dev"
+  },
+  {
+   "click": "remove first"
+  },
+  {
+   "click": "remove first"
+  },
+  {
+   "expect": "mia"
+  },
+  {
+   "expectNot": "sam@"
+  },
+  {
+   "click": "remove first"
+  },
+  {
+   "expectNot": "mia"
+  }
+ ],
+ "shopping-numbered": [
+  {
+   "expect": "1\\s*[.)]?\\s*milk"
+  },
+  {
+   "expect": "4\\s*[.)]?\\s*rice"
+  },
+  {
+   "expectNot": "nothing here"
+  },
+  {
+   "click": "clear"
+  },
+  {
+   "expectNot": "milk"
+  },
+  {
+   "expect": "nothing here"
+  }
+ ],
+ "tags": [
+  {
+   "expect": "design"
+  },
+  {
+   "expect": "code"
+  },
+  {
+   "click": "^\\s*(x|×|✕|✖|remove|delete)\\s*$",
+   "nth": 0
+  },
+  {
+   "expectNot": "design"
+  },
+  {
+   "expect": "code"
+  },
+  {
+   "type": "ux",
+   "into": 0
+  },
+  {
+   "click": "add tag"
+  },
+  {
+   "type": "ui",
+   "into": 0
+  },
+  {
+   "click": "add tag"
+  },
+  {
+   "type": "api",
+   "into": 0
+  },
+  {
+   "click": "add tag"
+  },
+  {
+   "type": "ops",
+   "into": 0
+  },
+  {
+   "click": "add tag"
+  },
+  {
+   "expect": "ux"
+  },
+  {
+   "expect": "ui"
+  },
+  {
+   "expect": "api"
+  },
+  {
+   "expect": "ops"
+  },
+  {
+   "expect": "code"
+  }
+ ],
+ "scoreboard": [
+  {
+   "expect": "ann"
+  },
+  {
+   "click": "\\+\\s*1",
+   "nth": 1
+  },
+  {
+   "click": "\\+\\s*1",
+   "nth": 1
+  },
+  {
+   "click": "\\+\\s*1",
+   "nth": 0
+  },
+  {
+   "expect": "\\b2\\b"
+  },
+  {
+   "expect": "\\b1\\b"
+  },
+  {
+   "expectNot": "\\b3\\b"
+  }
+ ],
+ "weather-load": [
+  {
+   "expect": "loading"
+  },
+  {
+   "wait": 700
+  },
+  {
+   "expect": "pune"
+  },
+  {
+   "expect": "21"
+  },
+  {
+   "expectNot": "loading"
+  },
+  {
+   "click": "reload"
+  },
+  {
+   "wait": 700
+  },
+  {
+   "expect": "delhi"
+  },
+  {
+   "expect": "35"
+  }
+ ],
+ "users-load": [
+  {
+   "expect": "loading"
+  },
+  {
+   "wait": 700
+  },
+  {
+   "expect": "asha@example\\.com"
+  },
+  {
+   "expect": "dev@example\\.com"
+  },
+  {
+   "expect": "mia@example\\.com"
+  },
+  {
+   "expectNot": "loading"
+  }
+ ],
+ "quote-retry": [
+  {
+   "wait": 600
+  },
+  {
+   "expect": "could not load"
+  },
+  {
+   "click": "retry"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "expect": "stay hungry"
+  },
+  {
+   "expectNot": "could not load"
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+  "specVersion": "1",
+  "state": {
+    "name": { "type": "string", "initial": "" },
+    "agree": { "type": "boolean", "initial": false },
+    "alerts": { "type": "boolean", "initial": false },
+    "step": { "type": "number", "initial": 1 },
+    "count": { "type": "number", "initial": 42 },
+    "liked": { "type": "boolean", "initial": false }
+  },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Kit demo", "subtitle": "Every line here is driven by state" },
+    "children": [
+      { "kind": "component", "name": "Input", "props": { "label": "Name", "value": { "bind": "state.name" } },
+        "on": { "change": [ { "action": "state.set", "target": "name", "value": { "bind": "event.value" } } ] } },
+      { "kind": "component", "name": "Heading", "props": { "text": { "fn": "concat", "args": [ "Hello, ", { "bind": "state.name" } ] }, "level": 3 },
+        "visible": { "fn": "gt", "args": [ { "fn": "length", "args": [ { "bind": "state.name" } ] }, 0 ] } },
+      { "kind": "component", "name": "Checkbox", "props": { "label": "I agree", "checked": { "bind": "state.agree" } },
+        "on": { "change": [ { "action": "state.set", "target": "agree", "value": { "bind": "event.checked" } } ] } },
+      { "kind": "component", "name": "Switch", "props": { "label": "Alerts", "checked": { "bind": "state.alerts" } },
+        "on": { "change": [ { "action": "state.set", "target": "alerts", "value": { "bind": "event.checked" } } ] } },
+      { "kind": "component", "name": "Text", "props": { "text": "Alerts are on." }, "visible": { "bind": "state.alerts" } },
+      { "kind": "component", "name": "Progress", "props": { "label": "Step", "value": { "fn": "mul", "args": [ { "bind": "state.step" }, 25 ] } } },
+      { "kind": "component", "name": "Row", "children": [
+        { "kind": "component", "name": "Button", "props": { "label": "Back", "variant": "secondary", "disabled": { "fn": "lte", "args": [ { "bind": "state.step" }, 1 ] } },
+          "on": { "press": [ { "action": "state.update", "target": "step", "op": "dec" } ] } },
+        { "kind": "component", "name": "Button", "props": { "label": "Next", "disabled": { "fn": "gte", "args": [ { "bind": "state.step" }, 4 ] } },
+          "on": { "press": [ { "action": "state.update", "target": "step", "op": "inc" } ] } }
+      ] },
+      { "kind": "component", "name": "Row", "children": [
+        { "kind": "component", "name": "Text", "props": { "text": { "fn": "concat", "args": [ { "bind": "state.count" }, " likes" ] } } },
+        { "kind": "component", "name": "Button", "props": { "label": { "fn": "if", "args": [ { "bind": "state.liked" }, "Liked", "Like" ] }, "variant": { "fn": "if", "args": [ { "bind": "state.liked" }, "secondary", "primary" ] } },
+          "on": { "press": [
+            { "action": "state.set", "target": "count", "value": { "fn": "if", "args": [ { "bind": "state.liked" }, { "fn": "sub", "args": [ { "bind": "state.count" }, 1 ] }, { "fn": "add", "args": [ { "bind": "state.count" }, 1 ] } ] } },
+            { "action": "state.update", "target": "liked", "op": "toggle" }
+          ] } }
+      ] }
+    ]
+  }
+}

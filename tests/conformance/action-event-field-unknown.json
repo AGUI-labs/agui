@@ -1,0 +1,1 @@
+{"name":"event field that the event does not carry","expect":["UI3007"],"input":{"specVersion":"1","state":{"name":{"type":"string","initial":""},"count":{"type":"number","initial":0},"on":{"type":"boolean","initial":false}},"root":{"kind":"component","name":"Input","props":{"label":"Name"},"on":{"change":[{"action":"state.set","target":"name","value":{"bind":"event.text"}}]}}}}

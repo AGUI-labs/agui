@@ -1,0 +1,211 @@
+{
+  "specVersion": "1",
+  "meta": {
+    "registry": "registry/minimal-ui/manifest.json"
+  },
+  "state": {
+    "todos": {
+      "type": "array",
+      "items": {
+        "fields": {
+          "title": "string",
+          "done": "boolean"
+        }
+      },
+      "initial": [
+        {
+          "title": "Buy milk",
+          "done": false
+        }
+      ]
+    },
+    "draft": {
+      "type": "string",
+      "initial": ""
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Card",
+    "props": {
+      "title": "Todos"
+    },
+    "children": [
+      {
+        "kind": "each",
+        "of": {
+          "bind": "state.todos"
+        },
+        "as": "todo",
+        "children": [
+          {
+            "kind": "component",
+            "name": "Stack",
+            "children": [
+              {
+                "kind": "component",
+                "name": "Text",
+                "props": {
+                  "content": {
+                    "fn": "concat",
+                    "args": [
+                      {
+                        "fn": "add",
+                        "args": [
+                          {
+                            "bind": "index"
+                          },
+                          1
+                        ]
+                      },
+                      ". ",
+                      {
+                        "bind": "todo.title"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "kind": "component",
+                "name": "Badge",
+                "props": {
+                  "label": "done"
+                },
+                "visible": {
+                  "bind": "todo.done"
+                }
+              },
+              {
+                "kind": "component",
+                "name": "Button",
+                "props": {
+                  "label": "Toggle"
+                },
+                "on": {
+                  "press": [
+                    {
+                      "action": "list.set",
+                      "target": "todos",
+                      "index": {
+                        "bind": "index"
+                      },
+                      "field": "done",
+                      "value": {
+                        "fn": "not",
+                        "args": [
+                          {
+                            "bind": "todo.done"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "component",
+                "name": "Button",
+                "props": {
+                  "label": "Delete"
+                },
+                "on": {
+                  "press": [
+                    {
+                      "action": "list.remove",
+                      "target": "todos",
+                      "index": {
+                        "bind": "index"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "component",
+        "name": "Input",
+        "props": {
+          "label": "New todo",
+          "value": {
+            "bind": "state.draft"
+          }
+        },
+        "on": {
+          "change": [
+            {
+              "action": "state.set",
+              "target": "draft",
+              "value": {
+                "bind": "event.value"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Button",
+        "props": {
+          "label": "Add",
+          "disabled": {
+            "fn": "eq",
+            "args": [
+              {
+                "fn": "length",
+                "args": [
+                  {
+                    "bind": "state.draft"
+                  }
+                ]
+              },
+              0
+            ]
+          }
+        },
+        "on": {
+          "press": [
+            {
+              "action": "list.append",
+              "target": "todos",
+              "value": {
+                "title": {
+                  "bind": "state.draft"
+                },
+                "done": false
+              }
+            },
+            {
+              "action": "state.set",
+              "target": "draft",
+              "value": ""
+            }
+          ]
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "content": {
+            "fn": "concat",
+            "args": [
+              {
+                "fn": "length",
+                "args": [
+                  {
+                    "bind": "state.todos"
+                  }
+                ]
+              },
+              " items"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

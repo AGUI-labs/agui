@@ -1,0 +1,1 @@
+{"name":"typo in prop name","expect":["UI2004"],"input":{"specVersion":"1","root":{"kind":"component","name":"Card","props":{"varient":"flat"}}}}

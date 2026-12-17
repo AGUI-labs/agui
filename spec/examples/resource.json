@@ -1,0 +1,103 @@
+{
+  "specVersion": "1",
+  "meta": {
+    "registry": "registry/minimal-ui/manifest.json"
+  },
+  "state": {
+    "city": {
+      "type": "string",
+      "initial": "-"
+    },
+    "busy": {
+      "type": "boolean",
+      "initial": false
+    },
+    "err": {
+      "type": "string",
+      "initial": ""
+    }
+  },
+  "resources": {
+    "weather": {
+      "url": "https://api.example.com/w",
+      "into": "city",
+      "path": "data.city",
+      "loading": "busy",
+      "error": "err"
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Card",
+    "props": {
+      "title": "Weather"
+    },
+    "children": [
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "content": {
+            "fn": "if",
+            "args": [
+              {
+                "bind": "state.busy"
+              },
+              "Loading...",
+              {
+                "fn": "concat",
+                "args": [
+                  "City: ",
+                  {
+                    "bind": "state.city"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "content": {
+            "bind": "state.err"
+          }
+        },
+        "visible": {
+          "fn": "gt",
+          "args": [
+            {
+              "fn": "length",
+              "args": [
+                {
+                  "bind": "state.err"
+                }
+              ]
+            },
+            0
+          ]
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Button",
+        "props": {
+          "label": "Reload",
+          "disabled": {
+            "bind": "state.busy"
+          }
+        },
+        "on": {
+          "press": [
+            {
+              "action": "resource.refetch",
+              "resource": "weather"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

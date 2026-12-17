@@ -1,0 +1,1 @@
+{"name":"target state not declared","expect":["UI3006"],"input":{"specVersion":"1","state":{"name":{"type":"string","initial":""},"count":{"type":"number","initial":0},"on":{"type":"boolean","initial":false}},"root":{"kind":"component","name":"Button","props":{"label":"x"},"on":{"press":[{"action":"state.update","target":"cnt","op":"inc"}]}}}}

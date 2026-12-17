@@ -1,0 +1,7 @@
+{
+  "specVersion": "1",
+  "root": { "kind": "component", "name": "Table", "props": {
+    "caption": "Order",
+    "columns": [ { "key": "item", "label": "Item" }, { "key": "qty", "label": "Qty", "align": "right" } ],
+    "rows": [ { "item": "Tea", "qty": 2 }, { "item": "Rice", "qty": 10 } ] } }
+}

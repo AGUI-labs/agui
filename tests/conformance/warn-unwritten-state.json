@@ -1,0 +1,1 @@
+{"name":"state that nothing ever changes warns","expect":[],"warnings":["UI3010"],"input":{"specVersion":"1","state":{"now":{"type":"string","initial":"--:--"}},"root":{"kind":"component","name":"Text","props":{"content":{"bind":"state.now"}}}}}

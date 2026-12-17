@@ -1,0 +1,1 @@
+{"name":"action not allowlisted","expect":["UI3002"],"input":{"specVersion":"1","root":{"kind":"component","name":"Button","props":{"label":"x"},"on":{"press":[{"action":"eval"}]}}}}

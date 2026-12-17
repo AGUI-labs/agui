@@ -1,0 +1,1 @@
+{"name":"component that takes no children","expect":["UI2007"],"input":{"specVersion":"1","root":{"kind":"component","name":"Text","props":{"content":"a"},"children":[{"kind":"text","value":"b"}]}}}

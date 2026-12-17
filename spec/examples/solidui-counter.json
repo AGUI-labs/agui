@@ -1,0 +1,14 @@
+{
+  "specVersion": "1",
+  "state": { "count": { "type": "number", "initial": 0 } },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Counter" },
+    "children": [
+      { "kind": "component", "name": "Row", "children": [
+        { "kind": "component", "name": "Heading", "props": { "text": { "bind": "state.count" }, "level": 2 } },
+        { "kind": "component", "name": "Button", "props": { "label": "Add" },
+          "on": { "press": [ { "action": "state.update", "target": "count", "op": "inc" } ] } }
+      ] }
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"name":"javascript url rejected","expect":["UI4004"],"input":{"specVersion":"1","root":{"kind":"element","tag":"a","props":{"href":"javascript:alert(1)"},"children":[{"kind":"text","value":"x"}]}}}

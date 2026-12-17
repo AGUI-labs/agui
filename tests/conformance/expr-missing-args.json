@@ -1,0 +1,1 @@
+{"name":"expression without args","expect":["UI3013"],"input":{"specVersion":"1","root":{"kind":"fragment","children":[{"kind":"component","name":"Button","props":{"label":"Go"},"on":{"press":[{"action":"state.update","target":"n","op":"inc"}]}},{"kind":"component","name":"Text","props":{"content":"x"},"visible":{"fn":"not"}}]},"state":{"n":{"type":"number","initial":0}}}}

@@ -1,0 +1,26 @@
+{
+  "specVersion": "1",
+  "state": {
+    "name": { "type": "string", "initial": "" },
+    "plan": { "type": "string", "initial": "" },
+    "agree": { "type": "boolean", "initial": false },
+    "confirm": { "type": "boolean", "initial": false }
+  },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Create account" },
+    "children": [
+      { "kind": "component", "name": "Avatar", "props": { "name": "New user" } },
+      { "kind": "component", "name": "Input", "props": { "label": "Full name", "value": { "bind": "state.name" } },
+        "on": { "change": [ { "action": "state.set", "target": "name", "value": { "bind": "event.value" } } ] } },
+      { "kind": "component", "name": "Select", "props": { "label": "Plan", "options": ["Free", "Pro", "Team"], "value": { "bind": "state.plan" } },
+        "on": { "change": [ { "action": "state.set", "target": "plan", "value": { "bind": "event.value" } } ] } },
+      { "kind": "component", "name": "Checkbox", "props": { "label": "I agree to the terms", "checked": { "bind": "state.agree" } },
+        "on": { "change": [ { "action": "state.set", "target": "agree", "value": { "bind": "event.checked" } } ] } },
+      { "kind": "component", "name": "Button", "props": { "label": "Create", "disabled": { "fn": "or", "args": [ { "fn": "not", "args": [ { "bind": "state.agree" } ] }, { "fn": "eq", "args": [ { "fn": "length", "args": [ { "bind": "state.name" } ] }, 0 ] } ] } },
+        "on": { "press": [ { "action": "state.set", "target": "confirm", "value": true } ] } },
+      { "kind": "component", "name": "Modal", "props": { "open": { "bind": "state.confirm" }, "title": "Account created" },
+        "on": { "close": [ { "action": "state.set", "target": "confirm", "value": false } ] },
+        "children": [ { "kind": "component", "name": "Text", "props": { "text": { "fn": "concat", "args": [ "Welcome, ", { "bind": "state.name" } ] } } } ] }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+export type Ctx = { props: Record<string, unknown>; emit(event: string, payload?: Record<string, unknown>): void };
+export type Component = { el: Node; mount?: Node; set?(name: string, value: unknown): void };
+export type Implementation = Record<string, (ctx: Ctx) => Component>;
+export interface MountOptions { wasm?: BufferSource | URL | Response; onNavigate?(to: string): void; fetch?: typeof fetch }
+export const minimalUi: Implementation;
+export const solidUi: Implementation;
+export function mount(root: Element, artifact: object | string, implementation: Implementation, opts?: MountOptions): Promise<{ dispose(): void }>;

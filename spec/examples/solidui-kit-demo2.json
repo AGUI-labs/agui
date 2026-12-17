@@ -1,0 +1,40 @@
+{
+  "specVersion": "1",
+  "state": {
+    "plan": { "type": "string", "initial": "Free" },
+    "day": { "type": "string", "initial": "2026-12-17" },
+    "confirm": { "type": "boolean", "initial": false },
+    "done": { "type": "boolean", "initial": false }
+  },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "More components" },
+    "children": [
+      { "kind": "component", "name": "Row", "children": [
+        { "kind": "component", "name": "Avatar", "props": { "name": "Asha Rao" } },
+        { "kind": "component", "name": "Tooltip", "props": { "title": "Your current plan" }, "children": [
+          { "kind": "component", "name": "Badge", "props": { "label": { "bind": "state.plan" } } }
+        ] }
+      ] },
+      { "kind": "component", "name": "Select", "props": { "label": "Plan", "options": ["Free", "Pro", "Team"], "value": { "bind": "state.plan" } },
+        "on": { "change": [ { "action": "state.set", "target": "plan", "value": { "bind": "event.value" } } ] } },
+      { "kind": "component", "name": "Text", "props": { "text": { "fn": "concat", "args": [ "Plan: ", { "bind": "state.plan" } ] } } },
+      { "kind": "component", "name": "DatePicker", "props": { "label": "Start date", "value": { "bind": "state.day" } },
+        "on": { "change": [ { "action": "state.set", "target": "day", "value": { "bind": "event.value" } } ] } },
+      { "kind": "component", "name": "Text", "props": { "text": { "fn": "concat", "args": [ "Starts: ", { "bind": "state.day" } ] } } },
+      { "kind": "component", "name": "Skeleton", "props": { "lines": 3 }, "visible": { "fn": "not", "args": [ { "bind": "state.done" } ] } },
+      { "kind": "component", "name": "Button", "props": { "label": "Delete account", "variant": "danger" },
+        "on": { "press": [ { "action": "state.set", "target": "confirm", "value": true } ] } },
+      { "kind": "component", "name": "Modal", "props": { "open": { "bind": "state.confirm" }, "title": "Delete account?" },
+        "on": { "close": [ { "action": "state.set", "target": "confirm", "value": false } ] },
+        "children": [
+          { "kind": "component", "name": "Text", "props": { "text": "This cannot be undone." } },
+          { "kind": "component", "name": "Row", "children": [
+            { "kind": "component", "name": "Button", "props": { "label": "Cancel", "variant": "secondary" },
+              "on": { "press": [ { "action": "state.set", "target": "confirm", "value": false } ] } },
+            { "kind": "component", "name": "Button", "props": { "label": "Confirm", "variant": "danger" },
+              "on": { "press": [ { "action": "state.set", "target": "done", "value": true }, { "action": "state.set", "target": "confirm", "value": false } ] } }
+          ] }
+        ] }
+    ]
+  }
+}
