@@ -9,19 +9,7 @@
   <img src="docs/assets/pipeline.svg" alt="Person asks an AI agent. The agent writes Luna JSON. The Rust compiler checks it against the component registry and sends errors back until it is valid. The Rust runtime then runs it and draws your own components." width="100%"/>
 </p>
 
-```sh
-$ echo '{"specVersion":"1","root":{"kind":"component","name":"Buton","props":{"label":"Hi"}}}' \
-    | luna check - --registry registry/solidui/manifest.json
-
-error[UI2001]: Component 'Buton' is not in registry 'solidui'
-  --> /root/name
-  = did you mean "Button"?
-  = allowed: ["Accordion","Avatar","Badge","Button","Card", ...]
-
-1 error(s). Nothing written.
-```
-
-An agent reads that message, fixes its own document, and checks again. That loop is the product.
+When a document is wrong, the compiler answers with the error, the JSON path and a fix. An agent reads it, fixes its own document, and checks again. That loop is the product.
 
 ## Contents
 
