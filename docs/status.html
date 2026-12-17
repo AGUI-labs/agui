@@ -74,7 +74,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 </head>
 <body>
 <main>
-<div class="kicker">Luna · project status · Status v16 · milestone 1.4 · 17 December 2026</div>
+<div class="kicker">Luna · project status · Status v19 · milestone 1.5 · 17 December 2026</div>
 <h1>Luna: ab tak kya hua, kya baki hai</h1>
 <p class="lede">Spec 1.2 (typed arrays, Table) ho gaya, aur <strong>Rust runtime ka pehla slice chal raha hai</strong>: <code>luna-runtime</code> crate (state, fine-grained updates, <code>visible</code>, actions, command buffer), wasm build, browser host <code>renderer-web-batched</code>. Wahi 15 behaviour scenarios ab Rust runtime se chalte hain: 9 runs 15/15, aur purana spec-1.0 run 7/15, bilkul JS reference jaisa (parity). <strong>Par speed abhi JS reference se dheemi hai</strong> (10k nodes: mount barabar, ~60 ms; burst 12 vs 9 ms). Baaki: solidUI ke Solid kit ko runtime se jodna, signals/patch ka dusra rasta, native renderers.</p>
 
@@ -126,7 +126,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
     <tr><td>Compiler aur runtime dono Rust mein</td><td>Option 1 ka hissa. Compiler abhi Rust mein bana hai</td><td>Architecture artifact, "Decided" box</td></tr>
     <tr><td>Registry = ek manifest file ka direct link, sha256 se pin. Hosted service abhi nahi</td><td>Simple, koi bhi static host par rakh sakta hai</td><td><code>docs/PRIORITIES.md</code>, <code>docs/REGISTRY.md</code></td></tr>
     <tr><td>Registry framework-neutral. Implementation kisi bhi framework mein</td><td>Kal koi apni registry laye (React, Flutter, SwiftUI) to chale</td><td><code>docs/REGISTRY.md</code></td></tr>
-    <tr><td>Naam: Luna</td><td>Tumne chuna. Risk: crypto token se confusion, npm par <code>luna</code> aur <code>luna-ui</code> taken</td><td>Chat</td></tr>
+    <tr><td>Naam: Luna</td><td><strong>Final (tumne tay kiya, 17 Dec 2026).</strong> Jaante hue risk: crypto token se confusion, npm par <code>luna</code> aur <code>luna-ui</code> taken. Package naam (jaise <code>@luna/web</code>) aur domain/GitHub org alag se chunne honge, naam badalne ka sawal nahi</td><td>Chat</td></tr>
     <tr><td>Runtime se pehle eval</td><td>Pehle pata karo ki JSON approach agents ke liye kaam karti hai ya nahi</td><td><code>docs/PRIORITIES.md</code></td></tr>
   </table></div>
   <h3>Abhi tay nahi hue</h3>
@@ -167,6 +167,25 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
       <li><strong>Arrays aur <code>each</code> (spec 1.4):</strong> <code>state</code> mein <code>"type":"array"</code> (typed <code>items</code>), <code>{"kind":"each","of":...,"as":"todo"}</code>, item bindings <code>todo.title</code> / <code>index</code>, actions <code>list.append/remove/set/clear</code>. Resource se list bhi bhar sakti hai (har item strict check). Codes UI3016, UI3017, UI3018. Runtime har item ke liye template ki copy banata hai (dynamic node ids, scopes, ids reuse), sirf badla hua field update hota hai. Ek level (nested each nahi), matching position se (key nahi)</li>
       <li><strong>Resources (spec 1.3):</strong> <code>resources.&lt;name&gt; = {url (https only), into, path?, loading?, error?, auto?}</code>. Runtime fetch effect deta hai, host fetch karta hai (no cookies, 15 s timeout). Pehle frame mein loading true, har request ka id (purana jawab ignore), fail par purani value + error message. Codes UI3014, UI3015. <code>nav.go</code> host tak jaata hai (<code>#anchor</code> hash, baaki <code>onNavigate</code> ya page chhodna)</li>
       <li><code>luna build</code> ab compact JSON likhta hai; <code>--strip</code> source map aur generated keys hataata hai (1.6 MB se 1.1 MB, 10k nodes)</li>
+    </ul></div>
+    <div class="card"><h3>solidUI mein Luna (dev routes)</h3><ul>
+      <li><strong><code>/luna/studio</code>: prompt likho, UI bane.</strong> Model Luna JSON likhta hai, compiler check karta hai, errors wapas jaate hain (2 fix rounds), phir Rust runtime preview chalata hai. Compiler loop page par dikhta hai. Abhi local: <code>node tools/studio/server.mjs</code> (127.0.0.1:8787, sirf localhost pages, model bina tools ke). Ek prompt (todo + count) pehli draft mein valid, click karke chala, 0 console errors. Fix-loop ka display, aur doosre prompts test nahi hue</li>
+      <li><code>/luna</code> overview: pipeline, ek live Rust-runtime todo card, numbers, kaun sa page kis engine par chalta hai</li>
+      <li><code>/luna/components</code>: 24 components, Preview/Code. <strong>Engine toggle</strong>: Rust runtime (wasm) ya Solid kit ka apna signals runtime. Same artifact, 24 mein se har card dono par render hota hai aur visible text same hai (Chrome check)</li>
+      <li><code>/luna/playground</code>: JSON paste karo, <strong>compiler wasm mein</strong> (CLI wala hi Rust code) typing ke saath check karta hai, hints dikhata hai, valid ho to Rust runtime par chalta hai. Koi install, koi server nahi</li>
+      <li><code>/luna/lists</code>: todo (each + list actions), tags, prices (resource se list), role filter (<code>{role}</code> url placeholder), weather (<code>fields</code>). <strong>Components ab asli solidUI Solid kit hain, engine Rust runtime</strong> (Solid wasm host adapter <code>src/luna/solidHost.tsx</code>). Fake <code>fetch</code> (offline)</li>
+      <li><code>/luna/skill</code>: SKILL.md wahi text jo agents padhte hain; <code>/skills/luna</code> mein bhi (Skills &amp; Guides, ab 26)</li>
+      <li><code>/luna/eval</code>: agent eval ke numbers aur caveats</li>
+      <li>Kit ka <strong>Select bug</strong> mila aur theek kiya: Solid 2.0 mein effect ke andar <code>setItems</code> ke turant baad <code>items()</code> padhne par purani list milti hai, to preset value hone par bhi placeholder dikhta tha (dono engines par). <code>_common/select/index.tsx</code> mein chhota fix. Ye tumhari library ka shared component hai, diff dekh lena</li>
+      <li><code>node tools/sync-solidui.mjs</code>: gallery, demos, wasm runtime, compiler wasm, manifest, skill ek command se solidUI mein refresh. Real Chrome check: sab pages, add/remove, resource fill, reload, Code tab, 0 console errors. solidUI: 67 tests, production build pass (wasm bundle hota hai). <code>/luna/*</code> production mein abhi bhi 404 (prerender list static)</li>
+    </ul></div>
+    <div class="card"><h3>Agents ke liye tools (1.5)</h3><ul>
+      <li><code>luna check - --json</code>: document stdin se, ek JSON object (<code>ok</code>, counts, registry hash, diagnostics). Exit 1 on errors. 3 CLI integration tests</li>
+      <li><code>luna registry check manifest [--examples file]</code>: manifest lint (types, defaults, enums, children rules, descriptions) + har example compile + har component ka example. solidui: 24 components, 24 examples, 0 errors</li>
+      <li><strong>Compiler wasm</strong> (<code>crates/luna-compiler-wasm</code>, 158 KB gzip): 135 conformance fixtures wasm se, 20 artifact hashes CLI se compare: 0 failure</li>
+      <li><strong>Spec 1.5:</strong> resource url mein <code>{state}</code> placeholders (host mein nahi, array state nahi, UI3019/UI3015), percent-encoded, request start par current value. State badalne se apne aap fetch nahi hota: set + <code>resource.refetch</code> ek handler mein. 10 fixtures, 2 runtime tests, Chrome mein role filter</li>
+      <li><strong>MCP server</strong> (<code>tools/mcp</code>): <code>luna_language</code>, <code>luna_components</code>, <code>luna_check</code>. 15 protocol checks. Asli client (Claude Desktop/Code) se abhi try nahi kiya. Bundled registries hi, links sirf <code>LUNA_MCP_ALLOW_LINKS=1</code> par</li>
+      <li>Host contract mein <code>dispose()</code> (framework roots leak na hon)</li>
     </ul></div>
     <div class="card"><h3>Tooling</h3><ul>
       <li>CLI: <code>luna check</code> aur <code>luna build</code></li>
@@ -216,15 +235,15 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
     <tr><th>#</th><th>Kaam</th><th>Kyun is order mein</th><th>Size</th></tr>
     <tr><td><span class="chip c-ok">P0 done</span></td><td><strong>Spec ko expressive banao:</strong> <code>visible</code> (conditional rendering), chhote typed expressions (compare, add, length, if, min/max), state-driven props (<code>disabled</code>), node par unknown fields reject karna (taaki <code>"if"</code> jaisi galat key chupchap ignore na ho)</td><td>Iske bina "valid" ka matlab kam hai. Eval ne yahi dikhaya</td><td>M</td></tr>
     <tr><td><span class="chip c-ok">P1 done</span></td><td><strong>Eval mein behaviour naapo:</strong> click/type/assert scenarios, <code>--fix-warnings</code>, haiku x3 + sonnet. Baaki: screenshots/visual quality compare</td><td>Validity quality nahi hai</td><td>S baaki</td></tr>
-    <tr><td><span class="chip c-p">P1b open</span></td><td><strong><code>luna registry check</code>:</strong> manifest validate + har component ka example compile</td><td>Kal koi aur registry laye to ye chahiye. Chhota kaam</td><td>S</td></tr>
-    <tr><td><span class="chip c-part">P2 mostly</span></td><td><strong>solidUI integration:</strong> manifest, eval, Solid kit (24 components), <code>/luna</code> gallery (code + preview) ho gaya. Baaki: Solid kit ko <code>each</code>/resources/Rust runtime par lana, naya manifest deploy (tumhara)</td><td>Tumhari asli registry par end-to-end proof. PoC <code>JsonTreeRenderer</code> reference hai, target nahi</td><td>M</td></tr>
+    <tr><td><span class="chip c-ok">P1b done</span></td><td><strong><code>luna registry check</code>:</strong> manifest validate + har component ka example compile</td><td>Kal koi aur registry laye to ye chahiye</td><td>S</td></tr>
+    <tr><td><span class="chip c-part">P2 mostly</span></td><td><strong>solidUI integration:</strong> manifest, eval, Solid kit (24 components), <code>/luna</code> gallery (code + preview) ho gaya. Solid kit ab Rust runtime par chalta hai (<code>each</code>/resources dono). Baaki: naya manifest deploy (tumhara)</td><td>Tumhari asli registry par end-to-end proof. PoC <code>JsonTreeRenderer</code> reference hai, target nahi</td><td>M</td></tr>
     <tr><td><span class="chip c-part">P2b mostly</span></td><td>Registry mein aur components: Checkbox, Select, Tabs, Dialog, Table, Image ho gaye. <strong>Chart baaki</strong></td><td>Registry data hai, sasta</td><td>S</td></tr>
     <tr><td><span class="chip c-p">P3</span></td><td>Strategy: A2UI compatibility, authoring format (flat ya nested), kya agents ko hosted registry chahiye</td><td>P0 ke baad, kyunki spec ka shape badal sakta hai</td><td>S (decisions)</td></tr>
-    <tr><td><span class="chip c-part">P4 shuru</span></td><td><strong>Rust runtime (sirf browser):</strong> core, wasm, web host, parity test ho gaye. TS SDK <code>@luna/web</code> ho gaya (ESM, types, <code>mount()</code>, 2 mounts ek wasm share karte hain, dispose). Spec 1.3 (resources, nav) aur 1.4 (arrays, <code>each</code>, list actions) bhi Rust runtime mein. Baaki: Solid kit ko runtime par chalana, JS preview <code>each</code> nahi chalata (retire ya update), URL templating, item <code>key</code>, nested each, burst speed, Swift/Kotlin baad mein</td><td>Ye asli maksad hai</td><td>L, browser slice done</td></tr>
-    <tr><td><span class="chip c-p">P5 agents</span></td><td><strong>Agent skill + eval:</strong> SKILL.md ban gaya (<code>each</code> = <code>.map</code>), eval mein 3 arms. Baaki: 20 stretch tasks dobara <code>--prompt skill</code> se (regression check), skill ko solidUI "Skills &amp; Guides" mein dikhana, default eval prompt mein lists/resources, naye models/variance</td><td>Product goal "agents UI aasani se banayein" ka seedha naapna</td><td>S</td></tr>
+    <tr><td><span class="chip c-part">P4 shuru</span></td><td><strong>Rust runtime (sirf browser):</strong> core, wasm, web host, parity test ho gaye. TS SDK <code>@luna/web</code> ho gaya (ESM, types, <code>mount()</code>, 2 mounts ek wasm share karte hain, dispose). Spec 1.3 (resources, nav) aur 1.4 (arrays, <code>each</code>, list actions) bhi Rust runtime mein. URL templating (1.5) aur Solid kit on runtime ho gaye. Baaki: <strong>nested each aur item <code>key</code></strong> (dono ko object items mein array field chahiye: item type system badalta hai), JS preview <code>each</code> nahi chalata (retire ya update), burst speed, Swift/Kotlin baad mein</td><td>Ye asli maksad hai</td><td>L, browser slice done</td></tr>
+    <tr><td><span class="chip c-p">P5 agents</span> (Studio, MCP ho gaye)</td><td><strong>Agent skill + eval:</strong> SKILL.md ban gaya (<code>each</code> = <code>.map</code>), eval mein 3 arms. Baaki: 20 stretch tasks dobara <code>--prompt skill</code> se (regression check), skill ko solidUI "Skills &amp; Guides" mein dikhana, default eval prompt mein lists/resources, naye models/variance</td><td>Product goal "agents UI aasani se banayein" ka seedha naapna</td><td>S</td></tr>
     <tr><td><span class="chip c-idle">later</span></td><td>Hosted registry service, native renderers, plugin sandboxing, React/Solid ke saath benchmark</td><td>Direct link kaafi na ho tab</td><td>L</td></tr>
   </table></div>
-  <div class="callout warn"><strong>Tumhare haath ka kaam:</strong> solidUI mein naya <code>public/luna/manifest.json</code> (Table wala, hash <code>1158db4e...</code>) aur <code>gallery.json</code> commit + deploy karna (maine kuch commit ya push nahi kiya). <code>/luna</code> production mein 404 hai: chahiye to prerender list mein jodna. Naam "Luna" par final haan, kyunki trademark, domain aur GitHub org maine check nahi kiye.</div>
+  <div class="callout warn"><strong>Tumhare haath ka kaam:</strong> solidUI mein naya <code>public/luna/manifest.json</code> (Table wala, hash <code>1158db4e...</code>) aur <code>gallery.json</code> commit + deploy karna (maine kuch commit ya push nahi kiya). <code>/luna</code> production mein 404 hai: chahiye to prerender list mein jodna.</div>
 </section>
 
 <section id="numbers">
@@ -312,11 +331,12 @@ packages/web/build.sh   # wasm
 <section id="next">
   <h2>6. Agla step</h2>
   <ol class="next">
-    <li><strong>Regression check (chhota, pehle):</strong> purane 20 stretch tasks <code>--prompt skill</code> ke saath chalao, taaki naya prompt purane kaam ko na bigaade. Ek shaam ka kaam.</li>
-    <li><strong>solidUI Solid kit ko Rust runtime par chalana:</strong> kit abhi <code>each</code> aur resources nahi samajhta, to agents ke likhe list/fetch wale documents solidUI mein nahi chalte. Ek Solid wasm host adapter chahiye. Sabse bada baaki kaam.</li>
-    <li><strong>Agent-facing polish:</strong> SKILL.md ko solidUI ke "Skills &amp; Guides" mein dikhana; eval ka default prompt lists/resources ke saath; haiku/sonnet ke alawa ek aur model aur zyada runs (abhi 1-2 run per cell).</li>
-    <li><strong>Language ke chhote gaps:</strong> URL templating (resource url mein state), item <code>key</code>, nested each, Chart component, <code>luna registry check</code>.</li>
-    <li><strong>Tumhara:</strong> manifest + gallery deploy, <code>/luna</code> production decision, naam par final haan (trademark/domain/GitHub org).</li>
+    <li><strong>Position ko data se test karo (sabse zaroori):</strong> "UI protocol, agents ke HTML/React seedha likhne se behtar" ka claim abhi sirf validity aur cost par naapa hai. Safety (untrusted output), multi-platform aur fix-loop ka fayda naapna baaki hai. Isse pehle aur features banana risky hai.</li>
+    <li><strong>Hosted Studio:</strong> abhi sirf local (tumhara logged-in Claude CLI). Dusron ke liye backend route chahiye jisme API key server par rahe: model, rate limit, kahan chalega: tay karna hai.</li>
+    <li><strong><code>--indent</code> default:</strong> 18 mein 0 bracket error vs ~4. Same tasks par token cost naapke default banao.</li>
+    <li><strong>Language gaps (design decision chahiye):</strong> nested each + item <code>key</code> (item mein array field), Chart component (manifest hash badlega, redeploy).</li>
+    <li><strong>MCP ko asli client se try karo</strong> (Claude Desktop ya Code), phir npm packages (<code>@luna/web</code>, compiler) aur <code>luna init</code> (naam/version decision).</li>
+    <li><strong>Tumhara:</strong> solidUI commit + deploy (naye <code>/luna/*</code> pages, <code>src/luna/web</code> ~700 KB generated, Select fix, manifest <code>1158db4e...</code>), <code>/luna/*</code> production mein jaye ya nahi.</li>
   </ol>
 </section>
 
@@ -343,6 +363,9 @@ packages/web/build.sh   # wasm
   <h3>Status page revisions</h3>
   <div class="scroll"><table>
     <tr><th>Version</th><th>Kya badla</th></tr>
+    <tr><td>Status v19</td><td>Milestone 1.5: <code>luna check - --json</code>, <code>luna registry check</code>, compiler wasm + playground, url placeholders, Solid kit on the Rust runtime (engine toggle), Select fix, MCP server, host <code>dispose</code>. README, PRIORITIES, REGISTRY docs updated.</td></tr>
+    <tr><td>Status v18</td><td>Studio: <code>tools/studio/</code> (generate loop + local server), <code>eval/prompt.mjs</code> (prompt eval aur Studio mein shared, 12 variants byte-identical), solidUI <code>/luna/studio</code>.</td></tr>
+    <tr><td>Status v17</td><td>solidUI mein <code>/luna</code> ke 5 subroutes (overview, components, lists on wasm runtime, skill, eval), skill Skills &amp; Guides mein, <code>sync-solidui.mjs</code>. Regression run (20 stretch, skill prompt) aur bracket-error experiment (<code>--indent</code>).</td></tr>
     <tr><td>Status v16</td><td>Stale rows theek kiye (Table, runtime, architecture), remaining table (P5 agents, P2b, P4 ki nayi sthiti), agla step dubara, architecture artifact mein "abhi asal mein kya hai" box.</td></tr>
     <tr><td>Status v15</td><td>Luna skill (SKILL.md) + eval arms base/terse/skill, 9 list/resource tasks, mock-fetch behaviour scenarios, <code>analyze-arms</code>. Resource <code>fields</code> (ek request, kai states; 7 fixtures, 1 runtime test). Milestone 1.4.</td></tr>
     <tr><td>Status v14</td><td>Spec 1.4: array state, <code>each</code>, list actions. Compiler (38 fixtures), runtime rewrite (dynamic instances), host (removed subtrees drop), 11 naye runtime tests, 7 browser checks, mutation check, JSON Schema, 5,000-row benchmark. Milestone 1.3.</td></tr>

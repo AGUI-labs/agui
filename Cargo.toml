@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/luna-types", "crates/luna-registry", "crates/luna-compiler", "crates/luna-cli", "crates/luna-runtime"]
+members = ["crates/luna-types", "crates/luna-registry", "crates/luna-compiler", "crates/luna-cli", "crates/luna-runtime", "crates/luna-compiler-wasm"]
 exclude = ["bench/spike"]
 
 [workspace.package]

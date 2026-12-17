@@ -143,6 +143,30 @@ pub struct CompileResult {
     pub artifact: Option<Artifact>,
 }
 
+impl CompileResult {
+    /// The report `luna check --json` prints and the wasm compiler returns: one object an agent or a page can read.
+    /// `registry` is {id, version, hash}. With `artifact` the compiled artifact is included (only when there are no errors).
+    pub fn report(&self, registry: Value, artifact: bool, strip: bool) -> Value {
+        let errors = self.diagnostics.iter().filter(|d| d.is_error()).count();
+        let mut r = json!({
+            "ok": errors == 0,
+            "errors": errors,
+            "warnings": self.diagnostics.len() - errors,
+            "specVersion": SPEC_VERSION,
+            "registry": registry,
+            "diagnostics": self.diagnostics,
+        });
+        if let (true, Some(a), 0) = (artifact, &self.artifact, errors) {
+            let mut a = a.clone();
+            if strip {
+                a.strip();
+            }
+            r["artifact"] = serde_json::to_value(&a).unwrap_or(Value::Null);
+        }
+        r
+    }
+}
+
 pub fn compile(src: &str, registry: &dyn RegistryProvider) -> CompileResult {
     let mut cx = Ctx::new(registry.manifest());
 
@@ -1210,7 +1234,7 @@ impl<'a> Ctx<'a> {
         match obj.get("url").and_then(|u| u.as_str()) {
             None => self.err_hint("UI3014", format!("Resource '{name}' needs a 'url' (string)"), format!("{rp}/url"), json!({"fix": "\"url\": \"https://...\""})),
             Some(u) if !u.starts_with("https://") => self.err_hint("UI4004", format!("Resource '{name}' url must start with https://"), format!("{rp}/url"), json!({"allowedSchemes": ["https:"]})),
-            Some(_) => {}
+            Some(u) => self.check_url_template(name, u, &format!("{rp}/url")),
         }
         if let Some(p) = obj.get("path") {
             if !p.is_string() {
@@ -1280,6 +1304,52 @@ impl<'a> Ctx<'a> {
     }
 
     /// A resource target state must be declared; it counts as written.
+    /// `{state}` placeholders in a resource url (spec 1.5): the value of that state, percent-encoded, at the time of the request.
+    /// Allowed in the path, query and fragment only (the host stays fixed, so a document cannot be steered to another server by state).
+    fn check_url_template(&mut self, name: &str, url: &str, ptr: &str) {
+        let rest = &url["https://".len()..];
+        let host_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+        let example = json!({"example": "https://api.example.com/search?q={query}"});
+        if rest[..host_end].contains(['{', '}']) {
+            self.err_hint("UI3019", format!("Resource '{name}' url: placeholders cannot be in the host, only after it"), ptr, example.clone());
+            return;
+        }
+        let mut chars = rest.char_indices().peekable();
+        while let Some((i, c)) = chars.next() {
+            match c {
+                '}' => self.err_hint("UI3019", format!("Resource '{name}' url has a '}}' without a '{{'"), ptr, example.clone()),
+                '{' => {
+                    let Some(len) = rest[i + 1..].find('}') else {
+                        self.err_hint("UI3019", format!("Resource '{name}' url has a '{{' that is never closed"), ptr, example.clone());
+                        return;
+                    };
+                    let state = &rest[i + 1..i + 1 + len];
+                    for _ in 0..len + 1 {
+                        chars.next();
+                    }
+                    if !is_ident(state) {
+                        self.err_hint("UI3019", format!("Resource '{name}' url: '{{{state}}}' is not a state name"), ptr, example.clone());
+                    } else if let Some(ty) = self.state_types.get(state).cloned() {
+                        if ty == "array" {
+                            self.err("UI3019", format!("Resource '{name}' url: '{state}' is an array state, a placeholder needs a string, number or boolean"), ptr);
+                        } else {
+                            self.state_read.insert(state.to_string());
+                        }
+                    } else {
+                        let mut declared: Vec<&String> = self.state.iter().collect();
+                        declared.sort();
+                        let mut hint = json!({"declared": declared});
+                        if let Some(sug) = closest(state, self.state.iter().map(|x| x.as_str())) {
+                            hint["didYouMean"] = json!(sug);
+                        }
+                        self.err_hint("UI3015", format!("Resource '{name}' url names state '{state}', which is not declared"), ptr, hint);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
     fn check_resource_target(&mut self, name: &str, field: &str, target: &str, ptr: &str) {
         if self.state_types.contains_key(target) {
             self.state_written.insert(target.to_string());

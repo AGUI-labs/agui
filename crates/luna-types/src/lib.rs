@@ -75,6 +75,18 @@ pub struct ArtNode {
     pub source: String,
 }
 
+impl Artifact {
+    /// The runtime form: no source map and no generated keys. `content_hash` still identifies the full artifact.
+    pub fn strip(&mut self) {
+        for n in &mut self.nodes {
+            n.source.clear();
+            if n.key.starts_with('@') {
+                n.key.clear();
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Artifact {

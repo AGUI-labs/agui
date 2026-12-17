@@ -524,3 +524,31 @@ fn one_answer_fills_several_states_all_or_nothing() {
         other => panic!("{other:?}"),
     }
 }
+
+#[test]
+fn a_url_placeholder_is_the_state_at_request_time_and_percent_encoded() {
+    let doc = r#"{"specVersion":"1","state":{"q":{"type":"string","initial":""},"page":{"type":"number","initial":1},"res":{"type":"string","initial":""}},
+      "resources":{"r":{"url":"https://api.example.com/search?q={q}&page={page}","into":"res"}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.res"}}},
+        {"kind":"component","name":"Button","props":{"label":"Go"},"on":{"press":[
+          {"action":"state.set","target":"q","value":"a b&c/é"},{"action":"state.set","target":"page","value":2.5},{"action":"resource.refetch","resource":"r"}]}}]}}"#;
+    let mut h = H::new(runtime(doc, "minimal-ui"));
+    h.mount();
+    assert_eq!(fetches(&mut h), vec![("https://api.example.com/search?q=&page=1".to_string(), 1)], "the first request uses the initial state");
+    let b = find(&h, "Button", 0);
+    h.press(b);
+    assert_eq!(
+        fetches(&mut h),
+        vec![("https://api.example.com/search?q=a%20b%26c%2F%C3%A9&page=2.5".to_string(), 2)],
+        "refetch sees what the same handler just wrote, and the value cannot add a '&' or '/' of its own"
+    );
+}
+
+#[test]
+fn a_placeholder_for_an_unknown_state_is_rejected_when_the_runtime_loads() {
+    let doc = r#"{"specVersion":"1","state":{"res":{"type":"string","initial":""}},"resources":{"r":{"url":"https://x.test/{nope}","into":"res"}},
+      "root":{"kind":"component","name":"Text","props":{"content":{"bind":"state.res"}}}}"#;
+    let art = luna_compiler::compile(doc, &InMemory(Manifest::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/minimal-ui/manifest.json")).unwrap()));
+    assert!(art.diagnostics.iter().any(|d| d.code == "UI3015"), "the compiler stops it first");
+}

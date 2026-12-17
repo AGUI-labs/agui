@@ -113,3 +113,21 @@ What this does and does not show:
 - **The analogy-rich skill did not measurably beat the terse reference** on these 9 tasks (both 9/9 behaviour; skill had fewer first-try errors, but the first skill version had 3 of 27 bracket errors that disappeared once its examples were pretty-printed, so some of that gap is formatting, not teaching). Two tasks (a fixed list of 3 items) are legitimately written without `each`, so 5 of 7 is the ceiling in practice.
 - **The experiment found three real problems:** the language could not fill two states from one answer (the skill's first advice, "one resource per field", made two requests that could disagree: fixed with `fields`); the scenarios could not tell a fake list from a real one; compact single-line examples make haiku lose track of brackets.
 - Caveats: 9 tasks, 1 to 2 runs per cell, only Claude models, scenarios and skill written by the same author, skill examples are in the same shape as some tasks (playlist vs todo).
+
+## Regression check: the 20 stretch tasks with the skill prompt, and the bracket problem
+
+`--prompt skill` on `tasks.stretch.json` (haiku, one run): 17/20 valid first try, 19/20 after fixes, behaviour 14/14 of the tasks that produced a page. One task (`pagination`) never became valid: the JSON was cut by a missing bracket (UI1001) in all 3 attempts. Earlier runs on spec 1.1 were 17-20/20 first try and 20/20 after fixes, so this is at the edge of run-to-run noise (one run, one model).
+
+To see whether the skill causes the bracket errors, 3 tasks x 6 runs, no fix loop (haiku): base prompt 2 of 18 outputs had UI1001, skill prompt 3 of 18 (plus one UI1014). Not distinguishable at this size. The failure is the model writing deeply nested one-line JSON and losing a bracket.
+
+`--indent` adds one sentence to the system prompt ("write the JSON indented with 2 spaces, one property or array item per line"): the same 3 tasks x 6 runs gave 0 of 18 first-try errors. Cost: more output tokens (about 2,100 per task on these 3 tasks; the same tasks without `--indent` were not measured for tokens). Caveat: 18 runs, one model; whether to make it the default is a decision, not yet taken.
+
+## solidUI's /luna pages
+
+`node tools/sync-solidui.mjs --to ../solidUI` regenerates what solidUI's /luna pages show (gallery, list/resource demos, the wasm runtime + DOM host, the skill). Run it after changing the manifest, `registry/solidui/examples.mjs`, `demos.mjs`, the runtime or `SKILL.md`.
+
+## Studio: prompt -> UI (`tools/studio/`)
+
+`tools/studio/generate.mjs` is the eval's generate loop as a library: the model (through the `claude` CLI, no tools) writes a Luna document, the compiler checks it, errors go back for up to 2 fix rounds, the compiled artifact comes out. `tools/studio/server.mjs` serves it on `127.0.0.1:8787` (`POST /generate` streams NDJSON events; only localhost pages may call it; prompts are capped at 2,000 characters; at most 3 at once) and solidUI's `/luna/studio` page uses it. `eval/prompt.mjs` is the system prompt, shared by the eval and Studio (the 12 prompt variants were compared byte for byte before and after moving it).
+
+Checked: one prompt ("todo list with a count") gave a valid document on the first draft, rendered on the Rust runtime in solidUI and worked when clicked, with no console errors. Not checked: the page's display of a failing draft (the fix loop did not trigger in this run), other prompts, and anything outside localhost. A hosted version needs its own backend with an API key kept on the server.

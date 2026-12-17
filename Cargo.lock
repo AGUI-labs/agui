@@ -293,6 +293,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "luna-compiler-wasm"
+version = "0.1.0"
+dependencies = [
+ "luna-compiler",
+ "luna-registry",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "luna-registry"
 version = "0.1.0"
 dependencies = [

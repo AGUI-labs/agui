@@ -1,5 +1,8 @@
 # JSON-Driven UI Runtime: Implementation Architecture
 
+> **Superseded in parts (17 December 2026).** This file describes the TypeScript-runtime design. Decided since: compiler **and runtime are Rust**, one core with thin SDKs; the web renderer is a **command buffer** (u32 ops + interned strings) applied by a DOM host; registries are **direct pinned links**, framework-neutral. For what exists now read the "Abhi asal mein kya hai" box at the top of `docs/architecture.html` and `README.md`. Sections 1-4 and 6-8 below still describe the intent; sections on the TS runtime (5, signals, scheduler) do not match the code.
+
+
 Ye document `JSON_UI_Runtime_Product_Architecture_v0.2.pdf` ka concrete implementation version hai. PDF mein *kya* aur *kyun* hai. Yahan *kaise* hai: packages, data contracts, interfaces aur build order.
 
 ---

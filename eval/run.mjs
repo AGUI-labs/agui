@@ -21,6 +21,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildLunaSystem } from "./prompt.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
@@ -54,80 +55,13 @@ const work = fs.mkdtempSync(path.join(os.tmpdir(), "luna-eval-"));
 const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
 const example = fs.readFileSync(path.join(root, REG === "solidui" ? "spec/examples/solidui-counter.json" : "spec/examples/counter.json"), "utf8");
 
-function describeRegistry(m) {
-  return Object.entries(m.components).map(([name, c]) => {
-    const props = Object.entries(c.props || {}).map(([p, s]) => {
-      const t = s.enum ? s.enum.map((v) => JSON.stringify(v)).join("|") : s.type;
-      const bits = [`${p}: ${t}`];
-      if (s.required) bits.push("required");
-      if ("default" in s) bits.push(`default ${JSON.stringify(s.default)}`);
-      return `    - ${bits.join(", ")}${s.description ? ` (${s.description})` : ""}`;
-    });
-    const ch = c.children?.allow ?? "any";
-    const events = Object.keys(c.events || {});
-    return [`${name}: ${c.semantics}`, props.length ? "  props:\n" + props.join("\n") : "  props: none",
-      `  events: ${events.length ? events.join(", ") : "none"}`, `  children: ${Array.isArray(ch) ? ch.join(", ") : ch}`].join("\n");
-  }).join("\n\n");
-}
-
-// How the model is told about lists, data and resources (what the arms of the experiment differ in):
-//   base  : nothing (the original prompt)
-//   terse : the facts, as a short reference, like a spec table
-//   skill : skills/luna/SKILL.md "Lists, data and resources" section: JavaScript analogies, where the analogy breaks, examples, common errors
-const PROMPT_ARM = arg("--prompt", "base");
-const TERSE_LISTS = `
-ARRAYS, LISTS AND RESOURCES
-- State type "array": { "type": "array", "items": "string"|"number"|"boolean" | { "fields": { "<name>": "<scalar type>" } }, "initial": [...] }.
-- Node { "kind": "each", "of": { "bind": "state.<array>" }, "as": "<name>", "children": [template nodes] } repeats the children once per item, in place. In the template: { "bind": "<as>.<field>" } (object items), { "bind": "<as>" } (plain items), { "bind": "index" } (position from 0).
-- Actions: list.append { target, value } (object items: value is an object with every field), list.remove { target, index }, list.set { target, index, field?, value }, list.clear { target }.
-- { "fn": "length", "args": [{ "bind": "state.<array>" }] } counts items. An array state cannot be shown or compared directly. No each inside each.
-- Top-level "resources": { "<name>": { "url": "https://...", "into": "<state>", "path": "a.b", "loading": "<boolean state>", "error": "<string state>", "auto": true } } fetches JSON when the page opens; the value at path goes into the state (a string, number, boolean or array state). To fill several states from one answer use "fields": { "<state>": "<path>", ... } instead of into/path (one request, all or nothing). resource.refetch { resource } fetches again.`;
-function skillLists() {
-  const s = fs.readFileSync(path.join(root, "skills/luna/SKILL.md"), "utf8");
-  const a = s.indexOf("## Lists, data and resources"), b = s.indexOf("## Common mistakes");
-  const errors = s.slice(b);
-  return "\n" + s.slice(a, b).replace("## Lists, data and resources", "LISTS, DATA AND RESOURCES (arrays, each, list actions, resources)") + "\n" + errors.replace("## Common mistakes and what the compiler says", "COMMON MISTAKES AND WHAT THE COMPILER SAYS");
-}
-const ARM_TEXT = PROMPT_ARM === "terse" ? TERSE_LISTS : PROMPT_ARM === "skill" ? skillLists() : "";
-const LUNA_SYSTEM = `You write user interfaces in Luna, a JSON UI language. Reply with ONE JSON document and nothing else: no markdown fences, no commentary.
-
-DOCUMENT
-{ "specVersion": "1", "state": { "<name>": { "type": "string|number|boolean", "initial": <value> } }, "root": <node> }
-"state" is optional. Declare every state name you bind to.
-
-NODES (every node is an object with "kind")
-- component: { "kind": "component", "name": "<registry component>", "key"?: string, "props"?: {...}, "on"?: {...}, "children"?: [nodes] }
-- element: { "kind": "element", "tag": "<html tag>", "props"?: {...}, "on"?: {...}, "children"?: [nodes] }   (plain tags such as div, p, a, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, hr; prefer components when one fits)
-- text: { "kind": "text", "value": "<string>" or { "bind": "state.<name>" } or an expression }
-- fragment: { "kind": "fragment", "children": [nodes] }   (a fragment cannot have "visible")
-Every node except a fragment may have "visible": true/false, a { "bind": "state.<name>" } to a boolean state, or a boolean expression. The node exists only while it is true. Use it for panels that open and close, error messages, tabs, steps. Unknown fields on a node are errors, so do not invent any (there is no "if", "hidden" or "condition").
-
-EXPRESSIONS
-{ "fn": "<name>", "args": [operand, ...] }  where an operand is a string, number, boolean, { "bind": "state.<name>" } or another expression. Use them in props, text values, "visible" and in the "value" of state.set. They are pure functions of state, there is nothing else.
-- eq, neq (2 args, same type) -> boolean.  gt, gte, lt, lte (2 numbers) -> boolean.
-- not (1 boolean), and, or (2+ booleans) -> boolean.
-- add, mul, min, max (2+ numbers), sub (2 numbers) -> number.
-- concat (2+ values of any type) -> string.  length (1 string) -> number.
-- if (condition boolean, then, else; both branches the same type) -> that type.
-Examples: { "fn": "gt", "args": [{ "bind": "state.count" }, 0] }   { "fn": "concat", "args": ["Total: ", { "fn": "mul", "args": [{ "bind": "state.qty" }, 5] }] }
-Props that are booleans (for example "disabled") accept an expression, so a button can be disabled while a field is empty: "disabled": { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.name" }] }, 0] }
-
-RULES
-- Use only components, props and events listed in the registry below. Do not invent props.
-- Read state with { "bind": "state.<name>" } wherever a prop or text value is expected. Compute derived values (totals, lengths, comparisons) with expressions instead of adding extra state.
-- Make the UI actually behave: whatever the task says should appear, hide, enable, disable or change must be driven by state through bindings, "visible" and expressions.
-- Events go in "on": { "<event>": [ { "action": "<action>", ... } ] }. Allowed actions: state.set, state.update, nav.go, resource.refetch.
-- No scripts, no inline handler props (onclick...), no style or className props. URLs must be https:, mailto:, a relative path starting with /, or #anchor.
-- Keys are optional; if you give one it must be unique.
-
-REGISTRY "${manifest.id}"
-${describeRegistry(manifest)}
-
-EXAMPLE (a counter)
-${example.trim()}
-${ARM_TEXT}`;
+const PROMPT_ARM = arg("--prompt", "base"); // base | terse | skill: see prompt.mjs
+const LUNA_SYSTEM = buildLunaSystem({ root, reg: REG, arm: PROMPT_ARM, indent: process.argv.includes("--indent") });
 
 const HTML_SYSTEM = `You write user interfaces as one complete, self-contained HTML file. Use Tailwind CSS through the CDN script <script src="https://cdn.tailwindcss.com"></script>. Make it look clean and professional. Reply with the HTML file only: no markdown fences, no commentary.`;
+
+// What an agent would write without Luna: one self-contained file with plain JavaScript for behaviour.
+const HTMLJS_SYSTEM = `You write user interfaces as one complete, self-contained HTML file. Use Tailwind CSS through the CDN script <script src="https://cdn.tailwindcss.com"></script> for styling and plain JavaScript in an inline <script> for behaviour. Make it work, not just look right. Reply with the HTML file only: no markdown fences, no commentary.`;
 
 // ---------- model call ----------
 function callModel(system, prompt) {
@@ -163,7 +97,7 @@ function lunaCheck(id, doc) {
   fs.writeFileSync(f, doc);
   const r = spawnSync(LUNA, ["build", f, "--registry", MANIFEST, "-o", a, "--json"], { encoding: "utf8" });
   let diags = [];
-  try { diags = JSON.parse(r.stdout || "[]"); } catch { diags = [{ code: "UI1001", message: "luna output unreadable", pointer: "" }]; }
+  try { const j = JSON.parse(r.stdout || "{}"); diags = j.diagnostics ?? []; } catch { diags = [{ code: "UI1001", message: "luna output unreadable", pointer: "" }]; }
   const errors = diags.filter((d) => d.severity !== "warning");
   const warnings = diags.filter((d) => d.severity === "warning");
   let nodes = 0;
@@ -204,7 +138,14 @@ async function genHtml(task) {
   return { output: s.text, ext: "html", valid, firstTryValid: valid, fixRounds: 0, fenced: s.fenced, remainingErrors: [], nodes: 0, calls: [r] };
 }
 
-const GEN = { luna: genLuna, html: genHtml };
+async function genHtmlJs(task) {
+  const r = await callModel(HTMLJS_SYSTEM, `Build this UI:\n${task.prompt}`);
+  const s = stripFences(r.text);
+  const valid = !r.isError && /<html[\s>]/i.test(s.text) && /<\/html>/i.test(s.text);
+  return { output: s.text, ext: "html", valid, firstTryValid: valid, fixRounds: 0, fenced: s.fenced, remainingErrors: [], nodes: 0, calls: [r] };
+}
+
+const GEN = { luna: genLuna, html: genHtml, htmljs: genHtmlJs };
 
 // ---------- run ----------
 const jobs = [];
@@ -293,7 +234,12 @@ if (RENDER) {
   if (r.status) console.error("render step failed");
 }
 // behaviour runs on the Rust runtime (wasm), the reference implementation; the JS preview does not know lists or resources
-if (BEHAVE) {
+if (BEHAVE && GENS.includes("htmljs")) {
+  fs.mkdirSync(path.join(outDir, "pages"), { recursive: true });
+  for (const r of results.filter((x) => x.gen === "htmljs" && x.valid)) fs.copyFileSync(path.join(outDir, "htmljs", `${r.task}.html`), path.join(outDir, "pages", `${r.task}.htmljs.html`));
+  spawnSync("node", [path.join(root, "tools/behave.mjs"), outDir, "--gen", "htmljs", "--scenarios", arg("--behaviour", "eval/behaviour.json")], { stdio: "inherit" });
+}
+if (BEHAVE && GENS.includes("luna")) {
   spawnSync("node", [path.join(root, "tools/wasm-pages.mjs"), outDir], { stdio: "inherit" });
   spawnSync("node", [path.join(root, "tools/behave.mjs"), outDir, "--gen", "luna", "--pages", "pages-wasm", "--scenarios", arg("--behaviour", "eval/behaviour.json")], { stdio: "inherit" });
 }

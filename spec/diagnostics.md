@@ -64,6 +64,7 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI3015 | Resource names a state that is not declared, or `loading`/`error` has the wrong state type | `declared`, `expected`, `didYouMean` |
 | UI3016 | An array state used where a value is needed (shown, compared); only `each.of` and `length` accept it | `use` |
 | UI3017 | `each` is wrong: no/invalid `of`, bad `as`, no children, or nested inside another `each` | `example`, `fix` |
+| UI3019 | Resource url template wrong: a placeholder in the host, `{` or `}` unmatched, not a state name, or an array state | `example` |
 | UI3018 | Item binding or list field wrong: unknown field (`didYouMean`), object bound without a field, plain value bound with a field | `allowed`, `didYouMean` |
 | UI4003 | Inline event-handler prop (`onclick`...) | `use` |
 | UI4004 | URL scheme not allowed | `allowedSchemes` |
@@ -133,7 +134,7 @@ A resource is one HTTPS GET whose JSON answer lands in a declared state. It is d
 
 | Field | Meaning |
 |---|---|
-| `url` | required, `https://` only (UI4004 otherwise) |
+| `url` | required, `https://` only (UI4004 otherwise). May contain `{state}` placeholders after the host (spec 1.5): the current value of a declared string, number or boolean state, percent-encoded, at the time each request starts. A placeholder in the host, an unmatched brace, a name that is not a state identifier or an array state is UI3019; an undeclared state is UI3015. Changing a placeholder state does not fetch by itself: set it and `resource.refetch` in the same handler |
 | `into` | the state that receives the value (a scalar or an array state). Use `into` or `fields`, not both |
 | `path` | optional with `into`: dot path into the JSON, `data.city`, `items.0.title` |
 | `fields` | instead of `into`: `{ "<state>": "<path>", ... }`. One request fills several states, for example `{"city": "city", "temp": "main.tempC"}`. All or nothing: if one field does not convert, none is written and `error` says which (`temp: expected a number, got a string`) |

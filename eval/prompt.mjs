@@ -1,0 +1,85 @@
+// The system prompt that teaches a model to write Luna for one registry. Shared by the eval and the Studio server.
+//   arm: base (nothing about lists/resources) | terse (short reference) | skill (skills/luna/SKILL.md section)
+//   indent: ask for indented JSON (fewer lost brackets in small models)
+import fs from "node:fs";
+import path from "node:path";
+
+/** The registry as text an agent can read: components, props, events, children rules. */
+export function describeRegistry(m) {
+  return Object.entries(m.components).map(([name, c]) => {
+    const props = Object.entries(c.props || {}).map(([p, s]) => {
+      const t = s.enum ? s.enum.map((v) => JSON.stringify(v)).join("|") : s.type;
+      const bits = [`${p}: ${t}`];
+      if (s.required) bits.push("required");
+      if ("default" in s) bits.push(`default ${JSON.stringify(s.default)}`);
+      return `    - ${bits.join(", ")}${s.description ? ` (${s.description})` : ""}`;
+    });
+    const ch = c.children?.allow ?? "any";
+    const events = Object.keys(c.events || {});
+    return [`${name}: ${c.semantics}`, props.length ? "  props:\n" + props.join("\n") : "  props: none",
+      `  events: ${events.length ? events.join(", ") : "none"}`, `  children: ${Array.isArray(ch) ? ch.join(", ") : ch}`].join("\n");
+  }).join("\n\n");
+}
+
+export function buildLunaSystem({ root, reg = "minimal-ui", arm = "base", indent = false }) {
+const manifest = JSON.parse(fs.readFileSync(path.join(root, `registry/${reg}/manifest.json`), "utf8"));
+const example = fs.readFileSync(path.join(root, reg === "solidui" ? "spec/examples/solidui-counter.json" : "spec/examples/counter.json"), "utf8");
+
+// How the model is told about lists, data and resources (what the arms of the experiment differ in):
+//   base  : nothing (the original prompt)
+//   terse : the facts, as a short reference, like a spec table
+//   skill : skills/luna/SKILL.md "Lists, data and resources" section: JavaScript analogies, where the analogy breaks, examples, common errors
+const PROMPT_ARM = arm;
+const TERSE_LISTS = `
+ARRAYS, LISTS AND RESOURCES
+- State type "array": { "type": "array", "items": "string"|"number"|"boolean" | { "fields": { "<name>": "<scalar type>" } }, "initial": [...] }.
+- Node { "kind": "each", "of": { "bind": "state.<array>" }, "as": "<name>", "children": [template nodes] } repeats the children once per item, in place. In the template: { "bind": "<as>.<field>" } (object items), { "bind": "<as>" } (plain items), { "bind": "index" } (position from 0).
+- Actions: list.append { target, value } (object items: value is an object with every field), list.remove { target, index }, list.set { target, index, field?, value }, list.clear { target }.
+- { "fn": "length", "args": [{ "bind": "state.<array>" }] } counts items. An array state cannot be shown or compared directly. No each inside each.
+- Top-level "resources": { "<name>": { "url": "https://...", "into": "<state>", "path": "a.b", "loading": "<boolean state>", "error": "<string state>", "auto": true } } fetches JSON when the page opens; the value at path goes into the state (a string, number, boolean or array state). To fill several states from one answer use "fields": { "<state>": "<path>", ... } instead of into/path (one request, all or nothing). resource.refetch { resource } fetches again. The url may contain {state} placeholders after the host ("https://api.example.com/search?q={query}"): the current value of that string/number/boolean state, URL-encoded, at the time of each request. Changing the state does not fetch by itself: set it and resource.refetch in the same handler.`;
+function skillLists() {
+  const s = fs.readFileSync(path.join(root, "skills/luna/SKILL.md"), "utf8");
+  const a = s.indexOf("## Lists, data and resources"), b = s.indexOf("## Common mistakes");
+  const errors = s.slice(b);
+  return "\n" + s.slice(a, b).replace("## Lists, data and resources", "LISTS, DATA AND RESOURCES (arrays, each, list actions, resources)") + "\n" + errors.replace("## Common mistakes and what the compiler says", "COMMON MISTAKES AND WHAT THE COMPILER SAYS");
+}
+const ARM_TEXT = PROMPT_ARM === "terse" ? TERSE_LISTS : PROMPT_ARM === "skill" ? skillLists() : "";
+const INDENT = indent ? " Write the JSON indented with 2 spaces, one property or array item per line, so every bracket can be matched by eye." : "";
+return `You write user interfaces in Luna, a JSON UI language. Reply with ONE JSON document and nothing else: no markdown fences, no commentary.${INDENT}
+
+DOCUMENT
+{ "specVersion": "1", "state": { "<name>": { "type": "string|number|boolean", "initial": <value> } }, "root": <node> }
+"state" is optional. Declare every state name you bind to.
+
+NODES (every node is an object with "kind")
+- component: { "kind": "component", "name": "<registry component>", "key"?: string, "props"?: {...}, "on"?: {...}, "children"?: [nodes] }
+- element: { "kind": "element", "tag": "<html tag>", "props"?: {...}, "on"?: {...}, "children"?: [nodes] }   (plain tags such as div, p, a, ul, ol, li, table, thead, tbody, tr, th, td, strong, em, hr; prefer components when one fits)
+- text: { "kind": "text", "value": "<string>" or { "bind": "state.<name>" } or an expression }
+- fragment: { "kind": "fragment", "children": [nodes] }   (a fragment cannot have "visible")
+Every node except a fragment may have "visible": true/false, a { "bind": "state.<name>" } to a boolean state, or a boolean expression. The node exists only while it is true. Use it for panels that open and close, error messages, tabs, steps. Unknown fields on a node are errors, so do not invent any (there is no "if", "hidden" or "condition").
+
+EXPRESSIONS
+{ "fn": "<name>", "args": [operand, ...] }  where an operand is a string, number, boolean, { "bind": "state.<name>" } or another expression. Use them in props, text values, "visible" and in the "value" of state.set. They are pure functions of state, there is nothing else.
+- eq, neq (2 args, same type) -> boolean.  gt, gte, lt, lte (2 numbers) -> boolean.
+- not (1 boolean), and, or (2+ booleans) -> boolean.
+- add, mul, min, max (2+ numbers), sub (2 numbers) -> number.
+- concat (2+ values of any type) -> string.  length (1 string) -> number.
+- if (condition boolean, then, else; both branches the same type) -> that type.
+Examples: { "fn": "gt", "args": [{ "bind": "state.count" }, 0] }   { "fn": "concat", "args": ["Total: ", { "fn": "mul", "args": [{ "bind": "state.qty" }, 5] }] }
+Props that are booleans (for example "disabled") accept an expression, so a button can be disabled while a field is empty: "disabled": { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.name" }] }, 0] }
+
+RULES
+- Use only components, props and events listed in the registry below. Do not invent props.
+- Read state with { "bind": "state.<name>" } wherever a prop or text value is expected. Compute derived values (totals, lengths, comparisons) with expressions instead of adding extra state.
+- Make the UI actually behave: whatever the task says should appear, hide, enable, disable or change must be driven by state through bindings, "visible" and expressions.
+- Events go in "on": { "<event>": [ { "action": "<action>", ... } ] }. Allowed actions: state.set, state.update, nav.go, resource.refetch.
+- No scripts, no inline handler props (onclick...), no style or className props. URLs must be https:, mailto:, a relative path starting with /, or #anchor.
+- Keys are optional; if you give one it must be unique.
+
+REGISTRY "${manifest.id}"
+${describeRegistry(manifest)}
+
+EXAMPLE (a counter)
+${example.trim()}
+${ARM_TEXT}`;
+}

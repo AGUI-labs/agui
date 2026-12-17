@@ -245,9 +245,46 @@ pub enum Effect {
     Fetch { resource: String, url: String, id: u32 },
 }
 
+/// A resource url is literal text and `{state}` placeholders (spec 1.5), filled in when the request starts.
+enum UrlPart {
+    Lit(String),
+    State(usize),
+}
+
+fn parse_url(url: &str, state_idx: &HashMap<String, usize>, resource: &str) -> Result<Vec<UrlPart>, String> {
+    let mut parts = vec![];
+    let mut rest = url;
+    while let Some(i) = rest.find('{') {
+        let j = rest[i..].find('}').ok_or_else(|| format!("resource '{resource}': unclosed '{{' in url"))? + i;
+        if i > 0 {
+            parts.push(UrlPart::Lit(rest[..i].to_string()));
+        }
+        let name = &rest[i + 1..j];
+        parts.push(UrlPart::State(*state_idx.get(name).ok_or_else(|| format!("resource '{resource}': url names unknown state '{name}'"))?));
+        rest = &rest[j + 1..];
+    }
+    if !rest.is_empty() {
+        parts.push(UrlPart::Lit(rest.to_string()));
+    }
+    Ok(parts)
+}
+
+/// Percent-encode a value for a url: everything except A-Z a-z 0-9 - . _ ~ becomes %XX per UTF-8 byte.
+fn encode_component(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
 struct Res {
     name: String,
-    url: String,
+    url: Vec<UrlPart>,
     /// where each part of the answer goes: (state, path in the JSON)
     targets: Vec<(usize, Vec<String>)>,
     loading: Option<usize>,
@@ -386,7 +423,7 @@ impl Runtime {
             }
             rt.res.push(Res {
                 name: name.clone(),
-                url: d.get("url").and_then(|v| v.as_str()).ok_or_else(|| format!("resource '{name}' has no 'url'"))?.to_string(),
+                url: parse_url(d.get("url").and_then(|v| v.as_str()).ok_or_else(|| format!("resource '{name}' has no 'url'"))?, &state_idx, name)?,
                 targets,
                 loading: st("loading")?,
                 error: st("error")?,
@@ -906,7 +943,15 @@ impl Runtime {
         if let Some(e) = self.res[r].error {
             self.write(e, Val::Str(String::new()));
         }
-        let (resource, url, id) = (self.res[r].name.clone(), self.res[r].url.clone(), self.res[r].req);
+        let url: String = self.res[r]
+            .url
+            .iter()
+            .map(|p| match p {
+                UrlPart::Lit(s) => s.clone(),
+                UrlPart::State(i) => encode_component(&self.state[*i].text()),
+            })
+            .collect();
+        let (resource, id) = (self.res[r].name.clone(), self.res[r].req);
         self.effects.push(Effect::Fetch { resource, url, id });
     }
 

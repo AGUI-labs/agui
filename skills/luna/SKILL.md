@@ -98,10 +98,11 @@ useEffect(() => { fetch(url).then(r => r.json()).then(d => setCity(d.data.city))
 "resources": { "weather": { "url": "https://api.example.com/w", "into": "city", "path": "data.city", "loading": "busy", "error": "err" } }
 ```
 
-- `url`: `https://` only, a fixed string (no templates). `into`: the state that receives the value. `path`: dot path into the JSON (`data.city`, `items.0.name`); omit it to take the whole answer.
+- `url`: `https://` only. It may contain `{state}` placeholders after the host: `"https://api.example.com/search?q={query}"` is filled with the current value of the `query` state (string, number or boolean; the value is URL-encoded for you) each time a request starts. A placeholder in the host, or for an array state, is an error (UI3019). `into`: the state that receives the value. `path`: dot path into the JSON (`data.city`, `items.0.name`); omit it to take the whole answer.
 - **One answer, several states: use `fields`** instead of `into`/`path`: `"fields": { "city": "city", "temp": "main.tempC" }` (state name to path). It is one request. Do NOT declare two resources for the same URL: they would be two requests that can disagree.
 - `into` can be a string, number or boolean state (the value must match; text accepts numbers), or an **array** state (the path must reach an array; each item needs every declared field; other fields are dropped).
 - `loading` (boolean state) is `true` from the request until it ends, already true in the first frame. `error` (string state) is empty or a message. On failure the old value stays.
+- A change to a placeholder state does **not** fetch by itself. To search or load the selected item, set the state and refetch in the same handler: `[{ "action": "state.set", "target": "query", "value": { "bind": "event.value" } }, { "action": "resource.refetch", "resource": "search" }]` (the refetch sees the new value). On a page that opens with `auto` the first request uses the initial values.
 - It fetches when the page opens. `"auto": false` waits for `{ "action": "resource.refetch", "resource": "weather" }` (your Reload / Retry button).
 - Show the loading and error states with `visible` on bindings to the `loading` / `error` states.
 
@@ -395,5 +396,7 @@ Prices loaded from a server, with loading and retry.
 | `state.set` on an array | UI3006 | use `list.append` / `list.set` / `list.clear` |
 | resource `url` starting `http://` | UI4004 | https only |
 | resource `into` not declared | UI3015 | declare the state first |
+| `{state}` in a url names a state that is not declared | UI3015 | declare it, or fix the name (`didYouMean`) |
+| placeholder in the host (`https://{x}.site.com`) or for an array state | UI3019 | placeholders go after the host and need a string, number or boolean state |
 | two resources with the same `url` to read two fields | works but is two requests | one resource with `fields` |
 | `"if": ...` or `"hidden": ...` on a node | UI1014 | use `visible` with an expression |

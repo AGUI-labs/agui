@@ -1,0 +1,93 @@
+//! The CLI as agents and scripts use it: document on stdin, one JSON object out, exit code 1 on errors.
+use std::io::Write;
+use std::process::{Command, Stdio};
+
+fn run(doc: &str, extra: &[&str]) -> (i32, serde_json::Value) {
+    let manifest = concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry/minimal-ui/manifest.json");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_luna"))
+        .args(["check", "-", "--registry", manifest, "--json"])
+        .args(extra)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(doc.as_bytes()).unwrap();
+    let out = child.wait_with_output().unwrap();
+    (out.status.code().unwrap(), serde_json::from_slice(&out.stdout).expect("stdout is one JSON object"))
+}
+
+#[test]
+fn valid_document_from_stdin() {
+    let (code, j) = run(r#"{"specVersion":"1","root":{"kind":"component","name":"Text","props":{"content":"hi"}}}"#, &[]);
+    assert_eq!(code, 0);
+    assert_eq!(j["ok"], true);
+    assert_eq!(j["errors"], 0);
+    assert_eq!(j["registry"]["id"], "minimal-ui");
+    assert!(j["registry"]["hash"].as_str().unwrap().len() == 64);
+    assert_eq!(j["specVersion"], "1");
+}
+
+#[test]
+fn errors_give_exit_1_and_hints() {
+    let (code, j) = run(r#"{"specVersion":"1","root":{"kind":"component","name":"Texxt"}}"#, &[]);
+    assert_eq!(code, 1);
+    assert_eq!(j["ok"], false);
+    assert_eq!(j["errors"], 1);
+    assert_eq!(j["diagnostics"][0]["code"], "UI2001");
+    assert_eq!(j["diagnostics"][0]["hint"]["didYouMean"], "Text");
+}
+
+#[test]
+fn broken_json_is_a_diagnostic_not_a_crash() {
+    let (code, j) = run(r#"{"specVersion":"1","root":"#, &[]);
+    assert_eq!(code, 1);
+    assert_eq!(j["diagnostics"][0]["code"], "UI1001");
+}
+
+fn registry_check(manifest: &str, examples: Option<&str>) -> (i32, serde_json::Value) {
+    let dir = std::env::temp_dir().join(format!("luna-reg-{}-{}", std::process::id(), manifest.len() + examples.map_or(0, |e| e.len())));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("m.json"), manifest).unwrap();
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_luna"));
+    cmd.args(["registry", "check"]).arg(dir.join("m.json")).arg("--json");
+    if let Some(e) = examples {
+        std::fs::write(dir.join("e.json"), e).unwrap();
+        cmd.arg("--examples").arg(dir.join("e.json"));
+    }
+    let out = cmd.stderr(Stdio::null()).output().unwrap();
+    (out.status.code().unwrap(), serde_json::from_slice(&out.stdout).unwrap())
+}
+
+const SMALL: &str = r#"{"id":"r","version":"1.0.0","components":{
+  "Text":{"semantics":"Text.","props":{"content":{"type":"string","description":"The text."}},"children":{"allow":"none"}},
+  "Stack":{"semantics":"Vertical layout.","children":{"allow":"any"}}}}"#;
+
+#[test]
+fn registry_check_passes_a_good_registry_with_examples() {
+    let ex = r#"[{"name":"all","doc":{"specVersion":"1","root":{"kind":"component","name":"Stack","children":[{"kind":"component","name":"Text","props":{"content":"hi"}}]}}}]"#;
+    let (code, j) = registry_check(SMALL, Some(ex));
+    assert_eq!(code, 0, "{j}");
+    assert_eq!(j["examplesChecked"], 1);
+    assert_eq!(j["registry"]["components"], 2);
+}
+
+#[test]
+fn registry_check_fails_when_a_component_has_no_example_or_an_example_breaks() {
+    let only_text = r#"[{"name":"t","doc":{"specVersion":"1","root":{"kind":"component","name":"Text","props":{"content":"hi"}}}}]"#;
+    let (code, j) = registry_check(SMALL, Some(only_text));
+    assert_eq!(code, 1);
+    assert!(j["findings"].to_string().contains("no example uses this component"));
+    let broken = r#"[{"name":"b","code":"{\"specVersion\":\"1\",\"root\":{\"kind\":\"component\",\"name\":\"Texxt\"}}"}]"#;
+    let (code, j) = registry_check(SMALL, Some(broken));
+    assert_eq!(code, 1);
+    assert!(j["findings"].to_string().contains("UI2001"));
+}
+
+#[test]
+fn registry_check_fails_a_bad_manifest() {
+    let (code, j) = registry_check(r#"{"id":"r","version":"1","components":{"Text":{"semantics":"s","props":{"a":{"type":"colour","description":"d"}}}}}"#, None);
+    assert_eq!(code, 1);
+    assert!(j["findings"].to_string().contains("unknown type 'colour'"));
+    assert!(j["findings"].to_string().contains("not major.minor.patch"));
+}

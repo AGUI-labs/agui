@@ -5,6 +5,8 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::path::Path;
 
+pub mod lint;
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Manifest {
     pub id: String,

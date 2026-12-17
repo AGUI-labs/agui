@@ -1,47 +1,32 @@
 # Luna priorities (17 December 2026)
 
-Order is by what most reduces the risk that the whole idea is wrong, then by what unblocks later work.
+The product goal: **AI agents build UI easily**, and when they get it wrong they are told exactly what to fix. Order is by what most reduces the risk that the idea is wrong, then by what unblocks the next thing. Live numbers are in the status artifact (`docs/status.html`); this file is the order and the reasons.
 
-## What the evidence says
+## Done, and what the evidence says
 
-| Run | Result |
-|---|---|
-| sonnet, 30 easy tasks | 30/30 valid first try, half the output tokens of HTML, no fix loop used |
-| haiku, 20 stretch tasks | 14/20 valid first try, all 20 valid after the fix loop (1.3 calls on average) |
-| Re-check with state lints | At least 5 outputs are valid but wrong: `toggle-panel` (panel always visible), `todo-check` (ticks do nothing), `password-strength` and `clock` (label never changes), `product` (state never shown) |
+| Milestone | Result | Caveat |
+|---|---|---|
+| Spec expressive enough (1.1: `visible`, expressions) | haiku on 20 stretch tasks 14/20 -> 17-20/20 valid first try | spec and prompt changed together; one model |
+| Eval measures behaviour, not only validity | 15 scenarios in headless Chrome; old outputs 7/15, new 15/15 | scenarios corrected after reading outputs |
+| Registry as a pinned link, framework-neutral; solidui registry (24 components); Table (1.2) | eval on it: all tasks valid after the fix loop | catalog is a Solid API, so the manifest is curated, not generated |
+| Rust runtime + wasm + browser SDK | 10k-node mount equals a JS reference (~60 ms), burst slower (12 vs 9 ms); 5,000-row list edits cost O(rows) | speed is not the reason for Rust: one core with validation |
+| Resources, `nav.go`, arrays, `each`, list actions (1.3, 1.4), `fields` and `{state}` urls (1.5) | 135 conformance fixtures, 29 runtime tests, 20 browser checks | rows matched by position |
+| Agent skill + prompt arms | telling the model anything at all is what matters; skill = short reference on 9 tasks | 1-2 runs per cell, Claude models only, same author wrote skill and scenarios |
+| Studio (prompt -> UI), playground (wasm compiler), Solid kit on the Rust runtime | 6/6 prompts valid on the first draft; all 24 components render identically on both engines | Studio is local only; "valid" is not "right" |
+| `luna check --json` object + stdin, `luna registry check`, MCP server | CLI, wasm-parity (135 fixtures) and MCP protocol tests | MCP not tried with a real client |
 
-So the diagnostics loop works (errors are mostly `UI3005`, action parameters, and get fixed in one round). The real problem is different: **the language cannot express common interactive UI**, so the model fakes it and the validator still says "valid".
+## Next, in order
 
-## P0 (DONE 2026-12-17): make the spec expressive enough (blocks the core claim)
+1. **Decide the Luna position and test it.** The claim "a UI protocol beats agents writing HTML/React directly" is untested on safety, multi-platform and fix-loop value; we only measured validity and cost. Add those comparisons to the eval before building more.
+2. **Hosted Studio.** A backend route with the model API key on the server (the local server uses your logged-in CLI). Needed before anyone but you can use it. Decide the model, rate limits and where it runs.
+3. **Make `--indent` the default prompt** (0 of 18 lost brackets vs ~4 of 18) after measuring its token cost on the same tasks.
+4. **Language gaps, each needs a design decision:**
+   - Nested `each` and item `key`. They share one prerequisite: object items with an array field. That changes the item type system (compiler, runtime coercion, resources extraction). Workaround today: flatten, rows match by position.
+   - Chart component: registry data + kit + plain-DOM implementation; changes the manifest hash (redeploy).
+5. **`@luna/web` and the compiler on npm**, then `luna init`. Needs a version and name decision.
+6. **Real MCP client test** (Claude Desktop or Claude Code), then publish instructions.
+7. **Later:** native renderers (Swift/Kotlin), hosted registry, plugin sandboxing, benchmarks against React and Solid, binary artifact.
 
-Result: spec 1.1 has `visible`, 17 typed expression functions, expression-valued props (`disabled`), and rejects unknown node fields (UI1014). Haiku on the 20 stretch tasks went from 14/20 to 20/20 valid on the first try, and the outputs for toggle-panel, tabs and password-strength read as genuinely working. Caveats: spec and prompt changed together, one run, one model; five of the eight behaviour tasks were only smoke-tested. Known gap: an expression used for an enum prop (e.g. `variant`) is not checked against the enum.
+## Yours, not mine
 
-Missing today. The stretch tasks keep running into it (I read toggle-panel, tabs and clock outputs closely; the other tasks below are inferred from their wording, not inspected): conditional rendering (`visible` on a node), derived values (compare, add/subtract, length, concatenate, if), state-driven props (`disabled`). Keep the set small and typed, no code strings.
-Done when: the stretch tasks that need them (toggle-panel, tabs, line-total, password-strength, qty-min, stepper-wizard, form-error, char-count) can be written correctly and the validator can reject the wrong versions.
-
-## P1 (DONE 2026-12-17, see eval/README.md): make the eval measure behaviour, not only validity
-
-Result: 15 scenarios run in headless Chrome; haiku x3 and sonnet x1 on spec 1.1 all pass 15/15 after the fix loop (first-try valid 17-19/20). The same scenarios score 7/15 on spec-1.0 outputs. Caveat: scenarios were corrected three times after reading outputs; five tasks have no scenario.
-
-- Per-task interaction checks run in the preview (click, type, assert text), starting with the 8 tasks above.
-- Feed warnings (`UI3009`, `UI3010`) back into the fix loop and see whether the model repairs the fakes.
-- Rerun on sonnet and haiku. Already built: the gallery and screenshots (`--render`).
-
-## P2 (PARTLY DONE 2026-12-17): registry coverage
-
-Done: `registry/solidui` is 23 components with a drift-checked mapping to solidUI's catalog (`build.mjs`), written to `solidUI/public/luna/manifest.json` (not deployed, not committed); preview has a stand-in implementation; eval on it: haiku 16/20 and 20/20, sonnet 18/20 first try, all 20/20 after fix loop, behaviour 15/15. Finding: the 90-entry catalog is a Solid API, not a JSON contract, so a generated manifest would be wrong; the manifest is curated and the catalog only audits it. Not done: the real Solid kit, Table/Chart/Tabs-with-panels (need typed array props in the spec), deploy.
-
-Stretch tasks asked for Checkbox, Select, Tabs, Dialog, Table, Image, Chart. Registry is data, so this is cheap, but it only matters once P0 lands (Tabs and Dialog need conditional rendering).
-
-## P3: settle the strategy questions with data
-
-- **Decided for now: the registry is a direct link to a manifest file** (any static host), pinned by `#sha256=`. No hosted registry service yet. First real registry: solidUI, at `https://solid-ui-eta.vercel.app/luna/manifest.json` (deployed; file is in `solidUI/public/luna/manifest.json`). Open: does an agent do better with the manifest fetched by link than pasted in the prompt? (Eval variant.)
-- A2UI compatibility: adapter or wire format. Decide after P0, because the spec shape may change.
-
-## P4 (first slice DONE 2026-12-17: Solid kit in solidUI/src/luna, 17/23 components, 8 tests):  Rust runtime, signals, SDKs, hosted registry, native renderers
-
-Wait for P0. The runtime's semantics (when a node exists, what recomputes) come straight from conditionals and expressions, so building it first means rebuilding it. Order after P0: runtime core (tree, signals, patch) -> `renderer-web-batched` -> TS SDK -> Swift/Kotlin SDKs -> hosted registry service (only if direct links stop being enough).
-
-## Not now
-
-Multi-platform renderers, binary artifacts, plugin sandboxing, benchmarks against React and Solid.
+Commit and deploy solidUI (new manifest hash `1158db4e...` is live-compatible; `gallery.json`, `/luna/*` pages), decide whether `/luna/*` goes to production (prerender list is static). The name **Luna is final** (decided by the owner); still to choose: npm scope/package names, domain, GitHub org (the name is also used by an unrelated crypto token and the plain `luna` / `luna-ui` npm names are taken).

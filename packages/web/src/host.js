@@ -1,11 +1,12 @@
 // renderer-web-batched: applies the Luna runtime's command buffer to the DOM. Classic script, exposes window.LunaWeb.
 //
 // Component contract (what a registry's web implementation provides), one function per component name:
-//   (ctx) => ({ el, mount?, set(name, value) })
+//   (ctx) => ({ el, mount?, set(name, value), dispose?() })
 //   ctx.props   initial props, all of them, available at construction (so a Heading can pick h1/h2/h3)
 //   ctx.emit(event, payload)   report a user event; ignored unless the document handles that event
 //   el      the DOM node for this component; mount  where children go (defaults to el)
 //   set     called when one prop changes later
+//   dispose called once when the component is removed for good (or the app is disposed): release what it holds (framework roots, listeners)
 (function () {
   const NONE = 0xffffffff;
   const OP = { CREATE: 1, SET_PROP: 2, SET_TEXT: 3, INSERT: 4, REMOVE: 5, LISTEN: 6 };
@@ -48,7 +49,7 @@
         n.set = () => {}; return n;
       }
       const c = f({ props: n.props, emit: (ev, p) => emit(id, ev, p) });
-      n.el = c.el; n.mount = c.mount || c.el; n.set = c.set || (() => {});
+      n.el = c.el; n.mount = c.mount || c.el; n.set = c.set || (() => {}); n.dispose = c.dispose;
       return n;
     }
     // Navigation: #anchor changes the hash; anything else leaves the page. Pass opts.onNavigate for client-side routing.
@@ -69,6 +70,7 @@
       const n = nodes.get(id);
       if (!n) return;
       nodes.delete(id);
+      if (n.dispose) { try { n.dispose(); } catch (e) { console.error(e); } }
       if (n.kids) for (const k of n.kids) forget(k);
     }
     function run(ops, lap) {
@@ -138,7 +140,7 @@
     }
     const ops0 = rt.mount(); lap("rt.mount");
     run(ops0, lap);
-    return { dispatch: emit, dispose() { alive = false; rt.free(); root.textContent = ""; } };
+    return { dispatch: emit, dispose() { alive = false; rt.free(); for (const n of nodes.values()) if (n.dispose) { try { n.dispose(); } catch (e) { console.error(e); } } nodes.clear(); root.textContent = ""; } };
   }
   const classic = { init: (w) => wasm_bindgen({ module_or_path: w }), get LunaRuntime() { return wasm_bindgen.LunaRuntime; } };
   const g = typeof window !== "undefined" ? window : globalThis;

@@ -68,6 +68,8 @@ for (const [id, steps] of Object.entries(scenarios)) {
       return new Promise((res) => setTimeout(() => res(new Response(r.json ? JSON.stringify(r.json) : "", { status: r.status || 200 })), mock.delayMs || 0));
     };
   }, mocks);
+  // pages not made by Luna have no #luna-root: the body plays that part, so the same scenarios apply
+  if (gen !== "luna") await page.evaluateOnNewDocument(() => addEventListener("DOMContentLoaded", () => { if (!document.getElementById("luna-root")) document.body.id = "luna-root"; }));
   const errs = [];
   page.on("pageerror", (e) => errs.push(e.message));
   await page.goto("file://" + file);

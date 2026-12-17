@@ -77,3 +77,11 @@ A `luna registry check` command that runs these is planned, not built.
 `registry/solidui/source.json` is the manifest plus an `implementations["web/solid"]` section that maps each Luna component and prop to the Solid component it renders with (`"$children"` = the text child, `"$class"` = utility classes, `"$none"` = composed by the kit). `node --experimental-strip-types registry/solidui/build.mjs --publish-to <solidUI>/public/luna` checks that mapping against solidUI's `catalog.ts` (unknown slug, undocumented prop, unmapped prop all fail the build) and writes `manifest.json`, printing the sha256 pin.
 
 Why a hand-written contract and not a generated one: `catalog.ts` documents the Solid API (compound components such as `Select` + `SelectItem`, JSX-valued props, callbacks), which is not what an agent should write. Of its 90 entries only a minority are expressible as plain JSON props, so the manifest is a curated JSON-facing layer (23 components) and the catalog is used to keep it honest. Components that need typed array props (Table, Chart, Tabs with panels) are not included yet: the spec has no typed `array` props.
+
+## Check it before you publish
+
+```sh
+luna registry check manifest.json --examples examples.json
+```
+
+Errors: unknown prop types, defaults that are not in the enum or not the right type, empty enums, children rules naming components that do not exist, bad event payloads, a version that is not `major.minor.patch`. Warnings: components, props and events without descriptions (an agent chooses by reading them). With `--examples` (a list of `{name, doc}` or `{name, code}`; `registry/solidui/gallery.json` is one) every example must compile with no errors and every component must be used by at least one example. Exit code 1 on errors; `--json` for a machine-readable report.
