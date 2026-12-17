@@ -295,3 +295,4 @@ details.acc>summary{border:1px solid transparent!important;cursor:pointer}
 .pg-pv{top:68px}.pg-pvbody{min-height:430px;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--color-bg-base)}.pg-pvbody>div:not([hidden]){width:100%}
 .pg-ok{font-size:12px}.pg-diags{font-size:12px}.pg-run{font-size:12px;padding:5px 14px}
 .pg-set{margin:0 0 14px}.pgmore{width:190px;max-width:100%}.pg-head2{padding-bottom:10px}.pg-pv{top:68px}
+svg.logo{display:block;width:28px;height:28px;border-radius:7px;background:none!important;flex:none}

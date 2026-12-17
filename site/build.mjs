@@ -277,11 +277,11 @@ const page = `<!DOCTYPE html>
 <html lang="en" data-theme="dark" data-preset="ink"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Luna: JSON UI language for AI agents</title>
 <meta name="description" content="Luna is a JSON UI language that AI agents write, a Rust compiler that checks it and explains every mistake, and a Rust runtime that runs it. Documentation, ${nComp} components with live preview, and a playground.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23d4d4d8%27/%3E%3Ctext x=%2716%27 y=%2723%27 font-size=%2719%27 font-family=%27sans-serif%27 font-weight=%27800%27 text-anchor=%27middle%27 fill=%27%230c0c0c%27%3EL%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%2318181b%27/%3E%3Cpath d=%27M40.5 14.5a19 19 0 1 0 9 33 16 16 0 0 1-9-33Z%27 fill=%27%23f4f4f5%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="style.css">
 </head><body>
 <div class="app" id="app">
-<aside class="side"><div class="side-head"><a class="brand" href="#/overview"><span class="logo">L</span>Luna</a><button class="ibtn" id="toggle" aria-label="Collapse sidebar">${ic("sidebar")}</button></div>
+<aside class="side"><div class="side-head"><a class="brand" href="#/overview"><svg class="logo" width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="15" fill="#18181b"/><path d="M40.5 14.5a19 19 0 1 0 9 33 16 16 0 0 1-9-33Z" fill="#f4f4f5"/><circle cx="46" cy="20" r="2.2" fill="#f4f4f5" fill-opacity=".85"/></svg>Luna</a><button class="ibtn" id="toggle" aria-label="Collapse sidebar">${ic("sidebar")}</button></div>
 <div class="side-search"><label class="search">${ic("search", 14)}<input id="q" placeholder="Search docs and components…" aria-label="Search"><kbd>⌘K</kbd></label></div>
 <nav class="nav" id="nav" aria-label="Documentation">${nav.replace("@@ACC@@", navAcc)}</nav></aside>
 <div class="scrim"></div>

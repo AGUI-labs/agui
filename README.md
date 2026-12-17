@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/luna-logo.svg" alt="Luna logo: a crescent moon" width="72" height="72"/>
+</p>
+
 <h1 align="center">Luna</h1>
 
 <p align="center">
