@@ -1,4 +1,4 @@
-use luna_compiler::compile;
+use luna_compiler::{compile, compile_with, CompileOptions};
 use luna_registry::InMemory;
 use luna_types::Diagnostic;
 mod source;
@@ -7,13 +7,16 @@ use std::process::ExitCode;
 const USAGE: &str = "luna - compile and validate JSON UI specs
 
 USAGE:
-  luna check <doc.json | -> [--registry <manifest.json | https://link>] [--offline] [--json]
+  luna check <doc.json | -> [--registry <manifest.json | https://link>] [--offline] [--allow-host <host>]... [--deny-external] [--json]
   luna registry check <manifest.json | https://link> [--examples <file.json>] [--offline] [--json]
-  luna build <doc.json | -> [--registry <manifest.json | https://link>] [--offline] [--strip] [--pretty] -o <artifact.json>
+  luna build <doc.json | -> [--registry <manifest.json | https://link>] [--offline] [--allow-host <host>]... [--strip] [--pretty] -o <artifact.json>
 
 --registry   a file path or a direct link to a manifest. Add #sha256=<hex> to a link to pin it.
              Without --registry, the document's meta.registry is used.
 --offline    use the cached copy of a linked registry, never the network.
+--deny-external   no absolute https URL at all (also LUNA_DENY_EXTERNAL=1): only relative links, #anchors and mailto:.
+--allow-host a server the document may talk to (resources, nav.go, links). Repeat it, or use *.example.com for subdomains.
+             Also read from LUNA_ALLOW_HOSTS (comma separated). Without any, every https host is allowed (UI4006 otherwise).
 
 check   validate only; prints diagnostics (human readable, or JSON with --json)
         '-' as the path reads the document from stdin (for agents and scripts that hold the text, not a file).
@@ -39,6 +42,15 @@ fn main() -> ExitCode {
 
 fn flag(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
+}
+
+/// Hosts the document may talk to: every `--allow-host <h>`, plus LUNA_ALLOW_HOSTS (comma separated).
+fn allowed_hosts(args: &[String]) -> Vec<String> {
+    let mut hosts: Vec<String> = args.windows(2).filter(|w| w[0] == "--allow-host").map(|w| w[1].clone()).collect();
+    if let Ok(env) = std::env::var("LUNA_ALLOW_HOSTS") {
+        hosts.extend(env.split(',').map(|h| h.trim().to_string()).filter(|h| !h.is_empty()));
+    }
+    hosts
 }
 
 fn run(args: &[String]) -> Result<ExitCode, String> {
@@ -72,7 +84,11 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
         eprintln!("note: using cached copy of {}", loaded.origin);
     }
     let reg_info = serde_json::json!({ "id": loaded.manifest.id, "version": loaded.manifest.version, "hash": loaded.manifest.hash });
-    let result = compile(&src, &InMemory(loaded.manifest));
+    let options = CompileOptions {
+        allowed_hosts: allowed_hosts(args),
+        deny_external: args.iter().any(|a| a == "--deny-external") || std::env::var("LUNA_DENY_EXTERNAL").is_ok_and(|v| v == "1"),
+    };
+    let result = compile_with(&src, &InMemory(loaded.manifest), &options);
 
     let json_out = args.iter().any(|a| a == "--json");
     if json_out {

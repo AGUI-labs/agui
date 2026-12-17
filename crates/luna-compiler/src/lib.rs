@@ -167,8 +167,24 @@ impl CompileResult {
     }
 }
 
+/// What the host decides, not the document (the document is the untrusted part).
+#[derive(Debug, Clone, Default)]
+pub struct CompileOptions {
+    /// When not empty, every absolute https URL in the document (resources, `nav.go`, link props) must point at one of these hosts.
+    /// An entry is a host (`api.example.com`) or all subdomains of one (`*.example.com`, not `example.com` itself). Empty: any host, as before.
+    pub allowed_hosts: Vec<String>,
+    /// No absolute https URL at all: the document may only use relative links, `#anchors` and `mailto:`. Wins over `allowed_hosts`.
+    pub deny_external: bool,
+}
+
 pub fn compile(src: &str, registry: &dyn RegistryProvider) -> CompileResult {
+    compile_with(src, registry, &CompileOptions::default())
+}
+
+pub fn compile_with(src: &str, registry: &dyn RegistryProvider, options: &CompileOptions) -> CompileResult {
     let mut cx = Ctx::new(registry.manifest());
+    cx.deny_external = options.deny_external;
+    cx.allowed_hosts = options.allowed_hosts.iter().map(|h| h.trim().to_ascii_lowercase()).filter(|h| !h.is_empty()).collect();
 
     let doc: Value = match serde_json::from_str(src) {
         Ok(v) => v,
@@ -212,6 +228,7 @@ pub fn compile(src: &str, registry: &dyn RegistryProvider) -> CompileResult {
         Some(root) => cx.walk(root, "/root", None, 0),
         None => cx.err("UI1004", "Document is missing 'root'", ""),
     }
+    cx.check_secret_urls();
     cx.warn_unread_state();
     cx.warn_unwritten_state();
     cx.finish()
@@ -236,6 +253,12 @@ struct Ctx<'a> {
     allow_list: bool,
     /// type of the `value` parameter of the action currently being checked
     value_ty: Ty,
+    allowed_hosts: Vec<String>,
+    deny_external: bool,
+    /// states bound to a password field: what the user types there must never end up in a url
+    secret_states: HashSet<String>,
+    /// (resource, state, pointer) for every `{state}` placeholder in a resource url
+    url_uses: Vec<(String, String, String)>,
 }
 
 impl<'a> Ctx<'a> {
@@ -253,6 +276,10 @@ impl<'a> Ctx<'a> {
             scope: None,
             allow_list: false,
             value_ty: Ty::Any,
+            allowed_hosts: vec![],
+            deny_external: false,
+            secret_states: HashSet::new(),
+            url_uses: vec![],
         }
     }
 
@@ -547,6 +574,18 @@ impl<'a> Ctx<'a> {
                     }
                 }
             }
+            // a password field: whatever state its value is bound to is secret
+            // (which prop says so is the registry's business: `kind` in minimal-ui, `inputType` in solidui: any enum prop with "password" in it)
+            let is_password = m.iter().any(|(k, v)| {
+                v.as_str() == Some("password") && comp.props.get(k).and_then(|s| s.choices.as_ref()).is_some_and(|c| c.iter().any(|x| x.as_str() == Some("password")))
+            });
+            if is_password {
+                if let Some(b) = m.get("value").and_then(|v| v.get("bind")).and_then(|b| b.as_str()) {
+                    if let Some(st) = b.strip_prefix("state.") {
+                        self.secret_states.insert(st.split('.').next().unwrap_or(st).to_string());
+                    }
+                }
+            }
         }
         for (pname, schema) in &comp.props {
             if out.contains_key(pname) {
@@ -686,6 +725,8 @@ impl<'a> Ctx<'a> {
             if let Some(s) = val.as_str() {
                 if !url_ok(s) {
                     self.err_hint("UI4004", format!("URL in '{name}' is not allowed"), pp, json!({"allowedSchemes": ["https:", "mailto:", "/relative", "#anchor"]}));
+                } else {
+                    self.check_host(name, s, pp);
                 }
             }
         }
@@ -946,6 +987,49 @@ impl<'a> Ctx<'a> {
                 let names: Vec<&String> = fields.keys().collect();
                 self.err_hint("UI3018", format!("'{}' is an object: bind one of its fields, like {}.<field>", sc.name, sc.name), ptr, json!({"allowed": names}));
                 Ty::Any
+            }
+        }
+    }
+
+    /// UI4006: with a host policy, an absolute https URL must point at an allowed host. Relative, `#`, `mailto:` and URLs with a
+    /// placeholder in the host (already UI3019) are not checked here.
+    fn check_host(&mut self, what: &str, url: &str, ptr: &str) {
+        if self.allowed_hosts.is_empty() && !self.deny_external {
+            return;
+        }
+        let Some(rest) = url.strip_prefix("https://") else { return };
+        let authority = &rest[..rest.find(['/', '?', '#']).unwrap_or(rest.len())];
+        if authority.contains(['{', '}']) {
+            return;
+        }
+        // user:pass@host:port, the host is what is after the last '@' and before the port
+        let host_port = authority.rsplit('@').next().unwrap_or(authority);
+        let host = host_port.split(':').next().unwrap_or(host_port).to_ascii_lowercase();
+        let allowed = !self.deny_external && self.allowed_hosts.iter().any(|a| match a.strip_prefix("*.") {
+            Some(suffix) => host.len() > suffix.len() + 1 && host.ends_with(&format!(".{suffix}")),
+            None => *a == host,
+        });
+        if !allowed {
+            let list = self.allowed_hosts.clone();
+            self.err_hint("UI4006", format!("{what}: host '{host}' is not allowed here"), ptr, json!({"allowedHosts": list}));
+        }
+    }
+
+    /// UI3020: a url placeholder may not carry a secret. A state is secret when it is bound to a password field, or when its name says so.
+    /// (The name rule is a net with holes: it catches `password`, not `p`. The bind rule is the one to rely on.)
+    fn check_secret_urls(&mut self) {
+        let uses = std::mem::take(&mut self.url_uses);
+        for (res, state, ptr) in uses {
+            let lower = state.to_ascii_lowercase();
+            let by_name = ["password", "passwd", "secret", "token", "cookie", "cvv", "ssn"].iter().any(|w| lower.contains(w));
+            if by_name || self.secret_states.contains(&state) {
+                let why = if self.secret_states.contains(&state) { "is bound to a password field" } else { "is named like a secret" };
+                self.err_hint(
+                    "UI3020",
+                    format!("Resource '{res}' url sends state '{state}', which {why}: a url is logged and can be seen by anyone on the way"),
+                    ptr,
+                    json!({"fix": "do not put secrets in a url; use a host that takes them in a request body (Luna resources are GET only), or leave this state out"}),
+                );
             }
         }
     }
@@ -1234,7 +1318,10 @@ impl<'a> Ctx<'a> {
         match obj.get("url").and_then(|u| u.as_str()) {
             None => self.err_hint("UI3014", format!("Resource '{name}' needs a 'url' (string)"), format!("{rp}/url"), json!({"fix": "\"url\": \"https://...\""})),
             Some(u) if !u.starts_with("https://") => self.err_hint("UI4004", format!("Resource '{name}' url must start with https://"), format!("{rp}/url"), json!({"allowedSchemes": ["https:"]})),
-            Some(u) => self.check_url_template(name, u, &format!("{rp}/url")),
+            Some(u) => {
+                self.check_host(&format!("resource '{name}'"), u, &format!("{rp}/url"));
+                self.check_url_template(name, u, &format!("{rp}/url"));
+            }
         }
         if let Some(p) = obj.get("path") {
             if !p.is_string() {
@@ -1334,6 +1421,7 @@ impl<'a> Ctx<'a> {
                             self.err("UI3019", format!("Resource '{name}' url: '{state}' is an array state, a placeholder needs a string, number or boolean"), ptr);
                         } else {
                             self.state_read.insert(state.to_string());
+                            self.url_uses.push((name.to_string(), state.to_string(), ptr.to_string()));
                         }
                     } else {
                         let mut declared: Vec<&String> = self.state.iter().collect();
@@ -1523,7 +1611,7 @@ impl<'a> Ctx<'a> {
                 }
             }
             P::Url => match v.as_str() {
-                Some(s) if url_ok(s) => {}
+                Some(s) if url_ok(s) => self.check_host(pname, s, pp),
                 Some(_) => self.err_hint("UI4004", format!("URL in '{pname}' is not allowed"), pp, json!({"allowedSchemes": ["https:", "mailto:", "/relative", "#anchor"]})),
                 None => self.err("UI3006", format!("'{pname}' must be a URL string"), pp),
             },

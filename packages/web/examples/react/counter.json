@@ -1,0 +1,12 @@
+{
+  "specVersion": "1",
+  "state": { "count": { "type": "number", "initial": 0 } },
+  "root": {
+    "kind": "component", "name": "Stack",
+    "children": [
+      { "kind": "component", "name": "Text", "props": { "content": { "fn": "concat", "args": ["Count: ", { "bind": "state.count" }] } } },
+      { "kind": "component", "name": "Button", "props": { "label": "Add" }, "on": { "press": [{ "action": "state.update", "target": "count", "op": "inc" }] } },
+      { "kind": "component", "name": "Button", "props": { "label": "Reset" }, "on": { "press": [{ "action": "state.set", "target": "count", "value": 0 }] } }
+    ]
+  }
+}

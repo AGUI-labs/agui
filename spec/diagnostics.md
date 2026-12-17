@@ -65,9 +65,11 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI3016 | An array state used where a value is needed (shown, compared); only `each.of` and `length` accept it | `use` |
 | UI3017 | `each` is wrong: no/invalid `of`, bad `as`, no children, or nested inside another `each` | `example`, `fix` |
 | UI3019 | Resource url template wrong: a placeholder in the host, `{` or `}` unmatched, not a state name, or an array state | `example` |
+| UI3020 | A resource url sends a secret: the placeholder state is bound to a password field (an enum prop of the component with value `password`), or its name contains password, passwd, secret, token, cookie, cvv or ssn. The name rule is a net with holes; the bind rule is the one to rely on | `fix` |
 | UI3018 | Item binding or list field wrong: unknown field (`didYouMean`), object bound without a field, plain value bound with a field | `allowed`, `didYouMean` |
 | UI4003 | Inline event-handler prop (`onclick`...) | `use` |
 | UI4004 | URL scheme not allowed | `allowedSchemes` |
+| UI4006 | Host not allowed: the host (CLI `--allow-host`, `LUNA_ALLOW_HOSTS`, wasm `check_with_hosts`) set a list of servers and this absolute https URL (resource, `nav.go`, `href`/`src`) points elsewhere. Not a spec rule: the document is checked against a policy the host chose | `allowedHosts` |
 | UI4005 | Expression nested deeper than 16 levels | |
 
 ## Action parameters

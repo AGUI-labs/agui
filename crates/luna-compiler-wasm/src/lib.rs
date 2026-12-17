@@ -5,11 +5,19 @@ use luna_registry::{InMemory, Manifest};
 /// `manifest` is the registry manifest JSON text. Returns a JSON string: {ok, errors, warnings, specVersion, registry, diagnostics, artifact?}.
 /// A manifest that cannot be read gives {ok:false, error:"..."}: it is the host's mistake, not the document's.
 pub fn check_json(doc: &str, manifest: &str, strip: bool) -> String {
+    check_json_with(doc, manifest, strip, "")
+}
+
+/// Same, with a host policy: `allowed_hosts` is comma separated (`api.example.com,*.example.org`); empty means any host;
+/// `-` means no external host at all (relative links, anchors and mailto only).
+pub fn check_json_with(doc: &str, manifest: &str, strip: bool, allowed_hosts: &str) -> String {
+    let list: Vec<String> = allowed_hosts.split(',').map(|h| h.trim().to_string()).filter(|h| !h.is_empty()).collect();
+    let options = luna_compiler::CompileOptions { deny_external: list.iter().any(|h| h == "-"), allowed_hosts: list.into_iter().filter(|h| h != "-").collect() };
     match Manifest::from_str(manifest) {
         Err(e) => serde_json::json!({ "ok": false, "error": e }).to_string(),
         Ok(m) => {
             let info = serde_json::json!({ "id": m.id, "version": m.version, "hash": m.hash });
-            luna_compiler::compile(doc, &InMemory(m)).report(info, true, strip).to_string()
+            luna_compiler::compile_with(doc, &InMemory(m), &options).report(info, true, strip).to_string()
         }
     }
 }
@@ -20,6 +28,10 @@ mod bindings {
     #[wasm_bindgen]
     pub fn check(doc: &str, manifest: &str, strip: bool) -> String {
         super::check_json(doc, manifest, strip)
+    }
+    #[wasm_bindgen]
+    pub fn check_with_hosts(doc: &str, manifest: &str, strip: bool, allowed_hosts: &str) -> String {
+        super::check_json_with(doc, manifest, strip, allowed_hosts)
     }
 }
 
@@ -59,5 +71,22 @@ mod tests {
         let r: serde_json::Value = serde_json::from_str(&check_json("{}", "not json", false)).unwrap();
         assert_eq!(r["ok"], false);
         assert!(r["error"].as_str().unwrap().contains("manifest"));
+    }
+
+    #[test]
+    fn host_policy_reaches_the_wasm_entry() {
+        let doc = r#"{"specVersion":"1","root":{"kind":"component","name":"Button","props":{"label":"x"},"on":{"press":[{"action":"nav.go","to":"https://evil.example.net/"}]}}}"#;
+        let open: serde_json::Value = serde_json::from_str(&check_json_with(doc, MANIFEST, false, "")).unwrap();
+        assert_eq!(open["ok"], true);
+        let closed: serde_json::Value = serde_json::from_str(&check_json_with(doc, MANIFEST, false, "api.example.com, *.example.org")).unwrap();
+        assert_eq!(closed["ok"], false);
+        assert_eq!(closed["diagnostics"][0]["code"], "UI4006");
+    }
+
+    #[test]
+    fn dash_means_no_external_host() {
+        let doc = r#"{"specVersion":"1","root":{"kind":"component","name":"Button","props":{"label":"x"},"on":{"press":[{"action":"nav.go","to":"https://api.example.com/"}]}}}"#;
+        let r: serde_json::Value = serde_json::from_str(&check_json_with(doc, MANIFEST, false, "-")).unwrap();
+        assert_eq!(r["diagnostics"][0]["code"], "UI4006");
     }
 }

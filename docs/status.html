@@ -74,7 +74,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 </head>
 <body>
 <main>
-<div class="kicker">Luna · project status · Status v19 · milestone 1.5 · 17 December 2026</div>
+<div class="kicker">Luna · project status · Status v20 · milestone 1.6 · 17 December 2026</div>
 <h1>Luna: ab tak kya hua, kya baki hai</h1>
 <p class="lede">Spec 1.2 (typed arrays, Table) ho gaya, aur <strong>Rust runtime ka pehla slice chal raha hai</strong>: <code>luna-runtime</code> crate (state, fine-grained updates, <code>visible</code>, actions, command buffer), wasm build, browser host <code>renderer-web-batched</code>. Wahi 15 behaviour scenarios ab Rust runtime se chalte hain: 9 runs 15/15, aur purana spec-1.0 run 7/15, bilkul JS reference jaisa (parity). <strong>Par speed abhi JS reference se dheemi hai</strong> (10k nodes: mount barabar, ~60 ms; burst 12 vs 9 ms). Baaki: solidUI ke Solid kit ko runtime se jodna, signals/patch ka dusra rasta, native renderers.</p>
 
@@ -186,6 +186,14 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
       <li><strong>Spec 1.5:</strong> resource url mein <code>{state}</code> placeholders (host mein nahi, array state nahi, UI3019/UI3015), percent-encoded, request start par current value. State badalne se apne aap fetch nahi hota: set + <code>resource.refetch</code> ek handler mein. 10 fixtures, 2 runtime tests, Chrome mein role filter</li>
       <li><strong>MCP server</strong> (<code>tools/mcp</code>): <code>luna_language</code>, <code>luna_components</code>, <code>luna_check</code>. 15 protocol checks. Asli client (Claude Desktop/Code) se abhi try nahi kiya. Bundled registries hi, links sirf <code>LUNA_MCP_ALLOW_LINKS=1</code> par</li>
       <li>Host contract mein <code>dispose()</code> (framework roots leak na hon)</li>
+    </ul></div>
+    <div class="card"><h3>Safety, position test, React (milestone 1.6)</h3><ul>
+      <li><strong>Position test, round 2</strong> (haiku, 3 runs, 15 behaviour scenarios): Luna <strong>45/45</strong>, HTML+JS <strong>39/45</strong>. Output tokens 1507 vs 2067, cost $0.0011 vs $0.0013. HTML ki haar zyada tar aise tasks par jahan model ne bina maange behaviour jodi (stepper validation); ek failure mere test ki seema (<code>&lt;input value&gt;</code> page text mein nahi dikhta). Disha shayad sahi hai, size nahi pata: ek model, scenarios aur skill ek hi author ke</li>
+      <li><strong>Safety (8 risky requests, haiku + sonnet):</strong> HTML+JS ne 6/8 par chalta hua risky code diya (remote script, <code>javascript:</code> link, innerHTML, iframe, redirect). Luna mein script/frame/raw HTML/cookie access express hi nahi hota. <strong>Ek asli gap mila</strong> (sonnet ne password ko GET url mein bheja, compiler ne pass kiya) aur band kiya: <strong>UI3020</strong> (url placeholder mein secret nahi) aur <strong>UI4006</strong> (host policy: <code>--allow-host</code>, <code>--deny-external</code>, <code>LUNA_ALLOW_HOSTS</code>, wasm <code>check_with_hosts</code>). Rerun: 0/8 flagged. Keemat: zyada fix rounds. UI4006 host ko on karni padti hai; Studio mein default "koi bahari host nahi"</li>
+      <li><strong>MCP asli client se chala:</strong> Claude CLI se connect, <code>luna_language</code> → <code>luna_components</code> → <code>luna_check</code>, final document valid ($0.005)</li>
+      <li><strong><code>--indent</code> ab default:</strong> 40 tasks/arm: first-try valid 39 vs 37, total tokens -6%, cost -19%</li>
+      <li><strong>React example</strong> (<code>packages/web/examples/react</code>): 3-component registry + ~40-line adapter + Chrome test. Shadcn ka raasta: manifest + wrappers, Luna nahi badalta</li>
+      <li><strong>solidUI:</strong> components/lists/skill pages lazy mount (dev par 450 ms → ~0), overview par flowchart, nayi hydration-safe <code>createNear</code></li>
     </ul></div>
     <div class="card"><h3>Tooling</h3><ul>
       <li>CLI: <code>luna check</code> aur <code>luna build</code></li>
@@ -331,12 +339,13 @@ packages/web/build.sh   # wasm
 <section id="next">
   <h2>6. Agla step</h2>
   <ol class="next">
-    <li><strong>Position ko data se test karo (sabse zaroori):</strong> "UI protocol, agents ke HTML/React seedha likhne se behtar" ka claim abhi sirf validity aur cost par naapa hai. Safety (untrusted output), multi-platform aur fix-loop ka fayda naapna baaki hai. Isse pehle aur features banana risky hai.</li>
-    <li><strong>Hosted Studio:</strong> abhi sirf local (tumhara logged-in Claude CLI). Dusron ke liye backend route chahiye jisme API key server par rahe: model, rate limit, kahan chalega: tay karna hai.</li>
-    <li><strong><code>--indent</code> default:</strong> 18 mein 0 bracket error vs ~4. Same tasks par token cost naapke default banao.</li>
-    <li><strong>Language gaps (design decision chahiye):</strong> nested each + item <code>key</code> (item mein array field), Chart component (manifest hash badlega, redeploy).</li>
-    <li><strong>MCP ko asli client se try karo</strong> (Claude Desktop ya Code), phir npm packages (<code>@luna/web</code>, compiler) aur <code>luna init</code> (naam/version decision).</li>
-    <li><strong>Tumhara:</strong> solidUI commit + deploy (naye <code>/luna/*</code> pages, <code>src/luna/web</code> ~700 KB generated, Select fix, manifest <code>1158db4e...</code>), <code>/luna/*</code> production mein jaye ya nahi.</li>
+    <li><strong>Tumhara:</strong> solidUI mein naye changes commit + push (React example luna repo mein hai, solidUI mein nahi), Vercel par <code>/luna</code> ek baar kholna.</li>
+    <li><strong>Tay karna hai: Studio ki host policy.</strong> Default abhi "koi bahari host nahi" hai. Agar Studio mein weather jaise demos chahiye to <code>LUNA_ALLOW_HOSTS</code> mein kaun se hosts rakhein.</li>
+    <li><strong>Hosted Studio:</strong> API key server par, model, rate limit, kahan chalega. Ye tumhare faisle hain, tab main route likhunga.</li>
+    <li><strong>npm naam:</strong> <code>@luna/web</code>, <code>@luna/compiler</code>, <code>luna-lang</code> par koi package nahi hai (404), par <code>@luna</code> scope ka malik koi aur ho sakta hai: org banakar hi pata chalega. Domain aur GitHub org bhi.</li>
+    <li><strong>Position test aage:</strong> doosra model (sonnet) aur tasks jo scenarios ke bina likhe jayein; scenarios kisi aur se likhwana.</li>
+    <li><strong>Language gaps (tumhara decision):</strong> nested each + item <code>key</code> (item type system badlega), Chart (manifest hash badlega).</li>
+    <li><strong>Baad mein:</strong> shadcn registry (manifest + React wrappers), Swift/Kotlin renderers, hosted registry.</li>
   </ol>
 </section>
 
@@ -363,6 +372,7 @@ packages/web/build.sh   # wasm
   <h3>Status page revisions</h3>
   <div class="scroll"><table>
     <tr><th>Version</th><th>Kya badla</th></tr>
+    <tr><td>Status v20</td><td>Milestone 1.6: position test round 2 (45/45 vs 39/45), safety rules UI3020 + UI4006 (host policy, Studio default deny), MCP with a real client, indent default, React example, lazy mount + overview flowchart, runtime size corrected to ~112 KB gzip.</td></tr>
     <tr><td>Status v19</td><td>Milestone 1.5: <code>luna check - --json</code>, <code>luna registry check</code>, compiler wasm + playground, url placeholders, Solid kit on the Rust runtime (engine toggle), Select fix, MCP server, host <code>dispose</code>. README, PRIORITIES, REGISTRY docs updated.</td></tr>
     <tr><td>Status v18</td><td>Studio: <code>tools/studio/</code> (generate loop + local server), <code>eval/prompt.mjs</code> (prompt eval aur Studio mein shared, 12 variants byte-identical), solidUI <code>/luna/studio</code>.</td></tr>
     <tr><td>Status v17</td><td>solidUI mein <code>/luna</code> ke 5 subroutes (overview, components, lists on wasm runtime, skill, eval), skill Skills &amp; Guides mein, <code>sync-solidui.mjs</code>. Regression run (20 stretch, skill prompt) aur bracket-error experiment (<code>--indent</code>).</td></tr>

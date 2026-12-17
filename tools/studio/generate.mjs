@@ -4,6 +4,10 @@
 // Events: { type: "draft", round, document } | { type: "diagnostics", round, errors, warnings } | { type: "done", ok, round, document, artifact, ... }
 // The model is called through the `claude` CLI (logged-in account, no tools), like the eval. A hosted product would call an API here instead.
 import { spawn, spawnSync } from "node:child_process";
+
+// Studio previews run real fetches in the visitor's browser, so a generated document may not reach other servers unless the
+// person who runs Studio says which: LUNA_ALLOW_HOSTS=api.example.com,*.example.org. Unset: no external host at all (UI4006).
+const studioEnv = { ...process.env, ...(process.env.LUNA_ALLOW_HOSTS ? {} : { LUNA_DENY_EXTERNAL: "1" }) };
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -36,7 +40,7 @@ function callModel(system, prompt, model, signal) {
 export function compile(document, reg, id = "doc") {
   const f = path.join(work, `${id}.json`), a = path.join(work, `${id}.artifact.json`);
   fs.writeFileSync(f, document);
-  const r = spawnSync(LUNA, ["build", f, "--registry", path.join(root, `registry/${reg}/manifest.json`), "--strip", "-o", a, "--json"], { encoding: "utf8" });
+  const r = spawnSync(LUNA, ["build", f, "--registry", path.join(root, `registry/${reg}/manifest.json`), "--strip", "-o", a, "--json"], { encoding: "utf8", env: studioEnv });
   let diags = [];
   try { diags = JSON.parse(r.stdout || "{}").diagnostics ?? []; } catch { /* not JSON: leave empty, the exit code decides */ }
   const errors = diags.filter((d) => d.severity === "error"), warnings = diags.filter((d) => d.severity === "warning");

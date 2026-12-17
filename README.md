@@ -16,7 +16,7 @@ Live status, numbers and open work: the "Luna status" artifact (`docs/status.htm
 | Compiler: parse, resolve, validate, flat node table, pinned artifact, all errors at once with JSON Pointer and hints | `crates/luna-compiler` | done |
 | CLI: `luna check` / `build` (document from a file or stdin `-`, `--json` report), `luna registry check` | `crates/luna-cli` | done |
 | Compiler as wasm (browser, Node), same answers as the CLI | `crates/luna-compiler-wasm`, `packages/web/test-compiler.mjs` | done |
-| Runtime in Rust: state, fine-grained updates, `visible`, `each`, resources, command buffer; wasm ~99 KB gzip | `crates/luna-runtime` | browser only |
+| Runtime in Rust: state, fine-grained updates, `visible`, `each`, resources, command buffer; wasm ~112 KB gzip | `crates/luna-runtime` | browser only |
 | Browser SDK `@luna/web` (not on npm) | `packages/web` | done |
 | Registries: `minimal-ui` (10 components), `solidui` (24), pinned by `#sha256=` links | `registry/`, `docs/REGISTRY.md` | done |
 | Agent skill (how to write Luna, JavaScript analogies, common errors) | `skills/luna/SKILL.md` | done |

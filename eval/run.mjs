@@ -56,7 +56,7 @@ const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
 const example = fs.readFileSync(path.join(root, REG === "solidui" ? "spec/examples/solidui-counter.json" : "spec/examples/counter.json"), "utf8");
 
 const PROMPT_ARM = arg("--prompt", "base"); // base | terse | skill: see prompt.mjs
-const LUNA_SYSTEM = buildLunaSystem({ root, reg: REG, arm: PROMPT_ARM, indent: process.argv.includes("--indent") });
+const LUNA_SYSTEM = buildLunaSystem({ root, reg: REG, arm: PROMPT_ARM, indent: !process.argv.includes("--no-indent") }); // 2-space JSON is the default: fewer lost brackets and fewer fix rounds (README, 17 Dec 2026)
 
 const HTML_SYSTEM = `You write user interfaces as one complete, self-contained HTML file. Use Tailwind CSS through the CDN script <script src="https://cdn.tailwindcss.com"></script>. Make it look clean and professional. Reply with the HTML file only: no markdown fences, no commentary.`;
 

@@ -1,0 +1,95 @@
+{
+  "id": "react-demo",
+  "version": "0.1.0",
+  "compat": {
+    "spec": "^1"
+  },
+  "tokens": {
+    "radius.md": "8px",
+    "space.md": "12px"
+  },
+  "components": {
+    "Stack": {
+      "semantics": "Lays out its children in a row or a column with even spacing.",
+      "props": {
+        "direction": {
+          "type": "string",
+          "enum": [
+            "row",
+            "column"
+          ],
+          "default": "column",
+          "description": "Main axis."
+        },
+        "gap": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "description": "Space between children."
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Text": {
+      "semantics": "A run of text. Use for labels, values and paragraphs.",
+      "props": {
+        "content": {
+          "type": "string",
+          "required": true,
+          "description": "The text to show, or a state binding."
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "description": "Type size."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Button": {
+      "semantics": "Triggers an action when pressed. Use one primary button per view.",
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Visible button text."
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary"
+          ],
+          "default": "primary",
+          "description": "Emphasis."
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Blocks interaction. Bind or compute it from state, e.g. disabled while a field is empty."
+        }
+      },
+      "events": {
+        "press": {
+          "description": "Fired when the user presses the button."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    }
+  }
+}

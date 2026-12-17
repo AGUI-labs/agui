@@ -3,11 +3,14 @@
 
 export function check(doc: string, manifest: string, strip: boolean): string;
 
+export function check_with_hosts(doc: string, manifest: string, strip: boolean, allowed_hosts: string): string;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly check: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+    readonly check_with_hosts: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
     readonly __wbindgen_export: (a: number, b: number) => number;

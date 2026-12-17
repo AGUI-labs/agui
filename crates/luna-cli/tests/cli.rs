@@ -91,3 +91,21 @@ fn registry_check_fails_a_bad_manifest() {
     assert!(j["findings"].to_string().contains("unknown type 'colour'"));
     assert!(j["findings"].to_string().contains("not major.minor.patch"));
 }
+
+#[test]
+fn allow_host_blocks_other_servers() {
+    let doc = r#"{"specVersion":"1","root":{"kind":"component","name":"Button","props":{"label":"x"},"on":{"press":[{"action":"nav.go","to":"https://evil.example.net/"}]}}}"#;
+    let reg = concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry/minimal-ui/manifest.json");
+    let run = |extra: &[&str]| {
+        let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_luna"));
+        c.args(["check", "-", "--registry", reg, "--json"]).args(extra).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped());
+        let mut child = c.spawn().unwrap();
+        std::io::Write::write_all(child.stdin.as_mut().unwrap(), doc.as_bytes()).unwrap();
+        child.wait_with_output().unwrap()
+    };
+    assert!(run(&[]).status.success());
+    assert!(run(&["--allow-host", "evil.example.net"]).status.success());
+    let blocked = run(&["--allow-host", "api.example.com", "--allow-host", "*.example.org"]);
+    assert_eq!(blocked.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&blocked.stdout).contains("UI4006"));
+}

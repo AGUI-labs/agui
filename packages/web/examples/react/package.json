@@ -1,0 +1,9 @@
+{
+  "name": "luna-react-example",
+  "private": true,
+  "type": "module",
+  "description": "Luna with React components: a registry of three components, an adapter, and a test in real Chrome.",
+  "scripts": { "test": "node test.mjs" },
+  "dependencies": { "react": "19.0.0", "react-dom": "19.0.0" },
+  "devDependencies": { "esbuild": "0.25.0" }
+}
