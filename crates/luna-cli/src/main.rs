@@ -32,7 +32,7 @@ registry check   is this manifest something agents can rely on? Errors: wrong ty
         {name, doc} or {name, code}, like registry/solidui/gallery.json) every example must compile and every component must be
         used by at least one example.
 ssr     luna ssr <artifact.json | -> [-o <out.html>] [--json]
-        Runs a built artifact once and writes the first screen as HTML (Native kit, registry minimal-ui). The browser then
+        Runs a built artifact once and writes the first screen as HTML (Native kit: registry minimal-ui or luna-ui). The browser then
         mounts the same artifact over it (mount(..., {replace: true})). Nothing is fetched: a resource that starts on mount
         shows its loading state and is listed on stderr (or in --json under \"pending\").
 Exit code is 1 when there are errors.";
@@ -163,6 +163,59 @@ fn used_components(v: &serde_json::Value, out: &mut std::collections::BTreeSet<S
     }
 }
 
+/// A sample value of a prop's type: the first enum value, else the default, else a plain value.
+fn sample(s: &luna_registry::PropSchema) -> serde_json::Value {
+    use serde_json::json;
+    if let Some(v) = s.choices.as_ref().and_then(|c| c.first()) {
+        return v.clone();
+    }
+    if let Some(d) = &s.default {
+        return d.clone();
+    }
+    match s.ty.as_deref() {
+        Some("number") => json!(1),
+        Some("boolean") => json!(false),
+        Some("array") => match s.items.as_ref() {
+            Some(serde_json::Value::String(t)) if t == "number" => json!([1]),
+            Some(serde_json::Value::String(t)) if t == "boolean" => json!([true]),
+            Some(serde_json::Value::String(_)) => json!(["x"]),
+            Some(o) if o.get("fields").is_some() => {
+                let f = o["fields"].as_object().cloned().unwrap_or_default();
+                json!([f.iter().map(|(k, v)| (k.clone(), v.get("enum").and_then(|e| e.get(0)).cloned().unwrap_or(json!("x")))).collect::<serde_json::Map<_, _>>()])
+            }
+            _ => json!([]),
+        },
+        _ => json!("x"),
+    }
+}
+
+/// Every composite is used once, with every prop set, a child for its slot and a handler on each event, and compiled: a template that names
+/// a prop its inner component does not have, or passes a wrong value, is found here and not by the first author who uses it.
+fn composite_probe(m: &luna_registry::Manifest) -> Vec<(bool, String, String)> {
+    use serde_json::json;
+    let mut out = vec![];
+    let reg = InMemory(m.clone());
+    for (name, c) in &m.components {
+        if c.template.is_none() {
+            continue;
+        }
+        let props: serde_json::Map<String, serde_json::Value> = c.props.iter().map(|(k, v)| (k.clone(), sample(v))).collect();
+        let on: serde_json::Map<String, serde_json::Value> = c.events.keys().map(|e| (e.clone(), json!([{"action": "state.set", "target": "s", "value": "x"}]))).collect();
+        let mut inst = json!({"kind": "component", "name": name, "props": props});
+        if !on.is_empty() {
+            inst["on"] = json!(on);
+        }
+        if !matches!(&c.children.allow, luna_registry::Allow::Kind(k) if k == "none") {
+            inst["children"] = json!([{"kind": "text", "value": "x"}]);
+        }
+        let doc = json!({"specVersion": "1", "state": {"s": {"type": "string", "initial": ""}}, "root": inst}).to_string();
+        for d in compile(&doc, &reg).diagnostics.into_iter().filter(|d| d.is_error()) {
+            out.push((true, format!("components.{name}.template"), format!("used once it does not compile: {}: {} (at {})", d.code, d.message, d.pointer)));
+        }
+    }
+    out
+}
+
 fn registry_check(args: &[String]) -> Result<ExitCode, String> {
     if args.first().map(|s| s.as_str()) != Some("check") {
         return Err("usage: luna registry check <manifest> [--examples <file>]".into());
@@ -172,6 +225,7 @@ fn registry_check(args: &[String]) -> Result<ExitCode, String> {
     let json_out = args.iter().any(|a| a == "--json");
     let mut findings: Vec<(bool, String, String)> =
         luna_registry::lint::lint(&loaded.manifest).into_iter().map(|f| (f.error, f.at, f.message)).collect();
+    findings.extend(composite_probe(&loaded.manifest));
     let mut checked = 0;
     if let Some(path) = flag(args, "--examples") {
         let text = std::fs::read_to_string(&path).map_err(|e| format!("cannot read {path}: {e}"))?;

@@ -18,7 +18,19 @@ let bad = 0;
 const fail = (m) => { bad++; console.log("FAIL", m); };
 const show = (v) => JSON.stringify((v.errors || []).slice(0, 3).map((e) => `${e.instancePath} ${e.message}`));
 
-if (!vManifest(read("registry/minimal-ui/manifest.json"))) fail("manifest: " + show(vManifest));
+for (const r of ["minimal-ui", "solidui"]) if (!vManifest(read(`registry/${r}/manifest.json`))) fail(`manifest ${r}: ` + show(vManifest));
+// the schema is strict on purpose (it is also what a model is held to): these must be rejected
+const goodComp = { semantics: "s", props: { label: { type: "string", description: "d" } }, children: { allow: "none" } };
+for (const [why, m] of Object.entries({
+  "a prop type 'object'": { components: { A: { ...goodComp, props: { x: { type: "object", description: "d" } } } } },
+  "a prop without a description": { components: { A: { ...goodComp, props: { x: { type: "string" } } } } },
+  "a component without semantics": { components: { A: { props: {}, children: { allow: "none" } } } },
+  "a lowercase component name": { components: { button: goodComp } },
+  "a kebab-case prop": { components: { A: { ...goodComp, props: { "data-x": { type: "string", description: "d" } } } } },
+  "an 'onClick' style event": { components: { A: { ...goodComp, events: { "on-click": { description: "d" } } } } },
+  "an event payload that is an object": { components: { A: { ...goodComp, events: { change: { description: "d", payload: { v: "object" } } } } } },
+  "an unknown field on a component": { components: { A: { ...goodComp, className: "x" } } },
+})) if (vManifest({ id: "x", version: "1.0.0", ...m })) fail(`strict manifest schema accepted ${why}`);
 for (const ex of ["counter.json"]) if (!vSpec(read("spec/examples/" + ex))) fail(ex + ": " + show(vSpec));
 
 const structural = new Set(["UI1003", "UI1004", "UI1005", "UI1006", "UI1007", "UI1008", "UI1009", "UI1010", "UI1011"]);

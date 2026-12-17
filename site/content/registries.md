@@ -65,6 +65,8 @@ Instead of a flag, a document can carry its registry in `meta.registry`, a file 
 
 ## 5. Write your own registry
 
+The rules are numbered in `spec/registry-rules.md`: what a manifest must contain, the names every library should share (`label`, `value`, `press`, `change`), and which tool enforces each rule. `skills/luna-registry/SKILL.md` is the same thing written for a model, so an AI can write the manifest for any UI library in this one format.
+
 ```sh
 luna registry check my-ui/manifest.json --examples my-ui/examples.json
 ```

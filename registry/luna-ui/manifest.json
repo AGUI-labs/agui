@@ -1,0 +1,1154 @@
+{
+  "id": "luna-ui",
+  "version": "0.1.0",
+  "compat": {
+    "spec": "^1"
+  },
+  "components": {
+    "Stack": {
+      "semantics": "Lays out its children in a row or a column with even spacing.",
+      "props": {
+        "direction": {
+          "type": "string",
+          "enum": [
+            "row",
+            "column"
+          ],
+          "default": "column",
+          "description": "Main axis."
+        },
+        "gap": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "description": "Space between children."
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Card": {
+      "semantics": "Groups related content in a bordered surface. Use for one self-contained unit such as a metric or a form section.",
+      "props": {
+        "variant": {
+          "type": "string",
+          "enum": [
+            "flat",
+            "elevated"
+          ],
+          "default": "flat",
+          "description": "Visual weight."
+        },
+        "title": {
+          "type": "string",
+          "description": "Optional heading shown at the top of the card."
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Text": {
+      "semantics": "A run of text. Use for labels, values and paragraphs.",
+      "props": {
+        "content": {
+          "type": "string",
+          "required": true,
+          "description": "The text to show, or a state binding."
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "description": "Type size."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Button": {
+      "semantics": "Triggers an action when pressed. Use one primary button per view.",
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Visible button text."
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary"
+          ],
+          "default": "primary",
+          "description": "Emphasis."
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Blocks interaction. Bind or compute it from state, e.g. disabled while a field is empty."
+        }
+      },
+      "events": {
+        "press": {
+          "description": "Fired when the user presses the button."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Heading": {
+      "semantics": "A section or page title. Use level 1 once per view, then 2 and 3 for sub-sections.",
+      "props": {
+        "content": {
+          "type": "string",
+          "required": true,
+          "description": "Heading text, or a state binding."
+        },
+        "level": {
+          "type": "number",
+          "enum": [
+            1,
+            2,
+            3
+          ],
+          "default": 2,
+          "description": "1 is the largest."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Badge": {
+      "semantics": "A small label that shows a status or category.",
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Short text."
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "neutral",
+            "success",
+            "warning",
+            "danger"
+          ],
+          "default": "neutral",
+          "description": "Meaning of the status."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Input": {
+      "semantics": "A single-line text field with a label.",
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Visible field label."
+        },
+        "placeholder": {
+          "type": "string",
+          "description": "Hint text shown when empty."
+        },
+        "value": {
+          "type": "string",
+          "description": "Current text. Bind to state to read it, e.g. {\"bind\":\"state.email\"}."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "text",
+            "email",
+            "password",
+            "search"
+          ],
+          "default": "text",
+          "description": "Input type."
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Blocks interaction. Bind or compute it from state, e.g. disabled while a field is empty."
+        }
+      },
+      "events": {
+        "change": {
+          "description": "Fired when the text changes. Payload: value (the new text). Read it with {\"bind\": \"event.value\"} inside the handler.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Divider": {
+      "semantics": "A thin line that separates two groups of content.",
+      "props": {},
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Grid": {
+      "semantics": "Places its children in equal-width columns. Use for rows of cards or stats.",
+      "props": {
+        "columns": {
+          "type": "number",
+          "enum": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "default": 2,
+          "description": "Number of columns."
+        },
+        "gap": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "description": "Space between cells."
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Table": {
+      "semantics": "A grid of rows and columns for comparing records. Columns say what to show, rows hold the values.",
+      "props": {
+        "caption": {
+          "type": "string",
+          "description": "Optional title above the table."
+        },
+        "columns": {
+          "type": "array",
+          "required": true,
+          "description": "The columns, left to right. Each is {key, label}: key names the row field to show, label is the header text.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "key": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "align": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "right"
+                ]
+              }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "required": true,
+          "description": "The rows. Each is an object whose keys are column keys and whose values are text, numbers or booleans.",
+          "items": {
+            "type": "object",
+            "values": "scalar"
+          }
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Row": {
+      "semantics": "Lays out children horizontally; wraps on small screens. For buttons, badges and short groups.",
+      "props": {
+        "gap": {
+          "type": "string",
+          "description": "Space between children.",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md"
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Checkbox": {
+      "semantics": "A single tick box with a label.",
+      "props": {
+        "label": {
+          "type": "string",
+          "description": "Text next to the box.",
+          "required": true
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "Whether it is ticked. Bind to state to read it back.",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Blocks toggling.",
+          "default": false
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "change": {
+          "description": "Fired when toggled.",
+          "payload": {
+            "checked": "boolean"
+          }
+        }
+      }
+    },
+    "Switch": {
+      "semantics": "An on/off toggle with a label.",
+      "props": {
+        "label": {
+          "type": "string",
+          "description": "Text next to the switch.",
+          "default": "Toggle"
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "Whether it is on. Bind to state to read it back.",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Blocks toggling.",
+          "default": false
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "change": {
+          "description": "Fired when toggled.",
+          "payload": {
+            "checked": "boolean"
+          }
+        }
+      }
+    },
+    "Select": {
+      "semantics": "A dropdown to pick one option from a list.",
+      "props": {
+        "label": {
+          "type": "string",
+          "description": "Visible label."
+        },
+        "options": {
+          "type": "array",
+          "description": "The choices, as an array of strings.",
+          "required": true,
+          "items": "string"
+        },
+        "value": {
+          "type": "string",
+          "description": "The chosen option. Bind to state to read it back."
+        },
+        "placeholder": {
+          "type": "string",
+          "description": "Shown when nothing is chosen.",
+          "default": "Select..."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "change": {
+          "description": "Fired when the user picks an option.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      }
+    },
+    "DatePicker": {
+      "semantics": "A calendar to pick a date.",
+      "props": {
+        "label": {
+          "type": "string",
+          "description": "Visible label."
+        },
+        "value": {
+          "type": "string",
+          "description": "The chosen date as YYYY-MM-DD. Bind to state to read it back."
+        },
+        "mode": {
+          "type": "string",
+          "description": "What can be picked: a day (value is YYYY-MM-DD) or a month (value is the first day of it).",
+          "enum": [
+            "single",
+            "month"
+          ],
+          "default": "single"
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "change": {
+          "description": "Fired when a date is picked.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      }
+    },
+    "Progress": {
+      "semantics": "A horizontal bar showing how far something has got, 0 to 100.",
+      "props": {
+        "label": {
+          "type": "string",
+          "description": "Optional caption; the percentage is shown next to it."
+        },
+        "value": {
+          "type": "number",
+          "description": "Percent complete, 0 to 100.",
+          "default": 50
+        },
+        "variant": {
+          "type": "string",
+          "description": "Bar colour.",
+          "enum": [
+            "primary",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ],
+          "default": "primary"
+        },
+        "indeterminate": {
+          "type": "boolean",
+          "description": "Shows a looping animation instead of a value, for unknown duration.",
+          "default": false
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Spinner": {
+      "semantics": "A small spinning loader for something in progress.",
+      "props": {
+        "size": {
+          "type": "number",
+          "description": "Size in pixels.",
+          "default": 16
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Skeleton": {
+      "semantics": "Grey placeholder lines shown while content loads.",
+      "props": {
+        "lines": {
+          "type": "number",
+          "description": "Number of text lines.",
+          "default": 3
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Avatar": {
+      "semantics": "A round picture of a person, falling back to their initials.",
+      "props": {
+        "name": {
+          "type": "string",
+          "description": "Full name; initials come from it.",
+          "required": true
+        },
+        "src": {
+          "type": "string",
+          "description": "Optional image URL (https only)."
+        },
+        "shape": {
+          "type": "string",
+          "description": "Corner style.",
+          "enum": [
+            "circle",
+            "rounded",
+            "square"
+          ],
+          "default": "circle"
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Image": {
+      "semantics": "A picture with optional caption.",
+      "props": {
+        "src": {
+          "type": "string",
+          "description": "Image URL (https only).",
+          "required": true
+        },
+        "alt": {
+          "type": "string",
+          "description": "Describes the picture for people who cannot see it.",
+          "required": true
+        },
+        "caption": {
+          "type": "string",
+          "description": "Optional caption under the picture."
+        },
+        "aspectRatio": {
+          "type": "string",
+          "description": "Shape of the frame.",
+          "enum": [
+            "auto",
+            "1/1",
+            "4/3",
+            "16/9",
+            "3/4"
+          ],
+          "default": "auto"
+        },
+        "zoomable": {
+          "type": "boolean",
+          "description": "Click to enlarge.",
+          "default": false
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "EmptyState": {
+      "semantics": "A message shown where there is nothing to display yet.",
+      "props": {
+        "title": {
+          "type": "string",
+          "description": "Short headline.",
+          "required": true
+        },
+        "message": {
+          "type": "string",
+          "description": "One sentence of explanation."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Tooltip": {
+      "semantics": "Shows a short hint when the user hovers or focuses the content.",
+      "props": {
+        "title": {
+          "type": "string",
+          "description": "The hint text.",
+          "required": true
+        },
+        "placement": {
+          "type": "string",
+          "description": "Where the hint appears.",
+          "enum": [
+            "top",
+            "bottom",
+            "left",
+            "right"
+          ],
+          "default": "top"
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Modal": {
+      "semantics": "A dialog over the page. Show it by binding open to a boolean state; its close event fires on Escape or backdrop click.",
+      "props": {
+        "open": {
+          "type": "boolean",
+          "description": "Whether the dialog is showing. Bind it to a boolean state.",
+          "required": true
+        },
+        "title": {
+          "type": "string",
+          "description": "Dialog heading."
+        },
+        "placement": {
+          "type": "string",
+          "description": "Where the dialog sits.",
+          "enum": [
+            "center",
+            "top"
+          ],
+          "default": "center"
+        }
+      },
+      "children": {
+        "allow": "any"
+      },
+      "events": {
+        "close": {
+          "description": "Fired when the user dismisses the dialog (Escape or backdrop). Set the state behind 'open' to false in the handler."
+        }
+      }
+    },
+    "Accordion": {
+      "semantics": "One collapsible section with a title. For optional detail.",
+      "props": {
+        "title": {
+          "type": "string",
+          "description": "Always-visible title.",
+          "default": "Details"
+        },
+        "open": {
+          "type": "boolean",
+          "description": "Whether it starts expanded.",
+          "default": false
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Tabs": {
+      "semantics": "A row of tabs. Bind value to state and show the matching content with visible.",
+      "props": {
+        "tabs": {
+          "type": "array",
+          "description": "Tab labels, as an array of strings.",
+          "required": true,
+          "items": "string"
+        },
+        "value": {
+          "type": "string",
+          "description": "The selected tab. Bind to state to read it back."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "change": {
+          "description": "Fired when the user picks a tab.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      }
+    },
+    "MultiSelect": {
+      "semantics": "Pick several options from a list, with search and removable tags.",
+      "props": {
+        "options": {
+          "type": "array",
+          "description": "The choices, as an array of strings.",
+          "required": true,
+          "items": "string"
+        },
+        "value": {
+          "type": "string",
+          "description": "The chosen options joined with commas, for example \"Design,Code\". Bind to state to read it back."
+        },
+        "mode": {
+          "type": "string",
+          "description": "Pick several or only one.",
+          "enum": [
+            "multiple",
+            "single"
+          ],
+          "default": "multiple"
+        },
+        "placeholder": {
+          "type": "string",
+          "description": "Shown when nothing is chosen.",
+          "default": "Select..."
+        },
+        "searchable": {
+          "type": "boolean",
+          "description": "Shows a search box in the list.",
+          "default": true
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Blocks changing.",
+          "default": false
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "change": {
+          "description": "Fired when the choice changes. value is the chosen options joined with commas.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      }
+    },
+    "TimePicker": {
+      "semantics": "Pick a time of day.",
+      "props": {
+        "label": {
+          "type": "string",
+          "description": "Visible label."
+        },
+        "value": {
+          "type": "string",
+          "description": "The chosen time as HH:MM (24 hour). Bind to state to read it back."
+        },
+        "format": {
+          "type": "string",
+          "description": "How the time is shown.",
+          "enum": [
+            "24h",
+            "12h"
+          ],
+          "default": "24h"
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "change": {
+          "description": "Fired when a time is picked.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      }
+    },
+    "StatusDot": {
+      "semantics": "A small coloured dot for the state of something, with an optional label.",
+      "props": {
+        "status": {
+          "type": "string",
+          "description": "What state to show; sets the colour.",
+          "enum": [
+            "running",
+            "created",
+            "paused",
+            "restarting",
+            "removing",
+            "exited",
+            "dead"
+          ],
+          "required": true
+        },
+        "label": {
+          "type": "string",
+          "description": "Optional text next to the dot."
+        },
+        "size": {
+          "type": "number",
+          "description": "Dot size in pixels.",
+          "default": 8
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Copyable": {
+      "semantics": "Text with a copy button that puts a value on the clipboard.",
+      "props": {
+        "value": {
+          "type": "string",
+          "description": "What gets copied.",
+          "required": true
+        },
+        "display": {
+          "type": "string",
+          "description": "Text shown instead of the value (for example a shortened id)."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "PricingCard": {
+      "semantics": "One plan with its price and a button to choose it. Put what the plan includes inside it. Use several side by side to compare plans.",
+      "props": {
+        "plan": {
+          "type": "string",
+          "required": true,
+          "description": "Plan name, shown as the card title."
+        },
+        "price": {
+          "type": "string",
+          "default": "Free",
+          "description": "Price text, for example $9 / month."
+        },
+        "cta": {
+          "type": "string",
+          "default": "Choose",
+          "description": "Button label."
+        }
+      },
+      "children": {
+        "allow": "any"
+      },
+      "events": {
+        "choose": {
+          "description": "Fired when the button is pressed."
+        }
+      },
+      "template": {
+        "kind": "component",
+        "name": "Card",
+        "props": {
+          "variant": "elevated",
+          "title": {
+            "bind": "props.plan"
+          }
+        },
+        "children": [
+          {
+            "kind": "component",
+            "name": "Heading",
+            "props": {
+              "content": {
+                "bind": "props.price"
+              },
+              "level": 2
+            }
+          },
+          {
+            "kind": "slot"
+          },
+          {
+            "kind": "component",
+            "name": "Button",
+            "props": {
+              "label": {
+                "bind": "props.cta"
+              }
+            },
+            "on": {
+              "press": [
+                {
+                  "action": "emit",
+                  "event": "choose"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "MetricCard": {
+      "semantics": "One number with its name and a small status tag, for a dashboard. Use three or four in a Grid.",
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "What is measured."
+        },
+        "value": {
+          "type": "string",
+          "required": true,
+          "description": "The number, already formatted."
+        },
+        "note": {
+          "type": "string",
+          "default": "",
+          "description": "A short tag such as +4% or On track. Empty shows no tag text."
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "neutral",
+            "success",
+            "warning",
+            "danger"
+          ],
+          "default": "neutral",
+          "description": "How the tag looks."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "template": {
+        "kind": "component",
+        "name": "Card",
+        "children": [
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
+              "content": {
+                "bind": "props.label"
+              },
+              "size": "sm"
+            }
+          },
+          {
+            "kind": "component",
+            "name": "Heading",
+            "props": {
+              "content": {
+                "bind": "props.value"
+              },
+              "level": 1
+            }
+          },
+          {
+            "kind": "component",
+            "name": "Badge",
+            "props": {
+              "label": {
+                "bind": "props.note"
+              },
+              "tone": {
+                "bind": "props.tone"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "FormField": {
+      "semantics": "Puts a label and an optional hint around one input, so every field in a form lines up the same way. Put the input inside it.",
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "What the field is for."
+        },
+        "hint": {
+          "type": "string",
+          "default": "",
+          "description": "Help text under the field."
+        }
+      },
+      "children": {
+        "allow": "any"
+      },
+      "template": {
+        "kind": "component",
+        "name": "Stack",
+        "props": {
+          "gap": "sm"
+        },
+        "children": [
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
+              "content": {
+                "bind": "props.label"
+              },
+              "size": "sm"
+            }
+          },
+          {
+            "kind": "slot"
+          },
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
+              "content": {
+                "bind": "props.hint"
+              },
+              "size": "sm"
+            }
+          }
+        ]
+      }
+    },
+    "SearchField": {
+      "semantics": "A text box for searching or filtering. Bind its value to state and read event.value on change.",
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Visible label."
+        },
+        "placeholder": {
+          "type": "string",
+          "default": "Search...",
+          "description": "Hint shown when empty."
+        },
+        "value": {
+          "type": "string",
+          "default": "",
+          "description": "The current text. Bind it to state to read it back."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "change": {
+          "description": "Fired as the text changes.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      },
+      "template": {
+        "kind": "component",
+        "name": "Input",
+        "props": {
+          "label": {
+            "bind": "props.label"
+          },
+          "kind": "search",
+          "placeholder": {
+            "bind": "props.placeholder"
+          },
+          "value": {
+            "bind": "props.value"
+          }
+        },
+        "on": {
+          "change": [
+            {
+              "action": "emit",
+              "event": "change"
+            }
+          ]
+        }
+      }
+    },
+    "ProfileCard": {
+      "semantics": "A person: avatar, name and role, with a Follow button. Use it for a team member or a user in a list.",
+      "props": {
+        "name": {
+          "type": "string",
+          "required": true,
+          "description": "The person's name."
+        },
+        "role": {
+          "type": "string",
+          "default": "",
+          "description": "Job title or a short line under the name."
+        },
+        "action": {
+          "type": "string",
+          "default": "Follow",
+          "description": "Button label."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "press": {
+          "description": "Fired when the button is pressed."
+        }
+      },
+      "template": {
+        "kind": "component",
+        "name": "Card",
+        "children": [
+          {
+            "kind": "component",
+            "name": "Row",
+            "children": [
+              {
+                "kind": "component",
+                "name": "Avatar",
+                "props": {
+                  "name": {
+                    "bind": "props.name"
+                  }
+                }
+              },
+              {
+                "kind": "component",
+                "name": "Stack",
+                "props": {
+                  "gap": "sm"
+                },
+                "children": [
+                  {
+                    "kind": "component",
+                    "name": "Heading",
+                    "props": {
+                      "content": {
+                        "bind": "props.name"
+                      },
+                      "level": 3
+                    }
+                  },
+                  {
+                    "kind": "component",
+                    "name": "Text",
+                    "props": {
+                      "content": {
+                        "bind": "props.role"
+                      },
+                      "size": "sm"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "component",
+            "name": "Button",
+            "props": {
+              "label": {
+                "bind": "props.action"
+              },
+              "variant": "secondary"
+            },
+            "on": {
+              "press": [
+                {
+                  "action": "emit",
+                  "event": "press"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "tokens": {
+    "radius.md": "8px",
+    "space.md": "12px"
+  }
+}

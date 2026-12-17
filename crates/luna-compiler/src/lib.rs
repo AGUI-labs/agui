@@ -259,6 +259,8 @@ struct Ctx<'a> {
     secret_states: HashSet<String>,
     /// (resource, state, pointer) for every `{state}` placeholder in a resource url
     url_uses: Vec<(String, String, String)>,
+    /// the composite instances being expanded, innermost last: (the instance node, its pointer). A `slot` in a template is filled from the last one.
+    slots: Vec<(Map<String, Value>, String)>,
 }
 
 impl<'a> Ctx<'a> {
@@ -280,6 +282,7 @@ impl<'a> Ctx<'a> {
             deny_external: false,
             secret_states: HashSet::new(),
             url_uses: vec![],
+            slots: vec![],
         }
     }
 
@@ -340,6 +343,7 @@ impl<'a> Ctx<'a> {
             "element" => self.check_fields(obj, ptr, &["kind", "key", "visible", "tag", "props", "on", "children"]),
             "component" => self.check_fields(obj, ptr, &["kind", "key", "visible", "name", "props", "on", "children"]),
             "each" => self.check_fields(obj, ptr, &["kind", "key", "of", "as", "children"]),
+            "slot" => self.check_fields(obj, ptr, &["kind"]),
             "fragment" => {
                 if obj.contains_key("visible") {
                     self.err_hint("UI1013", "A fragment has no element of its own, so it cannot have 'visible'", format!("{ptr}/visible"), json!({"fix": "put 'visible' on each child, or wrap them in a Stack/div and put it there"}));
@@ -354,6 +358,11 @@ impl<'a> Ctx<'a> {
             "component" => self.component(obj, ptr, parent, depth),
             "fragment" => self.children(obj, ptr, parent, depth),
             "each" => self.each(obj, ptr, parent, depth),
+            "slot" => match self.slots.last().cloned() {
+                // where a composite's template puts the children the document gave the instance: validated at their own pointers
+                Some((inst, inst_ptr)) => self.children(&inst, &inst_ptr, parent, depth),
+                None => self.err_hint("UI2012", "'slot' only exists inside a composite component's template", ptr, json!({"allowed": KINDS})),
+            },
             other => {
                 let mut hint = json!({"allowed": KINDS});
                 if let Some(s) = closest(other, KINDS.iter().copied()) {
@@ -529,6 +538,7 @@ impl<'a> Ctx<'a> {
             return;
         };
 
+        let errors_before = self.diags.iter().filter(|d| d.is_error()).count();
         let props = self.check_component_props(comp, &name, obj, ptr);
         let events: Vec<(String, Vec<String>)> = comp
             .events
@@ -537,6 +547,23 @@ impl<'a> Ctx<'a> {
             .collect();
         let on = self.check_on(obj, ptr, events);
         self.check_children_rule(comp, &name, obj, ptr);
+        if let Some(template) = &comp.template {
+            // A composite is a macro: the instance was checked above like any component, and what lands in the artifact is its expansion.
+            // Nothing is expanded from an instance that already has errors, so the diagnostics point at what the author wrote.
+            if self.diags.iter().filter(|d| d.is_error()).count() > errors_before {
+                return;
+            }
+            if self.slots.len() >= MAX_COMPOSITE_DEPTH {
+                self.err("UI2013", format!("Composite components are nested more than {MAX_COMPOSITE_DEPTH} deep (is {name} using itself?)"), ptr);
+                return;
+            }
+            let expanded = expand_template(template, comp, obj);
+            self.slots.push((obj.clone(), ptr.to_string()));
+            // a pointer of its own, so nodes of the template never share a key with the instance's children
+            self.walk(&expanded, &format!("{ptr}/~{name}"), parent, depth + 1);
+            self.slots.pop();
+            return;
+        }
         let idx = self.push(obj, ptr, parent, "component", Some(name), props, on, None);
         self.children(obj, ptr, Some(idx), depth);
     }
@@ -1655,6 +1682,73 @@ impl<'a> Ctx<'a> {
             _ => {}
         }
     }
+}
+
+const MAX_COMPOSITE_DEPTH: usize = 16;
+
+/// The tree a composite's template stands for at one use: `{"bind":"props.x"}` becomes the value the instance gave x (or x's default),
+/// `{"action":"emit","event":"e"}` becomes the actions the instance gave to e, and the instance's `key` and `visible` go to the root.
+/// `slot` nodes stay: the walk fills them from the instance, so errors in the children keep their own pointers.
+fn expand_template(template: &Value, comp: &Component, inst: &Map<String, Value>) -> Value {
+    fn go(v: &Value, comp: &Component, props: Option<&Map<String, Value>>, on: Option<&Map<String, Value>>) -> Value {
+        match v {
+            Value::Object(m) => {
+                if m.len() == 1 {
+                    if let Some(name) = m.get("bind").and_then(|b| b.as_str()).and_then(|b| b.strip_prefix("props.")) {
+                        return props.and_then(|p| p.get(name)).cloned().or_else(|| comp.props.get(name).and_then(|s| s.default.clone())).unwrap_or(Value::Null);
+                    }
+                }
+                Value::Object(m.iter().map(|(k, x)| (k.clone(), go(x, comp, props, on))).collect())
+            }
+            Value::Array(a) => {
+                let mut out = vec![];
+                for x in a {
+                    let emit = (x.get("action").and_then(|a| a.as_str()) == Some("emit")).then(|| x.get("event").and_then(|e| e.as_str())).flatten();
+                    match emit {
+                        Some(ev) => {
+                            if let Some(Value::Array(handlers)) = on.and_then(|o| o.get(ev)) {
+                                out.extend(handlers.iter().cloned());
+                            }
+                        }
+                        None => out.push(go(x, comp, props, on)),
+                    }
+                }
+                Value::Array(out)
+            }
+            _ => v.clone(),
+        }
+    }
+    // an event nobody handled leaves an empty list: drop it
+    fn prune(v: &mut Value) {
+        match v {
+            Value::Object(m) => {
+                if let Some(Value::Object(on)) = m.get_mut("on") {
+                    on.retain(|_, a| !matches!(a, Value::Array(l) if l.is_empty()));
+                }
+                if matches!(m.get("on"), Some(Value::Object(o)) if o.is_empty()) {
+                    m.remove("on");
+                }
+                m.values_mut().for_each(prune);
+            }
+            Value::Array(a) => a.iter_mut().for_each(prune),
+            _ => {}
+        }
+    }
+    let mut out = go(template, comp, inst.get("props").and_then(|p| p.as_object()), inst.get("on").and_then(|o| o.as_object()));
+    prune(&mut out);
+    if let Value::Object(root) = &mut out {
+        if let Some(k) = inst.get("key") {
+            root.insert("key".into(), k.clone());
+        }
+        if let Some(vis) = inst.get("visible") {
+            let merged = match root.remove("visible") {
+                Some(own) => json!({"fn": "and", "args": [vis, own]}),
+                None => vis.clone(),
+            };
+            root.insert("visible".into(), merged);
+        }
+    }
+    out
 }
 
 fn url_ok(s: &str) -> bool {

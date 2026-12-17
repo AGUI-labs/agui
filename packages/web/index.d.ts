@@ -5,3 +5,4 @@ export interface MountOptions { wasm?: BufferSource | URL | Response; onNavigate
 export const minimalUi: Implementation;
 export const solidUi: Implementation;
 export function mount(root: Element, artifact: object | string, implementation: Implementation, opts?: MountOptions): Promise<{ dispose(): void }>;
+export { coerce, payloadFor, planFor, plansFor, resolveExport, type Plan } from "./src/mapping.js";

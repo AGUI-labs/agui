@@ -64,13 +64,81 @@ Luna's core never touches your framework. It tells the platform renderer what to
 
 So an implementation is a map from component name to "how to make it, how to change a prop, how to wire an event" in your framework. Per-framework helper kits (Solid, React, Vue, Flutter, SwiftUI, Compose) will wrap this so authors write ordinary components. Kits are not built yet; today only the reference web preview and the solidUI mapping exist.
 
+## Composite components: a design system written in JSON
+
+A component does not have to be code. Give a manifest entry a `template`, a tree of the registry's other components, and the compiler expands it wherever a document uses it. The artifact, the runtime and every host see only the primitives, so a composite works on every host that draws the primitives, server rendering included, with nothing to implement.
+
+```json
+"PricingCard": {
+  "semantics": "One plan with its price and a button to choose it.",
+  "props": { "plan": { "type": "string", "required": true, "description": "Plan name." },
+             "price": { "type": "string", "default": "Free", "description": "Price text." } },
+  "children": { "allow": "any" },
+  "events": { "choose": { "description": "Fired when the button is pressed." } },
+  "template": { "kind": "component", "name": "Card", "props": { "title": { "bind": "props.plan" } }, "children": [
+    { "kind": "component", "name": "Heading", "props": { "content": { "bind": "props.price" } } },
+    { "kind": "slot" },
+    { "kind": "component", "name": "Button", "props": { "label": "Choose" }, "on": { "press": [{ "action": "emit", "event": "choose" }] } } ] }
+}
+```
+
+| In a template | Meaning |
+|---|---|
+| `{"bind": "props.x"}` | the value the instance gave prop `x` (a literal, a binding or an expression), or `x`'s default. Only a required prop or one with a default may be bound. |
+| `{"kind": "slot"}` | where the instance's children go. Only if `children.allow` is not `"none"`. |
+| `{"action": "emit", "event": "e"}` | runs the handlers the instance gave to its event `e`, under the inner event. The composite's declared payload fields must also be carried by the inner event (a `change` with `value` under an Input's `change`). |
+| the instance's `key`, `visible` | go to the template's root. |
+
+A template cannot read document state (take it as a prop), repeat with `each`, or run any action but `emit`: it cannot know the document it lands in. Composites may use other composites; a cycle is an error. Mistakes in an instance are reported on what the author wrote, and nothing is expanded from an instance that has errors.
+
+`luna registry check` checks the shape of every template and then **compiles each composite once**, with every prop set, a child for the slot and a handler on each event, so a template that names a prop its inner component does not have is found by the registry's author and not by the first person who uses it.
+
+`registry/luna-ui` is a working one: `build.mjs` joins minimal-ui's 29 primitives with five composites written in `composites.json` (PricingCard, MetricCard, FormField, SearchField, ProfileCard), and `examples/plans.json` uses them. Limits of this first version: a composite has no state of its own, and the look comes from the primitives it is made of.
+
+## Mapping: which component renders each Luna component
+
+The manifest says what an AI may write. `implementations` says which of **your** components draws it. The compiler ignores this section; `luna registry check` checks its shape. This is where a framework's own way of passing props and events goes, so the manifest above stays the same for React, Solid or Vue.
+
+```json
+"implementations": {
+  "web/solid": {
+    "framework": "solid-2.0",
+    "components": {
+      "Button": {
+        "import": "components/_common/button",
+        "export": "Button",
+        "props":  { "label": "$children", "variant": "variant", "disabled": "disabled" },
+        "events": { "press": "onClick" }
+      },
+      "Select": { "adapter": "custom" }
+    }
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `import`, `export` | where the library component lives (a module path and an export name). `slug` can name it instead, as a catalog id. |
+| `props` | each Luna prop to the library's prop. Special values: `"$children"` (the text becomes the child), `"$class"` (becomes utility classes), `"$none"` (the library composes it itself) |
+| `events` | each Luna event to the library callback that fires it (`press` to `onClick`). The payload is the one the manifest declares. |
+| `fixed` | library props that are always the same (`{"showOnHover": false}`), set on every use. |
+| `adapter` | `"custom"` when one table row cannot describe it (a component made of several parts, or a prop that needs reshaping, like `options` becoming `{value,label}` items). You write that adapter by hand. |
+
+`luna registry check` reports: a mapping for a component that is not in the manifest, a prop or event name the manifest does not have, a value that is not a string, an `adapter` other than `"custom"`. Warnings: a component with no mapping on a declared target, a prop or event left unmapped. A target that is only a package pointer (`{ "package": "@me/ui-react" }`) is not checked.
+
+**The generic adapter.** `packages/web/src/mapping.js` is the framework-free half: it reads this table and, for one component, says which library prop each Luna prop goes to, which callback fires which event and what payload it carries (`planFor`, `plansFor`, `payloadFor`, `coerce`). A thin layer per framework turns that plan into a component; solidUI's is `src/luna/mapped.tsx`. A component is generic when its mapping has `import` and no `adapter: "custom"`, and no prop maps to `$class` (a class table belongs to one library). Event payload: no declared field means none; one field takes the callback's first argument (or that field of a DOM event's target); several fields read an object argument. Anything else stays a hand-written adapter.
+
+## Let an AI write the manifest
+
+The skill `skills/luna-registry/SKILL.md` teaches an AI the format, the rules and the mistakes the checker reports. `node tools/registry-import.mjs <link> --id my-ds` builds a draft from a `custom-elements.json` or a TypeScript catalog exactly, or with `--ai` from docs and types, and runs the checker on it (the model is shown the checker's errors until the manifest is valid). Read the result before you publish it: the checker proves the shape, not that a prop exists.
+
 ## What to check before you publish
 
 - The manifest validates against `spec/registry-manifest.schema.json`.
 - Every component has an example document that compiles with `luna check`.
 - Each implementation renders every prop, enum value and event that the manifest declares. A component that ignores a declared prop is a bug the agent will hit.
 
-A `luna registry check` command that runs these is planned, not built.
+`luna registry check` runs the first of these (and, with `--examples`, the second). The third is yours to test.
 
 ## Worked example: solidUI (registry/solidui)
 

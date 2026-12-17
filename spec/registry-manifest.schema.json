@@ -31,7 +31,8 @@
         "properties": {
           "semantics": {
             "type": "string",
-            "description": "What the component means and when to use it. Written for an AI agent."
+            "description": "One or two sentences: what it is and when to use it (and when not). An AI chooses components by reading this.",
+            "minLength": 1
           },
           "props": {
             "type": "object",
@@ -43,7 +44,6 @@
                     "string",
                     "number",
                     "boolean",
-                    "object",
                     "array"
                   ]
                 },
@@ -55,7 +55,8 @@
                   "type": "boolean"
                 },
                 "description": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 1
                 },
                 "items": {
                   "description": "For type array (spec 1.2): shape of every element. A scalar type name (string, number, boolean, scalar), {type:object, fields:{name:{type,required,enum}}} or {type:object, values:scalar|string|number|boolean}.",
@@ -68,7 +69,16 @@
                     }
                   ]
                 }
-              }
+              },
+              "required": [
+                "type",
+                "description"
+              ],
+              "additionalProperties": false
+            },
+            "propertyNames": {
+              "pattern": "^[a-z][A-Za-z0-9]*$",
+              "description": "Prop names are camelCase."
             }
           },
           "children": {
@@ -90,17 +100,61 @@
                   }
                 ]
               }
-            }
+            },
+            "additionalProperties": false,
+            "required": [
+              "allow"
+            ]
           },
           "events": {
-            "type": "object"
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[a-z][A-Za-z0-9]*$",
+              "description": "Name the user's action (press, change, close), camelCase, no 'on' prefix."
+            },
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "description"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "description": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "payload": {
+                  "type": "object",
+                  "description": "Fields the event carries: field -> string, number or boolean.",
+                  "additionalProperties": {
+                    "enum": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "template": {
+            "type": "object",
+            "description": "Makes this a composite component: a node tree of this registry's other components, expanded by the compiler wherever a document uses it. {\"bind\":\"props.x\"} reads a prop, {\"kind\":\"slot\"} is where the instance's children go, {\"action\":\"emit\",\"event\":\"e\"} runs the handlers the instance gave event e. It cannot read document state or repeat (each)."
           }
-        }
+        },
+        "required": [
+          "semantics"
+        ],
+        "additionalProperties": false
+      },
+      "propertyNames": {
+        "pattern": "^[A-Z][A-Za-z0-9]*$",
+        "description": "Component names: a capital letter, then letters and digits."
       }
     },
     "implementations": {
       "type": "object",
-      "description": "Optional pointers to implementations, keyed by target (e.g. web/solid, web/react, ios/swiftui). Metadata only: the compiler ignores this section. The contract (components, props, events, children) does not depend on any framework.",
+      "description": "Optional pointers to implementations, keyed by target (e.g. web/solid, web/react, ios/swiftui). The compiler ignores this section; `luna registry check` checks its shape. A target with a `components` map names, per Luna component: `import`, `export` or `slug` (where the library component lives), `props` (lunaProp -> library prop, or $children / $class / $none), `events` (lunaEvent -> library callback such as onClick) and `adapter: custom` when you write the adapter by hand. The contract (components, props, events, children) does not depend on any framework.",
       "additionalProperties": {
         "type": "object"
       }

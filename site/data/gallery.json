@@ -5,7 +5,8 @@
   "Text and media",
   "Inputs",
   "Feedback",
-  "Data"
+  "Data",
+  "AI"
  ],
  "items": [
   {
@@ -19,7 +20,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -64,7 +65,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:f2c2ee7a0f31350276384246c80e32d419f28adfde0e71aced5669ba8abd4241"
+    "contentHash": "sha256:a8dbc2db565b13ef816a7d2e78288da450a32b9add7fee5b5483e3d1d7bec135"
    }
   },
   {
@@ -78,7 +79,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -123,7 +124,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:8fa6d67d7f77c7ef8d24594311487b1d99827074693eae1f9d42430a2b522796"
+    "contentHash": "sha256:c47b39a48930e3184992c6a38b96599a7d459feb9bceb9e3039e8092f5a6fc36"
    }
   },
   {
@@ -137,7 +138,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -233,7 +234,7 @@
       "source": "/root/children/3/children/0"
      }
     ],
-    "contentHash": "sha256:3d7cf3be67b13c301056da3949acb870d7b89d27f1b579723721272f745c1461"
+    "contentHash": "sha256:ff6fcd47906f380489adb0a61684b086d4b52c10573a391f837fcb07d7557dad"
    }
   },
   {
@@ -247,7 +248,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -287,7 +288,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:bbb4b341d77a3819951be4f3494f6545d98a8036c08be91cf892920398a14cf2"
+    "contentHash": "sha256:1afe7ec2ac72b396d071dc577a78d1335c4bb2cde9ceab4af096b82163777d84"
    }
   },
   {
@@ -301,7 +302,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -343,7 +344,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:63b92f340c9649ba3a117b03884a925a88df432527ea22f31b8609177353c610"
+    "contentHash": "sha256:3b948b6e936c5e00d4bf538afcc51aa70dfd22564cad774573bf5bd610a67b60"
    }
   },
   {
@@ -357,7 +358,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -414,7 +415,7 @@
       "source": "/root/children/1/children/0"
      }
     ],
-    "contentHash": "sha256:db2d2e92d14abf25aff3cb747be6822bcf55551ac59af268b36aeaecb77651d8"
+    "contentHash": "sha256:3aed834708a4b37f6d6dddfffcf62d1179635e64e71b83a55e06cdd9d445f788"
    }
   },
   {
@@ -428,7 +429,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -476,7 +477,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:ee5b75cb0b72e2a261dad4748e7998351bf0793bfc11f9f42fc66290315b3d2d"
+    "contentHash": "sha256:32bba86c275b6614422b4fe75921be3e3463d0a0977fc1f84e7b66d52a27d49e"
    }
   },
   {
@@ -490,7 +491,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "state": {
@@ -557,7 +558,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:7b0315a18b4ec8066b9638cf692a4df9efb786314d026b210da03c51e16f5a0a"
+    "contentHash": "sha256:55f9b38402cc0809db67c6fe6d86029d2ab96e1c680bfe2659de78b15f0defb9"
    }
   },
   {
@@ -571,7 +572,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -606,7 +607,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:3d1a6876ae6aabb9b77af8edb8d38951975937213a6bc549157008936cbd2992"
+    "contentHash": "sha256:6ef08b9438cf6ab6b6a4b85444ab433bee9c62901d82f4863ea5b58a32c7e47b"
    }
   },
   {
@@ -620,7 +621,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -668,7 +669,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:a86c03bc5e7af0a1f1317386f9538d070ebcfee462552cc23c3599456654a05a"
+    "contentHash": "sha256:762554a87d4f5d5eef1fb9815409907412fa97a2436764e0700ecb96997a50ef"
    }
   },
   {
@@ -682,7 +683,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -701,7 +702,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:3327bdf8e2f39787ac6b582b1c8afb9fa8a0af426acdb493a157a46de894cdd9"
+    "contentHash": "sha256:4427069f6bc232c4166c470ade9a4c7c5879edb09de8b7461a8327a41ae36374"
    }
   },
   {
@@ -715,7 +716,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -731,7 +732,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:96b970db36df2496055b08d30b92c7d8ff3c3d275d4732c2d7210799dae8943b"
+    "contentHash": "sha256:54c311f0dba53b357089e7d0bec09cf88c1f1006129d514978c8dc1cced670a8"
    }
   },
   {
@@ -745,7 +746,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "state": {
@@ -849,7 +850,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:b4b53eeafa4b40263927b42737718cb91edd592999c823b69dc47527977f513c"
+    "contentHash": "sha256:71eec1661ddb3188a43302a2c465c4a00c9f0c56603adcb23da4df034b38cd71"
    }
   },
   {
@@ -863,7 +864,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "state": {
@@ -934,7 +935,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:1ef8f1bdca7d6afb012480b609317adce159324fff17b462422fda39db33594b"
+    "contentHash": "sha256:68b46eb146b3380f85950ef202e9ccd7ebf7e3b9dd760cf1c44c9fdf18a199d8"
    }
   },
   {
@@ -948,7 +949,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "state": {
@@ -1015,7 +1016,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:bcbbadf4edd7bda26641d10fec0cae3a26d0337b80a00c3977d7454dc8c7156c"
+    "contentHash": "sha256:6e1df9390595c93ebe296316c7634a2c9233b3467eca1dad5cc6c13084f3afa9"
    }
   },
   {
@@ -1029,7 +1030,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "state": {
@@ -1094,7 +1095,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:48ff47f86325dc19cb282c4a40c874c5ccf8b6250a6182f631dd66e4ab0dab69"
+    "contentHash": "sha256:68518b73e9f85a34bd22e75dcb5ad32a7fa9a41ac0344c574289f8a7137ae5da"
    }
   },
   {
@@ -1108,7 +1109,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "state": {
@@ -1177,7 +1178,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:5b0e8ce1a7c7fcf1d831cd5d60096d327843d019ceb81a51a56ce52d6defc83f"
+    "contentHash": "sha256:4b83b13f32d4d2eefb58b6168b483cf4c2886045db92951b08fbca8beaf6dbe7"
    }
   },
   {
@@ -1191,7 +1192,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "state": {
@@ -1255,7 +1256,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:31cc60b1f5830c79d657776ece8c5c0ecaeb7ff9d189550b6e7e87ffa0ebc5b8"
+    "contentHash": "sha256:8de1de48ffa4affec456bf8c71132ebe6bdcc15ec39c47071d857185abba144e"
    }
   },
   {
@@ -1269,7 +1270,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "state": {
@@ -1350,7 +1351,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:14adc4ac6390ce61a38e7d96346a1510c5d66fdeca33bbb9fbe545b8e50c1240"
+    "contentHash": "sha256:c2118a0d23182d32f012c9a17d08caa0e03868a46bafaad656008f894673fc92"
    }
   },
   {
@@ -1364,7 +1365,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -1399,7 +1400,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:9c1ee5aa98df7de32ab26c771b718689cfc14543eada86a522d7957aac9cc2d3"
+    "contentHash": "sha256:abd146644ff0b7743ce429b8473e9eeed9979c940010b3140852b12cc467b9f7"
    }
   },
   {
@@ -1413,7 +1414,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "state": {
@@ -1488,7 +1489,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:13ba7d795e6acd4a37917622a42bde768ea2068fad53576ce03258d7c86dbd8a"
+    "contentHash": "sha256:c43ecbdf8fbec387e5856adca4450148ef5012cbd97ae9a342210057664cf482"
    }
   },
   {
@@ -1502,7 +1503,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -1532,7 +1533,7 @@
       "source": "/root/children/0"
      }
     ],
-    "contentHash": "sha256:df5c74017fb1f58ec6816493bd448be37643b4558a7c15f359a89a76e40f0519"
+    "contentHash": "sha256:52f87499c3bd3ff44b1586db72d5f5fbf637b1f87d0ced193752a7a4eefe031b"
    }
   },
   {
@@ -1546,7 +1547,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "state": {
@@ -1646,7 +1647,7 @@
       "source": "/root/children/1/children/1"
      }
     ],
-    "contentHash": "sha256:e09f8f5cef14e9045e7a424c3b09b6ae81189b2cc4c2e794b970ce9a82e86e2d"
+    "contentHash": "sha256:9fafa746414b2fbb0d6ec9a8191cf5eab3d34422fc69fe17bce8da2eb9c59a66"
    }
   },
   {
@@ -1660,7 +1661,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -1707,7 +1708,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:dac5b844ce5baaa83885e3db0436927fd00c13c61cfe8ba01b8cb5cb4c45fcc7"
+    "contentHash": "sha256:8bab13e14aebb94d526359f8d9c7a0f952c114bc3608678d2bb0c7f2487018c1"
    }
   },
   {
@@ -1721,7 +1722,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "state": {
@@ -1827,7 +1828,7 @@
       "source": "/root/children/3"
      }
     ],
-    "contentHash": "sha256:42c701e9df16ce9c67cef070c62e686201b7421a5c1d63c38a4b5c0a207a4b49"
+    "contentHash": "sha256:b4478d2515e654e3b2a636072b3f8c18fb17937b93e0cad51cec191b76c2c8c8"
    }
   },
   {
@@ -1841,7 +1842,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -1892,7 +1893,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:14653312311ecb2a8c5e8771e106eeb33a6d7350a1d97c3f837110968bd188e7"
+    "contentHash": "sha256:d0fa06a2c12151252d73f905d852e1aa41936e59dd7b1f810542a1a16dc52e7f"
    }
   },
   {
@@ -1906,7 +1907,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "nodes": [
@@ -1922,7 +1923,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:aa7ccd5b8d94a39e4e51ebffc6ce7ebc23f2a10f9674b8511be39cc233811cce"
+    "contentHash": "sha256:1cd041346ecc15305cee30186f332f713a7f051ea55ea8639e016df5c1df8a65"
    }
   },
   {
@@ -1936,7 +1937,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "state": {
@@ -2008,7 +2009,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:3ea09a4bb5da3226f26abd46787d67a0223eb1460ea46c2f9e3ccf3b0de81d39"
+    "contentHash": "sha256:494798c1ed12e18008ba5beb36a8ad674687e359690c47fdb46e4263e124effb"
    }
   },
   {
@@ -2022,7 +2023,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.3.0#sha256:239c655330a5ae6920c555e92125e48c63191a8938bdd57628c56591dd37c965"
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
      }
     },
     "state": {
@@ -2086,7 +2087,820 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:9b6b020851b5d157404a299daf27c2db94c3af3ead18e7d49d88fe5abfacf33d"
+    "contentHash": "sha256:609a5be49edaf338babdbb0a258c1feb0715c2c1f963c6049b9806b584fb992a"
+   }
+  },
+  {
+   "name": "AIMessage",
+   "group": "AI",
+   "about": "One chat message. Fires regenerate.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"state\": {\n    \"n\": {\n      \"type\": \"number\",\n      \"initial\": 0\n    }\n  },\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Stack\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"AIMessage\",\n        \"props\": {\n          \"role\": \"user\",\n          \"content\": \"How do I add a Luna button?\"\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"AIMessage\",\n        \"props\": {\n          \"role\": \"assistant\",\n          \"content\": \"Use a component node named Button with a label.\"\n        },\n        \"on\": {\n          \"regenerate\": [\n            {\n              \"action\": \"state.set\",\n              \"target\": \"n\",\n              \"value\": {\n                \"fn\": \"add\",\n                \"args\": [\n                  {\n                    \"bind\": \"state.n\"\n                  },\n                  1\n                ]\n              }\n            }\n          ]\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": {\n            \"fn\": \"concat\",\n            \"args\": [\n              \"Regenerated: \",\n              {\n                \"bind\": \"state.n\"\n              }\n            ]\n          }\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
+     }
+    },
+    "state": {
+     "n": {
+      "initial": 0,
+      "type": "number"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Stack",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "AIMessage",
+      "parent": 0,
+      "props": {
+       "content": "How do I add a Luna button?",
+       "role": "user",
+       "streaming": false
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "AIMessage",
+      "parent": 0,
+      "props": {
+       "content": "Use a component node named Button with a label.",
+       "role": "assistant",
+       "streaming": false
+      },
+      "on": {
+       "regenerate": [
+        {
+         "action": "state.set",
+         "target": "n",
+         "value": {
+          "args": [
+           {
+            "bind": "state.n"
+           },
+           1
+          ],
+          "fn": "add"
+         }
+        }
+       ]
+      },
+      "source": "/root/children/1"
+     },
+     {
+      "key": "@/root/children/2",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": {
+        "args": [
+         "Regenerated: ",
+         {
+          "bind": "state.n"
+         }
+        ],
+        "fn": "concat"
+       }
+      },
+      "source": "/root/children/2"
+     }
+    ],
+    "contentHash": "sha256:177bb11e0af1e9a0e189dc16f00ee8c49a44baab06cdf02e0683e4a8727a33f1"
+   }
+  },
+  {
+   "name": "AIThinking",
+   "group": "AI",
+   "about": "The steps the assistant went through.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"AIThinking\",\n    \"props\": {\n      \"title\": \"Analyzed 3 files\",\n      \"durationLabel\": \"1.4s\",\n      \"steps\": [\n        \"Checked the manifest\",\n        \"Compared the props\",\n        \"Wrote the document\"\n      ]\n    }\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "AIThinking",
+      "parent": null,
+      "props": {
+       "durationLabel": "1.4s",
+       "steps": [
+        "Checked the manifest",
+        "Compared the props",
+        "Wrote the document"
+       ],
+       "streaming": false,
+       "title": "Analyzed 3 files"
+      },
+      "source": "/root"
+     }
+    ],
+    "contentHash": "sha256:e991d91b15671bb96ba9795df6f47c06cf1a0e933f220b552e850addbef26845"
+   }
+  },
+  {
+   "name": "AIToolCall",
+   "group": "AI",
+   "about": "One tool the assistant ran.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Stack\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"AIToolCall\",\n        \"props\": {\n          \"toolName\": \"run_command\",\n          \"status\": \"success\",\n          \"durationMs\": 214,\n          \"args\": \"oxlint src\",\n          \"result\": \"0 errors\"\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"AIToolCall\",\n        \"props\": {\n          \"toolName\": \"fetch\",\n          \"status\": \"running\"\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Stack",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "AIToolCall",
+      "parent": 0,
+      "props": {
+       "args": "oxlint src",
+       "durationMs": 214,
+       "result": "0 errors",
+       "status": "success",
+       "toolName": "run_command"
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "AIToolCall",
+      "parent": 0,
+      "props": {
+       "status": "running",
+       "toolName": "fetch"
+      },
+      "source": "/root/children/1"
+     }
+    ],
+    "contentHash": "sha256:bbb4458389caebaadc56af90037d960345bfbaa59df7ad69d41436418bf1959b"
+   }
+  },
+  {
+   "name": "AIContext",
+   "group": "AI",
+   "about": "How much of the context window is used.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"AIContext\",\n    \"props\": {\n      \"usedTokens\": 42000,\n      \"maxTokens\": 200000,\n      \"inputTokens\": 30000,\n      \"outputTokens\": 12000,\n      \"modelName\": \"claude\"\n    }\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "AIContext",
+      "parent": null,
+      "props": {
+       "inputTokens": 30000,
+       "maxTokens": 200000,
+       "modelName": "claude",
+       "outputTokens": 12000,
+       "usedTokens": 42000
+      },
+      "source": "/root"
+     }
+    ],
+    "contentHash": "sha256:c60b154202aa5fedb1314964cb9bd165dd81dfea60062fe9c76028d8b6d9ebb7"
+   }
+  },
+  {
+   "name": "AIConfirmation",
+   "group": "AI",
+   "about": "Approve or deny an action. Fires approve and deny.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"state\": {\n    \"state\": {\n      \"type\": \"string\",\n      \"initial\": \"pending\"\n    }\n  },\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Stack\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"AIConfirmation\",\n        \"props\": {\n          \"title\": \"Run production build?\",\n          \"description\": \"Executes vite build in the workspace.\",\n          \"command\": \"vite build\",\n          \"state\": {\n            \"bind\": \"state.state\"\n          }\n        },\n        \"on\": {\n          \"approve\": [\n            {\n              \"action\": \"state.set\",\n              \"target\": \"state\",\n              \"value\": \"approved\"\n            }\n          ],\n          \"deny\": [\n            {\n              \"action\": \"state.set\",\n              \"target\": \"state\",\n              \"value\": \"denied\"\n            }\n          ]\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": {\n            \"fn\": \"concat\",\n            \"args\": [\n              \"Decision: \",\n              {\n                \"bind\": \"state.state\"\n              }\n            ]\n          }\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
+     }
+    },
+    "state": {
+     "state": {
+      "initial": "pending",
+      "type": "string"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Stack",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "AIConfirmation",
+      "parent": 0,
+      "props": {
+       "command": "vite build",
+       "description": "Executes vite build in the workspace.",
+       "state": {
+        "bind": "state.state"
+       },
+       "title": "Run production build?"
+      },
+      "on": {
+       "approve": [
+        {
+         "action": "state.set",
+         "target": "state",
+         "value": "approved"
+        }
+       ],
+       "deny": [
+        {
+         "action": "state.set",
+         "target": "state",
+         "value": "denied"
+        }
+       ]
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": {
+        "args": [
+         "Decision: ",
+         {
+          "bind": "state.state"
+         }
+        ],
+        "fn": "concat"
+       }
+      },
+      "source": "/root/children/1"
+     }
+    ],
+    "contentHash": "sha256:44bdf9e802c1e82c39aa9f13a34169344db1b804f3b1a409d19bd358e3262137"
+   }
+  },
+  {
+   "name": "AIPlan",
+   "group": "AI",
+   "about": "The steps the assistant plans to take.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"AIPlan\",\n    \"props\": {\n      \"title\": \"Plan\",\n      \"steps\": [\n        {\n          \"title\": \"Analyze the codebase\",\n          \"status\": \"done\"\n        },\n        {\n          \"title\": \"Generate components\",\n          \"status\": \"in_progress\",\n          \"description\": \"Writing the manifest\"\n        },\n        {\n          \"title\": \"Run the tests\",\n          \"status\": \"pending\"\n        }\n      ]\n    }\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "AIPlan",
+      "parent": null,
+      "props": {
+       "steps": [
+        {
+         "status": "done",
+         "title": "Analyze the codebase"
+        },
+        {
+         "description": "Writing the manifest",
+         "status": "in_progress",
+         "title": "Generate components"
+        },
+        {
+         "status": "pending",
+         "title": "Run the tests"
+        }
+       ],
+       "title": "Plan"
+      },
+      "source": "/root"
+     }
+    ],
+    "contentHash": "sha256:9ec449a4e6ae798c47eec333464a3f109e138507308a8258ce261d31fd6468df"
+   }
+  },
+  {
+   "name": "AISuggestions",
+   "group": "AI",
+   "about": "Starter prompts. Fires select with the prompt.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"state\": {\n    \"picked\": {\n      \"type\": \"string\",\n      \"initial\": \"nothing yet\"\n    }\n  },\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Stack\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"AISuggestions\",\n        \"props\": {\n          \"items\": [\n            {\n              \"label\": \"Explain signals\",\n              \"prompt\": \"Explain Solid 2.0 signals\"\n            },\n            {\n              \"label\": \"Add a table\",\n              \"prompt\": \"Add a table of users\"\n            }\n          ]\n        },\n        \"on\": {\n          \"select\": [\n            {\n              \"action\": \"state.set\",\n              \"target\": \"picked\",\n              \"value\": {\n                \"bind\": \"event.prompt\"\n              }\n            }\n          ]\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": {\n            \"fn\": \"concat\",\n            \"args\": [\n              \"Picked: \",\n              {\n                \"bind\": \"state.picked\"\n              }\n            ]\n          }\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
+     }
+    },
+    "state": {
+     "picked": {
+      "initial": "nothing yet",
+      "type": "string"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Stack",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "AISuggestions",
+      "parent": 0,
+      "props": {
+       "items": [
+        {
+         "label": "Explain signals",
+         "prompt": "Explain Solid 2.0 signals"
+        },
+        {
+         "label": "Add a table",
+         "prompt": "Add a table of users"
+        }
+       ]
+      },
+      "on": {
+       "select": [
+        {
+         "action": "state.set",
+         "target": "picked",
+         "value": {
+          "bind": "event.prompt"
+         }
+        }
+       ]
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": {
+        "args": [
+         "Picked: ",
+         {
+          "bind": "state.picked"
+         }
+        ],
+        "fn": "concat"
+       }
+      },
+      "source": "/root/children/1"
+     }
+    ],
+    "contentHash": "sha256:7de4e5032d68c9980c7bbf35868eb69045e7f6afe8c2243b6a3fe08d14174e1d"
+   }
+  },
+  {
+   "name": "AISources",
+   "group": "AI",
+   "about": "The sources an answer is based on.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"AISources\",\n    \"props\": {\n      \"sources\": [\n        {\n          \"title\": \"Luna docs\",\n          \"url\": \"https://example.com/docs\",\n          \"domain\": \"example.com\",\n          \"snippet\": \"A JSON UI language.\"\n        },\n        {\n          \"title\": \"Registry rules\",\n          \"url\": \"https://example.com/rules\"\n        }\n      ],\n      \"defaultOpen\": true\n    }\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "AISources",
+      "parent": null,
+      "props": {
+       "defaultOpen": true,
+       "sources": [
+        {
+         "domain": "example.com",
+         "snippet": "A JSON UI language.",
+         "title": "Luna docs",
+         "url": "https://example.com/docs"
+        },
+        {
+         "title": "Registry rules",
+         "url": "https://example.com/rules"
+        }
+       ]
+      },
+      "source": "/root"
+     }
+    ],
+    "contentHash": "sha256:f849ee2e462a23bc93eeaeed361abab937faf274f5fdde87cd7693b47521a789"
+   }
+  },
+  {
+   "name": "AIModelSelector",
+   "group": "AI",
+   "about": "Pick a model. Fires change.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"state\": {\n    \"model\": {\n      \"type\": \"string\",\n      \"initial\": \"a\"\n    }\n  },\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Stack\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"AIModelSelector\",\n        \"props\": {\n          \"models\": [\n            {\n              \"id\": \"a\",\n              \"name\": \"Model A\",\n              \"provider\": \"Acme\",\n              \"contextWindow\": \"200K\"\n            },\n            {\n              \"id\": \"b\",\n              \"name\": \"Model B\",\n              \"provider\": \"Acme\",\n              \"contextWindow\": \"1M\",\n              \"badge\": \"New\"\n            }\n          ],\n          \"value\": {\n            \"bind\": \"state.model\"\n          }\n        },\n        \"on\": {\n          \"change\": [\n            {\n              \"action\": \"state.set\",\n              \"target\": \"model\",\n              \"value\": {\n                \"bind\": \"event.value\"\n              }\n            }\n          ]\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": {\n            \"fn\": \"concat\",\n            \"args\": [\n              \"Using: \",\n              {\n                \"bind\": \"state.model\"\n              }\n            ]\n          }\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
+     }
+    },
+    "state": {
+     "model": {
+      "initial": "a",
+      "type": "string"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Stack",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "AIModelSelector",
+      "parent": 0,
+      "props": {
+       "models": [
+        {
+         "contextWindow": "200K",
+         "id": "a",
+         "name": "Model A",
+         "provider": "Acme"
+        },
+        {
+         "badge": "New",
+         "contextWindow": "1M",
+         "id": "b",
+         "name": "Model B",
+         "provider": "Acme"
+        }
+       ],
+       "value": {
+        "bind": "state.model"
+       }
+      },
+      "on": {
+       "change": [
+        {
+         "action": "state.set",
+         "target": "model",
+         "value": {
+          "bind": "event.value"
+         }
+        }
+       ]
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": {
+        "args": [
+         "Using: ",
+         {
+          "bind": "state.model"
+         }
+        ],
+        "fn": "concat"
+       }
+      },
+      "source": "/root/children/1"
+     }
+    ],
+    "contentHash": "sha256:099ee014249f7e9131f738bbb8c4a438ec395be2dccf2676b0312e6f15cc6274"
+   }
+  },
+  {
+   "name": "OTPInput",
+   "group": "Inputs",
+   "about": "A one-time code. Fires complete when the last box is filled.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"state\": {\n    \"code\": {\n      \"type\": \"string\",\n      \"initial\": \"\"\n    }\n  },\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Stack\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"OTPInput\",\n        \"props\": {\n          \"length\": 6\n        },\n        \"on\": {\n          \"complete\": [\n            {\n              \"action\": \"state.set\",\n              \"target\": \"code\",\n              \"value\": {\n                \"bind\": \"event.value\"\n              }\n            }\n          ]\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": {\n            \"fn\": \"concat\",\n            \"args\": [\n              \"Code: \",\n              {\n                \"bind\": \"state.code\"\n              }\n            ]\n          }\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
+     }
+    },
+    "state": {
+     "code": {
+      "initial": "",
+      "type": "string"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Stack",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "OTPInput",
+      "parent": 0,
+      "props": {
+       "length": 6,
+       "mode": "numeric"
+      },
+      "on": {
+       "complete": [
+        {
+         "action": "state.set",
+         "target": "code",
+         "value": {
+          "bind": "event.value"
+         }
+        }
+       ]
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": {
+        "args": [
+         "Code: ",
+         {
+          "bind": "state.code"
+         }
+        ],
+        "fn": "concat"
+       }
+      },
+      "source": "/root/children/1"
+     }
+    ],
+    "contentHash": "sha256:99c3d879c36c8c14b1280c3f1d50d845a1f1a0e7e8bed75e8f6c328b36389fe9"
+   }
+  },
+  {
+   "name": "SolidLoader",
+   "group": "Feedback",
+   "about": "A loading animation with a label.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"SolidLoader\",\n    \"props\": {\n      \"size\": 48,\n      \"label\": \"Loading\"\n    }\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "SolidLoader",
+      "parent": null,
+      "props": {
+       "label": "Loading",
+       "size": 48
+      },
+      "source": "/root"
+     }
+    ],
+    "contentHash": "sha256:80757d4af4d6a20a544beb7800d5d1e7e5d562b87a3a8b12479c10d4fb383a18"
+   }
+  },
+  {
+   "name": "VideoPlayer",
+   "group": "Text and media",
+   "about": "A video with controls.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"VideoPlayer\",\n    \"props\": {\n      \"src\": \"https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4\",\n      \"title\": \"A flower opening\"\n    }\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "VideoPlayer",
+      "parent": null,
+      "props": {
+       "autoPlay": false,
+       "loop": false,
+       "muted": false,
+       "src": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+       "title": "A flower opening"
+      },
+      "source": "/root"
+     }
+    ],
+    "contentHash": "sha256:d1b73be927fac6f69548f875f5d7eca6ee7ecfe555c053d9df292b6493b01055"
+   }
+  },
+  {
+   "name": "Activity",
+   "group": "Data",
+   "about": "A feed of recent events. Fires reply and dismiss.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"state\": {\n    \"last\": {\n      \"type\": \"string\",\n      \"initial\": \"-\"\n    }\n  },\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Stack\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"Activity\",\n        \"props\": {\n          \"items\": [\n            {\n              \"id\": \"1\",\n              \"type\": \"comment\",\n              \"author\": \"John Traveller\",\n              \"timestamp\": \"2 min ago\",\n              \"description\": \"commented on your video\",\n              \"unread\": true,\n              \"message\": \"Great work!\",\n              \"showActions\": true\n            },\n            {\n              \"id\": \"2\",\n              \"type\": \"add\",\n              \"author\": \"Asha Rao\",\n              \"timestamp\": \"1 hour ago\",\n              \"description\": \"joined the team\"\n            }\n          ],\n          \"replyLabel\": \"Reply\",\n          \"dismissLabel\": \"Dismiss\"\n        },\n        \"on\": {\n          \"reply\": [\n            {\n              \"action\": \"state.set\",\n              \"target\": \"last\",\n              \"value\": {\n                \"fn\": \"concat\",\n                \"args\": [\n                  \"reply \",\n                  {\n                    \"bind\": \"event.id\"\n                  }\n                ]\n              }\n            }\n          ],\n          \"dismiss\": [\n            {\n              \"action\": \"state.set\",\n              \"target\": \"last\",\n              \"value\": {\n                \"fn\": \"concat\",\n                \"args\": [\n                  \"dismiss \",\n                  {\n                    \"bind\": \"event.id\"\n                  }\n                ]\n              }\n            }\n          ]\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": {\n            \"fn\": \"concat\",\n            \"args\": [\n              \"Last: \",\n              {\n                \"bind\": \"state.last\"\n              }\n            ]\n          }\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.4.0#sha256:8597a4091b3e0b4ab89dd334b6fa1f96d62be3e1c0f7a1be4937a43e0190b491"
+     }
+    },
+    "state": {
+     "last": {
+      "initial": "-",
+      "type": "string"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Stack",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "Activity",
+      "parent": 0,
+      "props": {
+       "dismissLabel": "Dismiss",
+       "items": [
+        {
+         "author": "John Traveller",
+         "description": "commented on your video",
+         "id": "1",
+         "message": "Great work!",
+         "showActions": true,
+         "timestamp": "2 min ago",
+         "type": "comment",
+         "unread": true
+        },
+        {
+         "author": "Asha Rao",
+         "description": "joined the team",
+         "id": "2",
+         "timestamp": "1 hour ago",
+         "type": "add"
+        }
+       ],
+       "replyLabel": "Reply"
+      },
+      "on": {
+       "dismiss": [
+        {
+         "action": "state.set",
+         "target": "last",
+         "value": {
+          "args": [
+           "dismiss ",
+           {
+            "bind": "event.id"
+           }
+          ],
+          "fn": "concat"
+         }
+        }
+       ],
+       "reply": [
+        {
+         "action": "state.set",
+         "target": "last",
+         "value": {
+          "args": [
+           "reply ",
+           {
+            "bind": "event.id"
+           }
+          ],
+          "fn": "concat"
+         }
+        }
+       ]
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": {
+        "args": [
+         "Last: ",
+         {
+          "bind": "state.last"
+         }
+        ],
+        "fn": "concat"
+       }
+      },
+      "source": "/root/children/1"
+     }
+    ],
+    "contentHash": "sha256:fb4de83089ab041d75ee457ee63f217f5e1bb0b92c9f88a2317d06e025e392f6"
    }
   }
  ]

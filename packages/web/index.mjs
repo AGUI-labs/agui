@@ -25,3 +25,4 @@ export function mount(root, artifact, implementation, opts = {}) {
   started ??= api.init(opts.wasm); // wasm is fetched and compiled once per page
   return started.then(() => globalThis.LunaWeb.mountWith({ init: async () => {}, LunaRuntime }, root, artifact, implementation, opts));
 }
+export { coerce, payloadFor, planFor, plansFor, resolveExport } from "./src/mapping.js";

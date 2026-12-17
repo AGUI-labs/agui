@@ -16,6 +16,9 @@ pub struct Manifest {
     pub components: BTreeMap<String, Component>,
     #[serde(default)]
     pub tokens: BTreeMap<String, String>,
+    /// Where the real components live, by target (`web/solid`...). The compiler ignores it; `luna registry check` checks its shape.
+    #[serde(default)]
+    pub implementations: Value,
     /// sha256 of the manifest bytes, filled in by `from_str` / `load`.
     #[serde(skip)]
     pub hash: String,
@@ -31,6 +34,11 @@ pub struct Component {
     pub children: ChildRule,
     #[serde(default)]
     pub events: BTreeMap<String, Value>,
+    /// A composite component: a node tree made of this registry's other components, expanded by the compiler where the document uses
+    /// it. `{"bind":"props.x"}` reads the prop x, `{"kind":"slot"}` is where the instance's children go, `{"action":"emit","event":"e"}`
+    /// runs the handlers the instance gave to event e. The runtime and the hosts never see it: the artifact holds only the expansion.
+    #[serde(default)]
+    pub template: Option<Value>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -1,6 +1,6 @@
 {
   "id": "solidui",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "compat": {
     "spec": "^1"
   },
@@ -14,14 +14,14 @@
           "props": {
             "gap": "$class"
           },
-          "note": "built-in of JsonTreeRenderer"
+          "note": "drawn by the Luna kit itself (src/luna/components.tsx), no library component"
         },
         "Row": {
           "slug": null,
           "props": {
             "gap": "$class"
           },
-          "note": "built-in of JsonTreeRenderer"
+          "note": "drawn by the Luna kit itself (src/luna/components.tsx), no library component"
         },
         "Grid": {
           "slug": null,
@@ -29,7 +29,7 @@
             "columns": "$class",
             "gap": "$class"
           },
-          "note": "built-in of JsonTreeRenderer"
+          "note": "drawn by the Luna kit itself (src/luna/components.tsx), no library component"
         },
         "Card": {
           "slug": "card",
@@ -44,7 +44,7 @@
             "text": "$children",
             "level": "$class"
           },
-          "note": "built-in of JsonTreeRenderer"
+          "note": "drawn by the Luna kit itself (src/luna/components.tsx), no library component"
         },
         "Text": {
           "slug": "text",
@@ -57,7 +57,7 @@
           "props": {
             "label": "$children"
           },
-          "note": "built-in of JsonTreeRenderer"
+          "note": "drawn by the Luna kit itself (src/luna/components.tsx), no library component"
         },
         "Divider": {
           "slug": null,
@@ -72,7 +72,9 @@
             "size": "size",
             "disabled": "disabled",
             "loading": "loading"
-          }
+          },
+          "import": "components/_common/button",
+          "export": "Button"
         },
         "Input": {
           "slug": "input-field",
@@ -131,13 +133,17 @@
           "slug": "spinner",
           "props": {
             "size": "size"
-          }
+          },
+          "import": "components/_common/spinner",
+          "export": "Spinner"
         },
         "Skeleton": {
           "slug": "skeleton",
           "props": {
             "lines": "lines"
-          }
+          },
+          "import": "components/_common/skeleton",
+          "export": "Skeleton.Text"
         },
         "Avatar": {
           "slug": "avatar",
@@ -160,10 +166,12 @@
         "EmptyState": {
           "slug": "empty-state",
           "props": {
-            "title": "$none",
+            "title": "title",
             "message": "description"
           },
-          "note": "catalog.ts documents this prop as 'message' but the component's real prop is 'description'"
+          "note": "catalog.ts documents this prop as 'message' but the component's real prop is 'description'",
+          "import": "components/_common/emptyState",
+          "export": "EmptyState"
         },
         "Tooltip": {
           "slug": "tooltip",
@@ -195,6 +203,232 @@
             "rows": "$none"
           },
           "note": "catalog documents the TanStack-style 'table' prop; the kit renders a plain table from columns/rows"
+        },
+        "Copyable": {
+          "slug": "copyable",
+          "import": "components/_common/copyable",
+          "export": "Copyable",
+          "props": {
+            "value": "value",
+            "display": "display"
+          },
+          "fixed": {
+            "showOnHover": false,
+            "iconPosition": "end"
+          }
+        },
+        "StatusDot": {
+          "slug": "status-dot",
+          "import": "components/_common/statusDot",
+          "export": "StatusDot",
+          "adapter": "custom",
+          "props": {
+            "status": "status",
+            "label": "$none",
+            "size": "size"
+          },
+          "note": "the label is drawn next to the dot by the kit, so this is not a one-to-one mapping"
+        },
+        "MultiSelect": {
+          "slug": "multi-select",
+          "import": "components/_common/multiSelect",
+          "export": "MultiSelect",
+          "adapter": "custom",
+          "props": {
+            "options": "options",
+            "value": "value",
+            "mode": "mode",
+            "placeholder": "$none",
+            "searchable": "searchable",
+            "disabled": "disabled"
+          },
+          "events": {
+            "change": "onChange"
+          },
+          "note": "options become {value,label} items and the chosen values are joined into one comma-separated string"
+        },
+        "Tabs": {
+          "slug": "tabs",
+          "import": "components/_common/tabs",
+          "export": "Tabs",
+          "adapter": "custom",
+          "props": {
+            "tabs": "$none",
+            "value": "defaultValue"
+          },
+          "events": {
+            "change": "$none"
+          },
+          "note": "composed from Tabs, TabsList and TabsTrigger, one trigger per label; value is kept in sync with a small helper"
+        },
+        "TimePicker": {
+          "slug": "time-picker",
+          "import": "components/_common/timePicker",
+          "export": "TimePicker",
+          "adapter": "custom",
+          "props": {
+            "label": "$none",
+            "value": "value",
+            "format": "format"
+          },
+          "events": {
+            "change": "onChange"
+          },
+          "note": "the 'HH:MM' string is converted to and from the picker's value"
+        },
+        "AIMessage": {
+          "slug": "ai-message",
+          "import": "components/_common/ai",
+          "export": "AIMessage",
+          "props": {
+            "role": "role",
+            "content": "content",
+            "streaming": "streaming"
+          },
+          "events": {
+            "regenerate": "onRegenerate"
+          }
+        },
+        "AIThinking": {
+          "slug": "ai-thinking",
+          "import": "components/_common/ai",
+          "export": "AIThinking",
+          "props": {
+            "title": "title",
+            "durationLabel": "durationLabel",
+            "streaming": "streaming",
+            "steps": "steps"
+          }
+        },
+        "AIToolCall": {
+          "slug": "ai-tool-call",
+          "import": "components/_common/ai",
+          "export": "AIToolCall",
+          "props": {
+            "toolName": "toolName",
+            "status": "status",
+            "durationMs": "durationMs",
+            "args": "args",
+            "result": "result"
+          }
+        },
+        "AIContext": {
+          "slug": "ai-context",
+          "import": "components/_common/ai",
+          "export": "AIContext",
+          "props": {
+            "usedTokens": "usedTokens",
+            "maxTokens": "maxTokens",
+            "inputTokens": "inputTokens",
+            "outputTokens": "outputTokens",
+            "cachedTokens": "cachedTokens",
+            "modelName": "modelName"
+          }
+        },
+        "AIConfirmation": {
+          "slug": "ai-confirmation",
+          "import": "components/_common/ai",
+          "export": "AIConfirmation",
+          "props": {
+            "title": "title",
+            "description": "description",
+            "command": "command",
+            "state": "state"
+          },
+          "events": {
+            "approve": "onApprove",
+            "deny": "onDeny"
+          }
+        },
+        "AIPlan": {
+          "slug": "ai-plan",
+          "import": "components/_common/ai",
+          "export": "AIPlan",
+          "props": {
+            "title": "title",
+            "steps": "steps"
+          }
+        },
+        "AISuggestions": {
+          "slug": "ai-suggestions",
+          "import": "components/_common/ai",
+          "export": "AISuggestions",
+          "props": {
+            "items": "items"
+          },
+          "events": {
+            "select": "onSelect"
+          }
+        },
+        "AISources": {
+          "slug": "ai-sources",
+          "import": "components/_common/ai",
+          "export": "AISources",
+          "props": {
+            "sources": "sources",
+            "defaultOpen": "defaultOpen"
+          }
+        },
+        "AIModelSelector": {
+          "slug": "ai-model-selector",
+          "import": "components/_common/ai",
+          "export": "AIModelSelector",
+          "props": {
+            "models": "models",
+            "value": "value"
+          },
+          "events": {
+            "change": "onChange"
+          }
+        },
+        "OTPInput": {
+          "slug": "otp-input",
+          "import": "components/_common/otpInput",
+          "export": "OTPInput",
+          "props": {
+            "length": "length",
+            "value": "initialValue",
+            "mode": "mode"
+          },
+          "events": {
+            "complete": "onComplete"
+          }
+        },
+        "SolidLoader": {
+          "slug": "loader",
+          "import": "components/_common/loader",
+          "export": "SolidLoader",
+          "props": {
+            "size": "size",
+            "label": "label"
+          }
+        },
+        "VideoPlayer": {
+          "slug": "video-player",
+          "import": "components/_common/videoPlayer",
+          "export": "VideoPlayer",
+          "props": {
+            "src": "src",
+            "poster": "poster",
+            "title": "title",
+            "muted": "muted",
+            "loop": "loop",
+            "autoPlay": "autoPlay"
+          }
+        },
+        "Activity": {
+          "slug": "activity",
+          "import": "components/_common/activity",
+          "export": "Activity",
+          "props": {
+            "items": "items",
+            "replyLabel": "replyLabel",
+            "dismissLabel": "dismissLabel"
+          },
+          "events": {
+            "reply": "onReply",
+            "dismiss": "onDismiss"
+          }
         }
       }
     }
@@ -827,30 +1061,21 @@
         "allow": "none"
       }
     },
-    "Tabs": {
-      "semantics": "A row of tabs. Bind value to state and show the matching content with visible.",
+    "Copyable": {
+      "semantics": "Text with a copy button that puts a value on the clipboard.",
       "props": {
-        "tabs": {
-          "type": "array",
-          "description": "Tab labels, as an array of strings.",
-          "required": true,
-          "items": "string"
-        },
         "value": {
           "type": "string",
-          "description": "The selected tab. Bind to state to read it back."
+          "description": "What gets copied.",
+          "required": true
+        },
+        "display": {
+          "type": "string",
+          "description": "Text shown instead of the value (for example a shortened id)."
         }
       },
       "children": {
         "allow": "none"
-      },
-      "events": {
-        "change": {
-          "description": "Fired when the user picks a tab.",
-          "payload": {
-            "value": "string"
-          }
-        }
       }
     },
     "MultiSelect": {
@@ -903,6 +1128,63 @@
         }
       }
     },
+    "StatusDot": {
+      "semantics": "A small coloured dot for the state of something, with an optional label.",
+      "props": {
+        "status": {
+          "type": "string",
+          "description": "What state to show; sets the colour.",
+          "enum": [
+            "running",
+            "created",
+            "paused",
+            "restarting",
+            "removing",
+            "exited",
+            "dead"
+          ],
+          "required": true
+        },
+        "label": {
+          "type": "string",
+          "description": "Optional text next to the dot."
+        },
+        "size": {
+          "type": "number",
+          "description": "Dot size in pixels.",
+          "default": 8
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Tabs": {
+      "semantics": "A row of tabs. Bind value to state and show the matching content with visible.",
+      "props": {
+        "tabs": {
+          "type": "array",
+          "description": "Tab labels, as an array of strings.",
+          "required": true,
+          "items": "string"
+        },
+        "value": {
+          "type": "string",
+          "description": "The selected tab. Bind to state to read it back."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "change": {
+          "description": "Fired when the user picks a tab.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      }
+    },
     "TimePicker": {
       "semantics": "Pick a time of day.",
       "props": {
@@ -936,52 +1218,496 @@
         }
       }
     },
-    "StatusDot": {
-      "semantics": "A small coloured dot for the state of something, with an optional label.",
+    "AIMessage": {
+      "semantics": "One chat message from the user, the assistant or the system, with copy and regenerate actions.",
       "props": {
-        "status": {
+        "role": {
           "type": "string",
-          "description": "What state to show; sets the colour.",
+          "description": "Who said it.",
           "enum": [
-            "running",
-            "created",
-            "paused",
-            "restarting",
-            "removing",
-            "exited",
-            "dead"
+            "user",
+            "assistant",
+            "system"
           ],
           "required": true
         },
-        "label": {
+        "content": {
           "type": "string",
-          "description": "Optional text next to the dot."
+          "description": "The message text.",
+          "required": true
         },
-        "size": {
-          "type": "number",
-          "description": "Dot size in pixels.",
-          "default": 8
+        "streaming": {
+          "type": "boolean",
+          "description": "Show the typing cursor while the reply is still arriving.",
+          "default": false
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "regenerate": {
+          "description": "Fired when the person asks for the reply again."
+        }
+      }
+    },
+    "AIThinking": {
+      "semantics": "A collapsible panel showing the steps the assistant went through before answering.",
+      "props": {
+        "title": {
+          "type": "string",
+          "description": "Header text.",
+          "default": "Thought process"
+        },
+        "durationLabel": {
+          "type": "string",
+          "description": "How long it took, already formatted, for example 1.4s."
+        },
+        "streaming": {
+          "type": "boolean",
+          "description": "Show that it is still thinking.",
+          "default": false
+        },
+        "steps": {
+          "type": "array",
+          "description": "The steps, in order.",
+          "items": "string"
         }
       },
       "children": {
         "allow": "none"
       }
     },
-    "Copyable": {
-      "semantics": "Text with a copy button that puts a value on the clipboard.",
+    "AIToolCall": {
+      "semantics": "A card for one tool the assistant ran: its name, status, and optionally what it was given and returned.",
       "props": {
-        "value": {
+        "toolName": {
           "type": "string",
-          "description": "What gets copied.",
+          "description": "Name of the tool.",
           "required": true
         },
-        "display": {
+        "status": {
           "type": "string",
-          "description": "Text shown instead of the value (for example a shortened id)."
+          "description": "Where the call is.",
+          "enum": [
+            "running",
+            "success",
+            "error"
+          ],
+          "required": true
+        },
+        "durationMs": {
+          "type": "number",
+          "description": "How long it took, in milliseconds."
+        },
+        "args": {
+          "type": "string",
+          "description": "What the tool was given, as text."
+        },
+        "result": {
+          "type": "string",
+          "description": "What it returned, as text."
         }
       },
       "children": {
         "allow": "none"
+      }
+    },
+    "AIContext": {
+      "semantics": "How much of the model's context window is used, with an optional token breakdown.",
+      "props": {
+        "usedTokens": {
+          "type": "number",
+          "description": "Tokens used.",
+          "required": true
+        },
+        "maxTokens": {
+          "type": "number",
+          "description": "Size of the context window.",
+          "required": true
+        },
+        "inputTokens": {
+          "type": "number",
+          "description": "Of the used tokens, how many were input."
+        },
+        "outputTokens": {
+          "type": "number",
+          "description": "Of the used tokens, how many were output."
+        },
+        "cachedTokens": {
+          "type": "number",
+          "description": "Of the used tokens, how many came from cache."
+        },
+        "modelName": {
+          "type": "string",
+          "description": "Model the numbers belong to."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "AIConfirmation": {
+      "semantics": "Asks the person to approve or deny something the assistant wants to do, such as running a command.",
+      "props": {
+        "title": {
+          "type": "string",
+          "description": "What is being asked.",
+          "required": true
+        },
+        "description": {
+          "type": "string",
+          "description": "Why, or what will happen.",
+          "required": true
+        },
+        "command": {
+          "type": "string",
+          "description": "The exact command or action, shown as code."
+        },
+        "state": {
+          "type": "string",
+          "description": "Where the decision is. Set it from state to show the outcome.",
+          "enum": [
+            "pending",
+            "approved",
+            "denied"
+          ],
+          "default": "pending"
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "approve": {
+          "description": "Fired when the person approves."
+        },
+        "deny": {
+          "description": "Fired when the person denies."
+        }
+      }
+    },
+    "AIPlan": {
+      "semantics": "A collapsible list of the steps the assistant plans to take, each with a status.",
+      "props": {
+        "title": {
+          "type": "string",
+          "description": "Header text.",
+          "default": "Execution Plan"
+        },
+        "steps": {
+          "type": "array",
+          "description": "The steps, in order. Each is {title, status}; description is optional.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "title": {
+                "type": "string",
+                "required": true
+              },
+              "status": {
+                "type": "string",
+                "required": true,
+                "enum": [
+                  "pending",
+                  "in_progress",
+                  "done",
+                  "error"
+                ]
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "AISuggestions": {
+      "semantics": "Clickable starter prompts or follow-up suggestions. Pressing one fires select with its prompt.",
+      "props": {
+        "items": {
+          "type": "array",
+          "description": "The suggestions. Each is {label, prompt}: label is the chip text, prompt is what to send.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "prompt": {
+                "type": "string",
+                "required": true
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "select": {
+          "description": "Fired when a suggestion is pressed.",
+          "payload": {
+            "prompt": "string"
+          }
+        }
+      }
+    },
+    "AISources": {
+      "semantics": "A collapsible list of the sources an answer is based on.",
+      "props": {
+        "sources": {
+          "type": "array",
+          "description": "The sources. Each is {title, url}; domain and snippet are optional.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "title": {
+                "type": "string",
+                "required": true
+              },
+              "url": {
+                "type": "string",
+                "required": true
+              },
+              "domain": {
+                "type": "string"
+              },
+              "snippet": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "description": "Start expanded.",
+          "default": false
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "AIModelSelector": {
+      "semantics": "A picker for which model to use, showing each model's provider and context size.",
+      "props": {
+        "models": {
+          "type": "array",
+          "description": "The models to choose from. Each is {id, name, provider, contextWindow}; badge is optional.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "name": {
+                "type": "string",
+                "required": true
+              },
+              "provider": {
+                "type": "string",
+                "required": true
+              },
+              "contextWindow": {
+                "type": "string",
+                "required": true
+              },
+              "badge": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "value": {
+          "type": "string",
+          "description": "The id of the chosen model."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "change": {
+          "description": "Fired when another model is chosen.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      }
+    },
+    "OTPInput": {
+      "semantics": "A row of boxes for a one-time code. Fires complete when every box is filled.",
+      "props": {
+        "length": {
+          "type": "number",
+          "description": "How many characters.",
+          "default": 6
+        },
+        "value": {
+          "type": "string",
+          "description": "Characters already entered."
+        },
+        "mode": {
+          "type": "string",
+          "description": "What may be typed.",
+          "enum": [
+            "numeric",
+            "alphanumeric"
+          ],
+          "default": "numeric"
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "complete": {
+          "description": "Fired when the last box is filled.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      }
+    },
+    "SolidLoader": {
+      "semantics": "A loading animation with an optional label.",
+      "props": {
+        "size": {
+          "type": "number",
+          "description": "Size in pixels."
+        },
+        "label": {
+          "type": "string",
+          "description": "Text under the animation."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "VideoPlayer": {
+      "semantics": "A video player with play, seek, volume and speed controls.",
+      "props": {
+        "src": {
+          "type": "string",
+          "description": "Video address.",
+          "required": true
+        },
+        "poster": {
+          "type": "string",
+          "description": "Image shown before it plays."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title shown on the player."
+        },
+        "muted": {
+          "type": "boolean",
+          "description": "Start muted.",
+          "default": false
+        },
+        "loop": {
+          "type": "boolean",
+          "description": "Start again at the end.",
+          "default": false
+        },
+        "autoPlay": {
+          "type": "boolean",
+          "description": "Start playing on load.",
+          "default": false
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Activity": {
+      "semantics": "A feed of recent events: who did what and when, with an optional message and Reply and Dismiss actions.",
+      "props": {
+        "items": {
+          "type": "array",
+          "description": "The entries, newest first. Each is {id, type, author, timestamp, description}; unread, message and showActions are optional.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "type": {
+                "type": "string",
+                "required": true,
+                "enum": [
+                  "add",
+                  "comment",
+                  "file",
+                  "mention",
+                  "reaction",
+                  "status"
+                ]
+              },
+              "author": {
+                "type": "string",
+                "required": true
+              },
+              "timestamp": {
+                "type": "string",
+                "required": true
+              },
+              "description": {
+                "type": "string",
+                "required": true
+              },
+              "unread": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string"
+              },
+              "showActions": {
+                "type": "boolean"
+              }
+            }
+          },
+          "required": true
+        },
+        "replyLabel": {
+          "type": "string",
+          "description": "Reply button text."
+        },
+        "dismissLabel": {
+          "type": "string",
+          "description": "Dismiss button text."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "events": {
+        "reply": {
+          "description": "Fired when Reply is pressed on an entry.",
+          "payload": {
+            "id": "string"
+          }
+        },
+        "dismiss": {
+          "description": "Fired when Dismiss is pressed on an entry.",
+          "payload": {
+            "id": "string"
+          }
+        }
       }
     }
   }
