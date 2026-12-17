@@ -109,3 +109,66 @@ fn allow_host_blocks_other_servers() {
     assert_eq!(blocked.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&blocked.stdout).contains("UI4006"));
 }
+
+fn tmp(name: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("luna-cli-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+const GOOD: &str = r#"{"specVersion":"1","root":{"kind":"component","name":"Text","props":{"content":"hi"}}}"#;
+const BAD: &str = r#"{"specVersion":"1","root":{"kind":"component","name":"Texxt"}}"#;
+fn luna(args: &[&str]) -> (i32, String, String) {
+    let manifest = concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry/minimal-ui/manifest.json");
+    let o = Command::new(env!("CARGO_BIN_EXE_luna")).args(args).args(["--registry", manifest]).output().unwrap();
+    (o.status.code().unwrap(), String::from_utf8_lossy(&o.stdout).into(), String::from_utf8_lossy(&o.stderr).into())
+}
+
+#[test]
+fn build_dir_writes_an_artifact_per_document() {
+    let d = tmp("build-ok");
+    std::fs::write(d.join("a.json"), GOOD).unwrap();
+    std::fs::write(d.join("b.json"), GOOD).unwrap();
+    let out = d.join("out");
+    let (code, stdout, _) = luna(&["build", "--dir", d.to_str().unwrap(), "--out", out.to_str().unwrap(), "--strip"]);
+    assert_eq!(code, 0, "{stdout}");
+    assert!(stdout.contains("ok  a") && stdout.contains("ok  b"), "{stdout}");
+    let art: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("a.artifact.json")).unwrap()).unwrap();
+    assert!(art["contentHash"].is_string());
+    assert!(out.join("b.artifact.json").exists());
+}
+
+#[test]
+fn dir_mode_reports_every_failure_and_still_checks_the_rest() {
+    let d = tmp("mixed");
+    std::fs::write(d.join("a_bad.json"), BAD).unwrap();
+    std::fs::write(d.join("b_good.json"), GOOD).unwrap();
+    let out = d.join("out");
+    let (code, stdout, stderr) = luna(&["build", "--dir", d.to_str().unwrap(), "--out", out.to_str().unwrap()]);
+    assert_eq!(code, 1, "{stdout}");
+    assert!(stdout.contains("FAIL a_bad") && stdout.contains("ok  b_good"), "{stdout}");
+    assert!(stdout.contains("UI2001"), "the error is shown: {stdout}");
+    assert!(stderr.contains("2 document(s), 1 failed"), "{stderr}");
+    assert!(!out.join("a_bad.artifact.json").exists(), "nothing written for a failed document");
+    assert!(out.join("b_good.artifact.json").exists());
+}
+
+#[test]
+fn check_dir_writes_nothing() {
+    let d = tmp("check");
+    std::fs::write(d.join("a.json"), GOOD).unwrap();
+    let (code, _, _) = luna(&["check", "--dir", d.to_str().unwrap()]);
+    assert_eq!(code, 0);
+    assert_eq!(std::fs::read_dir(&d).unwrap().count(), 1);
+}
+
+#[test]
+fn build_dir_without_out_and_empty_folders_are_usage_errors() {
+    let d = tmp("usage");
+    let (code, _, err) = luna(&["build", "--dir", d.to_str().unwrap()]);
+    assert_eq!(code, 2);
+    assert!(err.contains("--out"), "{err}");
+    let (code, _, err) = luna(&["check", "--dir", d.to_str().unwrap()]);
+    assert_eq!(code, 2);
+    assert!(err.contains("no .json documents"), "{err}");
+}

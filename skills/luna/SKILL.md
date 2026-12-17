@@ -106,6 +106,34 @@ useEffect(() => { fetch(url).then(r => r.json()).then(d => setCity(d.data.city))
 - It fetches when the page opens. `"auto": false` waits for `{ "action": "resource.refetch", "resource": "weather" }` (your Reload / Retry button).
 - Show the loading and error states with `visible` on bindings to the `loading` / `error` states.
 
+## Props that take lists or objects, and what events carry
+
+Read a prop's type in the registry literally. `array of {key*:string, label*:string}` means an array of **objects** with those fields, not an array of strings. `*` marks a required field.
+
+- **Table**: `columns` is `[{ "key": "name", "label": "Name" }, ...]`; each row is an object keyed by those `key`s: `{ "name": "Pen", "qty": 3 }`. Never write rows as arrays (`["Pen", 3]`) and never write columns as plain strings.
+- **Select, MultiSelect, Tabs**: `options` / `tabs` are plain arrays of strings.
+- **Event payloads** are the only things `{ "bind": "event.<field>" }` can read. The registry lists them after each event name: `change(value:string)` on Input, Select, DatePicker, TimePicker; `change(checked:boolean)` on Checkbox and Switch. Reading a field the event does not carry is an error (UI3007).
+
+```json
+{
+  "specVersion": "1",
+  "state": { "agree": { "type": "boolean", "initial": false } },
+  "root": {
+    "kind": "component", "name": "Stack",
+    "children": [
+      { "kind": "component", "name": "Table",
+        "props": {
+          "caption": "Orders",
+          "columns": [{ "key": "item", "label": "Item" }, { "key": "qty", "label": "Qty", "align": "right" }],
+          "rows": [{ "item": "Pen", "qty": 3 }, { "item": "Ink", "qty": 10 }]
+        } },
+      { "kind": "component", "name": "Checkbox", "props": { "label": "I agree", "checked": { "bind": "state.agree" } },
+        "on": { "change": [{ "action": "state.set", "target": "agree", "value": { "bind": "event.checked" } }] } }
+    ]
+  }
+}
+```
+
 ## Examples
 
 A playlist: songs added from a field, removed one by one.

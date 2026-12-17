@@ -10,6 +10,8 @@ USAGE:
   luna check <doc.json | -> [--registry <manifest.json | https://link>] [--offline] [--allow-host <host>]... [--deny-external] [--json]
   luna registry check <manifest.json | https://link> [--examples <file.json>] [--offline] [--json]
   luna build <doc.json | -> [--registry <manifest.json | https://link>] [--offline] [--allow-host <host>]... [--strip] [--pretty] -o <artifact.json>
+  luna check --dir <folder> [same flags]            every *.json in the folder
+  luna build --dir <folder> --out <folder> [same flags]   writes <name>.artifact.json for each
 
 --registry   a file path or a direct link to a manifest. Add #sha256=<hex> to a link to pin it.
              Without --registry, the document's meta.registry is used.
@@ -21,6 +23,8 @@ USAGE:
 check   validate only; prints diagnostics (human readable, or JSON with --json)
         '-' as the path reads the document from stdin (for agents and scripts that hold the text, not a file).
 --json  one JSON object on stdout: {ok, errors, warnings, specVersion, registry: {id, version, hash}, diagnostics: [...]}
+--dir   do the command for every *.json file in a folder (sorted by name), with the same flags. Prints ok <name> or the
+        errors per file and exits 1 if any file failed; the rest are still checked. build --dir needs --out <folder>.
 build   validate and write the compiled artifact (compact JSON; --pretty for reading; --strip drops the source map and
         generated keys: use it for what ships to a runtime)
 registry check   is this manifest something agents can rely on? Errors: wrong types, bad defaults, enums that don't match,
@@ -67,6 +71,9 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
     }
     if cmd != "check" && cmd != "build" {
         return Err(format!("unknown command '{cmd}'"));
+    }
+    if let Some(dir) = flag(args, "--dir") {
+        return run_dir(cmd, &dir, args);
     }
     let doc_path = args.get(1).filter(|a| a.as_str() == "-" || !a.starts_with('-')).ok_or("missing document path")?;
     let src = if doc_path == "-" {
@@ -240,4 +247,51 @@ fn ssr(args: &[String]) -> Result<ExitCode, String> {
         eprintln!("note: resource '{r}' ({u}) is not fetched on the server; its loading state is in the HTML");
     }
     Ok(ExitCode::SUCCESS)
+}
+
+/// `--dir`: the same command for every document in a folder. Reuses the single-file path so the output and rules are identical.
+fn run_dir(cmd: &str, dir: &str, args: &[String]) -> Result<ExitCode, String> {
+    let out = flag(args, "--out");
+    if cmd == "build" && out.is_none() {
+        return Err("build --dir needs --out <folder> for the artifacts".into());
+    }
+    let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
+        .map_err(|e| format!("cannot read folder {dir}: {e}"))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "json") && !p.file_name().is_some_and(|n| n.to_string_lossy().ends_with(".artifact.json")))
+        .collect();
+    files.sort();
+    if files.is_empty() {
+        return Err(format!("no .json documents in {dir}"));
+    }
+    if let Some(o) = &out {
+        std::fs::create_dir_all(o).map_err(|e| format!("cannot create {o}: {e}"))?;
+    }
+    // everything except --dir/--out and their values is passed on as it is (registry, hosts, --strip, ...)
+    let mut rest: Vec<String> = vec![];
+    let mut skip = false;
+    for a in args {
+        if skip { skip = false; continue; }
+        if a == "--dir" || a == "--out" { skip = true; continue; }
+        if a == cmd { continue; }
+        rest.push(a.clone());
+    }
+    let mut failed = 0;
+    for f in &files {
+        let name = f.file_stem().unwrap().to_string_lossy().to_string();
+        let mut a = vec![cmd.to_string(), f.to_string_lossy().to_string()];
+        a.extend(rest.clone());
+        if let Some(o) = &out {
+            a.push("-o".into());
+            a.push(std::path::Path::new(o).join(format!("{name}.artifact.json")).to_string_lossy().to_string());
+        }
+        println!("== {name}");
+        match run(&a) {
+            Ok(code) if code == ExitCode::SUCCESS => println!("ok  {name}"),
+            Ok(_) => { failed += 1; println!("FAIL {name}"); }
+            Err(e) => { failed += 1; println!("FAIL {name}: {e}"); }
+        }
+    }
+    eprintln!("{} document(s), {failed} failed", files.len());
+    Ok(if failed == 0 { ExitCode::SUCCESS } else { ExitCode::from(1) })
 }

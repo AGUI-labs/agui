@@ -80,6 +80,11 @@ function md(src) {
 }
 
 
+// the Agent skill page is generated from skills/luna/SKILL.md, so the site and the file agents read never differ
+{
+  const skill = fs.readFileSync(path.join(root, "skills/luna/SKILL.md"), "utf8").split("---").slice(2).join("---").replace(/^\s+/, "").replace("# Writing Luna", "# Agent skill: Writing Luna");
+  fs.writeFileSync(path.join(here, "content/agent-skill.md"), "---\ntitle: Agent skill (SKILL.md)\ndescription: The exact text an AI agent reads to write Luna. Copy it into your agent. Same file as skills/luna/SKILL.md.\ngroup: For AI agents\norder: 20\n---\n\n" + skill);
+}
 const pages = fs.readdirSync(path.join(here, "content")).filter((f) => f.endsWith(".md")).map((f) => {
   const raw = read(`content/${f}`); const m = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   const g = (k) => m[1].match(new RegExp(`^${k}:\\s*(.+)$`, "m"))?.[1].trim();
@@ -135,6 +140,7 @@ const nGuides = pages.length;
 
 nav += navLink("#/overview", "overview", "Overview", "home", nComp + nGuides);
 nav += navLink("#/playground", "playground", "Playground", "play", "Lab", "", "amber");
+nav += navLink("#/ai", "ai", "AI Playground", "bot", "AI", "", "amber");
 nav += navLink("#/components", "components", "Native vs solidUI", "grid", "2", "", "green");
 nav += navLink("#/benchmarks", "benchmarks", "Benchmarks", "chart", "Data", "", "teal");
 nav += `<div class="sec" data-grp="registry"><span>Component registry</span><span class="pill">2</span></div>@@ACC@@`;
@@ -199,6 +205,8 @@ node eval/run.mjs --limit 3               # tokens, cost, time (needs the claude
 
 html += bp;
 html += `<section class="page" data-page="playground" data-title="Playground"><div class="ph"><div class="stats">compiler + runtime in your browser</div><h1>Playground</h1><p class="d">Write Luna JSON on the left and see the real UI on the right. The same Rust compiler that powers the <code>luna</code> command checks every keystroke, and nothing is sent anywhere.</p></div><div id="pg-host"></div></section>`;
+
+html += `<section class="page" data-page="ai" data-title="AI Playground"><div class="ph"><div class="stats">prompt in, Luna JSON and a live UI out</div><h1>AI Playground</h1><p class="d">Describe a screen in words. A model writes the Luna JSON, the real compiler checks it, and when it finds a mistake the model gets the errors and fixes its own document. You get the preview and the JSON.</p></div><div id="ai-host"></div></section>`;
 
 html += `<section class="page" data-page="components" data-cat="Components" data-title="Native vs solidUI"><div class="ph"><div class="stats">2 component sets</div><h1>Native vs solidUI</h1><p class="d">Luna ships two component sets. A document is written for one of them, and the compiler checks it against that set. Pick the one that matches the look you want.</p></div><div class="gap">
 <div class="two">${Object.values(REGS).map((r) => `<a class="setcard" href="#/components/${r.key}"><span class="chip ${r.key}">${r.label}</span><b>${ENTRIES[r.key].length} components</b><p>${esc(r.blurb)}</p><div class="mini">${ENTRIES[r.key].slice(0, 14).map((e) => `<code>${e.name}</code>`).join(" ")} …</div></a>`).join("")}</div>
@@ -307,7 +315,7 @@ const page = `<!DOCTYPE html>
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(path.join(dist, "vendor/web"), { recursive: true });
 fs.writeFileSync(path.join(dist, "index.html"), page);
-for (const f of ["style.css", "tokens.css", "app.js", "hl.js", "preview.html", "native.css"]) fs.copyFileSync(path.join(here, "src", f), path.join(dist, f));
+for (const f of ["style.css", "tokens.css", "app.js", "hl.js", "ai-llm.js", "preview.html", "native.css"]) fs.copyFileSync(path.join(here, "src", f), path.join(dist, f));
 fs.copyFileSync(path.join(here, "data/manifest.json"), path.join(dist, "manifest.json"));
 fs.copyFileSync(path.join(here, "data/manifest-native.json"), path.join(dist, "manifest-native.json"));
 for (const d of ["kit", "fonts"]) fs.cpSync(path.join(here, d), path.join(dist, d), { recursive: true });

@@ -1,6 +1,7 @@
 // Luna docs site: hash routes, live examples (real compiler + real runtime, both wasm), playground. No framework.
 import initCompiler, { check } from "./vendor/web/compiler-esm/luna_compiler_wasm.js";
 import { highlight } from "./hl.js";
+import { LEVELS, PROVIDERS, generate, hasEffort, makeAsk, systemPrompt } from "./ai-llm.js";
 
 const SITE = window.SITE; // { lives, samples, mocks, total }
 const $ = (s, r = document) => r.querySelector(s);
@@ -228,6 +229,160 @@ function buildPlayground() {
   engineFor(code0); rebuildChips(); pgEng.go(code0);
 }
 
+
+// ---- AI playground: prompt -> model -> Luna JSON -> compiler (fix loop) -> preview + code ----
+const aiHost = $("#ai-host");
+let aiStarted = false, fitAi = () => {};
+const AI_PROMPTS = ["A login form with email, password and a Remember me switch", "A pricing card with three plans and a Choose button on each", "A todo list where I can add and remove items", "A dashboard with three metric cards and a table of recent orders", "A counter with plus, minus and reset buttons", "A signup form with name, email, a country dropdown and a terms checkbox", "A settings page with switches for notifications, dark mode and email updates", "A profile card with an avatar, name, role and a Follow button", "A product page with an image, price, description and an Add to cart button", "A FAQ with four questions, each opening to show its answer"];
+const AI_EXAMPLES = ["A login form with email, password and a Remember me switch", "A pricing card with three plans and a Choose button on each", "A todo list where I can add and remove items", "A dashboard with three metric cards and a table of recent orders"];
+const ICON_UP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+const ICON_STOP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
+const ICON_PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+const ICON_EYE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const ICON_EYE_OFF = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19c-6.4 0-10-7-10-7a18 18 0 0 1 4.1-4.9M9.9 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a18 18 0 0 1-2.2 3.2M1 1l22 22M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+let skillText;
+function buildAi() {
+  aiHost.replaceChildren();
+  const store = (k, v) => { try { return v === undefined ? localStorage.getItem("luna.ai." + k) : v === null ? localStorage.removeItem("luna.ai." + k) : localStorage.setItem("luna.ai." + k, v); } catch { return null; } };
+  const card = el("div", "pgcard ai");
+  // ---- tabs: Prompt | JSON | Preview
+  const tabs = el("div", "ai-tabs"); tabs.setAttribute("role", "tablist");
+  const panes = {}, tabBtns = {};
+  const showTab = (name) => { for (const k of Object.keys(panes)) { panes[k].hidden = k !== name; tabBtns[k].classList.toggle("on", k === name); tabBtns[k].setAttribute("aria-selected", String(k === name)); } if (name === "preview" && lastArtifact) showPreview(lastArtifact); };
+  for (const [k, label] of [["prompt", "Prompt"], ["json", "JSON"], ["preview", "Preview"]]) { const b = el("button", "", label); b.type = "button"; b.setAttribute("role", "tab"); b.onclick = () => showTab(k); tabBtns[k] = b; tabs.append(b); panes[k] = el("div", "ai-pane"); panes[k].setAttribute("role", "tabpanel"); }
+  // ---- composer
+  const comp = el("div", "ai-comp");
+  const chipModel = el("span", "ai-mchip"), hint = el("span", "ai-hint", "Press Enter to send, Shift+Enter for a new line");
+  const eye = el("button", "ai-eye"); eye.type = "button"; eye.setAttribute("aria-label", "Show settings"); eye.setAttribute("aria-expanded", "false"); eye.title = "Show or hide settings: API key, components";
+  const head = el("div", "ai-ch"); const lib = el("button", "ai-eye ai-lib"); lib.type = "button"; lib.setAttribute("aria-label", "Example prompts"); lib.title = "Example prompts"; lib.setAttribute("aria-haspopup", "dialog");
+  lib.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
+  eye.style.marginLeft = "0"; lib.style.marginLeft = "auto";
+  head.append(chipModel, hint, lib, eye);
+  const ta = el("textarea"); ta.rows = 3; ta.placeholder = "Describe the screen you want…"; ta.setAttribute("aria-label", "Prompt");
+  const plus = el("button", "ai-sq ai-plus"); plus.type = "button"; plus.innerHTML = ICON_PLUS; plus.title = "Settings: API key and components"; plus.setAttribute("aria-label", "Settings"); plus.setAttribute("aria-expanded", "false");
+  const sel = (cls, label) => { const s = el("select", "ai-sel " + cls); s.setAttribute("aria-label", label); return s; };
+  const prov = sel("ai-prov", "Platform"), model = sel("ai-model", "Model"), level = sel("ai-level", "Level");
+  level.title = "Level: how hard to try. Higher allows more automatic fixes, and more reasoning on GPT-5.";
+  for (const [k, p] of Object.entries(PROVIDERS)) prov.append(new Option(p.label, k));
+  for (const [k, v] of Object.entries(LEVELS)) level.append(new Option("Level " + v.label, k)); level.value = store("level") && LEVELS[store("level")] ? store("level") : "medium"; level.onchange = () => store("level", level.value);
+  const send = el("button", "ai-sq ai-send"); send.type = "button"; send.innerHTML = ICON_UP; send.setAttribute("aria-label", "Generate");
+  const right = el("div", "ai-right"); right.append(prov, model, level, send);
+  const foot = el("div", "ai-cf"); foot.append(plus, right);
+  // settings drawer (opened by +)
+  const settings = el("div", "ai-settings"); settings.hidden = true;
+  const key = el("input"); key.type = "password"; key.autocomplete = "off"; key.spellcheck = false; key.setAttribute("aria-label", "API key");
+  const reveal = el("button", "ai-reveal"); reveal.type = "button"; reveal.innerHTML = ICON_EYE; reveal.setAttribute("aria-label", "Show the key"); reveal.title = "Show or hide the key";
+  reveal.onclick = () => { const on = key.type === "password"; key.type = on ? "text" : "password"; reveal.innerHTML = on ? ICON_EYE_OFF : ICON_EYE; reveal.setAttribute("aria-label", on ? "Hide the key" : "Show the key"); };
+  const keyBox = el("span", "ai-keybox"); keyBox.append(key, reveal);
+  const keyF = el("div", "ai-f"); keyF.append(el("span", "", "API key"), keyBox);
+  const rem = el("input"); rem.type = "checkbox"; const remL = el("label", "ai-rem"); remL.append(rem, " Remember on this device");
+  let reg = "solidui"; const regBtns = {}; const regBox = el("div", "ai-chips");
+  for (const k of ["solidui", "native"]) { const b = el("button", "pgchip" + (k === reg ? " on" : ""), regName[k]); b.type = "button"; b.onclick = () => { reg = k; for (const [kk, bb] of Object.entries(regBtns)) bb.classList.toggle("on", kk === k); }; regBtns[k] = b; regBox.append(b); }
+  const regF = el("div", "ai-f"); regF.append(el("span", "", "Components"), regBox);
+  const customF = el("label", "ai-f"); const custom = el("input"); custom.placeholder = "model name"; custom.spellcheck = false; customF.append(el("span", "", "Custom model name"), custom); customF.hidden = true;
+  const note = el("p", "ai-note"); note.textContent = "Your key stays in this browser tab and is sent only to the platform you chose, in a request header. Nothing goes to Luna or anyone else. Ollama needs no key.";
+  settings.append(keyF, remL, regF, customF, note);
+  comp.append(head, ta, settings, foot);
+  const dock = el("div", "ai-dock"); dock.append(comp);
+  // ---- state of the selectors
+  const CUSTOM = "__custom";
+  const curModel = () => (model.value === CUSTOM ? custom.value.trim() : model.value);
+  const keys = {}; let keyFor;
+  const syncModel = () => {
+    const p = PROVIDERS[prov.value]; model.replaceChildren(...p.models.map((x) => new Option(x.label, x.id)), new Option("Custom…", CUSTOM));
+    const saved = store("model." + prov.value); model.value = saved && [...model.options].some((o) => o.value === saved) ? saved : p.models[0].id;
+    refreshUi();
+  };
+  const refreshUi = () => { customF.hidden = model.value !== CUSTOM; chipModel.textContent = curModel() || "model"; };
+  const syncProv = () => {
+    const p = PROVIDERS[prov.value]; key.placeholder = p.keyHint || ""; keyF.hidden = remL.hidden = !p.needsKey; syncModel();
+  };
+  prov.value = store("provider") && PROVIDERS[store("provider")] ? store("provider") : "anthropic"; keyFor = prov.value;
+  const savedKey = store("key." + prov.value); if (savedKey) { key.value = savedKey; rem.checked = true; }
+  // one key per platform, so a key is never sent to a platform it does not belong to
+  prov.onchange = () => { keys[keyFor] = key.value; keyFor = prov.value; const sk = store("key." + keyFor); key.value = keys[keyFor] || sk || ""; rem.checked = !!sk; store("provider", prov.value); syncProv(); };
+  model.onchange = () => { if (model.value !== CUSTOM) store("model." + prov.value, model.value); refreshUi(); if (model.value === CUSTOM) { toggleSettings(true); custom.focus(); } };
+  custom.oninput = refreshUi;
+  rem.onchange = () => store("key." + prov.value, rem.checked ? key.value : null); key.oninput = () => { if (rem.checked) store("key." + prov.value, key.value); };
+  const toggleSettings = (open) => { settings.hidden = !open; for (const b of [plus, eye]) b.setAttribute("aria-expanded", String(open)); plus.classList.toggle("on", open); eye.classList.toggle("on", open); eye.innerHTML = open ? ICON_EYE_OFF : ICON_EYE; eye.setAttribute("aria-label", open ? "Hide settings" : "Show settings"); };
+  plus.onclick = eye.onclick = () => toggleSettings(settings.hidden);
+  eye.innerHTML = ICON_EYE;
+  // ---- prompt pane
+  const ex = el("div", "ai-chips"); for (const t of AI_EXAMPLES) { const b = el("button", "pgchip", t.length > 44 ? t.slice(0, 42) + "…" : t); b.title = t; b.type = "button"; b.onclick = () => { ta.value = t; ta.focus(); }; ex.append(b); }
+  // the conversation: what you asked, how it went, and the attempts behind a "Details" fold
+  const chat = el("div", "ai-chat");
+  const notice = el("div", "ai-status"); notice.setAttribute("role", "status"); notice.setAttribute("aria-live", "polite");
+  let status = notice, log = null;
+  const fresh = el("button", "pgchip ai-fresh", "Start over"); fresh.type = "button"; fresh.hidden = true;
+  panes.prompt.append(fresh, ex, notice, chat);
+  const startTurn = (prompt) => {
+    ex.hidden = true; notice.textContent = ""; notice.className = "ai-status";
+    const t = el("div", "ai-turn"), u = el("div", "ai-user"), bot = el("div", "ai-status"), det = el("details", "ai-log");
+    u.textContent = prompt; bot.setAttribute("role", "status"); bot.setAttribute("aria-live", "polite"); det.hidden = true; det.append(el("summary", "", "Details"));
+    t.append(u, bot, det); chat.append(t); status = bot; log = det; t.scrollIntoView({ block: "nearest" });
+  };
+  // ---- JSON pane
+  const codePanel = el("div", "pg-panel"), ch = el("div", "pg-ph"), cbtn = copyBtn(), body = el("div", "ai-code");
+  const ct = el("span", "pg-pt"); ct.append("Luna document ", el("em", "", "JSON")); ch.append(ct, cbtn);
+  const noDoc = '<div class="pg-empty"><b>No document yet</b><p>Write a prompt on the Prompt tab and press send.</p></div>';
+  body.innerHTML = noDoc; codePanel.append(ch, body); panes.json.append(codePanel);
+  // ---- Preview pane
+  const pvPanel = el("div", "pg-panel pg-pv"), ph = el("div", "pg-ph"), pvBody = el("div", "pg-pvbody"), slot = el("div"), empty = el("div", "pg-empty");
+  ph.append(el("span", "pg-pt", "Live preview")); empty.innerHTML = "<b>Nothing to show yet</b><p>The preview appears when the compiler accepts the document.</p>"; slot.hidden = true; pvBody.append(empty, slot); pvPanel.append(ph, pvBody); panes.preview.append(pvPanel);
+  card.append(tabs, panes.prompt, panes.json, panes.preview, dock); aiHost.append(card);
+  // example prompts: a modal list; picking one puts it in the box
+  const modal = el("div", "ai-modal"); modal.hidden = true; modal.setAttribute("role", "dialog"); modal.setAttribute("aria-modal", "true"); modal.setAttribute("aria-label", "Example prompts");
+  const mbox = el("div", "ai-mbox"), mhead = el("div", "ai-mhead"), mclose = el("button", "ai-mclose", "×"); mclose.type = "button"; mclose.setAttribute("aria-label", "Close"); mclose.style.marginLeft = "auto";
+  mhead.append(el("b", "", "Example prompts"), mclose);
+  const mlist = el("div", "ai-mlist");
+  const closeModal = () => { modal.hidden = true; lib.focus(); };
+  for (const t of AI_PROMPTS) { const b = el("button", "ai-mitem", t); b.type = "button"; b.onclick = () => { ta.value = t; modal.hidden = true; showTab("prompt"); ta.focus(); }; mlist.append(b); }
+  mbox.append(mhead, mlist); modal.append(mbox); card.append(modal);
+  lib.onclick = () => { modal.hidden = false; mlist.firstChild.focus(); };
+  mclose.onclick = closeModal; modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+  modal.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeModal(); } });
+  // the card fills the scroll area exactly: from where it starts to the bottom edge, so no empty strip is left under the prompt box
+  const sc = $("#scroll");
+  fitAi = () => { if (!card.isConnected || !aiHost.offsetParent) return; const top = card.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop; card.style.minHeight = Math.max(380, sc.clientHeight - top) + "px"; };
+  new ResizeObserver(() => fitAi()).observe(sc); addEventListener("resize", () => fitAi()); fitAi(); syncProv(); showTab("prompt");
+  // ---- run
+  let current = null, frame, frameReg, lastArtifact = null, busy = false, ctl;
+  const showDoc = (doc) => { const pretty = (() => { try { return JSON.stringify(JSON.parse(doc), null, 2); } catch { return doc; } })(); body.innerHTML = ""; const pre = el("pre"), code = el("code"); code.innerHTML = highlight(pretty); pre.append(code); body.append(pre); cbtn.onclick = () => copyText(cbtn, pretty); };
+  function showPreview(artifact) { lastArtifact = artifact; slot.hidden = !artifact; empty.hidden = !!artifact; if (!artifact) return; if (!frame || frameReg !== reg) { slot.replaceChildren(); frame = makeFrame(ALL_MOCKS, true, reg); frameReg = reg; slot.append(frame.el); } frame.run(artifact); }
+  const addStep = (s) => { log.hidden = false; log.querySelector("summary").textContent = `Details: ${s.attempt} attempt${s.attempt > 1 ? "s" : ""}`; const d = el("div", "ai-step " + (s.ok ? "ok" : "bad")); d.append(el("b", "", `Attempt ${s.attempt}`), el("span", "", s.ok ? " ✓ " + s.text : " ✗"));
+    if (!s.ok) d.append(el("pre", "", s.text)); log.append(d); };
+  const setBusy = (b) => { busy = b; send.innerHTML = b ? ICON_STOP : ICON_UP; send.setAttribute("aria-label", b ? "Stop" : "Generate"); send.classList.toggle("busy", b); };
+  const say = (cls, t) => { status.className = "ai-status " + cls; status.textContent = t; };
+  async function run() {
+    if (busy) { ctl?.abort(); return; }
+    status = notice;
+    const prompt = ta.value.trim(); if (!prompt) return say("bad", "Write a prompt first.");
+    const p = PROVIDERS[prov.value], mid = curModel();
+    if (!mid) { toggleSettings(true); custom.focus(); return say("bad", "Type the model name in Settings (+)."); }
+    if (p.needsKey && !key.value.trim()) { toggleSettings(true); key.focus(); return say("bad", `Paste your ${p.vendor} API key in Settings (+). It stays in this tab.`); }
+    setBusy(true); ctl = new AbortController(); startTurn(prompt); ta.value = ""; let sent = false; say("", "Asking " + mid + "…");
+    try {
+      skillText ??= await (await fetch("SKILL.md")).text();
+      manifests[reg] ??= await (await fetch(MANIFEST_FILE[reg])).text();
+      const registryId = reg === "native" ? "minimal-ui" : "solidui";
+      const ask = makeAsk({ provider: prov.value, model: mid, key: key.value.trim(), effort: level.value, system: systemPrompt(skillText, manifests[reg], registryId), signal: ctl.signal });
+      const r = await generate({ prompt, current, ask, maxFixes: LEVELS[level.value].fixes, compile: (d) => compile(d, reg), onStep: (s) => { addStep(s); say("", s.ok ? "Done." : `Attempt ${s.attempt} had errors. Asking the model to fix them…`); } });
+      sent = true;
+      if (r.doc) showDoc(r.doc);
+      log.open = !r.ok;
+      if (r.ok) {
+        current = r.doc; fresh.hidden = false; showPreview(r.report.artifact); ta.placeholder = "Change something… (for example: make the button red, add a title)";
+        say("ok", r.attempts === 1 ? "Valid on the first try." : `Valid after ${r.attempts - 1} automatic fix${r.attempts > 2 ? "es" : ""}.`); showTab("preview");
+      } else { showPreview(null); say("bad", `The model could not produce a valid document in ${r.attempts} attempts. The last one is on the JSON tab; the errors are below.`); }
+    } catch (e) {
+      say("bad", e.name === "AbortError" ? "Stopped." : "Could not reach the model: " + (e.message || e) + (prov.value === "ollama" ? " Is Ollama running, with OLLAMA_ORIGINS allowing this page?" : ""));
+    } finally { if (!sent && !ta.value) ta.value = prompt; setBusy(false); }
+  }
+  send.onclick = run;
+  ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); run(); } });
+  fresh.onclick = () => { current = null; fresh.hidden = true; ex.hidden = false; chat.replaceChildren(); status = notice; say("", ""); ta.placeholder = "Describe the screen you want…"; body.innerHTML = noDoc; showPreview(null); showTab("prompt"); };
+}
+
 // ---- routing, crumbs, right rail ----
 const links = $$(".nav a[data-v]");
 const order = links.filter((a) => !a.dataset.skip).map((a) => a.dataset.v);
@@ -268,6 +423,9 @@ function route() {
   $("#scroll").scrollTo(0, 0);
   document.title = title + " | Luna";
   if (v === "playground" && !pgStarted) { pgStarted = true; buildPlayground(); }
+  document.body.classList.toggle("ai-on", v === "ai");
+  if (v === "ai" && !aiStarted) { aiStarted = true; buildAi(); }
+  if (v === "ai") requestAnimationFrame(() => fitAi());
 }
 addEventListener("hashchange", route);
 // rail highlight while scrolling
