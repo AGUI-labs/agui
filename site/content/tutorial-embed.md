@@ -57,6 +57,67 @@ How to write one is in [Components: use and create](/luna-docs/tutorial-componen
 
 The compiler also ships as wasm (`packages/web/compiler-esm`, about 166 KB gzipped). That is how the [playground](#/playground) works: the same Rust code as the CLI runs in your tab. Use it to validate a document before mounting when it comes from an untrusted or AI source.
 
+## SSR and CSR
+
+Luna draws with a Rust runtime (wasm) and a host that makes DOM. There are two ways to get the first screen to the user.
+
+### SSR: the server sends the finished first screen
+
+`luna ssr` runs the artifact once, with the same runtime, and writes the first screen as HTML. The page shows it before any wasm has loaded, which helps first paint and search engines. The browser then mounts the same artifact over it.
+
+```sh
+luna build screen.json --registry registry/minimal-ui/manifest.json --strip -o screen.artifact.json
+luna ssr screen.artifact.json -o screen.html      # the HTML for <div id="app">
+```
+
+```html
+<div id="app"><!-- contents of screen.html --></div>
+<script type="module">
+  import { mount, minimalUi } from "@luna/web";
+  const artifact = await (await fetch("/screen.artifact.json")).json();
+  // hydrate: build the live UI off-page, keep what the user already did, then swap in one step
+  await mount(document.getElementById("app"), artifact, minimalUi, { hydrate: true });
+</script>
+```
+
+To also keep clicks and typing that happen **before** the wasm has loaded, record them with the 600-byte `early.js`. Put it inline right after the server HTML:
+
+```html
+<div id="app"><!-- server HTML --></div>
+<script>/* contents of @luna/web/early.js */ LunaEarly(document.getElementById("app"))</script>
+```
+
+`hydrate: true` then does four things: it keeps text the user typed, a toggled checkbox and an opened section, it keeps focus and the caret, it swaps the DOM in one step, and it replays the recorded clicks and typing on the live UI. If the server HTML does not match the artifact (an old page against a new artifact), it is replaced and the recorded events are dropped, never replayed onto the wrong element. `replace: true` does only the swap.
+
+From Node, call the CLI (`luna ssr -`, artifact on stdin, HTML on stdout) while you build or in your server.
+
+**What it does and does not do**
+
+- It matches the browser. A test mounts 29 Native components in Chrome and compares the DOM with the server HTML.
+- It never fetches. A resource that starts on mount shows its loading state in the HTML, and the browser fetches after mounting. The CLI lists those on stderr.
+- Text and attributes are escaped, and unsafe image sources are dropped, even from a hand-edited artifact.
+- It supports the Native kit only. The solidUI kit needs its own renderer.
+- Hydration swaps the DOM instead of reusing the server's elements. State, focus and early input are carried over, but a pointer that is half-way through a click, a text selection and CSS animations on the server elements restart.
+
+### CSR: the browser gets everything
+
+Fetch the artifact in the browser and mount it. Use this for screens an agent writes while the user is on the page, or per-user screens.
+
+```js
+const artifact = await (await fetch("/screens/dashboard.artifact.json")).json();
+const app = await mount(root, artifact, myKit);
+// a new artifact arrives:
+app.dispose();
+await mount(root, nextArtifact, myKit);
+```
+
+### Rules for both
+
+- **Check before you mount.** Run `luna check` or `luna build` on the server or in CI, or use the compiler wasm in the browser. Never mount raw agent output.
+- **Pin the registry.** The artifact carries the registry version and hash.
+- **Inlining the artifact in HTML?** Escape `<` as `\u003c` so a string cannot close the script tag.
+- **In a Solid app with the solidUI kit,** server HTML is not available yet; pass the artifact with `getHydrationWriter()` and `takeHydrationValue()` around `<WasmLuna/>`. See [Use Luna with solidUI](#/solidui).
+
 ## What happens at runtime
 
 The runtime keeps the state. When an event arrives, it runs the actions, marks the bindings that depend on what changed, and sends the host a short list of commands (create, set prop, set text, insert, remove, listen). It does not diff a tree. Updating a counter touches one text node.

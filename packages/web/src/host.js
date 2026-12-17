@@ -11,7 +11,42 @@
   const NONE = 0xffffffff;
   const OP = { CREATE: 1, SET_PROP: 2, SET_TEXT: 3, INSERT: 4, REMOVE: 5, LISTEN: 6 };
 
-  async function mountWith(api, root, artifactJson, impl, opts = {}) {
+  // ---- hydration: the server HTML in `target`, the live UI in `stage` (same shape when the server rendered the same artifact) ----
+  const shape = (n) => n.nodeType === 3 ? "#" : n.localName + "(" + [...n.childNodes].map(shape).join(",") + ")";
+  const pairs = (a, b, out) => { for (let i = 0; i < a.childNodes.length; i++) { out.push([a.childNodes[i], b.childNodes[i]]); pairs(a.childNodes[i], b.childNodes[i], out); } return out; };
+  const at = (root, path) => path.reduce((n, i) => n && n.childNodes[i], root);
+  function hydrate(target, stage) {
+    const early = target.__lunaEarly || []; if (target.__lunaEarlyStop) target.__lunaEarlyStop();
+    const same = [...target.childNodes].map(shape).join() === [...stage.childNodes].map(shape).join();
+    let focus = null;
+    if (same) {
+      const active = document.activeElement;
+      for (const [s, l] of pairs(target, stage, [])) {
+        if (s.nodeType !== 1) continue;
+        // what the user changed in the server HTML (value, checked, open) survives; untouched fields keep the live value
+        if (s.localName === "input" && s.type !== "checkbox" && s.value !== s.defaultValue) l.value = s.value;
+        else if (s.localName === "input" && s.type === "checkbox" && s.checked !== s.defaultChecked) l.checked = s.checked;
+        else if (s.localName === "select" && s.selectedIndex !== [...s.options].findIndex((o) => o.defaultSelected)) l.selectedIndex = s.selectedIndex;
+        else if (s.localName === "details" && s.open !== s.hasAttribute("open")) l.open = s.open;
+        if (s === active) focus = [l, s.selectionStart, s.selectionEnd];
+      }
+    }
+    const y = window.scrollY;
+    target.replaceChildren(...stage.childNodes);
+    window.scrollTo(window.scrollX, y);
+    if (focus) { try { focus[0].focus({ preventScroll: true }); if (focus[1] != null) focus[0].setSelectionRange(focus[1], focus[2]); } catch {} }
+    if (same) {
+      for (const e of early) {
+        const n = at(target, e.path); if (!n) continue;
+        if (e.type === "click") n.click();
+        else { if (n.type === "checkbox") n.checked = e.value; else n.value = e.value; n.dispatchEvent(new Event(e.type, { bubbles: true })); }
+      }
+    }
+    target.__lunaEarly = null;
+  }
+  async function mountWith(api, target, artifactJson, impl, opts = {}) {
+    // opts.hydrate: build the live UI off-page, carry over what the user already did to the server HTML, swap, replay early events
+    let root = opts.hydrate ? document.createElement("div") : target;
     const T = opts.timings || {}; let t = performance.now(); const lap = (k) => { const n = performance.now(); T[k] = (T[k] || 0) + n - t; t = n; };
     await api.init(opts.wasm); // bytes, URL or Response of luna_runtime_bg.wasm
     lap("instantiate");
@@ -139,8 +174,11 @@
       }
     }
     const ops0 = rt.mount(); lap("rt.mount");
+    // opts.replace: the root holds server-rendered HTML (luna ssr). Swap it for the live UI in one step, so nothing flashes.
+    if (opts.replace && !opts.hydrate) target.textContent = "";
     run(ops0, lap);
-    return { dispatch: emit, dispose() { alive = false; rt.free(); for (const n of nodes.values()) if (n.dispose) { try { n.dispose(); } catch (e) { console.error(e); } } nodes.clear(); root.textContent = ""; } };
+    if (opts.hydrate) { hydrate(target, root); root = target; }
+    return { dispatch: emit, dispose() { alive = false; rt.free(); for (const n of nodes.values()) if (n.dispose) { try { n.dispose(); } catch (e) { console.error(e); } } nodes.clear(); target.textContent = ""; } };
   }
   const classic = { init: (w) => wasm_bindgen({ module_or_path: w }), get LunaRuntime() { return wasm_bindgen.LunaRuntime; } };
   const g = typeof window !== "undefined" ? window : globalThis;

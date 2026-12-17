@@ -27,6 +27,10 @@ registry check   is this manifest something agents can rely on? Errors: wrong ty
         children rules naming unknown components. Warnings: missing descriptions. With --examples <file> (a list of
         {name, doc} or {name, code}, like registry/solidui/gallery.json) every example must compile and every component must be
         used by at least one example.
+ssr     luna ssr <artifact.json | -> [-o <out.html>] [--json]
+        Runs a built artifact once and writes the first screen as HTML (Native kit, registry minimal-ui). The browser then
+        mounts the same artifact over it (mount(..., {replace: true})). Nothing is fetched: a resource that starts on mount
+        shows its loading state and is listed on stderr (or in --json under \"pending\").
 Exit code is 1 when there are errors.";
 
 fn main() -> ExitCode {
@@ -57,6 +61,9 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
     let cmd = args.first().map(|s| s.as_str()).ok_or("missing command")?;
     if cmd == "registry" {
         return registry_check(&args[1..]);
+    }
+    if cmd == "ssr" {
+        return ssr(&args[1..]);
     }
     if cmd != "check" && cmd != "build" {
         return Err(format!("unknown command '{cmd}'"));
@@ -208,4 +215,29 @@ fn registry_check(args: &[String]) -> Result<ExitCode, String> {
         );
     }
     Ok(if errors == 0 { ExitCode::SUCCESS } else { ExitCode::from(1) })
+}
+
+fn ssr(args: &[String]) -> Result<ExitCode, String> {
+    let path = args.first().filter(|a| a.as_str() == "-" || !a.starts_with('-')).ok_or("usage: luna ssr <artifact.json | -> [-o out.html] [--json]")?;
+    let src = if path == "-" {
+        let mut s = String::new();
+        std::io::Read::read_to_string(&mut std::io::stdin(), &mut s).map_err(|e| format!("cannot read stdin: {e}"))?;
+        s
+    } else {
+        std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?
+    };
+    let out = luna_runtime::ssr::render_html(&src)?;
+    if args.iter().any(|a| a == "--json") {
+        let pending: Vec<_> = out.pending.iter().map(|(r, u)| serde_json::json!({"resource": r, "url": u})).collect();
+        println!("{}", serde_json::to_string_pretty(&serde_json::json!({"html": out.html, "pending": pending})).unwrap());
+    } else if let Some(o) = flag(args, "-o") {
+        std::fs::write(&o, &out.html).map_err(|e| format!("cannot write {o}: {e}"))?;
+        eprintln!("ok: {} bytes of HTML -> {o}", out.html.len());
+    } else {
+        println!("{}", out.html);
+    }
+    for (r, u) in &out.pending {
+        eprintln!("note: resource '{r}' ({u}) is not fetched on the server; its loading state is in the HTML");
+    }
+    Ok(ExitCode::SUCCESS)
 }

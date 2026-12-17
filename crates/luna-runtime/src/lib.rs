@@ -13,6 +13,8 @@ use std::collections::HashMap;
 #[cfg(feature = "wasm")]
 mod wasm;
 
+pub mod ssr;
+
 /// Op codes of the command buffer. Layouts (u32 words after the code):
 /// CREATE id kind(0 component,1 element,2 text) nameStr | SET_PROP id nameStr tag a b | SET_TEXT id tag a b
 /// INSERT parent id before (u32::MAX = root / append) | REMOVE id | LISTEN id eventStr

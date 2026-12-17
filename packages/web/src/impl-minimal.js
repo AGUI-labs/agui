@@ -9,7 +9,9 @@
     return { el, set, ...extra };
   }
   // checkbox / switch share one shape: a label wrapping a real checkbox input
-  function toggle(props, emit, kind) {
+  // image sources: https, or a path on your own site (/assets/a.png, ./a.png). Never javascript:, data: or //host.
+const okSrc = (s) => /^https:\/\//.test(s) || /^\/(?!\/)/.test(s) || /^\.\.?\//.test(s);
+function toggle(props, emit, kind) {
     const w = h("label", kind === "switch" ? "toggle switch" : "toggle check"), i = w.appendChild(h("input")), t = w.appendChild(h("span"));
     i.type = "checkbox"; if (kind === "switch") i.setAttribute("role", "switch");
     i.addEventListener("change", () => emit("change", { checked: i.checked }));
@@ -95,7 +97,7 @@
       let name = "", src = "";
       const draw = () => {
         e.textContent = ""; e.title = name;
-        if (src && /^https:\/\//.test(src)) { img.src = src; img.alt = name; e.appendChild(img); }
+        if (src && okSrc(src)) { img.src = src; img.alt = name; e.appendChild(img); }
         else e.textContent = name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
       };
       return make(e, { name: (v) => { name = str(v); draw(); }, src: (v) => { src = str(v); draw(); }, shape: (v) => (e.dataset.shape = v) }, props);
@@ -104,7 +106,7 @@
       const f = h("figure", "figure"), img = f.appendChild(h("img")), cap = f.appendChild(h("figcaption"));
       img.addEventListener("click", () => { if (f.dataset.zoom === "1") f.classList.toggle("zoomed"); });
       return make(f, {
-        src: (v) => { const s = str(v); if (/^https:\/\//.test(s)) img.src = s; }, alt: (v) => (img.alt = str(v)), caption: (v) => (cap.textContent = str(v)),
+        src: (v) => { const s = str(v); if (okSrc(s)) img.src = s; }, alt: (v) => (img.alt = str(v)), caption: (v) => (cap.textContent = str(v)),
         aspectRatio: (v) => (img.style.aspectRatio = v === "auto" ? "" : str(v)), zoomable: (v) => (f.dataset.zoom = v ? "1" : ""),
       }, props);
     },

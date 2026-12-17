@@ -31,6 +31,17 @@ const link = (l, h) => {
 };
 const inline = (t) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*\s][^*]*)\*/g, "<i>$1</i>").replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, l, h) => link(l, h));
 
+
+// "From prompt to UI" diagram (the same chart as solidUI's /luna page), as static SVG.
+const FLOW_BOXES = [
+  [20, 56, "1  Prompt", "You describe the UI in words", "plain"], [290, 56, "2  AI agent", "Reads the Luna skill or MCP tools, writes JSON", "plain"], [560, 56, "3  Luna JSON", "State, nodes, actions. No code", "plain"],
+  [290, 144, "Registry manifest", "Components, props, events. Pinned by sha256", "host"], [560, 232, "4  Compiler (Rust)", "Parse, resolve, validate, host policy", "rust"],
+  [290, 232, "5  Artifact", "Pinned and hashed. A flat node table", "rust"], [20, 232, "6  Runtime (Rust, wasm)", "State, each, resources. Says what changed", "rust"],
+  [20, 396, "7  Host (DOM)", "Applies those changes to the page", "plain"], [290, 396, "8  Components", "solidUI kit now. Plain DOM. Other registries later", "host"], [560, 396, "9  UI", "What the user sees and clicks", "plain"],
+];
+const FLOW_ARROWS = [["220,92 288,92"], ["490,92 558,92"], ["660,128 660,230"], ["558,268 492,268"], ["288,268 222,268"], ["120,304 120,394"], ["222,432 288,432"], ["492,432 558,432"],
+  ["390,144 390,130", 1], ["492,180 610,180 610,230", 1], ["762,268 784,268 784,24 390,24 390,54", 1, "errors with a JSON Pointer and a hint: fix loop"]];
+const flowchart = () => `<figure class="flow"><div class="flow-box"><svg viewBox="0 0 800 490" role="img" aria-label="From prompt to UI: the prompt goes to an AI agent that writes Luna JSON, the Rust compiler checks it against the registry and sends errors back to the agent, the artifact runs on the Rust runtime, a DOM host applies the changes using the registry's components, and the UI appears."><defs><marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>${FLOW_ARROWS.map(([p, d, t]) => `<polyline points="${p}" fill="none" stroke-width="1.5"${d ? ' stroke-dasharray="5 4"' : ""} marker-end="url(#flow-arrow)"/>${t ? `<text x="590" y="17" text-anchor="middle" font-size="11">${t}</text>` : ""}`).join("")}${FLOW_BOXES.map(([x, y, t, d, k]) => `<g class="fb ${k}"><rect x="${x}" y="${y}" width="200" height="72" rx="8" stroke-width="1.5"/><text x="${x + 12}" y="${y + 24}" font-size="13" font-weight="600">${t}</text><foreignObject x="${x + 8}" y="${y + 30}" width="184" height="40"><p>${d}</p></foreignObject></g>`).join("")}</svg></div><figcaption><span><b>Solid border</b> the parts Luna ships (compiler, artifact, runtime)</span><span><b>Dashed border</b> the parts the host chooses (registry, components)</span><span>Dashed arrows: what flows in from the side, and errors going back</span></figcaption></figure>`;
 function md(src) {
   const L = src.split(/\r?\n/);
   let o = "", i = 0;
@@ -41,7 +52,8 @@ function md(src) {
       const info = s.slice(3).trim(); const b = []; i++;
       while (i < L.length && !L[i].trim().startsWith("```")) b.push(L[i++]);
       i++;
-      if (info.startsWith("luna-live")) {
+      if (info.startsWith("luna-flow")) o += flowchart();
+      else if (info.startsWith("luna-live")) {
         const opt = {}; for (const m of info.matchAll(/(\w+)=(\S+)/g)) opt[m[1]] = m[2];
         lives.push({ code: b.join("\n"), title: opt.title, mock: opt.mock, reg: opt.reg || "solidui" });
         o += `<div data-live="${lives.length - 1}" data-kind="doc"></div>`;
@@ -304,4 +316,33 @@ for (const f of ["index.mjs", "src", "pkg-esm", "compiler-esm"]) {
   if (!fs.existsSync(from)) { console.error(`missing ${from}: run ./packages/web/build.sh first`); process.exit(1); }
   fs.cpSync(from, path.join(dist, "vendor/web", f), { recursive: true, filter: (p) => !p.endsWith(".d.ts") });
 }
+
+// For LLMs and tools: plain Markdown pages (the site itself is a single page with #routes, which a fetcher cannot read),
+// the agent skill, and an index. Set SITE_URL (https://your.site) to make the links absolute.
+const SITE_URL = (process.env.SITE_URL || "").replace(/\/$/, "");
+fs.mkdirSync(path.join(dist, "docs"), { recursive: true });
+for (const p of pages) fs.writeFileSync(path.join(dist, "docs", `${p.slug}.md`), `# ${p.title}\n\n${p.desc ? `> ${p.desc}\n\n` : ""}${p.body.replace(/^\s*# .*\n+/, "")}`);
+fs.copyFileSync(path.join(root, "skills/luna/SKILL.md"), path.join(dist, "SKILL.md"));
+const abs = (u) => SITE_URL + u;
+const llms = `# Luna
+
+> Luna is a versioned JSON UI language that AI agents write. A Rust compiler checks it against a component registry and returns errors with a JSON Pointer and a hint, so the agent can fix its own mistakes; a Rust runtime (wasm) draws the result.
+
+To write Luna, read the skill first: ${abs("/SKILL.md")}
+
+## Agent
+- [Agent skill (SKILL.md)](${abs("/SKILL.md")}): the exact instructions for writing Luna JSON
+- [Registry: solidUI (manifest)](${abs("/manifest.json")}): the components an agent may use (solidUI kit)
+- [Registry: Native (manifest)](${abs("/manifest-native.json")}): the components of the small plain-DOM kit
+
+## Docs
+${["Start here", "Tutorials", "Reference", "For AI agents"].map((g) => pages.filter((p) => p.group === g).map((p) => `- [${p.title}](${abs(`/docs/${p.slug}.md`)}): ${p.desc || ""}`).join("\n")).filter(Boolean).join("\n")}
+
+## Optional
+- [Everything in one file](${abs("/llms-full.txt")})
+`;
+fs.writeFileSync(path.join(dist, "llms.txt"), llms);
+fs.writeFileSync(path.join(dist, "llms-full.txt"), llms.split("## Optional")[0] + "\n---\n\n" + pages.map((p) => `# ${p.title}\n\n${p.body.replace(/^\s*# .*\n+/, "")}`).join("\n\n---\n\n"));
+fs.writeFileSync(path.join(dist, "_headers"), `/*\n  Access-Control-Allow-Origin: *\n/*.wasm\n  Content-Type: application/wasm\n/*.md\n  Content-Type: text/markdown; charset=utf-8\n/llms*.txt\n  Content-Type: text/plain; charset=utf-8\n`);
+fs.writeFileSync(path.join(dist, ".nojekyll"), "");
 console.log(`site/dist built: ${pages.length} pages + ${nSolid} solidUI + ${nNative} native components, ${lives.length} live examples, ${(page.length / 1024).toFixed(0)} KB html`);

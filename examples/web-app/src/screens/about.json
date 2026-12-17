@@ -1,0 +1,11 @@
+{
+  "specVersion": "1",
+  "root": {
+    "kind": "component", "name": "Stack", "props": { "gap": "md" },
+    "children": [
+      { "kind": "component", "name": "Heading", "props": { "content": "About" } },
+      { "kind": "component", "name": "Text", "props": { "content": "This screen is a JSON file. Nothing here was compiled into JavaScript." } },
+      { "kind": "component", "name": "Button", "props": { "label": "Back" }, "on": { "press": [{ "action": "nav.go", "to": "/" }] } }
+    ]
+  }
+}

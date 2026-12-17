@@ -110,6 +110,9 @@ luna build counter.json --registry registry/solidui/manifest.json --strip -o cou
 # lint a registry (and require every example in it to compile)
 luna registry check registry/solidui/manifest.json --examples ../solidUI/src/luna/gallery.json
 
+# the first screen as HTML for server rendering (Native kit); the browser mounts over it with { hydrate: true }
+luna ssr counter.artifact.json -o counter.html
+
 # a registry published as a link, pinned to one exact version
 luna check counter.json --registry "https://example.com/luna/manifest.json#sha256=<hash>"
 
@@ -153,6 +156,8 @@ cargo install wasm-bindgen-cli --version 0.2.130
   });
 </script>
 ```
+
+**Server rendering.** `luna ssr` writes the first screen as HTML. Mount with `{ hydrate: true }` to keep what the user typed, the focus, and clicks recorded by `early.js` while the wasm loaded. See [Run Luna in your own app](site/content/tutorial-embed.md).
 
 `packages/web` is `@luna/web` (not on npm yet: copy it or import it by path). The compiler also ships as wasm (`packages/web/compiler-esm`), so a page can check a document before running it.
 
@@ -243,6 +248,7 @@ Small tests, run with the `claude` CLI. Read them as evidence, not proof (detail
 cargo test                                   # conformance (138 fixtures), runtime, CLI, wasm compiler
 ./packages/web/build.sh                      # runtime + compiler to wasm
 node packages/web/test.mjs                   # real Chrome: SDK checks
+node packages/web/test-ssr.mjs               # server HTML equals the browser DOM for all 29 Native components; hydration keeps input
 node packages/web/test-compiler.mjs          # wasm compiler agrees with the Rust compiler on every fixture
 node packages/web/examples/react/test.mjs    # the React host example
 node tools/mcp/test.mjs                      # MCP protocol checks

@@ -7,6 +7,13 @@ order: 3
 
 # How Luna works
 
+## From prompt to UI
+
+The agent never picks a framework. It writes Luna JSON against a registry; the compiler tells it what is wrong; the host decides which components draw the result.
+
+```luna-flow
+```
+
 ## The path of a document
 
 1. **A person asks** an AI agent for a UI: "a login form with a Remember me switch".

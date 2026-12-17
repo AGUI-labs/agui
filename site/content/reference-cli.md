@@ -11,6 +11,7 @@ order: 24
 luna check <doc.json | -> [--registry <manifest | link>] [--offline] [--allow-host <host>]... [--deny-external] [--json]
 luna build <doc.json | -> [--registry <manifest | link>] [--offline] [--allow-host <host>]... [--strip] [--pretty] -o <artifact.json>
 luna registry check <manifest | link> [--examples <file.json>] [--offline] [--json]
+luna ssr <artifact.json | -> [-o <out.html>] [--json]
 ```
 
 The exit code is 1 when there are errors, 0 otherwise.
@@ -26,6 +27,8 @@ The exit code is 1 when there are errors, 0 otherwise.
 | `--strip` | (build) drop the source map and generated keys: use it for what ships to the runtime |
 | `--pretty` | (build) indented artifact |
 | `--examples` | (registry check) every example must compile and every component must be used by one |
+
+`luna ssr` runs a built artifact once and writes its first screen as HTML, for server rendering. It supports the Native kit (registry `minimal-ui`); an artifact for another registry is refused with a message. Nothing is fetched: a resource that starts on mount shows its loading state, and the CLI lists it on stderr (or under `pending` with `--json`). See [Run Luna in your own app](#/tutorial-embed).
 
 ## The JSON report
 

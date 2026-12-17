@@ -275,6 +275,7 @@ version = "0.1.0"
 dependencies = [
  "luna-compiler",
  "luna-registry",
+ "luna-runtime",
  "luna-types",
  "serde_json",
  "sha2",
