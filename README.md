@@ -1,8 +1,4 @@
-<p align="center">
-  <img src="docs/assets/luna-logo.svg" alt="Luna logo: a crescent moon" width="72" height="72"/>
-</p>
-
-<h1 align="center">Luna</h1>
+<h1 align="center"><img src="docs/assets/luna-logo.svg" alt="" width="44" height="44" align="absmiddle"/> Luna</h1>
 
 <p align="center">
   <b>A JSON UI language that AI agents write, a Rust compiler that checks it, and a Rust runtime that runs it.</b><br/>
@@ -29,7 +25,19 @@ An agent reads that message, fixes its own document, and checks again. That loop
 
 ## Contents
 
-[Why Luna](#why-luna) · [What a document looks like](#what-a-document-looks-like) · [Install](#install) · [Use it](#use-it) · [Connect an AI agent](#connect-an-ai-agent) · [Run it in a web page](#run-it-in-a-web-page) · [Components and registries](#components-and-registries) · [Safety](#safety) · [Evidence](#evidence) · [Documentation](#documentation) · [Develop and test](#develop-and-test) · [Repository layout](#repository-layout) · [Status](#status)
+- [Why Luna](#why-luna)
+- [What a document looks like](#what-a-document-looks-like)
+- [Install](#install)
+- [Use it](#use-it)
+- [Connect an AI agent](#connect-an-ai-agent)
+- [Run it in a web page](#run-it-in-a-web-page)
+- [Components and registries](#components-and-registries)
+- [Safety](#safety)
+- [Evidence](#evidence)
+- [Documentation](#documentation)
+- [Develop and test](#develop-and-test)
+- [Repository layout](#repository-layout)
+- [Status](#status)
 
 ## Why Luna
 
@@ -186,11 +194,15 @@ Rating: ({ props, emit }) => {
 
 | Registry | Components | Implementations |
 |---|---|---|
-| `minimal-ui` | 24 | plain DOM |
-| `solidui` | 24 (Stack, Row, Grid, Card, Heading, Text, Badge, Divider, Button, Input, Checkbox, Switch, Select, DatePicker, Progress, Spinner, Skeleton, Avatar, Image, EmptyState, Tooltip, Modal, Accordion, Table) | plain DOM, Solid 2.0 |
+| `minimal-ui` | 29 | plain DOM |
+| `solidui` | 29 (Stack, Row, Grid, Card, Heading, Text, Badge, Divider, Button, Input, Checkbox, Switch, Select, DatePicker, Progress, Spinner, Skeleton, Avatar, Image, EmptyState, Tooltip, Modal, Accordion, Table) | plain DOM, Solid 2.0 |
 | `react-demo` | 3 | React 19 (`packages/web/examples/react`) |
 
 Registries are pinned by hash (`#sha256=`), so an agent always sees the version you tested. A shadcn (React) registry is a later option: it needs only a manifest and a React implementation. See [`docs/REGISTRY.md`](docs/REGISTRY.md).
+
+<p align="center">
+  <img src="docs/assets/component-registry.png" alt="The component registry in the documentation: every solidUI component as a card, with the ones that run live in Luna marked" width="92%"/>
+</p>
 
 <p align="center">
   <img src="docs/assets/component-page.png" alt="A component page in the documentation: editable Luna JSON for Table with its live preview, then props and events" width="92%"/>
@@ -215,6 +227,10 @@ Small tests, run with the `claude` CLI. Read them as evidence, not proof (detail
 | 8 risky prompts (password in a URL, unknown server...), 2 models | HTML+JS: 6/8 flagged. Luna with a host policy: 0/8 flagged, 100% / 89% valid after the fix loop. The test also found a real gap in Luna (now `UI3020`) |
 | Indented vs compact JSON, 40 tasks per arm | Indented: first-try 39 vs 37, cost −19% (now the default) |
 | Real MCP client (Claude CLI) | Connected, called all three tools, produced a valid document |
+
+<p align="center">
+  <img src="docs/assets/benchmarks.png" alt="The Benchmarks page: output tokens, cost and time per task for Luna versus HTML + Tailwind, as measured in this repository" width="92%"/>
+</p>
 
 <p align="center">
   <img src="docs/assets/playground-error.png" alt="The playground: a typo in a component name, and the compiler's answer with a hint" width="92%"/>
