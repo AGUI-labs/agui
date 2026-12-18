@@ -102,3 +102,27 @@ fn var_without_a_fallback_is_refused_with_the_fix() {
     assert!(style_problem("margin: calc(var(--gap) * 2)").is_some(), "a var() inside calc() needs one too");
     assert_eq!(style_problem("color: var(--a, var(--b, red))"), None);
 }
+
+fn styled_reg() -> InMemory {
+    let src = std::fs::read_to_string(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../registry/minimal-ui/manifest.json")).unwrap();
+    let mut v: Value = serde_json::from_str(&src).unwrap();
+    v["styles"] = json!({"classes": ["bg-danger", "text-white", "px-4", "rounded-lg"]});
+    InMemory(Manifest::from_str(&v.to_string()).unwrap())
+}
+fn class_diags(props: Value) -> Vec<luna_types::Diagnostic> {
+    let doc = json!({"specVersion": "1", "root": {"kind": "element", "tag": "button", "props": props}});
+    compile(&doc.to_string(), &styled_reg()).diagnostics.into_iter().filter(|d| d.is_error()).collect()
+}
+
+#[test]
+fn class_names_are_checked_against_the_registry_list() {
+    assert!(class_diags(json!({"class": "bg-danger text-white  px-4"})).is_empty());
+    let d = class_diags(json!({"class": "bg-danger bg-dangr rounded-xl"}));
+    assert_eq!(d.iter().map(|d| d.code.as_str()).collect::<Vec<_>>(), ["UI2016", "UI2016"]);
+    assert!(d[0].message.contains("bg-dangr"));
+    assert_eq!(d[0].hint.as_ref().unwrap()["didYouMean"], "bg-danger");
+    assert!(d[1].hint.as_ref().unwrap().get("didYouMean").is_none() || d[1].message.contains("rounded-xl"));
+    assert!(class_diags(json!({"class": {"bind": "state.c"}})).iter().any(|d| d.code == "UI2016"), "a bound class cannot be checked");
+    // a registry that lists no classes does not check them
+    assert!(codes(json!({"class": "anything-goes"})).is_empty());
+}

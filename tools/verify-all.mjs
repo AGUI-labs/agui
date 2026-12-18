@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+// One command that runs every check Luna has, in order, and prints one table. Run it after every task.
+//
+//   node tools/verify-all.mjs            everything (about 3 to 5 minutes: it opens a real browser)
+//   node tools/verify-all.mjs --fast     no browser, no solidUI tests (about 1 minute)
+//   node tools/verify-all.mjs --json     the table as JSON on the last line, for another program
+//
+// Exit code 0 only when every step passed. A step that cannot run here (solidUI not next to this repo) is "skipped", never "passed".
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const solidui = path.resolve(root, "../solidUI");
+const fast = process.argv.includes("--fast"), asJson = process.argv.includes("--json");
+const bin = "target/release/luna";
+const node = (f) => ["node", [f]];
+
+const steps = [
+  ["rust: build release binary", "cargo", ["build", "--release", "-q"]],
+  ["rust: all crate tests", "cargo", ["test", "-q", "--workspace"]],
+  ["web: element attribute rules (Rust = JS)", ...node("packages/web/test-attrs.mjs")],
+  ["web: server render", ...node("packages/web/test-ssr.mjs")],
+  ["web: component mapping", ...node("packages/web/test-mapping.mjs")],
+  ["web: host and runtime", ...node("packages/web/test.mjs")],
+  ["web: wasm compiler = CLI", ...node("packages/web/test-compiler.mjs")],
+  ["skill: examples compile", ...node("tools/check-skill.mjs")],
+  ["skill: registry skill", ...node("tools/check-registry-skill.mjs")],
+  ["schemas validate", ...node("tools/validate-schemas.mjs")],
+  ["registry: solidui check", bin, ["registry", "check", "registry/solidui/manifest.json"]],
+  ["registry: minimal-ui check", bin, ["registry", "check", "registry/minimal-ui/manifest.json"]],
+  ["tools: model benchmark (stub model)", ...node("tools/test-bench.mjs")],
+  ["tools: theme tokens", ...node("tools/test-theme-tokens.mjs")],
+  ["tools: registry import", ...node("tools/test-registry-import.mjs")],
+  ["tools: tailwind classes", ...node("tools/test-tailwind-classes.mjs")],
+  ["site: build", ...node("site/build.mjs")],
+];
+if (!fast) {
+  steps.push(["site: AI playground end to end (browser)", ...node("site/test-ai.mjs")]);
+  steps.push(["site: all 47 component previews draw (browser)", ...node("site/test-previews.mjs")]);
+  steps.push(["solidUI: luna tests", "bunx", ["vitest", "run", "src/luna"], solidui]);
+}
+
+const rows = [];
+for (const [name, cmd, args, cwd] of steps) {
+  const dir = cwd || root;
+  if (!fs.existsSync(dir)) { rows.push({ name, status: "skipped", ms: 0, note: `${dir} not found` }); console.log(`skip  ${name}`); continue; }
+  const t0 = Date.now();
+  const r = spawnSync(cmd, args, { cwd: dir, encoding: "utf8", maxBuffer: 256 << 20, timeout: 15 * 60 * 1000 });
+  const out = `${r.stdout || ""}${r.stderr || ""}`;
+  // some of our test scripts print FAIL lines and still exit 0 in older versions: treat a FAIL line as a failure too
+  const failLines = out.split("\n").filter((l) => /^(FAIL|not ok)\b/i.test(l.trim()));
+  const ok = r.status === 0 && !failLines.length && !r.error;
+  rows.push({ name, status: ok ? "pass" : "FAIL", ms: Date.now() - t0, note: ok ? "" : (failLines[0] || out.trim().split("\n").slice(-6).join(" | ") || String(r.error || "")).slice(0, 400) });
+  console.log(`${ok ? "pass" : "FAIL"}  ${name}  (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+  if (!ok) console.log(out.trim().split("\n").slice(-12).map((l) => "      " + l).join("\n"));
+}
+
+const failed = rows.filter((r) => r.status === "FAIL"), skipped = rows.filter((r) => r.status === "skipped");
+console.log(`\n${rows.length - failed.length - skipped.length} passed, ${failed.length} failed, ${skipped.length} skipped${fast ? " (fast: browser and solidUI steps not run)" : ""}`);
+for (const f of failed) console.log(`  FAILED: ${f.name}: ${f.note}`);
+if (asJson) console.log(JSON.stringify({ fast, passed: rows.length - failed.length - skipped.length, failed: failed.length, skipped: skipped.length, rows }));
+process.exit(failed.length ? 1 : 0);

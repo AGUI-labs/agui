@@ -250,6 +250,37 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   await rf.waitForSelector("#signup", { timeout: 20000 });
   const bg = await rf.$eval("#signup", (b) => getComputedStyle(b).backgroundColor);
   ok(bg === "rgb(220, 38, 38)", `the signup button is red in the preview (${bg})`);
+  // the same with a class: a name the registry does not list is UI2016 with the closest real one, and the real one paints
+  const classDoc = (cls) => JSON.stringify({ specVersion: "1", meta: { registry: "solidui" }, root: { kind: "component", name: "Card", props: { title: "Delete" }, children: [
+    { kind: "element", tag: "button", props: { id: "del", class: cls }, children: [{ kind: "text", value: "Delete" }] }] } });
+  answers.push(classDoc("bg-dangr text-white px-4"), classDoc("bg-danger text-white px-4 rounded-md"));
+  const before2 = calls.length;
+  await page.click(".ai-tabs button:nth-child(1)");
+  await page.type("#ai-host textarea", "a delete button with a danger background"); await page.keyboard.press("Enter");
+  await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok") && document.querySelector(".ai-code, .pg-pvbody"), { timeout: 30000 }).catch(async (e) => { console.log("DEBUG status:", await page.$$eval(".ai-status", (n) => n.at(-1)?.textContent), "calls", calls.length - before2, JSON.stringify(calls.slice(before2).map((c) => c.body.messages.at(-1).content.slice(0, 300)))); throw e; });
+  const fixMsg = calls[before2 + 1].body.messages.at(-1).content;
+  ok(calls.length - before2 === 2 && fixMsg.includes("UI2016") && fixMsg.includes("did you mean bg-danger"), "a class the registry does not list comes back as UI2016 with the closest real name");
+  ok(calls[before2].body.system.includes("Classes for an element") && calls[before2].body.system.includes("bg-{"), "the model is told which classes exist");
+  const rf2 = await (await page.$("#ai-host iframe")).contentFrame();
+  await rf2.waitForSelector("#del", { timeout: 20000 });
+  const bg2 = await rf2.$eval("#del", (b) => ({ bg: getComputedStyle(b).backgroundColor, r: getComputedStyle(b).borderRadius, px: getComputedStyle(b).paddingLeft }));
+  ok(bg2.bg !== "rgba(0, 0, 0, 0)" && bg2.bg !== "rgb(0, 0, 0)" && bg2.r !== "0px" && bg2.px === "16px", `the classes paint in the preview: background ${bg2.bg}, radius ${bg2.r}, padding ${bg2.px}`);
+  // the user's own choice beats the theme: a class and a style together, the style (exact red, a gradient) wins in the page
+  const mixDoc = () => JSON.stringify({ specVersion: "1", meta: { registry: "solidui" }, root: { kind: "component", name: "Card", props: { title: "Choice" }, children: [
+    { kind: "element", tag: "button", props: { id: "own", class: "bg-danger text-white px-4", style: "background: rgb(255, 0, 0)" }, children: [{ kind: "text", value: "Own red" }] },
+    { kind: "element", tag: "button", props: { id: "grad", class: "text-white px-4", style: "background: linear-gradient(to right, #f97316, #ec4899)" }, children: [{ kind: "text", value: "Gradient" }] }] } });
+  answers.push(mixDoc());
+    await page.click(".ai-tabs button:nth-child(1)");
+  await page.type("#ai-host textarea", "a button with exactly red background, and one with an orange to pink gradient"); await page.keyboard.press("Enter");
+  await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok"), { timeout: 30000 });
+  const sys = calls.at(-1).body.system;
+  ok(sys.includes("Who decides the look") && sys.includes("states a choice"), "the prompt says the user's own choice comes before the theme classes");
+  const rf3 = await (await page.$("#ai-host iframe")).contentFrame();
+  await rf3.waitForSelector("#own", { timeout: 20000 });
+  const own = await rf3.$eval("#own", (b) => getComputedStyle(b).backgroundColor);
+  const grad = await rf3.$eval("#grad", (b) => getComputedStyle(b).backgroundImage);
+  ok(own === "rgb(255, 0, 0)", `a style beats the theme class: exact red, not the theme's danger (${own})`);
+  ok(grad.includes("linear-gradient"), `a gradient in style is drawn (${grad.slice(0, 40)}...)`);
   // OpenAI: models, effort for GPT-5, request shape
   await page.select(".ai-prov", "openai");
   eq(await page.$$eval(".ai-model option", (o) => o.map((x) => x.textContent)), ["GPT-5", "GPT-5 mini", "GPT-4.1", "Custom…"], "OpenAI: its own models");
@@ -269,7 +300,7 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   await page.type("#ai-host textarea", "a counter card"); await page.keyboard.press("Enter");
   await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok") && [...document.querySelectorAll(".ai-status")].at(-1).textContent.startsWith("Valid"), { timeout: 30000 });
   ok(gcalls.length === 1 && gcalls[0].key === "AIza-test-456" && gcalls[0].url.includes("gemini-2.5-flash:generateContent") && !gcalls[0].url.includes("AIza"), "Gemini: one request to Google, key in the header only");
-  ok(keyLeaks.length === 0 && calls.length === 5, "no key reached a platform it does not belong to");
+  ok(keyLeaks.length === 0 && calls.length === 8, "no key reached a platform it does not belong to");
   // Level sets how many automatic fixes the loop may ask for: low 1, high 5 (so 2 and 6 requests when the model never gets it right)
   await page.click(".ai-tabs button:nth-child(1)");
   await page.select(".ai-prov", "anthropic");

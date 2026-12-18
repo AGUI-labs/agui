@@ -24,6 +24,17 @@
         "type": "string"
       }
     },
+    "styles": {
+      "type": "object",
+      "description": "Styling vocabulary. classes: the class names an element's class may use; the host must ship CSS for each. When absent or empty, class is not checked.",
+      "properties": {
+        "classes": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Za-z0-9_:/.-]+$" }
+        }
+      },
+      "additionalProperties": false
+    },
     "components": {
       "type": "object",
       "additionalProperties": {

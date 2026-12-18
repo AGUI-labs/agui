@@ -49,6 +49,12 @@ pub fn lint(m: &Manifest) -> Vec<Finding> {
     if !semver(&m.version) {
         err("version".into(), format!("version '{}' is not major.minor.patch", m.version));
     }
+    for (i, c) in m.styles.classes.iter().enumerate() {
+        let ok = !c.is_empty() && c.chars().all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | ':' | '/' | '.'));
+        if !ok {
+            err(format!("styles.classes[{i}]"), format!("class '{c}' has a character that is not a letter, digit or - _ : / . (arbitrary values such as w-[13px] cannot be listed)"));
+        }
+    }
     if m.components.is_empty() {
         err("components".into(), "a registry needs at least one component".into());
     }

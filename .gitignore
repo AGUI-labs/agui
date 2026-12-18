@@ -36,3 +36,4 @@ coverage/
 
 # packaging leftovers
 *.tgz
+tools/e2e/

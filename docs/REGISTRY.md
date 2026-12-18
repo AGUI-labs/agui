@@ -83,6 +83,19 @@ Reads Tailwind v4 CSS (`@theme`, also `@theme inline`; read as text only) or a T
 
 The manifest side is complete; **a host must also draw the prop** (a Button that gets `color: "danger"` has to turn it into `var(--color-danger)` or a class). The kits in this repo do not do that yet.
 
+## Classes: a fixed styling vocabulary for elements
+
+Tailwind makes its CSS at build time from the class names it finds in your source files. A class an AI writes into a Luna document is never in that source, so its CSS does not exist and the class silently does nothing. Luna fixes the vocabulary up front instead:
+
+```json
+"styles": { "classes": ["bg-danger", "text-white", "px-4", "rounded-md"] }
+```
+
+- When a manifest lists `styles.classes`, the compiler checks every name in an `element`'s `class`: a name that is not listed is **UI2016**, with the closest real name as `didYouMean`. A `class` that is not a literal string (a binding) is UI2016 too. A manifest without `styles` does not check `class`.
+- The AI Playground and `tools/bench-model.mjs` put the list in the model's prompt, grouped (`bg-{danger,primary}`), so the model starts from real names.
+- The host must ship CSS for exactly that list. Generate both from a Tailwind v4 theme: `node tools/tailwind-classes.mjs theme.css --tailwind node_modules/tailwindcss --into registry/<name>/source.json --css-out src/luna-classes.css`. Every candidate (theme colours, radius, text sizes, spacing, layout, a few states) is run through Tailwind's own `compile().build()`; only names that produce a rule are kept, arbitrary values (`w-[13px]`, `bg-[url(...)]`) are never listed, and colours stay `var(--color-…)` so the host's theme switch keeps working. The solidUI host imports the CSS in `src/luna/solidHost.tsx`.
+- `style` (plain declarations, see UI2015) stays available for one-off values a class list cannot hold.
+
 ## Composite components: a design system written in JSON
 
 A component does not have to be code. Give a manifest entry a `template`, a tree of the registry's other components, and the compiler expands it wherever a document uses it. The artifact, the runtime and every host see only the primitives, so a composite works on every host that draws the primitives, server rendering included, with nothing to implement.

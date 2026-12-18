@@ -523,11 +523,14 @@ impl<'a> Ctx<'a> {
                             match val.as_str() {
                                 Some(css) => {
                                     if let Some(why) = style_problem(css) {
-                                        self.err_hint("UI2015", format!("This style is not allowed: {why}"), pp.clone(), json!({"use": "plain declarations such as color: var(--color-danger); padding: 8px"}));
+                                        self.err_hint("UI2015", format!("This style is not allowed: {why}"), pp.clone(), json!({"use": "plain declarations such as background: #dc2626; padding: 8px, or a class from the registry"}));
                                     }
                                 }
                                 None => self.err_hint("UI2015", "A style must be a literal string: it cannot be a binding or an expression, so it can be checked", pp.clone(), json!({"use": "a string of declarations, or the class attribute"})),
                             }
+                        }
+                        if name == "class" {
+                            self.check_classes(val, &pp);
                         }
                         self.check_prop_value(name, val, &pp);
                         props.insert(name.clone(), val.clone());
@@ -539,6 +542,32 @@ impl<'a> Ctx<'a> {
         let on = self.check_on(obj, ptr, element_events());
         let idx = self.push(obj, ptr, parent, "element", Some(tag), props, on, None);
         self.children(obj, ptr, Some(idx), depth);
+    }
+
+    /// `class` on an element, when the registry lists its classes: a literal string whose every name is one of them. A class the host has
+    /// no CSS for does nothing, silently, so it is an error here with the closest real name.
+    fn check_classes(&mut self, val: &Value, pp: &str) {
+        let allowed = &self.reg.styles.classes;
+        if allowed.is_empty() {
+            return;
+        }
+        let Some(text) = val.as_str() else {
+            self.err_hint("UI2016", "A class must be a literal string: it cannot be a binding, so each class name can be checked", pp.to_string(), json!({"use": "a string of class names from the registry"}));
+            return;
+        };
+        let mut seen: Vec<&str> = Vec::new();
+        for name in text.split_whitespace() {
+            if seen.contains(&name) || allowed.iter().any(|c| c == name) {
+                seen.push(name);
+                continue;
+            }
+            seen.push(name);
+            let mut hint = json!({"registryClasses": allowed.len(), "use": "a class name the registry lists, or the style attribute"});
+            if let Some(c) = closest(name, allowed.iter().map(|s| s.as_str())) {
+                hint["didYouMean"] = json!(c);
+            }
+            self.err_hint("UI2016", format!("Class '{name}' is not in the registry, so the page has no CSS for it and it would do nothing"), pp.to_string(), hint);
+        }
     }
 
     fn component(&mut self, obj: &Map<String, Value>, ptr: &str, parent: Option<usize>, depth: usize) {

@@ -49,6 +49,7 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI2013 | Composite components nested too deep (16): a composite that uses itself | |
 | UI2014 | Attribute not allowed on an `element` (anything but the HTML attributes Luna lists, `data-*` and `aria-*`; `on*` is UI4003) | `allowed`, `also`, `didYouMean` |
 | UI2015 | `style` on an `element` is not a literal string, or has `url()`, other resource-loading functions, `@`, a backslash, `expression`, `var()` without a fallback, or `position` other than static/relative | `use` |
+| UI2016 | `class` on an `element` is not a literal string, or names a class the registry does not list (the host has no CSS for it). Only when the registry lists classes (`styles.classes`) | `didYouMean`, `registryClasses` |
 | UI3001 | Duplicate key | `firstSeenAt` |
 | UI3002 | Action missing or not allowlisted | `allowed`, `didYouMean` |
 | UI3003 | Binding refers to undeclared state | `declared`, `didYouMean` |

@@ -32,6 +32,8 @@ Every diagnostic has a `code`, a `severity` (error or warning), a `message`, a `
 | UI2005 | A required prop is missing | Add it, with the given `type` |
 | UI2006 | Wrong type or a value outside the enum | Use a value from `allowed` |
 | UI2007 | This component cannot have children | Remove them or use a container |
+| UI2015 | An element `style` is not allowed (`url()`, `var()` with no fallback, `position: fixed`...) | Plain declarations with a literal value, `var(--x, #fallback)` |
+| UI2016 | An element `class` names a class the registry does not list | Use the `didYouMean` name or one from the registry's `styles.classes` |
 | UI3002 | Action does not exist | Use one of the 8 actions |
 | UI3003 | Binding to state that is not declared | Declare it in `state` |
 | UI3005 | Action parameter missing or unknown | Add or rename it |

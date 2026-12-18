@@ -16,12 +16,22 @@ pub struct Manifest {
     pub components: BTreeMap<String, Component>,
     #[serde(default)]
     pub tokens: BTreeMap<String, String>,
+    /// Styling vocabulary. `classes` is the list of class names an `element`'s `class` may use (for example Tailwind utilities the host
+    /// ships CSS for). When the manifest lists none, `class` is not checked.
+    #[serde(default)]
+    pub styles: Styles,
     /// Where the real components live, by target (`web/solid`...). The compiler ignores it; `luna registry check` checks its shape.
     #[serde(default)]
     pub implementations: Value,
     /// sha256 of the manifest bytes, filled in by `from_str` / `load`.
     #[serde(skip)]
     pub hash: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Styles {
+    #[serde(default)]
+    pub classes: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

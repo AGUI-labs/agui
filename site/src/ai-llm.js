@@ -24,6 +24,22 @@ export function compactRegistry(manifest) {
   }).join("\n");
 }
 
+/** The classes an element may use, grouped by prefix so 400 names fit in a few lines: `bg: danger primary ...` means bg-danger, bg-primary. */
+export function classVocabulary(manifest) {
+  const m = typeof manifest === "string" ? JSON.parse(manifest) : manifest;
+  const list = m?.styles?.classes || [];
+  if (!list.length) return "";
+  const groups = new Map();
+  for (const c of list) {
+    const i = c.lastIndexOf(":") + 1, j = c.indexOf("-", i);
+    const key = j < 0 ? "" : c.slice(0, j), rest = j < 0 ? c : c.slice(j + 1);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(rest);
+  }
+  const lines = [...groups].map(([k, v]) => (k ? `${k}-{${v.join(",")}}` : v.join(" ")));
+  return `\n\n# Classes for an element's "class"\nAn element (not a component) may carry "class": a string of space separated names from this list, and nothing else (the page has CSS for exactly these; any other name is UI2016). Who decides the look: if the user states a choice (an exact colour such as red or #dc2626, a gradient, a size, a shadow, a radius), do exactly that, in an element's \"style\" (hex or rgb() colours, linear-gradient(...); it overrides the classes). If the user states no choice, use these classes so the page follows the theme. Classes for layout and spacing can be mixed with a style. Hover: only the hover: classes below exist; a hover colour the user names that none of them matches cannot be written, so use the nearest hover: class. A group such as bg-{danger,primary} means bg-danger and bg-primary.\n${lines.join("\n")}`;
+}
+
 export function systemPrompt(skill, manifest, registryId) {
   return `${skill}
 
@@ -31,7 +47,7 @@ export function systemPrompt(skill, manifest, registryId) {
 Write the UI the user describes as ONE Luna JSON document for the registry "${registryId}". Set "meta": {"registry": "${registryId}"}.
 Reply with the JSON document only: no markdown fences, no commentary. Use only these components (* = required prop, then type or allowed values, =default):
 
-${compactRegistry(manifest)}`;
+${compactRegistry(manifest)}${classVocabulary(manifest)}`;
 }
 
 /** The JSON object in a model answer, even if it wrapped it in a fence or added a sentence around it. */
