@@ -38,7 +38,7 @@ const steps = [
 ];
 if (!fast) {
   steps.push(["site: AI playground end to end (browser)", ...node("site/test-ai.mjs")]);
-  steps.push(["site: all 47 component previews draw (browser)", ...node("site/test-previews.mjs")]);
+  steps.push(["site: every registry component preview draws (browser)", ...node("site/test-previews.mjs")]);
   steps.push(["solidUI: luna tests", "bunx", ["vitest", "run", "src/luna"], solidui]);
 }
 

@@ -778,7 +778,14 @@ impl<'a> Ctx<'a> {
                     }
                     if let Some(ch) = f.get("enum").and_then(|e| e.as_array()) {
                         if !ch.contains(v) {
-                            self.err_hint("UI2009", format!("Field '{k}' has a value that is not allowed"), fp, json!({"allowed": ch}));
+                            self.err_hint("UI2009", format!("Field '{k}' has a value that is not allowed"), fp.clone(), json!({"allowed": ch}));
+                        }
+                    }
+                    // a field that is itself a list (Footer columns[].links[]): its elements follow the field's own `items` shape
+                    if let (Some(inner), Some(list)) = (f.get("items"), v.as_array()) {
+                        let nested = format!("{pname}.{k}");
+                        for (i, el) in list.iter().enumerate() {
+                            self.check_item(comp, &nested, inner, el, &format!("{fp}/{i}"));
                         }
                     }
                 }
