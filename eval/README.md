@@ -71,7 +71,7 @@ Caveats, read these:
 
 ## solidui registry (P2, 2026-12-17)
 
-`node eval/run.mjs --registry solidui ...` runs the same 20 stretch tasks against `registry/solidui` (23 components) instead of `minimal-ui`. Rendering and behaviour use the reference preview's solidui component set (`tools/preview/render.js`), which is my stand-in for the real Solid kit, not solidUI itself.
+`node eval/run.mjs --registry solidui ...` runs the same 20 stretch tasks against `vendor/solidui` (solidUI's registry, a pinned copy) instead of `minimal-ui`. Rendering and behaviour use the reference preview's solidui component set (`tools/preview/render.js`), which is my stand-in for the real Solid kit, not solidUI itself.
 
 | run | first-try valid | after fix loop | behaviour (15 scenarios) |
 |---|---|---|---|
@@ -124,7 +124,7 @@ To see whether the skill causes the bracket errors, 3 tasks x 6 runs, no fix loo
 
 ## solidUI's /agui pages
 
-`node tools/sync-solidui.mjs --to ../solidUI` regenerates what solidUI's /agui pages show (gallery, list/resource demos, the wasm runtime + DOM host, the skill). Run it after changing the manifest, `registry/solidui/examples.mjs`, `demos.mjs`, the runtime or `SKILL.md`.
+`node tools/sync-solidui.mjs --to ../solidUI` pushes the wasm runtime, DOM host, compiler wasm and the skill into solidUI. The registry itself (manifest, examples, gallery) is solidUI's: change it there (`bun run agui:registry`), then `node tools/vendor-solidui.mjs --from ../solidUI` here. Run sync-solidui after changing the runtime, compiler or `SKILL.md`.
 
 ## Studio: prompt -> UI (`tools/studio/`)
 

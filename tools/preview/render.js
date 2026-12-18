@@ -127,7 +127,7 @@
     },
   };
 
-  // solidui registry: same look, different component contract (props named as in registry/solidui/manifest.json)
+  // solidui registry: same look, different component contract (props named as in vendor/solidui/manifest.json)
   const S = {
     Stack: (p) => { const e = h("div", `stack dir-column gap-${val(p.gap)}`); return { el: e, mount: e }; },
     Row: (p) => { const e = h("div", `stack dir-row gap-${val(p.gap)}`); e.style.flexWrap = "wrap"; return { el: e, mount: e }; },

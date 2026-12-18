@@ -396,7 +396,7 @@ mod tests {
     #[test]
     fn shipped_registries_are_clean() {
         for r in ["minimal-ui", "solidui"] {
-            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../registry/{r}/manifest.json"));
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../{}/{r}/manifest.json", if r == "solidui" { "vendor" } else { "registry" }));
             let f = lint(&Manifest::load(&path).unwrap());
             assert!(errors(&f).is_empty(), "{r}: {f:?}");
         }

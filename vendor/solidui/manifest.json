@@ -568,6 +568,310 @@
             "copyright": "$none"
           },
           "note": "brand and copyright become the slots; links with an unsafe href are drawn as plain text"
+        },
+        "BottomActionBar": {
+          "slug": "bottom-action-bar",
+          "import": "components/_common/bottomActionBar",
+          "export": "BottomActionBar",
+          "props": {
+            "open": "open",
+            "floating": "floating"
+          },
+          "events": {
+            "dismiss": "onDismiss"
+          }
+        },
+        "Draggable": {
+          "slug": "draggable",
+          "import": "components/_common/draggable",
+          "export": "Draggable",
+          "props": {
+            "axis": "axis",
+            "grid": "grid",
+            "disabled": "disabled"
+          },
+          "events": {
+            "dragStart": "onDragStart",
+            "dragEnd": "onDragEnd"
+          }
+        },
+        "StickyNotes": {
+          "slug": "sticky-notes",
+          "import": "components/_common/stickyNotes",
+          "export": "StickyNotes",
+          "props": {
+            "notes": "notes",
+            "addOnClick": "addOnClick",
+            "showToolbar": "showToolbar",
+            "defaultAuthor": "defaultAuthor"
+          },
+          "events": {
+            "addNote": "onAddNote",
+            "deleteNote": "onDeleteNote",
+            "toggleResolve": "onToggleResolve"
+          }
+        },
+        "Pills": {
+          "slug": "pills",
+          "import": "components/_common/pills",
+          "export": "Pills",
+          "adapter": "custom",
+          "props": {
+            "labels": "$none"
+          },
+          "note": "composed from Pills and one PillsLabel per label"
+        },
+        "InlineCitation": {
+          "slug": "inline-citation",
+          "import": "components/_common/inlineCitation",
+          "export": "InlineCitation",
+          "adapter": "custom",
+          "props": {
+            "text": "$none",
+            "title": "$none",
+            "url": "$none",
+            "description": "$none"
+          },
+          "note": "composed from InlineCitation, InlineCitationText, InlineCitationCard, InlineCitationCardTrigger, InlineCitationCardBody and InlineCitationSource; url is only used when it starts with https://"
+        },
+        "DiffViewer": {
+          "slug": "diff-viewer",
+          "import": "components/_common/diffViewer",
+          "export": "DiffViewer",
+          "adapter": "custom",
+          "props": {
+            "diff": "$none",
+            "title": "title",
+            "baseRef": "baseRef",
+            "headRef": "headRef",
+            "layout": "$none"
+          },
+          "events": {},
+          "note": "the unified diff text is parsed into files and hunks (src/agui/diff.ts); layout becomes initialLayout"
+        },
+        "Carousel": {
+          "slug": "carousel",
+          "import": "components/_common/carousel",
+          "export": "Carousel",
+          "adapter": "custom",
+          "props": {
+            "slides": "$none",
+            "defaultIndex": "defaultIndex",
+            "loop": "loop",
+            "autoPlay": "autoPlay",
+            "intervalMs": "intervalMs",
+            "showArrows": "showArrows",
+            "showDots": "showDots"
+          },
+          "events": {
+            "slideChange": "onSlideChange"
+          },
+          "note": "each slide object is drawn as a small card; the library's slides are elements, a document cannot give those"
+        },
+        "BottomNavbar": {
+          "slug": "bottom-navbar",
+          "import": "components/_common/bottomNavbar",
+          "export": "BottomNavbar",
+          "adapter": "custom",
+          "props": {
+            "items": "$none",
+            "value": "value",
+            "floating": "floating",
+            "showLabels": "showLabels"
+          },
+          "events": {
+            "change": "$none"
+          },
+          "note": "items get a small lettered mark as their icon, since a document cannot give icons"
+        },
+        "VirtualizedTable": {
+          "slug": "virtualized-table",
+          "import": "components/_common/virtualizedTable",
+          "export": "VirtualizedTable",
+          "adapter": "custom",
+          "props": {
+            "columns": "$none",
+            "rows": "$none",
+            "height": "height",
+            "rowHeight": "rowHeight",
+            "searchable": "searchable",
+            "selectable": "selectable",
+            "showStats": "showStats",
+            "emptyMessage": "emptyMessage"
+          },
+          "events": {
+            "rowClick": "$none",
+            "select": "$none"
+          },
+          "note": "columns become the library's column objects with cell functions; rows are the data"
+        },
+        "Kanban": {
+          "slug": "kanban",
+          "import": "components/_common/kanban",
+          "export": "Kanban",
+          "adapter": "custom",
+          "props": {
+            "columns": "$none",
+            "cards": "$none"
+          },
+          "events": {
+            "move": "$none"
+          },
+          "note": "the flat cards are expanded into the library's cards (column becomes columnId, assignee a name with initials, the rest get defaults)"
+        },
+        "AIArtifact": {
+          "slug": "ai-artifact",
+          "import": "components/_common/ai",
+          "export": "AIArtifact",
+          "props": {
+            "title": "title",
+            "subtitle": "subtitle",
+            "language": "language",
+            "code": "code"
+          },
+          "events": {},
+          "types": "components/_common/ai/elements.tsx"
+        },
+        "Signature": {
+          "slug": "signature",
+          "import": "components/_common/signature",
+          "export": "Signature",
+          "props": {
+            "title": "title",
+            "description": "description",
+            "agreementText": "agreementText",
+            "validationMessage": "validationMessage",
+            "submitLabel": "submitLabel",
+            "cancelLabel": "cancelLabel"
+          },
+          "events": {
+            "sign": "onSign",
+            "cancel": "onCancel"
+          }
+        },
+        "VoiceRecorder": {
+          "slug": "voice-recorder",
+          "import": "components/_common/voiceRecorder",
+          "export": "VoiceRecorder",
+          "props": {},
+          "events": {
+            "start": "onStart",
+            "pause": "onPause",
+            "stop": "onStop"
+          }
+        },
+        "TextEditor": {
+          "slug": "text-editor",
+          "import": "components/_common/textEditor",
+          "export": "TextEditor",
+          "props": {
+            "placeholder": "placeholder",
+            "disabled": "disabled"
+          },
+          "events": {
+            "send": "onSend",
+            "change": "onChange"
+          }
+        },
+        "Highlighter": {
+          "slug": "highlighter",
+          "import": "components/_common/highlighter",
+          "export": "Highlighter",
+          "adapter": "custom",
+          "props": {
+            "text": "$none",
+            "color": "$none",
+            "alwaysShowToolbar": "alwaysShowToolbar"
+          },
+          "events": {
+            "askAi": "$none"
+          },
+          "note": "the text is escaped and turned into paragraphs: a document cannot hand the library HTML"
+        },
+        "PromptInput": {
+          "slug": "prompt-input",
+          "import": "components/_common/promptInput",
+          "export": "PromptInput",
+          "adapter": "custom",
+          "props": {
+            "placeholder": "$none",
+            "status": "$none",
+            "disabled": "disabled"
+          },
+          "events": {
+            "submit": "$none",
+            "stop": "$none"
+          },
+          "note": "composed from PromptInput, PromptInputBody, PromptInputTextarea, PromptInputFooter and PromptInputSubmit; no file attachments, a document cannot carry files"
+        },
+        "Canvas": {
+          "slug": "canvas",
+          "import": "components/_common/canvas",
+          "export": "Canvas",
+          "adapter": "custom",
+          "props": {
+            "nodes": "$none",
+            "edges": "$none",
+            "height": "height",
+            "showGrid": "showGrid",
+            "snapToGrid": "snapToGrid",
+            "showMiniMap": "showMiniMap"
+          },
+          "events": {
+            "export": "$none"
+          },
+          "note": "nodes and edges become the library's initialNodes and initialEdges, with sizes and colours filled in"
+        },
+        "Toast": {
+          "slug": "sooner",
+          "import": "components/_common/sooner",
+          "export": "createSooner",
+          "adapter": "custom",
+          "props": {
+            "open": "$none",
+            "message": "$none",
+            "variant": "$none",
+            "position": "$none",
+            "durationMs": "$none"
+          },
+          "events": {
+            "close": "$none"
+          },
+          "note": "drawn with createSooner: when open turns true the message is triggered, and close fires when its time is up"
+        },
+        "HorizontalSlider": {
+          "slug": "horizontal-slider",
+          "import": "components/_common/horizontalSlider",
+          "export": "HorizontalSlider",
+          "adapter": "custom",
+          "props": {
+            "itemWidth": "$none",
+            "gap": "$none",
+            "showNavigation": "$none"
+          },
+          "note": "composed from HorizontalSlider.Root, Viewport and Track; the children sit in a grid of fixed-width columns"
+        },
+        "FileUpload": {
+          "slug": "upload-media",
+          "import": "components/_common/uploadMedia",
+          "export": "FileUpload",
+          "types": "components/_common/uploadMedia/fileUpload.tsx",
+          "adapter": "custom",
+          "props": {
+            "title": "title",
+            "subtitle": "subtitle",
+            "maxSizeLabel": "maxSizeLabel",
+            "accept": "accept",
+            "multiple": "multiple",
+            "disabled": "disabled",
+            "files": "$none"
+          },
+          "events": {
+            "add": "$none",
+            "remove": "onRemoveFile",
+            "cancel": "onCancelFile"
+          },
+          "note": "the library hands over File objects, which a document cannot carry: add fires with their names"
         }
       }
     }
@@ -763,7 +1067,7 @@
       }
     },
     "Input": {
-      "semantics": "A single-line text field with a label.",
+      "semantics": "A single-line text field with a label. For a chat or prompt box that sends a message to an AI, use PromptInput.",
       "props": {
         "label": {
           "type": "string",
@@ -2253,6 +2557,994 @@
         "copyright": {
           "type": "string",
           "description": "The line at the very bottom."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "BottomActionBar": {
+      "semantics": "A bar pinned to the bottom of the screen for actions on a selection or pending changes, such as Delete and Cancel. Show it with open and put the buttons inside. Fires dismiss when the person presses Escape.",
+      "props": {
+        "open": {
+          "type": "boolean",
+          "description": "Whether the bar is showing. Bind it to state, for example to whether anything is selected.",
+          "default": true
+        },
+        "floating": {
+          "type": "boolean",
+          "description": "True pins the bar to the bottom of the window. False shows it in the page where it is placed.",
+          "default": true
+        }
+      },
+      "events": {
+        "dismiss": {
+          "description": "Fired when the person presses Escape while the bar is open."
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Draggable": {
+      "semantics": "Lets the person drag its content around by hand. Put the content inside. Fires dragStart and dragEnd, each with x and y when it is let go.",
+      "props": {
+        "axis": {
+          "type": "string",
+          "enum": [
+            "both",
+            "x",
+            "y"
+          ],
+          "description": "Which directions it can move: both, only x (sideways) or only y (up and down).",
+          "default": "both"
+        },
+        "grid": {
+          "type": "number",
+          "description": "Snap movement to steps of this many pixels. Leave it out for smooth movement."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "True stops it being dragged.",
+          "default": false
+        }
+      },
+      "events": {
+        "dragStart": {
+          "description": "Fired when the person starts dragging.",
+          "payload": {
+            "x": "number",
+            "y": "number"
+          }
+        },
+        "dragEnd": {
+          "description": "Fired when the person lets go. x and y are pixels from where it started.",
+          "payload": {
+            "x": "number",
+            "y": "number"
+          }
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "StickyNotes": {
+      "semantics": "Give notes as a literal array written in props, never as a state binding (arrays cannot be a prop's value from state). The thing being annotated goes inside as children. A surface that people annotate with sticky notes pinned at points on it. Put what is being annotated inside (a card, an image, a layout). Fires addNote, deleteNote and toggleResolve as the person works.",
+      "props": {
+        "notes": {
+          "type": "array",
+          "description": "The notes at the start. Each is {id, x, y, content}: x and y are where the pin sits, as a percentage of the surface from the left and the top (0 to 100). title, author and color (amber, sky, emerald, rose or violet) are optional; resolved true marks it done.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "x": {
+                "type": "number",
+                "required": true
+              },
+              "y": {
+                "type": "number",
+                "required": true
+              },
+              "title": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string",
+                "required": true
+              },
+              "author": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string",
+                "enum": [
+                  "amber",
+                  "sky",
+                  "emerald",
+                  "rose",
+                  "violet"
+                ]
+              },
+              "resolved": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "addOnClick": {
+          "type": "boolean",
+          "description": "True lets the person click the surface to drop a new note.",
+          "default": true
+        },
+        "showToolbar": {
+          "type": "boolean",
+          "description": "Show the bar above the surface.",
+          "default": true
+        },
+        "defaultAuthor": {
+          "type": "string",
+          "description": "The name written on notes the person adds."
+        }
+      },
+      "events": {
+        "addNote": {
+          "description": "Fired when the person drops a new note.",
+          "payload": {
+            "id": "string",
+            "x": "number",
+            "y": "number",
+            "content": "string"
+          }
+        },
+        "deleteNote": {
+          "description": "Fired when the person deletes a note.",
+          "payload": {
+            "id": "string"
+          }
+        },
+        "toggleResolve": {
+          "description": "Fired when the person marks a note done or open again.",
+          "payload": {
+            "id": "string"
+          }
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Pills": {
+      "semantics": "A row of small coloured labels (tags, categories), one per item. Give labels as a literal array of strings. No events and no children: pressing a pill does nothing. To let people pick one, use Select or Tabs; to mark words inside a text, use Highlighter.",
+      "props": {
+        "labels": {
+          "type": "array",
+          "required": true,
+          "description": "The labels, as an array of strings.",
+          "items": "string"
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "InlineCitation": {
+      "semantics": "A sentence fragment with a source behind it. The text is shown highlighted; hovering or pressing the small badge opens a card with the source title, address and a short description. Use it inside AI-written prose to show where a claim came from.",
+      "props": {
+        "text": {
+          "type": "string",
+          "required": true,
+          "description": "The words the citation belongs to."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the source."
+        },
+        "url": {
+          "type": "string",
+          "description": "Address of the source, starting with https://."
+        },
+        "description": {
+          "type": "string",
+          "description": "One or two sentences about the source."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "DiffViewer": {
+      "semantics": "Shows code changes the way a pull request does: files, added and removed lines, a unified or side-by-side view. Give it the diff as text, exactly as git diff prints it. No children and no events.",
+      "props": {
+        "diff": {
+          "type": "string",
+          "required": true,
+          "description": "The changes as a unified diff (the text git diff prints, with --- and +++ lines and @@ hunks). Text that is not a diff shows nothing."
+        },
+        "title": {
+          "type": "string",
+          "description": "Heading above the diff."
+        },
+        "baseRef": {
+          "type": "string",
+          "description": "The name the old side goes by, such as main."
+        },
+        "headRef": {
+          "type": "string",
+          "description": "The name the new side goes by, such as feature-login."
+        },
+        "layout": {
+          "type": "string",
+          "description": "How to lay the lines out.",
+          "enum": [
+            "unified",
+            "split"
+          ],
+          "default": "unified"
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Carousel": {
+      "semantics": "Give slides as a literal array written in props, never as a state binding (arrays cannot be a prop's value from state). No children. Slides the person moves through one at a time, with arrows and dots. Each slide is a small card with an optional picture, title and text. Fires slideChange with the slide number.",
+      "props": {
+        "slides": {
+          "type": "array",
+          "required": true,
+          "description": "The slides. Each is {title, text, image, alt}: all optional. image is an https address and needs alt text describing it.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "title": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "image": {
+                "type": "string"
+              },
+              "alt": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "defaultIndex": {
+          "type": "number",
+          "description": "Which slide shows first, counting from 0.",
+          "default": 0
+        },
+        "loop": {
+          "type": "boolean",
+          "description": "True wraps from the last slide back to the first.",
+          "default": true
+        },
+        "autoPlay": {
+          "type": "boolean",
+          "description": "True moves to the next slide on its own.",
+          "default": false
+        },
+        "intervalMs": {
+          "type": "number",
+          "description": "Milliseconds between slides when autoPlay is on.",
+          "default": 3500
+        },
+        "showArrows": {
+          "type": "boolean",
+          "description": "Show the previous and next buttons.",
+          "default": true
+        },
+        "showDots": {
+          "type": "boolean",
+          "description": "Show the row of dots.",
+          "default": true
+        }
+      },
+      "events": {
+        "slideChange": {
+          "description": "Fired when the shown slide changes.",
+          "payload": {
+            "index": "number"
+          }
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "BottomNavbar": {
+      "semantics": "Give items as a literal array written in props, never as a state binding (arrays cannot be a prop's value from state). No children. A bottom navigation bar with a few destinations, the way a phone app has. Bind value to state to know which one is chosen, and show the matching content with visible. Fires change with value, the chosen item's id (the payload field is value, not id).",
+      "props": {
+        "items": {
+          "type": "array",
+          "required": true,
+          "description": "The destinations. Each is {id, label}: badge (a short count or text) is optional.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "badge": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "value": {
+          "type": "string",
+          "description": "The id of the chosen destination. Bind it to state."
+        },
+        "floating": {
+          "type": "boolean",
+          "description": "True pins it to the bottom of the window. False shows it where it is placed.",
+          "default": false
+        },
+        "showLabels": {
+          "type": "boolean",
+          "description": "Show the label next to each icon.",
+          "default": true
+        }
+      },
+      "events": {
+        "change": {
+          "description": "Fired when the person picks a destination.",
+          "payload": {
+            "value": "string"
+          }
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "VirtualizedTable": {
+      "semantics": "Give columns and rows as a literal array written in props, never as a state binding (arrays cannot be a prop's value from state). No children. Write a short sample of rows, not thousands. A table for very many rows (thousands): only the rows in view are drawn, so it stays fast. It can search, sort by column and select rows. Use Table for a short list.",
+      "props": {
+        "columns": {
+          "type": "array",
+          "required": true,
+          "description": "The columns, left to right. Each is {key, label}: key names the row field to show. align is left, center or right; sortable true lets the person sort by it.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "key": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "align": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ]
+              },
+              "sortable": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "required": true,
+          "description": "The rows. Each is an object whose keys are column keys and whose values are text, numbers or booleans. An id field, if there is one, identifies the row.",
+          "items": {
+            "type": "object",
+            "values": "scalar"
+          }
+        },
+        "height": {
+          "type": "number",
+          "description": "Height of the table in pixels. It scrolls inside.",
+          "default": 380
+        },
+        "rowHeight": {
+          "type": "number",
+          "description": "Height of each row in pixels.",
+          "default": 42
+        },
+        "searchable": {
+          "type": "boolean",
+          "description": "Show a search box that filters the rows.",
+          "default": false
+        },
+        "selectable": {
+          "type": "boolean",
+          "description": "Show a checkbox on each row.",
+          "default": false
+        },
+        "showStats": {
+          "type": "boolean",
+          "description": "Show the row count under the table.",
+          "default": true
+        },
+        "emptyMessage": {
+          "type": "string",
+          "description": "Text shown when there are no rows."
+        }
+      },
+      "events": {
+        "rowClick": {
+          "description": "Fired when the person presses a row.",
+          "payload": {
+            "index": "number"
+          }
+        },
+        "select": {
+          "description": "Fired when the selection changes. keys is the chosen rows' ids (or row numbers), separated by commas.",
+          "payload": {
+            "keys": "string"
+          }
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Kanban": {
+      "semantics": "Give columns and cards as a literal array written in props, never as a state binding (arrays cannot be a prop's value from state). No children. A sample of 3 columns and 4 to 6 cards is enough. A board of columns with cards the person drags between them, like a task tracker. Fires move when a card is dropped in another column; update the card's column in state to keep the board in step.",
+      "props": {
+        "columns": {
+          "type": "array",
+          "required": true,
+          "description": "The columns, left to right. Each is {id, title}: color (a CSS colour such as #3b82f6) is optional.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "title": {
+                "type": "string",
+                "required": true
+              },
+              "color": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "cards": {
+          "type": "array",
+          "required": true,
+          "description": "The cards. Each is {id, title, column}: column is the id of the column it sits in. assignee (a person's name), stream (a group label), key (a short code shown on the card), due (text such as 5 Dec), doneDays and totalDays (for the progress bar) are optional.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "title": {
+                "type": "string",
+                "required": true
+              },
+              "column": {
+                "type": "string",
+                "required": true
+              },
+              "assignee": {
+                "type": "string"
+              },
+              "stream": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "due": {
+                "type": "string"
+              },
+              "doneDays": {
+                "type": "number"
+              },
+              "totalDays": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "events": {
+        "move": {
+          "description": "Fired when a card is dropped in a different column.",
+          "payload": {
+            "id": "string",
+            "column": "string",
+            "from": "string"
+          }
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "AIArtifact": {
+      "semantics": "A panel for something an AI made: a piece of code or a document, with the title, the language and a copy button. Give the code or text as a string.",
+      "props": {
+        "title": {
+          "type": "string",
+          "required": true,
+          "description": "Heading of the panel."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "A line under the heading."
+        },
+        "language": {
+          "type": "string",
+          "description": "The language of the code, such as ts or python."
+        },
+        "code": {
+          "type": "string",
+          "required": true,
+          "description": "The code or text, as one string."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Signature": {
+      "semantics": "A pad where the person draws their signature, with an agreement checkbox and Sign and Cancel buttons. Fires sign with the drawn signature as an image address and whether they agreed.",
+      "props": {
+        "title": {
+          "type": "string",
+          "description": "Heading of the pad.",
+          "default": "Sign the contract"
+        },
+        "description": {
+          "type": "string",
+          "description": "A line under the heading."
+        },
+        "agreementText": {
+          "type": "string",
+          "description": "The sentence next to the agreement checkbox."
+        },
+        "validationMessage": {
+          "type": "string",
+          "description": "What shows when they press Sign without agreeing."
+        },
+        "submitLabel": {
+          "type": "string",
+          "description": "Text of the Sign button.",
+          "default": "Sign the contract"
+        },
+        "cancelLabel": {
+          "type": "string",
+          "description": "Text of the Cancel button.",
+          "default": "Cancel"
+        }
+      },
+      "events": {
+        "sign": {
+          "description": "Fired when the person presses Sign with a drawing. dataUrl is the signature as a PNG image address.",
+          "payload": {
+            "dataUrl": "string",
+            "agreed": "boolean"
+          }
+        },
+        "cancel": {
+          "description": "Fired when the person presses Cancel."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "VoiceRecorder": {
+      "semantics": "Records a voice note from the microphone, with a live waveform, pause, stop and bookmarks. The browser asks the person for microphone permission. Fires start, pause and stop with the length in milliseconds.",
+      "props": {},
+      "events": {
+        "start": {
+          "description": "Fired when recording starts."
+        },
+        "pause": {
+          "description": "Fired when recording is paused.",
+          "payload": {
+            "elapsedMs": "number"
+          }
+        },
+        "stop": {
+          "description": "Fired when recording stops. elapsedMs is how long it ran.",
+          "payload": {
+            "elapsedMs": "number"
+          }
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "TextEditor": {
+      "semantics": "A rich text box for messages and notes: bold, lists, links, mentions and a Send button. Fires send and change, each with text (the plain text). No children. Use Input for one short line.",
+      "props": {
+        "placeholder": {
+          "type": "string",
+          "description": "Grey hint shown while it is empty."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "True stops the person typing.",
+          "default": false
+        }
+      },
+      "events": {
+        "send": {
+          "description": "Fired when the person presses Send. text is what they wrote, without formatting.",
+          "payload": {
+            "text": "string"
+          }
+        },
+        "change": {
+          "description": "Fired as the person types. text is what they have written so far.",
+          "payload": {
+            "text": "string"
+          }
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Highlighter": {
+      "semantics": "A passage of text the person can select to highlight in a colour, or send to an AI to ask about. Give the passage as text (plain text, not HTML). No children. Fires askAi with text, the words they selected. Pills is for tags, not for marking text.",
+      "props": {
+        "text": {
+          "type": "string",
+          "required": true,
+          "description": "The passage. Plain text: blank lines start a new paragraph."
+        },
+        "color": {
+          "type": "string",
+          "description": "The highlight colour at the start.",
+          "enum": [
+            "blue",
+            "amber",
+            "emerald",
+            "rose",
+            "violet"
+          ],
+          "default": "amber"
+        },
+        "alwaysShowToolbar": {
+          "type": "boolean",
+          "description": "True keeps the toolbar showing. False shows it when text is selected.",
+          "default": false
+        }
+      },
+      "events": {
+        "askAi": {
+          "description": "Fired when the person selects words and presses Ask AI.",
+          "payload": {
+            "text": "string"
+          }
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "PromptInput": {
+      "semantics": "The chat input box, message box or Ask-the-AI box: where a person types a message to an AI, with a send button that turns into a stop button while the AI answers. Use it instead of Input plus Button for any chat or prompt box. Set status to show where the conversation is. Fires submit with text (the message they sent), and stop. No children.",
+      "props": {
+        "placeholder": {
+          "type": "string",
+          "description": "Grey hint shown while it is empty."
+        },
+        "status": {
+          "type": "string",
+          "description": "ready: waiting for a message. submitted or streaming: the AI is answering, the button becomes Stop. error: the last try failed.",
+          "enum": [
+            "ready",
+            "submitted",
+            "streaming",
+            "error"
+          ],
+          "default": "ready"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "True stops the person typing.",
+          "default": false
+        }
+      },
+      "events": {
+        "submit": {
+          "description": "Fired when the person sends a message (the button or Enter). The box clears.",
+          "payload": {
+            "text": "string"
+          }
+        },
+        "stop": {
+          "description": "Fired when the person presses Stop while the AI is answering."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Canvas": {
+      "semantics": "Give nodes and edges as a literal array written in props, never as a state binding (arrays cannot be a prop's value from state). No children. A whiteboard of boxes joined by arrows, like a flowchart or a mind map, that the person can drag around and draw on. Fires export with the whole board as JSON text when they press Export.",
+      "props": {
+        "nodes": {
+          "type": "array",
+          "description": "The boxes at the start. Each is {id, label, x, y}: x and y are pixels from the top left. kind is rect, circle or sticky; color is a CSS colour.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "x": {
+                "type": "number",
+                "required": true
+              },
+              "y": {
+                "type": "number",
+                "required": true
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "rect",
+                  "circle",
+                  "sticky"
+                ]
+              },
+              "color": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "description": "The arrows at the start. Each is {from, to}: the ids of two boxes. label is optional.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "from": {
+                "type": "string",
+                "required": true
+              },
+              "to": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "height": {
+          "type": "number",
+          "description": "Height of the board in pixels. Use 440 or more: the toolbars sit on top of the board and need the room. Below 360 it is drawn at 360."
+        },
+        "showGrid": {
+          "type": "boolean",
+          "description": "Show the dot grid."
+        },
+        "snapToGrid": {
+          "type": "boolean",
+          "description": "Snap boxes to the grid when moved."
+        },
+        "showMiniMap": {
+          "type": "boolean",
+          "description": "Show the small overview map."
+        }
+      },
+      "events": {
+        "export": {
+          "description": "Fired when the person presses Export. json is the board as JSON text.",
+          "payload": {
+            "json": "string"
+          }
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "Toast": {
+      "semantics": "A short message that pops up in a corner and goes away by itself, such as Saved. Bind open to state: it shows when open turns true. Fires close when it goes away, so set open back to false. No children.",
+      "props": {
+        "open": {
+          "type": "boolean",
+          "description": "True shows the message. Bind it to state.",
+          "default": false
+        },
+        "message": {
+          "type": "string",
+          "required": true,
+          "description": "The text to show."
+        },
+        "variant": {
+          "type": "string",
+          "description": "The look: default, success, error, warning or info.",
+          "enum": [
+            "default",
+            "success",
+            "error",
+            "warning",
+            "info"
+          ],
+          "default": "default"
+        },
+        "position": {
+          "type": "string",
+          "description": "Which corner it appears in.",
+          "enum": [
+            "top-left",
+            "top-right",
+            "top-center",
+            "bottom-left",
+            "bottom-right",
+            "bottom-center"
+          ],
+          "default": "top-right"
+        },
+        "durationMs": {
+          "type": "number",
+          "description": "How long it stays, in milliseconds.",
+          "default": 3000
+        }
+      },
+      "events": {
+        "close": {
+          "description": "Fired when the message goes away."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "HorizontalSlider": {
+      "semantics": "A row of items that scrolls sideways, with arrow buttons. Put the items inside, one child each (cards work well). Use Grid when everything should fit on screen at once.",
+      "props": {
+        "itemWidth": {
+          "type": "number",
+          "description": "Width of each item in pixels.",
+          "default": 240
+        },
+        "gap": {
+          "type": "string",
+          "description": "Space between items.",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md"
+        },
+        "showNavigation": {
+          "type": "string",
+          "description": "When the arrow buttons show: auto (only if the row overflows), always or never.",
+          "enum": [
+            "auto",
+            "always",
+            "never"
+          ],
+          "default": "auto"
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "FileUpload": {
+      "semantics": "Give files as a literal array written in props, never as a state binding (arrays cannot be a prop's value from state). No children. A drop area for choosing files, with a list of files and their upload progress under it. The document does not hold the files: it fires add with count and names (the payload fields are count and names), and the app that hosts it uploads them and keeps files up to date.",
+      "props": {
+        "title": {
+          "type": "string",
+          "description": "Heading above the drop area."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "A line under the heading."
+        },
+        "maxSizeLabel": {
+          "type": "string",
+          "description": "Help text inside the drop area, such as Max file size up to 1 GB.",
+          "default": "Max file size up to 1 GB"
+        },
+        "accept": {
+          "type": "string",
+          "description": "Which files can be chosen, as a file type list such as image/png,.pdf."
+        },
+        "multiple": {
+          "type": "boolean",
+          "description": "True lets the person choose several files at once.",
+          "default": true
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "True stops adding files.",
+          "default": false
+        },
+        "files": {
+          "type": "array",
+          "description": "The files to list. Each is {id, name, sizeBytes}: status is uploading, done or error; progress (0 to 100) shows how far an upload is; badge is a short label such as PDF.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "name": {
+                "type": "string",
+                "required": true
+              },
+              "sizeBytes": {
+                "type": "number",
+                "required": true
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "uploading",
+                  "done",
+                  "error"
+                ]
+              },
+              "progress": {
+                "type": "number"
+              },
+              "badge": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "events": {
+        "add": {
+          "description": "Fired when the person drops or chooses files. names is their file names, separated by commas.",
+          "payload": {
+            "count": "number",
+            "names": "string"
+          }
+        },
+        "remove": {
+          "description": "Fired when the person removes a finished file.",
+          "payload": {
+            "id": "string"
+          }
+        },
+        "cancel": {
+          "description": "Fired when the person cancels an upload in progress.",
+          "payload": {
+            "id": "string"
+          }
         }
       },
       "children": {

@@ -33,7 +33,7 @@ eq([resolveExport({ Skeleton: { Text: 5 } }, "Skeleton.Text"), resolveExport({ d
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 ok(JSON.stringify(payloadFor(["prompt"], [{ label: "L", prompt: "P" }])) === '{"prompt":"P"}', "payloadFor: one field of an object argument (a suggestion item) is that field of it");
 ok(JSON.stringify(payloadFor(["value"], ["gpt"])) === '{"value":"gpt"}', "payloadFor: a plain argument is still the value");
-const manifest = JSON.parse(fs.readFileSync(path.join(root, "registry/solidui/manifest.json"), "utf8"));
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "vendor/solidui/manifest.json"), "utf8"));
 const plans = plansFor(manifest, "web/solid");
 ok(Object.keys(plans).length === Object.keys(manifest.components).length && plans.Tabs.custom && plans.MultiSelect.custom, "plansFor covers every component of the real solidUI manifest; custom ones are marked");
 console.log(`     ${Object.values(plans).filter((x) => x.ok).length} of ${Object.keys(plans).length} solidUI components are generic today: ${Object.values(plans).filter((x) => !x.ok).length} are not`);

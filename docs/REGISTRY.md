@@ -51,7 +51,7 @@ Rules that make a registry good for agents:
 - **`children.allow`** is `"any"`, `"none"`, or a list of component names.
 - Names and props belong to you. Two registries do not have to agree; a document is written for one registry.
 
-Schema: `spec/registry-manifest.schema.json`. Example: `registry/minimal-ui/manifest.json`, and a real one for a Solid kit in `registry/solidui/manifest.json`.
+Schema: `spec/registry-manifest.schema.json`. Example: `registry/minimal-ui/manifest.json`, and a real one for a Solid kit in `vendor/solidui/manifest.json`.
 
 ## Implementation contract (any framework)
 
@@ -171,9 +171,9 @@ The skill `skills/agui-registry/SKILL.md` teaches an AI the format, the rules an
 
 `agui registry check` runs the first of these (and, with `--examples`, the second). The third is yours to test.
 
-## Worked example: solidUI (registry/solidui)
+## Worked example: solidUI (the library owns its registry)
 
-`registry/solidui/source.json` is the manifest plus an `implementations["web/solid"]` section that maps each AGUI component and prop to the Solid component it renders with (`"$children"` = the text child, `"$class"` = utility classes, `"$none"` = composed by the kit). `node --experimental-strip-types registry/solidui/build.mjs --publish-to <solidUI>/public/agui` checks that mapping against solidUI's `catalog.ts` (unknown slug, undocumented prop, unmapped prop all fail the build) and writes `manifest.json`, printing the sha256 pin.
+The registry lives in **solidUI's own repo**, next to the components: `agui/registry/source.json` there. It is the manifest plus an `implementations["web/solid"]` section that maps each AGUI component and prop to the Solid component it renders with (`"$children"` = the text child, `"$class"` = utility classes, `"$none"` = composed by the kit). `bun run agui:registry` (in solidUI) runs `agui/registry/build.mjs`, which checks that mapping against solidUI's `catalog.ts` (unknown slug, undocumented prop, unmapped prop all fail the build) and writes `manifest.json`, printing the sha256 pin.
 
 Why a hand-written contract and not a generated one: `catalog.ts` documents the Solid API (compound components such as `Select` + `SelectItem`, JSX-valued props, callbacks), which is not what an agent should write. Of its 90 entries only a minority are expressible as plain JSON props, so the manifest is a curated JSON-facing layer (23 components) and the catalog is used to keep it honest. Components that need typed array props (Table, Chart, Tabs with panels) are not included yet: the spec has no typed `array` props.
 
@@ -183,4 +183,4 @@ Why a hand-written contract and not a generated one: `catalog.ts` documents the 
 agui registry check manifest.json --examples examples.json
 ```
 
-Errors: unknown prop types, defaults that are not in the enum or not the right type, empty enums, children rules naming components that do not exist, bad event payloads, a version that is not `major.minor.patch`. Warnings: components, props and events without descriptions (an agent chooses by reading them). With `--examples` (a list of `{name, doc}` or `{name, code}`; `registry/solidui/gallery.json` is one) every example must compile with no errors and every component must be used by at least one example. Exit code 1 on errors; `--json` for a machine-readable report.
+Errors: unknown prop types, defaults that are not in the enum or not the right type, empty enums, children rules naming components that do not exist, bad event payloads, a version that is not `major.minor.patch`. Warnings: components, props and events without descriptions (an agent chooses by reading them). With `--examples` (a list of `{name, doc}` or `{name, code}`; `vendor/solidui/gallery.json` is one) every example must compile with no errors and every component must be used by at least one example. Exit code 1 on errors; `--json` for a machine-readable report.

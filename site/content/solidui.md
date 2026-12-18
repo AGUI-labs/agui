@@ -7,7 +7,7 @@ order: 13
 
 # Use AGUI with solidUI (your UI library)
 
-You do not rewrite your component library to use AGUI. You put **two thin layers** on top of it, and the library stays exactly as it is. solidUI is the worked example: 53 of its components are exposed to agents, and the real Solid components draw them.
+You do not rewrite your component library to use AGUI. You put **two thin layers** on top of it, and the library stays exactly as it is. solidUI is the worked example: 73 of its components are exposed to agents, and the real Solid components draw them.
 
 ## What you will learn
 
@@ -28,7 +28,7 @@ Your library (solidUI, unchanged)
 | Layer | What it is | Where it is for solidUI |
 |---|---|---|
 | **Your library** | The components you already have | `src/components/_common/*` (Button, Card, Select, Modal...) |
-| **1. Manifest** | Names the components an agent may use: props, events, children, a sentence on when to use each | `registry/solidui/manifest.json`, published at `https://solid-ui-eta.vercel.app/agui/manifest.json` |
+| **1. Manifest** | Names the components an agent may use: props, events, children, a sentence on when to use each | `vendor/solidui/manifest.json`, published at `https://solid-ui-eta.vercel.app/agui/manifest.json` |
 | **2. Adapter** | A function per component that reads AGUI's props and draws your real component | `src/agui/components.tsx` and `src/agui/solidHost.tsx` |
 
 The agent only ever sees layer 1. That is why it cannot use a component you did not list, and why you can swap layer 2 for another framework later.
@@ -47,7 +47,7 @@ ok: no errors (0 warning(s))
 
 (Version `solidui@0.3.0`. If the hash ever stops matching, AGUI refuses the file, which means the library changed and you should look before you trust it. More on pinning in [Connect an external registry](#/registries).)
 
-The 53 components are on the [components page](#/components). Here is a document written for exactly that registry. It is the kind of thing an agent produces from "a settings card with a notifications switch and a plan picker":
+The 73 components are on the [components page](#/components). Here is a document written for exactly that registry. It is the kind of thing an agent produces from "a settings card with a notifications switch and a plan picker":
 
 ```agui-live title=settings rows=60
 {
@@ -103,7 +103,7 @@ A small wrapper (`solidHost.tsx`, about 50 lines) turns each of these functions 
 ## Put AGUI on top of your own library: the steps
 
 1. **Pick the components to expose.** Start small (10 to 25). Everything you list is something an agent may use, so leave out anything dangerous or confusing.
-2. **Write the manifest.** One entry per component: `semantics` (when to use it), `props` with types, enums and defaults, `events` with payloads, `children`. Copy the style of `registry/solidui/manifest.json`. Free-form `class` and `style` props invite guessing, so leave them out.
+2. **Write the manifest.** One entry per component: `semantics` (when to use it), `props` with types, enums and defaults, `events` with payloads, `children`. Copy the style of `vendor/solidui/manifest.json`. Free-form `class` and `style` props invite guessing, so leave them out.
 3. **Write the adapter.** One small function per component, like `Button` above. Map each AGUI prop to your component's prop; call `emit` from its event handlers.
 4. **Check the registry.** Every example must compile and every component must be used by one:
 

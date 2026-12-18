@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { generate, makeAsk, PROVIDERS, systemPrompt } from "../site/src/ai-llm.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MANIFEST = { solidui: "registry/solidui/manifest.json", native: "registry/minimal-ui/manifest.json" };
+const MANIFEST = { solidui: "vendor/solidui/manifest.json", native: "registry/minimal-ui/manifest.json" };
 const REGISTRY_ID = { solidui: "solidui", native: "minimal-ui" };
 
 /** The compiler as the loop's `compile` function: the real binary, the same JSON report the playground gets. */

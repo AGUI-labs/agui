@@ -108,7 +108,7 @@ For LM Studio use `http://localhost:1234/v1` and the model name shown in its ser
 The whole interface is a program that reads a document and prints a report:
 
 ```sh
-printf '%s' "$DOC" | agui check - --registry registry/solidui/manifest.json --json
+printf '%s' "$DOC" | agui check - --registry vendor/solidui/manifest.json --json
 ```
 
 The exit code is 0 when valid and 1 when not. The JSON on stdout has `ok`, `errors`, `warnings` and `diagnostics`; each diagnostic has `code`, `message`, `pointer` (a JSON Pointer) and sometimes `hint` (`didYouMean`, `allowed`). Send the diagnostics back to your model as the next message. That is the entire fix loop (the loop script is 60 lines; read it).

@@ -29,7 +29,7 @@ build   validate and write the compiled artifact (compact JSON; --pretty for rea
         generated keys: use it for what ships to a runtime)
 registry check   is this manifest something agents can rely on? Errors: wrong types, bad defaults, enums that don't match,
         children rules naming unknown components. Warnings: missing descriptions. With --examples <file> (a list of
-        {name, doc} or {name, code}, like registry/solidui/gallery.json) every example must compile and every component must be
+        {name, doc} or {name, code}, like vendor/solidui/gallery.json) every example must compile and every component must be
         used by at least one example.
 ssr     agui ssr <artifact.json | -> [-o <out.html>] [--json]
         Runs a built artifact once and writes the first screen as HTML (Native kit, registry minimal-ui). The browser then

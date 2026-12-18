@@ -40,7 +40,7 @@ function callModel(system, prompt, model, signal) {
 export function compile(document, reg, id = "doc") {
   const f = path.join(work, `${id}.json`), a = path.join(work, `${id}.artifact.json`);
   fs.writeFileSync(f, document);
-  const r = spawnSync(AGUI, ["build", f, "--registry", path.join(root, `registry/${reg}/manifest.json`), "--strip", "-o", a, "--json"], { encoding: "utf8", env: studioEnv });
+  const r = spawnSync(AGUI, ["build", f, "--registry", ["registry", "vendor"].map((d) => path.join(root, d, reg, "manifest.json")).find((f) => fs.existsSync(f)), "--strip", "-o", a, "--json"], { encoding: "utf8", env: studioEnv });
   let diags = [];
   try { diags = JSON.parse(r.stdout || "{}").diagnostics ?? []; } catch { /* not JSON: leave empty, the exit code decides */ }
   const errors = diags.filter((d) => d.severity === "error"), warnings = diags.filter((d) => d.severity === "warning");

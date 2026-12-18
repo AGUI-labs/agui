@@ -567,7 +567,7 @@ mod tests {
 
     #[test]
     fn another_registry_is_refused_with_a_clear_message() {
-        let reg = InMemory(Manifest::load(&root().join("registry/solidui/manifest.json")).unwrap());
+        let reg = InMemory(Manifest::load(&root().join("vendor/solidui/manifest.json")).unwrap());
         let doc = std::fs::read_to_string(root().join("spec/examples/solidui-counter.json")).unwrap();
         let a = compile(&doc, &reg).artifact.expect("compiles");
         let err = render_html(&serde_json::to_string(&a).unwrap()).unwrap_err();

@@ -28,7 +28,7 @@ An AGUI document is data. It is not a program. That gives AGUI safety properties
 By default any `https://` server is allowed. For an agent that writes documents for your product, set a list. Every other server then becomes an error the agent must fix (UI4006):
 
 ```sh
-agui check doc.json --registry registry/solidui/manifest.json --allow-host api.example.com --allow-host "*.example.org"
+agui check doc.json --registry vendor/solidui/manifest.json --allow-host api.example.com --allow-host "*.example.org"
 AGUI_ALLOW_HOSTS=api.example.com agui check doc.json --registry ...
 agui check doc.json --registry ... --deny-external        # no external server at all
 ```

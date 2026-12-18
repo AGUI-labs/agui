@@ -4,7 +4,7 @@ use agui_registry::{InMemory, Manifest};
 use serde_json::{json, Value};
 
 fn reg() -> InMemory {
-    InMemory(Manifest::load(&std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../registry/solidui/manifest.json")).unwrap())
+    InMemory(Manifest::load(&std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../vendor/solidui/manifest.json")).unwrap())
 }
 fn codes(columns: Value) -> Vec<(String, String)> {
     let doc = json!({"specVersion": "1", "meta": {"registry": "solidui"}, "root": {"kind": "component", "name": "Footer", "props": {"columns": columns}}});

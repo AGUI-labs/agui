@@ -104,7 +104,7 @@ const groups = ["Start here", "Tutorials", "Reference", "For AI agents"];
 const CATS = ["Inputs & Controls", "Layout & Surfaces", "Overlays & Floating", "Navigation & Disclosure", "Data & Feedback", "Icons & Utilities", "AI", "Wasm", "WebGPU", "Accessibility"];
 const catalog = JSON.parse(read("data/solid-catalog.json"));
 const AGUI_CAT = { Button: 0, Checkbox: 0, Select: 0, Switch: 0, Input: 0, MultiSelect: 0, DatePicker: 0, TimePicker: 0, Stack: 1, Row: 1, Grid: 1, Card: 1, Divider: 1, Heading: 1, Text: 1, Modal: 2, Tooltip: 2, Tabs: 3, Accordion: 3, Table: 4, Badge: 4, Avatar: 4, Image: 4, EmptyState: 4, Progress: 4, Spinner: 4, Skeleton: 4, Copyable: 4, StatusDot: 4 };
-const CAT_OF_AGUI_ALIAS = { Badge: "Pills", Skeleton: "Skeleton & Presets" };
+const CAT_OF_AGUI_ALIAS = { Badge: "Pills", Skeleton: "Skeleton & Presets", Toast: "Sooner", FileUpload: "UploadMedia" };
 const slugify = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const aguiNames = (r) => r.gallery.items.map((i) => i.name);
 const ENTRIES = { solidui: [], native: [] };
@@ -247,7 +247,7 @@ for (const r of Object.values(REGS)) {
       const other = REGS[r.key === "native" ? "solidui" : "native"], otherE = e.agui ? ENTRIES[other.key].find((x) => x.agui === e.agui) : null;
       const allow = lc?.children?.allow;
       const childRule = allow === undefined || allow === "none" ? "cannot contain other components" : allow === "any" ? "can contain any components" : "can contain: " + [].concat(allow).join(", ");
-      const solidMan = r.key === "native" ? "registry/minimal-ui/manifest.json" : "registry/solidui/manifest.json";
+      const solidMan = r.key === "native" ? "registry/minimal-ui/manifest.json" : "vendor/solidui/manifest.json";
       let livePart;
       if (it) { const controls = lprops.filter(([n, p]) => (p.enum || p.type === "boolean") && !["open", "checked", "value", "indeterminate"].includes(n)).slice(0, 3).map(([n, p]) => ({ prop: n, options: p.enum ?? [false, true], def: p.default })); lives.push({ code: it.code, title: it.name, reg: r.key, controls }); livePart = `<div data-live="${lives.length - 1}" data-kind="comp"></div><template class="cat"><div class="gap"><div class="cat-item"><div class="cat-name mono">${esc(e.agui)}</div><p>${esc(lc.semantics ?? "")}</p><div class="chips">${lprops.map(([n, p]) => `<span class="chipx">${n}: ${p.enum ? "enum" : p.type ?? "any"}${p.required ? "" : "?"}</span>`).join("")}${evs.map(([n]) => `<span class="chipx ev">on ${n}</span>`).join("")}</div></div>${e.cd ? `<div class="nh2">Usage in solidUI (TypeScript)</div>${codeBlock(e.cd.usageCode)}` : ""}</div></template>`; }
       else {

@@ -101,7 +101,7 @@ You can write the same component as a React or Solid component and wrap it. The 
 1. Mount a document that uses it, with your implementation: `mount(root, artifact, { ...solidUi, ...implementation })`. See [Run AGUI in your own app](/agui-docs/tutorial-embed).
 2. Pin the registry so agents always see the same version: use the link with `#sha256=<hash>` that `agui check` prints in its report.
 
-> Today solidUI's registry has 53 components. A shadcn (React) registry is planned: it needs only a manifest and a React implementation, because the compiler and runtime do not change.
+> Today solidUI's registry has 73 components. A shadcn (React) registry is planned: it needs only a manifest and a React implementation, because the compiler and runtime do not change.
 
 ## Next
 

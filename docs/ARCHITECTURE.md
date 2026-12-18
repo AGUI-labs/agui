@@ -688,7 +688,7 @@ There is simply no way to write these in AGUI:
 | **Studio** | Prompt in, UI out: model writes JSON, compiler checks, the fix loop sends errors back (up to 2 rounds), then it renders. Local server (`127.0.0.1`), no model tools, prompt up to 2,000 characters | `tools/studio` and solidUI `/agui/studio` |
 | **Playground** | Paste JSON into a page; the **wasm compiler** checks it live and shows hints; valid documents run | solidUI `/agui/playground` |
 | **Eval harness** | Runs many tasks through a model, checks validity, fix rounds, cost, behaviour (clicks in headless Chrome) and safety; compares AGUI with plain HTML+JS | `eval/` |
-| **Sync script** | Copies the runtime, compiler wasm, manifest, skill and demos into the solidUI repo | `tools/sync-solidui.mjs` |
+| **Sync script** | Copies the runtime, compiler wasm and skill into the solidUI repo (the registry is solidUI's own; `tools/vendor-solidui.mjs` pulls a pinned copy here) | `tools/sync-solidui.mjs` |
 
 ### The fix loop in numbers
 

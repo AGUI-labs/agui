@@ -7,7 +7,9 @@ fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 fn registry(name: &str) -> InMemory {
-    InMemory(Manifest::load(&root().join(format!("registry/{name}/manifest.json"))).unwrap())
+    // minimal-ui lives in registry/, solidui is a pinned copy of solidUI's own registry in vendor/
+    let dir = if name == "solidui" { "vendor" } else { "registry" };
+    InMemory(Manifest::load(&root().join(format!("{dir}/{name}/manifest.json"))).unwrap())
 }
 fn runtime(doc: &str, reg: &str) -> Runtime {
     let r = compile(doc, &registry(reg));

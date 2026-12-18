@@ -15,22 +15,26 @@ import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import { describeRegistry } from "../../eval/prompt.mjs";
+import { describeComponent, exampleFor, indexOf } from "./describe.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const AGUI = process.env.AGUI_BIN || path.join(root, "target/release/agui");
-const BUNDLED = fs.readdirSync(path.join(root, "registry")).filter((d) => fs.existsSync(path.join(root, "registry", d, "manifest.json")));
+// minimal-ui is the reference registry here; solidui is a pinned copy of solidUI's own registry (vendor/)
+const bundledFile = (n) => ["registry", "vendor"].map((d) => path.join(root, d, n, "manifest.json")).find((f) => fs.existsSync(f));
+const BUNDLED = ["registry", "vendor"].flatMap((d) => (fs.existsSync(path.join(root, d)) ? fs.readdirSync(path.join(root, d)) : [])).filter((n, i, a) => a.indexOf(n) === i && bundledFile(n));
 const ALLOW_LINKS = process.env.AGUI_MCP_ALLOW_LINKS === "1";
 const MAX_DOC = 200_000;
 
 const registryProp = { type: "string", description: `Registry to use. One of: ${BUNDLED.join(", ")}.${ALLOW_LINKS ? " Or an https link to a manifest, optionally pinned with #sha256=<hex>." : ""} Default: solidui.` };
 const TOOLS = [
   { name: "agui_language", description: "The guide to writing AGUI, a JSON UI language: document shape, nodes, state, expressions, events and actions, lists (each), resources, common mistakes. Read it once before writing a document.", inputSchema: { type: "object", properties: {} } },
-  { name: "agui_components", description: "The components of an AGUI registry: what each is for, its props (types, enums, defaults), events and what children it accepts. Only these can be used in a document.", inputSchema: { type: "object", properties: { registry: registryProp } } },
+  { name: "agui_components", description: "The components of an AGUI registry: what each is for, its props (types, enums, defaults), events and what children it accepts. Only these can be used in a document.", inputSchema: { type: "object", properties: { registry: registryProp, index: { type: "boolean", description: "true: only the names and a one-line purpose of every component (short). Then ask for the ones you need with agui_component." } } } },
+  { name: "agui_component", description: "One or more components of a registry in full: every prop (type, enum values, default, nested item fields), events with payloads, the children rule and a working example document. Use it for the components you are about to put in a document; call agui_components with index:true first to see what exists.", inputSchema: { type: "object", properties: { name: { description: "A component name, or an array of up to 10 names.", oneOf: [{ type: "string" }, { type: "array", items: { type: "string" }, maxItems: 10 }] }, registry: registryProp }, required: ["name"] } },
   { name: "agui_check", description: "Check an AGUI document (a JSON string) against a registry. Returns {ok, errors, warnings, diagnostics:[{code, message, pointer, hint}]}. pointer is a JSON Pointer to the problem; hint can hold didYouMean or allowed values. Fix every error and call again until ok is true. Warnings mean the UI will not behave as intended.", inputSchema: { type: "object", properties: { document: { type: "string", description: "The complete AGUI JSON document." }, registry: registryProp }, required: ["document"] } },
 ];
 
 function manifestFor(registry = "solidui") {
-  if (BUNDLED.includes(registry)) return path.join(root, "registry", registry, "manifest.json");
+  if (BUNDLED.includes(registry)) return bundledFile(registry);
   if (ALLOW_LINKS && /^https:\/\//.test(registry)) return registry;
   throw new Error(`unknown registry '${registry}'. Available: ${BUNDLED.join(", ")}${ALLOW_LINKS ? " or an https link" : ""}`);
 }
@@ -58,7 +62,23 @@ async function callTool(name, a = {}) {
       const m = manifestFor(a.registry);
       if (m.startsWith("https://")) throw new Error("agui_components reads bundled registries only");
       const manifest = JSON.parse(fs.readFileSync(m, "utf8"));
+      if (a.index === true) return text(`REGISTRY ${manifest.id}@${manifest.version} (index; call agui_component for the details of any of these)\n\n${indexOf(manifest)}`);
       return text(`REGISTRY ${manifest.id}@${manifest.version}\n\n${describeRegistry(manifest)}`);
+    }
+    if (name === "agui_component") {
+      const m = manifestFor(a.registry);
+      if (m.startsWith("https://")) throw new Error("agui_component reads bundled registries only");
+      const manifest = JSON.parse(fs.readFileSync(m, "utf8"));
+      const names = Array.isArray(a.name) ? a.name : [a.name];
+      if (!names.length || names.length > 10 || names.some((n) => typeof n !== "string")) throw new Error("name must be a component name or an array of 1 to 10 names");
+      const out = names.map((n) => {
+        if (!Object.hasOwn(manifest.components, n)) {
+          const near = Object.keys(manifest.components).filter((k) => k.toLowerCase().includes(n.toLowerCase()) || n.toLowerCase().includes(k.toLowerCase())).slice(0, 3);
+          throw new Error(`no component '${n}' in registry '${manifest.id}'.${near.length ? ` Did you mean ${near.join(", ")}?` : ""} Call agui_components with index:true for the list.`);
+        }
+        return describeComponent(manifest, n, exampleFor(root, manifest.id, n));
+      });
+      return text(`REGISTRY ${manifest.id}@${manifest.version}\n\n${out.join("\n\n---\n\n")}`);
     }
     if (name === "agui_check") {
       if (typeof a.document !== "string" || !a.document.trim()) throw new Error("document must be a non-empty string");

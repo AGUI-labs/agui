@@ -13,7 +13,7 @@ for (const n of ["counter", "greeting", "signup"]) {
   if (r.status) process.exit(r.status);
 }
 {
-  const r = spawnSync("node", [path.join(root, "tools/preview/preview.mjs"), path.join(root, "spec/examples/solidui-form.json"), path.join(outDir, "solidui-form.html"), "--registry", path.join(root, "registry/solidui/manifest.json")], { stdio: "inherit" });
+  const r = spawnSync("node", [path.join(root, "tools/preview/preview.mjs"), path.join(root, "spec/examples/solidui-form.json"), path.join(outDir, "solidui-form.html"), "--registry", path.join(root, "vendor/solidui/manifest.json")], { stdio: "inherit" });
   if (r.status) process.exit(r.status);
 }
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });

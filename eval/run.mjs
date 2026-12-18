@@ -4,7 +4,7 @@
 //
 //   node eval/run.mjs [--model sonnet] [--limit 6] [--tasks id1,id2] [--tasks-file tasks.stretch.json]
 //                     [--gens agui,html] [--max-fix 3] [--concurrency 3] [--render]
-//   --registry <dir under registry/>  default minimal-ui; solidui uses registry/solidui
+//   --registry <name>  default minimal-ui (registry/minimal-ui); solidui uses vendor/solidui (a copy of solidUI's own registry)
 //   --behave  after rendering, run eval/behaviour.json click/type/assert scenarios (agui only)
 //   --fix-warnings  feed validator warnings into the fix loop too, not only errors
 //   --render  also screenshots every output (agui via tools/preview, html in Chrome) and writes gallery.html
@@ -29,7 +29,7 @@ const AGUI = path.join(root, "target/release/agui");
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > -1 ? process.argv[i + 1] : d; };
 const REG = arg("--registry", "minimal-ui");
-const MANIFEST = path.join(root, `registry/${REG}/manifest.json`);
+const MANIFEST = path.join(root, `${REG === "solidui" ? "vendor" : "registry"}/${REG}/manifest.json`);
 const MODEL = arg("--model", "sonnet");
 const LIMIT = Number(arg("--limit", "0"));
 const ONLY = arg("--tasks", "");

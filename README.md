@@ -96,19 +96,19 @@ To only check and build documents, Rust is enough.
 
 ```sh
 # check a document (exit code 1 when there are errors)
-agui check counter.json --registry registry/solidui/manifest.json
+agui check counter.json --registry vendor/solidui/manifest.json
 
 # machine-readable report for scripts and agents
-agui check counter.json --registry registry/solidui/manifest.json --json
+agui check counter.json --registry vendor/solidui/manifest.json --json
 
 # read the document from stdin (agents that hold the text, not a file)
-cat counter.json | agui check - --registry registry/solidui/manifest.json
+cat counter.json | agui check - --registry vendor/solidui/manifest.json
 
 # write the compiled artifact the runtime runs
-agui build counter.json --registry registry/solidui/manifest.json --strip -o counter.artifact.json
+agui build counter.json --registry vendor/solidui/manifest.json --strip -o counter.artifact.json
 
 # lint a registry (and require every example in it to compile)
-agui registry check registry/solidui/manifest.json --examples ../solidUI/src/agui/gallery.json
+agui registry check vendor/solidui/manifest.json --examples ../solidUI/src/agui/gallery.json
 
 # the first screen as HTML for server rendering (Native kit); the browser mounts over it with { hydrate: true }
 agui ssr counter.artifact.json -o counter.html
@@ -117,7 +117,7 @@ agui ssr counter.artifact.json -o counter.html
 agui check counter.json --registry "https://example.com/agui/manifest.json#sha256=<hash>"
 
 # only let a document talk to servers you trust
-agui check counter.json --registry registry/solidui/manifest.json --allow-host api.example.com --deny-external
+agui check counter.json --registry vendor/solidui/manifest.json --allow-host api.example.com --deny-external
 ```
 
 The `--json` report has `ok`, `errors`, `warnings`, the `registry {id, version, hash}` that was used, and `diagnostics[]` (each with `code`, `severity`, `message`, `pointer`, `hint`). Error codes are in [`spec/diagnostics.md`](spec/diagnostics.md).
@@ -255,7 +255,8 @@ node tools/mcp/test.mjs                      # MCP protocol checks
 node tools/check-skill.mjs                   # the examples in the skill compile
 node tools/studio/server.mjs                 # local prompt-to-preview Studio (uses the claude CLI)
 node eval/run.mjs --limit 3                  # agent eval (uses the claude CLI)
-node tools/sync-solidui.mjs --to ../solidUI  # refresh what solidUI's AGUI pages show
+node tools/sync-solidui.mjs --to ../solidUI  # push the wasm runtime, compiler and skill into solidUI
+node tools/vendor-solidui.mjs --from ../solidUI  # pull solidUI's own registry here as a pinned copy (vendor/solidui)
 ```
 
 The helper tools need `cd tools && npm install` once (ajv, puppeteer-core).

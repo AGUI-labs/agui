@@ -7,7 +7,7 @@ import { cliCompile, runBench, summarize, table } from "./bench-model.mjs";
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const manifest = path.join(root, "registry/solidui/manifest.json");
+const manifest = path.join(root, "vendor/solidui/manifest.json");
 const GOOD = JSON.stringify({ specVersion: "1", root: { kind: "component", name: "Text", props: { text: "hi" } } });
 const BAD = JSON.stringify({ specVersion: "1", root: { kind: "component", name: "Texxt", props: { text: "hi" } } });
 const reply = (text) => ({ ok: true, json: async () => ({ content: [{ type: "text", text }] }) });

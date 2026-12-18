@@ -90,7 +90,7 @@ Save this as `counter.json`:
 The compiler checks a document against a **registry**, the list of components it may use. Two registries ship with AGUI. Check against the solidUI one:
 
 ```sh
-agui check counter.json --registry registry/solidui/manifest.json
+agui check counter.json --registry vendor/solidui/manifest.json
 ```
 
 ```
@@ -114,16 +114,16 @@ Handy variations:
 
 ```sh
 # read the document from stdin (for scripts and AI agents)
-cat counter.json | agui check - --registry registry/solidui/manifest.json
+cat counter.json | agui check - --registry vendor/solidui/manifest.json
 
 # one JSON object as the answer, exit code 1 when there are errors
-agui check counter.json --registry registry/solidui/manifest.json --json
+agui check counter.json --registry vendor/solidui/manifest.json --json
 
 # use a registry published as a link, pinned to one exact version by its hash
 agui check counter.json --registry "https://your-site.com/agui/manifest.json#sha256=<hash>"
 
 # only let the document talk to servers you trust
-agui check counter.json --registry registry/solidui/manifest.json --allow-host api.example.com
+agui check counter.json --registry vendor/solidui/manifest.json --allow-host api.example.com
 ```
 
 Every option is in the [CLI reference](/agui-docs/reference-cli).
@@ -133,7 +133,7 @@ Every option is in the [CLI reference](/agui-docs/reference-cli).
 `check` only validates. `build` also writes the **artifact**, the checked and frozen version the runtime runs:
 
 ```sh
-agui build counter.json --registry registry/solidui/manifest.json --strip -o counter.artifact.json
+agui build counter.json --registry vendor/solidui/manifest.json --strip -o counter.artifact.json
 ```
 
 ```

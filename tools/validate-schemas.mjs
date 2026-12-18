@@ -18,7 +18,7 @@ let bad = 0;
 const fail = (m) => { bad++; console.log("FAIL", m); };
 const show = (v) => JSON.stringify((v.errors || []).slice(0, 3).map((e) => `${e.instancePath} ${e.message}`));
 
-for (const r of ["minimal-ui", "solidui"]) if (!vManifest(read(`registry/${r}/manifest.json`))) fail(`manifest ${r}: ` + show(vManifest));
+for (const r of ["minimal-ui", "solidui"]) if (!vManifest(read(r === "solidui" ? "vendor/solidui/manifest.json" : `registry/${r}/manifest.json`))) fail(`manifest ${r}: ` + show(vManifest));
 // the schema is strict on purpose (it is also what a model is held to): these must be rejected
 const goodComp = { semantics: "s", props: { label: { type: "string", description: "d" } }, children: { allow: "none" } };
 for (const [why, m] of Object.entries({

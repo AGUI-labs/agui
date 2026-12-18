@@ -45,7 +45,7 @@ async function ask(messages) {
 }
 
 function check(doc) {
-  const r = spawnSync(AGUI, ["check", "-", "--registry", path.join(root, `registry/${REG}/manifest.json`), "--json"], { input: doc, encoding: "utf8" });
+  const r = spawnSync(AGUI, ["check", "-", "--registry", ["registry", "vendor"].map((d) => path.join(root, d, REG, "manifest.json")).find((f) => fs.existsSync(f)), "--json"], { input: doc, encoding: "utf8" });
   try { return JSON.parse(r.stdout).diagnostics.filter((d) => d.severity === "error"); }
   catch { return [{ code: "UI0000", message: (r.stderr || "the compiler gave no answer").slice(0, 300), pointer: "" }]; }
 }

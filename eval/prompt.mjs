@@ -22,7 +22,7 @@ export function describeRegistry(m) {
 }
 
 export function buildAguiSystem({ root, reg = "minimal-ui", arm = "base", indent = false }) {
-const manifest = JSON.parse(fs.readFileSync(path.join(root, `registry/${reg}/manifest.json`), "utf8"));
+const manifest = JSON.parse(fs.readFileSync(["registry", "vendor"].map((d) => path.join(root, d, reg, "manifest.json")).find((f) => fs.existsSync(f)), "utf8"));
 const example = fs.readFileSync(path.join(root, reg === "solidui" ? "spec/examples/solidui-counter.json" : "spec/examples/counter.json"), "utf8");
 
 // How the model is told about lists, data and resources (what the arms of the experiment differ in):

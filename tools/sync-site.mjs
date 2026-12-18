@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // node tools/sync-site.mjs [--from ../solidUI]
 // Refreshes what the docs site (site/) shows about solidUI, so it never lags behind the registry:
-//   site/data/manifest.json, gallery.json, lists.json   from registry/solidui (built here)
+//   site/data/manifest.json, gallery.json, lists.json   from vendor/solidui (solidUI's registry, pulled by tools/vendor-solidui.mjs)
 //   site/data/solid-catalog.json                        solidUI's own component catalog (src/inspector/catalog.ts, read with bun)
 //   site/kit/agui-kit.js + .css                         the real solidUI components, bundled (vite.agui-kit.config.ts in solidUI)
-// Run it after changing registry/solidui/source.json, examples.mjs or any solidUI component, then `node site/build.mjs`.
+// Run it after changing solidUI's agui/registry or any solidUI component, then `node site/build.mjs`.
 // (tools/sync-solidui.mjs is the other direction: AGUI -> solidUI's own /agui pages.) Needs bun and a built agui binary.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -16,10 +16,9 @@ const from = path.resolve(process.argv.includes("--from") ? process.argv[process
 if (!fs.existsSync(path.join(from, "src/agui"))) { console.error(`not a solidUI checkout: ${from}`); process.exit(1); }
 const run = (cmd, args, opts = {}) => { const r = spawnSync(cmd, args, { stdio: opts.capture ? ["ignore", "pipe", "inherit"] : "inherit", cwd: opts.cwd, encoding: "utf8", maxBuffer: 64 << 20 }); if (r.status) { console.error(`${cmd} ${args.join(" ")} failed`); process.exit(r.status || 1); } return r.stdout; };
 const data = path.join(root, "site/data");
-run("node", [path.join(root, "registry/solidui/build.mjs")]);
-fs.copyFileSync(path.join(root, "registry/solidui/manifest.json"), path.join(data, "manifest.json"));
-run("node", [path.join(root, "registry/solidui/gallery.mjs"), "--out", path.join(data, "gallery.json")]);
-run("node", [path.join(root, "registry/solidui/demos-build.mjs"), "--out", path.join(data, "lists.json")]);
+run("node", [path.join(root, "tools/vendor-solidui.mjs"), "--from", from, "--build"]);
+fs.copyFileSync(path.join(root, "vendor/solidui/manifest.json"), path.join(data, "manifest.json"));
+for (const f of ["gallery.json", "lists.json"]) fs.copyFileSync(path.join(root, "vendor/solidui", f), path.join(data, f));
 // the catalog: a throwaway script in a temp folder, so nothing is left in either repo
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-catalog-"));
 const script = path.join(tmp, "cat.ts");

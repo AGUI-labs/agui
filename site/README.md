@@ -13,7 +13,7 @@ node site/serve.mjs         # http://localhost:4300   (node site/serve.mjs 8080 
 | Path | What it is |
 |---|---|
 | `content/*.md` | The pages. Frontmatter: `title`, `description`, `group`, `order`. A fenced block starting with `agui-live` becomes an editable example (`mock=weather` picks a fake API) |
-| `data/` | `manifest.json` (the registry), `gallery.json` (one example per component), `lists.json` (list and API demos). Refresh them with `node tools/sync-solidui.mjs` |
+| `data/` | `manifest.json` (the registry), `gallery.json` (one example per component), `lists.json` (list and API demos). Refresh them with `node tools/sync-site.mjs` (it pulls solidUI's registry into `vendor/solidui` first) |
 | `src/` | `style.css` and `app.js` (routing, live examples, playground) |
 | `build.mjs`, `serve.mjs` | Build and local server |
 
@@ -25,4 +25,4 @@ The same pages also exist inside solidUI at `/agui-docs`. `site/content` is the 
 
 ## Two component sets
 
-The sidebar has two accordions (opening one closes the other): **solidUI** (all components of the solidUI library (89 entries now) in six categories, taken from solidUI's own catalog in `data/solid-catalog.json`; the ones in the AGUI registry, 53 today, also run live) and **Native** (29 AGUI components drawn with plain DOM, `src/native.css`). Every component page has JSON / Catalog / Preview Catalog tabs, Import, Details & Behavior and API & Props. Components without an AGUI registry entry show their real import, notes and props and say so. There is also a Benchmarks page (numbers from `eval/` and `tools/bench-runtime.mjs`) and a Playground. Refresh the catalog with `bun` from solidUI's `src/inspector/catalog.ts`.
+The sidebar has two accordions (opening one closes the other): **solidUI** (all components of the solidUI library (89 entries now) in six categories, taken from solidUI's own catalog in `data/solid-catalog.json`; the ones in the AGUI registry, 73 today, also run live) and **Native** (29 AGUI components drawn with plain DOM, `src/native.css`). Every component page has JSON / Catalog / Preview Catalog tabs, Import, Details & Behavior and API & Props. Components without an AGUI registry entry show their real import, notes and props and say so. There is also a Benchmarks page (numbers from `eval/` and `tools/bench-runtime.mjs`) and a Playground. Refresh the catalog with `bun` from solidUI's `src/inspector/catalog.ts`.
