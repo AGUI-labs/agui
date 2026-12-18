@@ -1,30 +1,30 @@
 ---
 title: Get started
-description: Check your first Luna document, break it on purpose, and run it in a web page. About ten minutes.
+description: Check your first AGUI document, break it on purpose, and run it in a web page. About ten minutes.
 group: Start here
 order: 2
 ---
 
 # Get started
 
-By the end of this page you will have checked a Luna document with the real compiler, read an error the way an AI agent reads it, and shown the result in a web page. Nothing here needs an API key.
+By the end of this page you will have checked an AGUI document with the real compiler, read an error the way an AI agent reads it, and shown the result in a web page. Nothing here needs an API key.
 
-> **Just want to look?** Open the [playground](#/playground) and edit a document in your browser. It needs nothing installed. Come back here when you want to use Luna in your own project.
+> **Just want to look?** Open the [playground](#/playground) and edit a document in your browser. It needs nothing installed. Come back here when you want to use AGUI in your own project.
 
-## How Luna fits into your app
+## How AGUI fits into your app
 
-Luna has a part for the agent's side and a part for your page:
+AGUI has a part for the agent's side and a part for your page:
 
 | Part | What it does | Where it runs |
 |---|---|---|
 | **Registry** (a JSON file) | Lists the components an agent may use | Read by the agent and the compiler |
-| **Compiler** (`luna` command) | Checks a document and explains mistakes | Your computer, a server or CI. Also in the browser as wasm |
+| **Compiler** (`agui` command) | Checks a document and explains mistakes | Your computer, a server or CI. Also in the browser as wasm |
 | **Runtime** (wasm) | Keeps state and works out what to change | The browser |
 | **Host and components** | Turn the runtime's instructions into real buttons and cards | The browser, using your UI library |
 
 ## What you will learn
 
-1. **Install the `luna` tool** and check it runs.
+1. **Install the `agui` tool** and check it runs.
 2. **Check a document**, then break it and read the error.
 3. **Build an artifact**: the checked, frozen form the runtime runs.
 4. **Show it in a web page** with the browser SDK.
@@ -33,30 +33,30 @@ Pick the path that matches today:
 
 | I want to... | Use | Needs |
 |---|---|---|
-| Try Luna now | The [playground](#/playground) | Nothing |
-| Check or build documents (by hand, in scripts, with an AI) | The `luna` command | Rust |
-| Show a Luna UI in my own web app | The browser SDK (`packages/web`, called `@luna/web`) | Rust once to build it, Node for your app |
+| Try AGUI now | The [playground](#/playground) | Nothing |
+| Check or build documents (by hand, in scripts, with an AI) | The `agui` command | Rust |
+| Show an AGUI UI in my own web app | The browser SDK (`packages/web`, called `@agui/web`) | Rust once to build it, Node for your app |
 
 ## Step 1: Install the tool
 
 The compiler is written in Rust, so you build it with `cargo`.
 
-1. Install Rust from [rustup.rs](https://rustup.rs). Luna needs a recent stable Rust (it is developed on 1.97).
+1. Install Rust from [rustup.rs](https://rustup.rs). AGUI needs a recent stable Rust (it is developed on 1.97).
 2. Get the source and build it:
 
 ```sh
-git clone <your Luna repository> luna
-cd luna
+git clone <your AGUI repository> agui
+cd agui
 cargo build --release
 ```
 
-The program is now at `target/release/luna`. Add that folder to your `PATH`, or call it by its full path. Run it with no arguments to see its usage:
+The program is now at `target/release/agui`. Add that folder to your `PATH`, or call it by its full path. Run it with no arguments to see its usage:
 
 ```sh
-target/release/luna
+target/release/agui
 ```
 
-> There is no `cargo install luna` yet, because Luna is not on crates.io. Until then, build from source.
+> There is no `cargo install agui` yet, because AGUI is not on crates.io. Until then, build from source.
 
 You do **not** need Node, wasm tools or Chrome just to check and build documents. These are optional:
 
@@ -87,10 +87,10 @@ Save this as `counter.json`:
 }
 ```
 
-The compiler checks a document against a **registry**, the list of components it may use. Two registries ship with Luna. Check against the solidUI one:
+The compiler checks a document against a **registry**, the list of components it may use. Two registries ship with AGUI. Check against the solidUI one:
 
 ```sh
-luna check counter.json --registry registry/solidui/manifest.json
+agui check counter.json --registry registry/solidui/manifest.json
 ```
 
 ```
@@ -114,26 +114,26 @@ Handy variations:
 
 ```sh
 # read the document from stdin (for scripts and AI agents)
-cat counter.json | luna check - --registry registry/solidui/manifest.json
+cat counter.json | agui check - --registry registry/solidui/manifest.json
 
 # one JSON object as the answer, exit code 1 when there are errors
-luna check counter.json --registry registry/solidui/manifest.json --json
+agui check counter.json --registry registry/solidui/manifest.json --json
 
 # use a registry published as a link, pinned to one exact version by its hash
-luna check counter.json --registry "https://your-site.com/luna/manifest.json#sha256=<hash>"
+agui check counter.json --registry "https://your-site.com/agui/manifest.json#sha256=<hash>"
 
 # only let the document talk to servers you trust
-luna check counter.json --registry registry/solidui/manifest.json --allow-host api.example.com
+agui check counter.json --registry registry/solidui/manifest.json --allow-host api.example.com
 ```
 
-Every option is in the [CLI reference](/luna-docs/reference-cli).
+Every option is in the [CLI reference](/agui-docs/reference-cli).
 
 ## Step 3: Build an artifact
 
 `check` only validates. `build` also writes the **artifact**, the checked and frozen version the runtime runs:
 
 ```sh
-luna build counter.json --registry registry/solidui/manifest.json --strip -o counter.artifact.json
+agui build counter.json --registry registry/solidui/manifest.json --strip -o counter.artifact.json
 ```
 
 ```
@@ -163,14 +163,14 @@ Then, in a page served over http (wasm cannot load from a `file://` address):
 </script>
 ```
 
-`solidUi` is a ready set of plain-DOM components for the solidui registry. To draw with your own React or Solid components instead, see [Run Luna in your own app](/luna-docs/tutorial-embed) and [Components](/luna-docs/tutorial-components).
+`solidUi` is a ready set of plain-DOM components for the solidui registry. To draw with your own React or Solid components instead, see [Run AGUI in your own app](/agui-docs/tutorial-embed) and [Components](/agui-docs/tutorial-components).
 
 ## Other fast paths
 
 - **Let an AI write the document.** Open the [AI Playground](#/ai), paste your own API key, and describe a screen. The key stays in your browser tab.
-- **Teach your own agent.** Give it the [agent skill](/luna-docs/agent-skill) and a registry. [Use Luna with an AI agent](/luna-docs/ai-agents) shows how, including the MCP server.
-- **Bring your own design system.** [Registries](/luna-docs/registries) explains how to turn a component library into a registry.
+- **Teach your own agent.** Give it the [agent skill](/agui-docs/agent-skill) and a registry. [Use AGUI with an AI agent](/agui-docs/ai-agents) shows how, including the MCP server.
+- **Bring your own design system.** [Registries](/agui-docs/registries) explains how to turn a component library into a registry.
 
 ## Next
 
-Work through the tutorials in order. Each one has an example you can edit and run on the page: [Your first UI](/luna-docs/tutorial-first-ui), [State and actions](/luna-docs/tutorial-state), [Functions](/luna-docs/tutorial-functions), [Show and hide](/luna-docs/tutorial-visibility), [Lists](/luna-docs/tutorial-lists), [API calls](/luna-docs/tutorial-api).
+Work through the tutorials in order. Each one has an example you can edit and run on the page: [Your first UI](/agui-docs/tutorial-first-ui), [State and actions](/agui-docs/tutorial-state), [Functions](/agui-docs/tutorial-functions), [Show and hide](/agui-docs/tutorial-visibility), [Lists](/agui-docs/tutorial-lists), [API calls](/agui-docs/tutorial-api).

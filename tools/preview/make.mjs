@@ -10,9 +10,9 @@ if (!artifactPath || !out) { console.error("usage: make.mjs <artifact.json> <out
 const art = fs.readFileSync(artifactPath, "utf8").replace(/</g, "\\u003c");
 const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luna preview</title><style>${fs.readFileSync(path.join(here, "style.css"), "utf8")}</style></head>
-<body><div id="luna-root"></div><div id="luna-status">luna preview</div>
-<script>window.__LUNA_ARTIFACT__ = ${art};</script>
+<title>AGUI preview</title><style>${fs.readFileSync(path.join(here, "style.css"), "utf8")}</style></head>
+<body><div id="agui-root"></div><div id="agui-status">agui preview</div>
+<script>window.__AGUI_ARTIFACT__ = ${art};</script>
 <script>${fs.readFileSync(path.join(here, "render.js"), "utf8")}</script></body></html>
 `;
 fs.writeFileSync(out, html);

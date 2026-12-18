@@ -1,8 +1,8 @@
-# Luna architecture, explained from zero
+# AGUI architecture, explained from zero
 
 Last updated: 17 December 2026. This file describes what the code does today. (The older TypeScript-runtime design is kept in `docs/archive/ARCHITECTURE-v0-typescript-runtime.md` for history; it no longer matches the code.)
 
-**Who this is for.** Someone who has never built a compiler or a UI framework. Every idea is introduced with a plain example before the technical name. If you only read three parts, read [1. The idea](#1-the-idea-in-one-minute), [3. One example from start to finish](#3-one-example-from-start-to-finish) and [11. Safety](#11-safety-what-luna-blocks-and-what-it-does-not).
+**Who this is for.** Someone who has never built a compiler or a UI framework. Every idea is introduced with a plain example before the technical name. If you only read three parts, read [1. The idea](#1-the-idea-in-one-minute), [3. One example from start to finish](#3-one-example-from-start-to-finish) and [11. Safety](#11-safety-what-agui-blocks-and-what-it-does-not).
 
 ---
 
@@ -12,13 +12,13 @@ Last updated: 17 December 2026. This file describes what the code does today. (T
 2. [Words you will meet](#2-words-you-will-meet)
 3. [One example from start to finish](#3-one-example-from-start-to-finish)
 4. [The big picture](#4-the-big-picture)
-5. [The Luna document (what the AI writes)](#5-the-luna-document-what-the-ai-writes)
+5. [The AGUI document (what the AI writes)](#5-the-agui-document-what-the-ai-writes)
 6. [The registry (the menu of components)](#6-the-registry-the-menu-of-components)
 7. [The compiler (the strict checker)](#7-the-compiler-the-strict-checker)
 8. [The artifact (the checked, frozen document)](#8-the-artifact-the-checked-frozen-document)
 9. [The runtime (the brain that keeps state)](#9-the-runtime-the-brain-that-keeps-state)
 10. [The host and the components (the hands)](#10-the-host-and-the-components-the-hands)
-11. [Safety: what Luna blocks and what it does not](#11-safety-what-luna-blocks-and-what-it-does-not)
+11. [Safety: what AGUI blocks and what it does not](#11-safety-what-agui-blocks-and-what-it-does-not)
 12. [The tools around the core](#12-the-tools-around-the-core)
 13. [How we know it works](#13-how-we-know-it-works)
 14. [Map of the repository](#14-map-of-the-repository)
@@ -36,15 +36,15 @@ Today, when an AI builds a web page, it writes code in some framework (React, So
 - The code **can do anything** a web page can do, including things you did not want (send cookies somewhere, load a script from a stranger).
 - When the code is wrong, the error message is written for humans, not for the AI that has to fix it.
 
-Luna replaces "write code" with "**fill in a form**". Think of a restaurant order form. The customer (the AI) cannot invent dishes; they tick items from a printed menu. The kitchen (Luna) checks the form, and if something is wrong it says exactly which line and what is allowed instead ("`Buton` is not on the menu. Did you mean `Button`?").
+AGUI replaces "write code" with "**fill in a form**". Think of a restaurant order form. The customer (the AI) cannot invent dishes; they tick items from a printed menu. The kitchen (AGUI) checks the form, and if something is wrong it says exactly which line and what is allowed instead ("`Buton` is not on the menu. Did you mean `Button`?").
 
-So Luna is:
+So AGUI is:
 
 1. A **language** written in JSON (a plain data format, no code). The AI writes a JSON document that describes a UI.
 2. A **menu** of allowed components (the *registry*). The host decides the menu, not the AI.
 3. A **checker** (the *compiler*, written in Rust) that validates the document against the menu and answers every mistake precisely.
 4. An **engine** (the *runtime*, also Rust, compiled to WebAssembly) that keeps the UI's data and tells the page what to change when something happens.
-5. **Components** (buttons, cards, tables) that actually draw things. These are ordinary web code in any framework. Luna does not care which.
+5. **Components** (buttons, cards, tables) that actually draw things. These are ordinary web code in any framework. AGUI does not care which.
 
 The AI never picks a framework. The framework is the *host's* choice. That is the whole point.
 
@@ -63,7 +63,7 @@ The AI never picks a framework. The framework is the *host's* choice. That is th
 | **Binding** | A link from a prop to a state value: "show whatever `count` is right now". Written `{"bind": "state.count"}`. |
 | **Expression** | A tiny calculation written as data, like "count plus 1" or "if loading then 'wait' else 'ready'". |
 | **Event** | Something the user does: press a button, type in a box. |
-| **Action** | What Luna does in response to an event: set a state, go to another page, fetch data. |
+| **Action** | What AGUI does in response to an event: set a state, go to another page, fetch data. |
 | **Resource** | A declared web request (fetch some data from an address and put it in state). |
 | **Registry** | The list of allowed components and their props. Described by a *manifest*. |
 | **Manifest** | One JSON file that is the registry: component names, props, events, rules. No code. |
@@ -89,9 +89,9 @@ Follow one tiny UI all the way: **a counter with an Add button and a Reset butto
 
 > "A counter with an Add button and a Reset button, showing the count."
 
-### Step 2. The AI writes a Luna document
+### Step 2. The AI writes an AGUI document
 
-The AI has been told how Luna works (a short guide called the *skill*) and what components exist (the registry). It writes this:
+The AI has been told how AGUI works (a short guide called the *skill*) and what components exist (the registry). It writes this:
 
 ```json
 {
@@ -186,7 +186,7 @@ That "only recompute what depends on the changed value" idea is why the runtime 
 ### The whole path in one line
 
 ```
-words -> AI -> Luna JSON -> compiler (with registry) -> artifact -> runtime -> instructions -> host -> components -> screen
+words -> AI -> AGUI JSON -> compiler (with registry) -> artifact -> runtime -> instructions -> host -> components -> screen
                      ^______ errors with hints, back to the AI ______|
 ```
 
@@ -196,10 +196,10 @@ words -> AI -> Luna JSON -> compiler (with registry) -> artifact -> runtime -> i
 
 ```
                  +---------------------------+
-   You ------->  |  AI agent                 |  reads: the Luna skill, the component list
-  (a prompt)     |  writes a Luna document   |
+   You ------->  |  AI agent                 |  reads: the AGUI skill, the component list
+  (a prompt)     |  writes an AGUI document   |
                  +-------------+-------------+
-                               |  Luna JSON
+                               |  AGUI JSON
                                v
    Registry  -------->  +--------------+  errors + hints (JSON Pointer)
    (the menu)           |  COMPILER    | ------------------------------> back to the AI
@@ -227,15 +227,15 @@ Three layers, each with one job:
 
 | Layer | Job | Written in | Who owns it |
 |---|---|---|---|
-| **Language + compiler** | Say what is allowed, check it, explain mistakes | Rust | Luna |
-| **Runtime** | Keep state, decide what changes | Rust (wasm in the browser) | Luna |
+| **Language + compiler** | Say what is allowed, check it, explain mistakes | Rust | AGUI |
+| **Runtime** | Keep state, decide what changes | Rust (wasm in the browser) | AGUI |
 | **Host + components** | Draw, talk to the network, handle clicks | JavaScript/TypeScript, any framework | You (the product team) |
 
-The line between "Luna" and "yours" is the **host contract** ([section 10](#10-the-host-and-the-components-the-hands)): a small, fixed set of instructions. As long as a host understands them, it can draw with anything.
+The line between "AGUI" and "yours" is the **host contract** ([section 10](#10-the-host-and-the-components-the-hands)): a small, fixed set of instructions. As long as a host understands them, it can draw with anything.
 
 ---
 
-## 5. The Luna document (what the AI writes)
+## 5. The AGUI document (what the AI writes)
 
 A document has exactly these top-level parts:
 
@@ -332,7 +332,7 @@ Any node can say `"visible": <true | false | binding | expression>`. A node that
 | `list.set` | Change one field of one item |
 | `list.clear` | Empty the array |
 
-There is no "run this JavaScript" action. That is deliberate (see [section 11](#11-safety-what-luna-blocks-and-what-it-does-not)).
+There is no "run this JavaScript" action. That is deliberate (see [section 11](#11-safety-what-agui-blocks-and-what-it-does-not)).
 
 A value inside an action can read from the event itself, for example `{"bind": "event.value"}` is "the text the user just typed". The compiler knows which events carry which fields (a `change` event carries `value`; a `press` carries nothing) and rejects `event.value` on a button.
 
@@ -420,7 +420,7 @@ The compiler uses it to catch: a prop that does not exist, a required prop that 
 
 ### 6.2 Pinning
 
-A manifest can be loaded from a link: `--registry https://example.com/luna/manifest.json#sha256=<hash>`. The `#sha256=` part pins it: Luna fetches the file, computes its fingerprint, and refuses it if it does not match. Without a pin Luna works but prints the hash and says "please pin this". Links must be https, are capped at 1 MiB, and are cached on disk. This stops a registry from changing under you without you noticing.
+A manifest can be loaded from a link: `--registry https://example.com/agui/manifest.json#sha256=<hash>`. The `#sha256=` part pins it: AGUI fetches the file, computes its fingerprint, and refuses it if it does not match. Without a pin AGUI works but prints the hash and says "please pin this". Links must be https, are capped at 1 MiB, and are cached on disk. This stops a registry from changing under you without you noticing.
 
 Every compiled artifact records which registry version and hash it was compiled against.
 
@@ -429,17 +429,17 @@ Every compiled artifact records which registry version and hash it was compiled 
 | Registry | Components | Used for |
 |---|---|---|
 | `minimal-ui` | 10 (Stack, Card, Text, Button, Heading, Badge, Input, Divider, Grid, Table) | Evals and examples |
-| `solidui` | 24 | The solidUI component library; live at `/luna/manifest.json` |
+| `solidui` | 24 | The solidUI component library; live at `/agui/manifest.json` |
 
-### 6.4 `luna registry check`
+### 6.4 `agui registry check`
 
-Before you publish a registry, `luna registry check manifest.json --examples examples.json` lints it: wrong types, defaults not in the enum, empty enums, children rules naming components that do not exist, missing descriptions (warnings, because an AI chooses by reading them). With `--examples` every example document must compile and every component must appear in at least one example.
+Before you publish a registry, `agui registry check manifest.json --examples examples.json` lints it: wrong types, defaults not in the enum, empty enums, children rules naming components that do not exist, missing descriptions (warnings, because an AI chooses by reading them). With `--examples` every example document must compile and every component must appear in at least one example.
 
 ---
 
 ## 7. The compiler (the strict checker)
 
-Location: `crates/luna-compiler`. It is a **pure function**: same document + same manifest + same options in, same answer out, every time. No network, no randomness, no clock. That is what makes it testable (see [section 13](#13-how-we-know-it-works)).
+Location: `crates/agui-compiler`. It is a **pure function**: same document + same manifest + same options in, same answer out, every time. No network, no randomness, no clock. That is what makes it testable (see [section 13](#13-how-we-know-it-works)).
 
 ### 7.1 Stages
 
@@ -482,8 +482,8 @@ The document is untrusted. The things that limit it are chosen by the host, neve
 
 | Option | Effect |
 |---|---|
-| `--allow-host api.example.com` (repeatable, also `LUNA_ALLOW_HOSTS`) | Every absolute https URL in the document (resources, `nav.go`, `href`/`src`) must point at an allowed host (UI4006). `*.example.com` means subdomains only |
-| `--deny-external` (also `LUNA_DENY_EXTERNAL=1`) | No absolute https URL at all; only relative links, `#anchors` and `mailto:` |
+| `--allow-host api.example.com` (repeatable, also `AGUI_ALLOW_HOSTS`) | Every absolute https URL in the document (resources, `nav.go`, `href`/`src`) must point at an allowed host (UI4006). `*.example.com` means subdomains only |
+| `--deny-external` (also `AGUI_DENY_EXTERNAL=1`) | No absolute https URL at all; only relative links, `#anchors` and `mailto:` |
 | `--registry` | Which manifest to check against |
 | `--offline` | Use the cached copy of a linked registry |
 
@@ -495,9 +495,9 @@ The same Rust code is built three ways:
 
 | Build | Used by |
 |---|---|
-| CLI binary `luna` | Terminals, scripts, the MCP server, the eval, Studio |
+| CLI binary `agui` | Terminals, scripts, the MCP server, the eval, Studio |
 | Rust library | Other Rust programs and the tests |
-| **wasm** (`crates/luna-compiler-wasm`, ~165 KB gzip) | The browser: the solidUI playground compiles your JSON right in the page |
+| **wasm** (`crates/agui-compiler-wasm`, ~165 KB gzip) | The browser: the solidUI playground compiles your JSON right in the page |
 
 A test (`packages/web/test-compiler.mjs`) runs all 138 conformance fixtures through the wasm build and compares 20 artifact hashes with the CLI's, so the browser and the terminal cannot disagree.
 
@@ -522,13 +522,13 @@ Why have a second format at all instead of running the document directly?
 - **The runtime can trust it.** All the checking was done once, so the runtime does no checking of its own and cannot be surprised.
 - **Flat is fast.** A numbered table of nodes with parent numbers is easy to walk and cheap to send.
 - **It is pinned.** The artifact records exactly which spec, compiler and registry produced it, plus a fingerprint of itself (`contentHash`). Two machines compiling the same document with the same registry get byte-identical artifacts; this is tested.
-- `luna build --strip` drops the source map (pointers back to the original document) and generated keys; use that for what ships to users.
+- `agui build --strip` drops the source map (pointers back to the original document) and generated keys; use that for what ships to users.
 
 ---
 
 ## 9. The runtime (the brain that keeps state)
 
-Location: `crates/luna-runtime`. Pure Rust. It has **no DOM, no network and no framework** inside it. It is a calculator that takes events and answers with instructions. That is why the same runtime can later drive iOS or Android hosts.
+Location: `crates/agui-runtime`. Pure Rust. It has **no DOM, no network and no framework** inside it. It is a calculator that takes events and answers with instructions. That is why the same runtime can later drive iOS or Android hosts.
 
 ### 9.1 What it holds
 
@@ -583,7 +583,7 @@ The runtime does not make network requests (it has no network). When a resource 
 
 ### 9.6 Built as wasm
 
-`crates/luna-runtime` is compiled to WebAssembly (`wasm-bindgen`) and ships in `packages/web/pkg-esm`. About **112 KB** gzip. A browser page loads it once and can run many Luna apps.
+`crates/agui-runtime` is compiled to WebAssembly (`wasm-bindgen`) and ships in `packages/web/pkg-esm`. About **112 KB** gzip. A browser page loads it once and can run many AGUI apps.
 
 ---
 
@@ -636,20 +636,20 @@ That contract is the **only** thing a framework has to meet. It is small on purp
 | Implementation | Where | How |
 |---|---|---|
 | **Plain DOM** | `packages/web/src/impl-minimal.js`, `impl-solidui.js` | Hand-written DOM code, no framework |
-| **Solid kit (solidUI)** | solidUI repo, `src/luna/solidHost.tsx` | Each Luna node becomes a small Solid root; props become Solid signals the host sets |
+| **Solid kit (solidUI)** | solidUI repo, `src/agui/solidHost.tsx` | Each AGUI node becomes a small Solid root; props become Solid signals the host sets |
 | **React (example)** | `packages/web/examples/react` | About 40 lines: each node a small React root; the runtime sets a prop and React redraws |
 
-In the Solid and React cases, **no Luna logic lives in the framework**. The framework only draws; the Rust runtime decided what to draw. This is how a shadcn (React) registry could be added later: write its manifest and wrap its components, and nothing else in Luna changes.
+In the Solid and React cases, **no AGUI logic lives in the framework**. The framework only draws; the Rust runtime decided what to draw. This is how a shadcn (React) registry could be added later: write its manifest and wrap its components, and nothing else in AGUI changes.
 
 ---
 
-## 11. Safety: what Luna blocks and what it does not
+## 11. Safety: what AGUI blocks and what it does not
 
 Think of the document as **untrusted input**, like a form filled in by a stranger. (It may come from a model that was tricked by text in a web page or a user message.)
 
 ### 11.1 What a document cannot do at all
 
-There is simply no way to write these in Luna:
+There is simply no way to write these in AGUI:
 
 | Dangerous thing | Why it is impossible |
 |---|---|
@@ -673,8 +673,8 @@ There is simply no way to write these in Luna:
 
 - The host policy is **off unless you set it**. Without it, any https host is allowed. (Studio, the prompt-to-UI tool, turns on "no external host" by default.)
 - UI3020's *name* rule is a net with holes (a secret stored in a state called `p` is not caught); the *bind* rule (state bound to a password field) is the one to rely on.
-- A malicious document can still show misleading **text** (a fake "Your account is locked, call this number"). Luna controls what the UI can *do*, not whether it is honest.
-- Tested with 8 deliberately risky requests on two models: writing HTML+JavaScript directly produced working risky code in 6 of 8; Luna with the host policy in 0 of 8 (small sample, one run each). See `eval/README.md`.
+- A malicious document can still show misleading **text** (a fake "Your account is locked, call this number"). AGUI controls what the UI can *do*, not whether it is honest.
+- Tested with 8 deliberately risky requests on two models: writing HTML+JavaScript directly produced working risky code in 6 of 8; AGUI with the host policy in 0 of 8 (small sample, one run each). See `eval/README.md`.
 
 ---
 
@@ -682,12 +682,12 @@ There is simply no way to write these in Luna:
 
 | Tool | What it is | Where |
 |---|---|---|
-| **`luna` CLI** | `check`, `build`, `registry check`. Document from a file or stdin (`-`); `--json` prints one JSON object; exit code 1 when there are errors | `crates/luna-cli` |
-| **Agent skill** | A short guide the AI reads before writing Luna: the document shape, JavaScript analogies ("an `each` is a `.map`"), a table of common mistakes and their codes | `skills/luna/SKILL.md` |
-| **MCP server** | Lets chat apps that cannot run the CLI use Luna through three tools: `luna_language`, `luna_components`, `luna_check`. Tested with a real client | `tools/mcp` |
-| **Studio** | Prompt in, UI out: model writes JSON, compiler checks, the fix loop sends errors back (up to 2 rounds), then it renders. Local server (`127.0.0.1`), no model tools, prompt up to 2,000 characters | `tools/studio` and solidUI `/luna/studio` |
-| **Playground** | Paste JSON into a page; the **wasm compiler** checks it live and shows hints; valid documents run | solidUI `/luna/playground` |
-| **Eval harness** | Runs many tasks through a model, checks validity, fix rounds, cost, behaviour (clicks in headless Chrome) and safety; compares Luna with plain HTML+JS | `eval/` |
+| **`agui` CLI** | `check`, `build`, `registry check`. Document from a file or stdin (`-`); `--json` prints one JSON object; exit code 1 when there are errors | `crates/agui-cli` |
+| **Agent skill** | A short guide the AI reads before writing AGUI: the document shape, JavaScript analogies ("an `each` is a `.map`"), a table of common mistakes and their codes | `skills/agui/SKILL.md` |
+| **MCP server** | Lets chat apps that cannot run the CLI use AGUI through three tools: `agui_language`, `agui_components`, `agui_check`. Tested with a real client | `tools/mcp` |
+| **Studio** | Prompt in, UI out: model writes JSON, compiler checks, the fix loop sends errors back (up to 2 rounds), then it renders. Local server (`127.0.0.1`), no model tools, prompt up to 2,000 characters | `tools/studio` and solidUI `/agui/studio` |
+| **Playground** | Paste JSON into a page; the **wasm compiler** checks it live and shows hints; valid documents run | solidUI `/agui/playground` |
+| **Eval harness** | Runs many tasks through a model, checks validity, fix rounds, cost, behaviour (clicks in headless Chrome) and safety; compares AGUI with plain HTML+JS | `eval/` |
 | **Sync script** | Copies the runtime, compiler wasm, manifest, skill and demos into the solidUI repo | `tools/sync-solidui.mjs` |
 
 ### The fix loop in numbers
@@ -708,7 +708,7 @@ Models make the same few mistakes (lost brackets, wrong prop names, state that d
 | **Host policy tests** | Wildcards, `user@host` tricks, nav, resources, deny-all | `cargo test` |
 | **wasm parity** | Browser compiler equals CLI on all fixtures and 20 hashes | `node packages/web/test-compiler.mjs` |
 | **Browser SDK tests** (20) | Real Chrome: mount, click, update, dispose, two apps sharing one wasm | `node packages/web/test.mjs` |
-| **React example test** | Luna drives React components in real Chrome | `node packages/web/examples/react/test.mjs` |
+| **React example test** | AGUI drives React components in real Chrome | `node packages/web/examples/react/test.mjs` |
 | **MCP protocol test** (15) | The MCP server speaks the protocol and refuses bad input | `node tools/mcp/test.mjs` |
 | **Schema check** | The JSON Schemas agree with the compiler | `node tools/validate-schemas.mjs` |
 | **Skill check** | Every example in the skill compiles | `node tools/check-skill.mjs` |
@@ -719,21 +719,21 @@ Models make the same few mistakes (lost brackets, wrong prop names, state that d
 ## 14. Map of the repository
 
 ```
-luna/
+agui/
   README.md                 start here: what exists, how to try it
   Cargo.toml                the Rust workspace
   crates/
-    luna-types/             shared types: Diagnostic, Artifact
-    luna-registry/          loads/validates manifests, loads them from links, lints them
-    luna-compiler/          the compiler (parse, resolve, validate, lower, host policy)
-    luna-compiler-wasm/     the compiler built for browsers
-    luna-runtime/           the runtime (state, sites, each, resources, command buffer)
-    luna-cli/               the `luna` command
+    agui-types/             shared types: Diagnostic, Artifact
+    agui-registry/          loads/validates manifests, loads them from links, lints them
+    agui-compiler/          the compiler (parse, resolve, validate, lower, host policy)
+    agui-compiler-wasm/     the compiler built for browsers
+    agui-runtime/           the runtime (state, sites, each, resources, command buffer)
+    agui-cli/               the `agui` command
   spec/                     JSON Schemas for documents and manifests, diagnostics.md, examples
   registry/                 minimal-ui and solidui manifests (+ examples and demos for solidui)
-  packages/web/             @luna/web: wasm runtime + DOM host + plain components + tests
-    examples/react/         Luna with React components
-  skills/luna/SKILL.md      the guide the AI reads
+  packages/web/             @agui/web: wasm runtime + DOM host + plain components + tests
+    examples/react/         AGUI with React components
+  skills/agui/SKILL.md      the guide the AI reads
   tests/conformance/        138 fixtures: the contract
   eval/                     agent eval harness, prompts, tasks, scenarios, results, README with findings
   tools/                    studio server, MCP server, sync-to-solidUI, schema/skill checks, JS preview
@@ -741,7 +741,7 @@ luna/
   docs/                     this file, REGISTRY.md, PRIORITIES.md, status.html, architecture.html, archive/
 ```
 
-In the solidUI repo the Luna parts are: `src/routes/luna/*` (the pages), `src/luna/*` (components that mount Luna, the Solid host adapter, the compiler wrapper), `src/luna/web/` (**generated**: runtime and compiler wasm, do not edit by hand), `public/luna/manifest.json` (the registry, served live), `skills/luna/SKILL.md`.
+In the solidUI repo the AGUI parts are: `src/routes/agui/*` (the pages), `src/agui/*` (components that mount AGUI, the Solid host adapter, the compiler wrapper), `src/agui/web/` (**generated**: runtime and compiler wasm, do not edit by hand), `public/agui/manifest.json` (the registry, served live), `skills/agui/SKILL.md`.
 
 ---
 
@@ -770,7 +770,7 @@ In the solidUI repo the Luna parts are: `src/routes/luna/*` (the pages), `src/lu
 ### Add a component to a registry
 1. Add the entry to the manifest (props, events, children rule, descriptions).
 2. Write one example document that uses it.
-3. Run `luna registry check manifest.json --examples examples.json`.
+3. Run `agui registry check manifest.json --examples examples.json`.
 4. Write the implementation for each host you support (plain DOM, Solid, React...) following the contract in [10.2](#102-the-component-contract).
 5. Publish the manifest and give it a new version; the hash changes, so users re-pin.
 
@@ -783,7 +783,7 @@ Write its manifest (names, props, events) and its adapter (see `packages/web/exa
 3. Add conformance fixtures (good and bad cases) in `tests/conformance`.
 4. Teach the runtime (if it changes behaviour) and add runtime tests.
 5. Update the JSON Schema in `spec/` and run `node tools/validate-schemas.mjs`.
-6. Update `skills/luna/SKILL.md` and run `node tools/check-skill.mjs`.
+6. Update `skills/agui/SKILL.md` and run `node tools/check-skill.mjs`.
 7. Rebuild the wasm (`packages/web/build.sh`) and run `node packages/web/test-compiler.mjs`.
 8. Bump the spec version if documents that were valid change meaning.
 
@@ -805,6 +805,6 @@ Implement the instruction set in [9.3](#93-the-instructions-the-command-buffer) 
 **Not measured**
 - Multi-platform output (there is no native renderer to compare).
 - How *good* the resulting UI looks. Behaviour was tested, appearance was not.
-- Many models and many runs: most numbers come from one small model, with the skill and the test scenarios written by the same person. In the latest comparison Luna passed 45 of 45 behaviour scenarios and plain HTML+JavaScript 39 of 45; the direction is probably real, the size of the gap is not known.
+- Many models and many runs: most numbers come from one small model, with the skill and the test scenarios written by the same person. In the latest comparison AGUI passed 45 of 45 behaviour scenarios and plain HTML+JavaScript 39 of 45; the direction is probably real, the size of the gap is not known.
 
 For the latest numbers see `eval/README.md`; for the current to-do list see `docs/PRIORITIES.md` and the status artifact.

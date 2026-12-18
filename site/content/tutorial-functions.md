@@ -20,7 +20,7 @@ A prop does not have to be a fixed value or a plain binding. It can be an **expr
 { "fn": "concat", "args": ["Total: ", { "bind": "state.total" }] }
 ```
 
-Arguments can be values, bindings or other expressions, so you can nest them. Expressions are **pure**: they only read state and return a value. They have no loops, variables or side effects, so they always finish quickly. (To change state you use an [action](/luna-docs/tutorial-state), not a function.)
+Arguments can be values, bindings or other expressions, so you can nest them. Expressions are **pure**: they only read state and return a value. They have no loops, variables or side effects, so they always finish quickly. (To change state you use an [action](/agui-docs/tutorial-state), not a function.)
 
 ## The functions
 
@@ -36,7 +36,7 @@ The compiler type-checks them: `add` with a string argument is an error (UI3011)
 
 ## A price calculator
 
-```luna-live title=calculator rows=52
+```agui-live title=calculator rows=52
 {
   "specVersion": "1",
   "state": {
@@ -72,8 +72,8 @@ Things to notice:
 
 ## What functions cannot do
 
-They cannot loop, fetch, or change state. If you need to repeat something, use [lists](/luna-docs/tutorial-lists). If you need data from a server, use [API calls](/luna-docs/tutorial-api). Full table with argument counts: [expressions reference](/luna-docs/reference-expressions).
+They cannot loop, fetch, or change state. If you need to repeat something, use [lists](/agui-docs/tutorial-lists). If you need data from a server, use [API calls](/agui-docs/tutorial-api). Full table with argument counts: [expressions reference](/agui-docs/reference-expressions).
 
 ## Next
 
-[Show and hide](/luna-docs/tutorial-visibility) uses expressions as conditions. The [expressions reference](/luna-docs/reference-expressions) lists all 17 functions.
+[Show and hide](/agui-docs/tutorial-visibility) uses expressions as conditions. The [expressions reference](/agui-docs/reference-expressions) lists all 17 functions.

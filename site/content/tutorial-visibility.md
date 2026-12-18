@@ -16,7 +16,7 @@ Any node except a fragment can have `"visible"`. It takes `true`, `false`, a bin
 3. Build a dialog that opens and closes.
 
 
-```luna-live title=visible rows=48
+```agui-live title=visible rows=48
 {
   "specVersion": "1",
   "state": {
@@ -49,7 +49,7 @@ Use `visible` when the thing should not exist (an error message, a "loading" spi
 
 The `Modal` component has its own boolean `open` prop, and a `close` event for the user's close button. Open it with an action and close it from the event.
 
-```luna-live title=dialog rows=50
+```agui-live title=dialog rows=50
 {
   "specVersion": "1",
   "state": { "open": { "type": "boolean", "initial": false } },
@@ -71,4 +71,4 @@ The `Modal` component has its own boolean `open` prop, and a `close` event for t
 
 ## Next
 
-[Lists](/luna-docs/tutorial-lists) shows how to repeat part of the screen for every item of an array.
+[Lists](/agui-docs/tutorial-lists) shows how to repeat part of the screen for every item of an array.

@@ -1,6 +1,6 @@
 ---
 title: Roadmap
-description: What Luna can do today and what is planned next, kept separate so you know which is which.
+description: What AGUI can do today and what is planned next, kept separate so you know which is which.
 group: Reference
 order: 27
 ---
@@ -53,4 +53,4 @@ This page lists what works today and what is planned. Plans can change, and the 
 
 ## Get involved
 
-Luna is developed in the open. Try the [AI Playground](#/ai), write a registry for your own components, and send what breaks.
+AGUI is developed in the open. Try the [AI Playground](#/ai), write a registry for your own components, and send what breaks.

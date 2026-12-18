@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // node registry/solidui/gallery.mjs [--out <path/to/gallery.json>]
-// Compiles every example in examples.mjs with the luna CLI against manifest.json and writes the gallery data.
+// Compiles every example in examples.mjs with the agui CLI against manifest.json and writes the gallery data.
 // Every solidui component must have an example, and every example must compile.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -16,8 +16,8 @@ const names = Object.keys(JSON.parse(fs.readFileSync(manifest, "utf8")).componen
 const missing = names.filter((n) => !examples.some((e) => e.name === n));
 const extra = examples.filter((e) => !names.includes(e.name)).map((e) => e.name);
 if (missing.length || extra.length) { console.error(`examples out of sync with manifest. missing: [${missing}] unknown: [${extra}]`); process.exit(1); }
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "luna-gallery-"));
-const bin = path.join(root, "target/release/luna");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-gallery-"));
+const bin = path.join(root, "target/release/agui");
 const items = [];
 let failed = 0;
 for (const e of examples) {

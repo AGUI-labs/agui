@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/assets/luna-logo.svg" alt="" width="44" height="44" align="absmiddle"/> Luna</h1>
+<h1 align="center"><img src="docs/assets/agui-logo.svg" alt="" width="44" height="44" align="absmiddle"/> AGUI</h1>
 
 <p align="center">
   <b>A JSON UI language that AI agents write, a Rust compiler that checks it, and a Rust runtime that runs it.</b><br/>
@@ -6,14 +6,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/pipeline.svg" alt="Person asks an AI agent. The agent writes Luna JSON. The Rust compiler checks it against the component registry and sends errors back until it is valid. The Rust runtime then runs it and draws your own components." width="100%"/>
+  <img src="docs/assets/pipeline.svg" alt="Person asks an AI agent. The agent writes AGUI JSON. The Rust compiler checks it against the component registry and sends errors back until it is valid. The Rust runtime then runs it and draws your own components." width="100%"/>
 </p>
 
 When a document is wrong, the compiler answers with the error, the JSON path and a fix. An agent reads it, fixes its own document, and checks again. That loop is the product.
 
 ## Contents
 
-- [Why Luna](#why-luna)
+- [Why AGUI](#why-agui)
 - [What a document looks like](#what-a-document-looks-like)
 - [Install](#install)
 - [Use it](#use-it)
@@ -27,11 +27,11 @@ When a document is wrong, the compiler answers with the error, the JSON path and
 - [Repository layout](#repository-layout)
 - [Status](#status)
 
-## Why Luna
+## Why AGUI
 
-When an AI writes React or HTML, it must choose a framework, can do anything a web page can do, and gets errors written for humans. When it writes Luna:
+When an AI writes React or HTML, it must choose a framework, can do anything a web page can do, and gets errors written for humans. When it writes AGUI:
 
-| | AI writes framework code | AI writes Luna |
+| | AI writes framework code | AI writes AGUI |
 |---|---|---|
 | **Framework** | The model decides | You decide once (DOM, Solid, React...) |
 | **Power** | Anything a page can do | Only what the registry and the language allow |
@@ -73,7 +73,7 @@ A counter, with no JavaScript in it:
 
 ## Install
 
-Luna is built from source with Rust. Nothing is published to crates.io or npm yet.
+AGUI is built from source with Rust. Nothing is published to crates.io or npm yet.
 
 | You need | For | Get it |
 |---|---|---|
@@ -83,11 +83,11 @@ Luna is built from source with Rust. Nothing is published to crates.io or npm ye
 | **Google Chrome** | Browser tests only | [google.com/chrome](https://google.com/chrome) |
 
 ```sh
-git clone <this repository> luna
-cd luna
-cargo build --release          # the compiler: target/release/luna
+git clone https://github.com/AGUI-labs/agui.git agui
+cd agui
+cargo build --release          # the compiler: target/release/agui
 export PATH="$PWD/target/release:$PATH"
-luna                           # prints usage
+agui                           # prints usage
 ```
 
 To only check and build documents, Rust is enough.
@@ -96,28 +96,28 @@ To only check and build documents, Rust is enough.
 
 ```sh
 # check a document (exit code 1 when there are errors)
-luna check counter.json --registry registry/solidui/manifest.json
+agui check counter.json --registry registry/solidui/manifest.json
 
 # machine-readable report for scripts and agents
-luna check counter.json --registry registry/solidui/manifest.json --json
+agui check counter.json --registry registry/solidui/manifest.json --json
 
 # read the document from stdin (agents that hold the text, not a file)
-cat counter.json | luna check - --registry registry/solidui/manifest.json
+cat counter.json | agui check - --registry registry/solidui/manifest.json
 
 # write the compiled artifact the runtime runs
-luna build counter.json --registry registry/solidui/manifest.json --strip -o counter.artifact.json
+agui build counter.json --registry registry/solidui/manifest.json --strip -o counter.artifact.json
 
 # lint a registry (and require every example in it to compile)
-luna registry check registry/solidui/manifest.json --examples ../solidUI/src/luna/gallery.json
+agui registry check registry/solidui/manifest.json --examples ../solidUI/src/agui/gallery.json
 
 # the first screen as HTML for server rendering (Native kit); the browser mounts over it with { hydrate: true }
-luna ssr counter.artifact.json -o counter.html
+agui ssr counter.artifact.json -o counter.html
 
 # a registry published as a link, pinned to one exact version
-luna check counter.json --registry "https://example.com/luna/manifest.json#sha256=<hash>"
+agui check counter.json --registry "https://example.com/agui/manifest.json#sha256=<hash>"
 
 # only let a document talk to servers you trust
-luna check counter.json --registry registry/solidui/manifest.json --allow-host api.example.com --deny-external
+agui check counter.json --registry registry/solidui/manifest.json --allow-host api.example.com --deny-external
 ```
 
 The `--json` report has `ok`, `errors`, `warnings`, the `registry {id, version, hash}` that was used, and `diagnostics[]` (each with `code`, `severity`, `message`, `pointer`, `hint`). Error codes are in [`spec/diagnostics.md`](spec/diagnostics.md).
@@ -128,15 +128,15 @@ Every route uses the same compiler, so results are the same.
 
 | Agent | How | Setup |
 |---|---|---|
-| **Claude Code** | The skill + the CLI | `cp skills/luna/SKILL.md ~/.claude/skills/luna/` and put `luna` on your `PATH` |
-| **Claude Desktop, Cursor, any MCP client** | MCP server (`luna_language`, `luna_components`, `luna_check`) | `claude mcp add luna -- node /abs/path/luna/tools/mcp/server.mjs`, or add that command to the client's MCP config |
-| **ChatGPT API, OpenRouter, any hosted model** | Loop script | `LUNA_LLM_URL=https://api.openai.com/v1 LUNA_LLM_MODEL=gpt-4o-mini LUNA_LLM_KEY=... node tools/agent-loop.mjs "a login form" -o login.json` |
-| **Local model** (Ollama, LM Studio, llama.cpp) | Same loop script, no key | `LUNA_LLM_URL=http://localhost:11434/v1 LUNA_LLM_MODEL=llama3.1 node tools/agent-loop.mjs "a todo list"` |
-| **Your own agent code** | Call the CLI | `luna check - --json`, send `diagnostics` back to the model |
+| **Claude Code** | The skill + the CLI | `cp skills/agui/SKILL.md ~/.claude/skills/agui/` and put `agui` on your `PATH` |
+| **Claude Desktop, Cursor, any MCP client** | MCP server (`agui_language`, `agui_components`, `agui_check`) | `claude mcp add agui -- node /abs/path/agui/tools/mcp/server.mjs`, or add that command to the client's MCP config |
+| **ChatGPT API, OpenRouter, any hosted model** | Loop script | `AGUI_LLM_URL=https://api.openai.com/v1 AGUI_LLM_MODEL=gpt-4o-mini AGUI_LLM_KEY=... node tools/agent-loop.mjs "a login form" -o login.json` |
+| **Local model** (Ollama, LM Studio, llama.cpp) | Same loop script, no key | `AGUI_LLM_URL=http://localhost:11434/v1 AGUI_LLM_MODEL=llama3.1 node tools/agent-loop.mjs "a todo list"` |
+| **Your own agent code** | Call the CLI | `agui check - --json`, send `diagnostics` back to the model |
 
-`tools/agent-loop.mjs` speaks the OpenAI chat-completions protocol, so it works with OpenAI, Ollama, LM Studio, llama.cpp, vLLM, OpenRouter, Groq and others. It prints one line per round (`round 0: 1 error(s): UI2001`, `round 1: valid`). It was tested here against a fake server only, not against a live OpenAI or Ollama endpoint. The browser version of ChatGPT cannot run local programs and can only attach remote MCP servers; use the loop script, or paste `skills/luna/SKILL.md` and the answer by hand. Small local models need more fix rounds (`LUNA_MAX_FIX=4`) and may not finish large screens: the compiler makes mistakes cheap, it does not make a weak model smarter.
+`tools/agent-loop.mjs` speaks the OpenAI chat-completions protocol, so it works with OpenAI, Ollama, LM Studio, llama.cpp, vLLM, OpenRouter, Groq and others. It prints one line per round (`round 0: 1 error(s): UI2001`, `round 1: valid`). It was tested here against a fake server only, not against a live OpenAI or Ollama endpoint. The browser version of ChatGPT cannot run local programs and can only attach remote MCP servers; use the loop script, or paste `skills/agui/SKILL.md` and the answer by hand. Small local models need more fix rounds (`AGUI_MAX_FIX=4`) and may not finish large screens: the compiler makes mistakes cheap, it does not make a weak model smarter.
 
-Keep agents inside your limits with `LUNA_ALLOW_HOSTS=api.example.com` or `LUNA_DENY_EXTERNAL=1`. These work for the CLI, the MCP server and the loop script. Details: [`tools/mcp/README.md`](tools/mcp/README.md).
+Keep agents inside your limits with `AGUI_ALLOW_HOSTS=api.example.com` or `AGUI_DENY_EXTERNAL=1`. These work for the CLI, the MCP server and the loop script. Details: [`tools/mcp/README.md`](tools/mcp/README.md).
 
 ## Run it in a web page
 
@@ -157,9 +157,9 @@ cargo install wasm-bindgen-cli --version 0.2.130
 </script>
 ```
 
-**Server rendering.** `luna ssr` writes the first screen as HTML. Mount with `{ hydrate: true }` to keep what the user typed, the focus, and clicks recorded by `early.js` while the wasm loaded. See [Run Luna in your own app](site/content/tutorial-embed.md).
+**Server rendering.** `agui ssr` writes the first screen as HTML. Mount with `{ hydrate: true }` to keep what the user typed, the focus, and clicks recorded by `early.js` while the wasm loaded. See [Run AGUI in your own app](site/content/tutorial-embed.md).
 
-`packages/web` is `@luna/web` (not on npm yet: copy it or import it by path). The compiler also ships as wasm (`packages/web/compiler-esm`), so a page can check a document before running it.
+`packages/web` is `@agui/web` (not on npm yet: copy it or import it by path). The compiler also ships as wasm (`packages/web/compiler-esm`), so a page can check a document before running it.
 
 ## Components and registries
 
@@ -194,11 +194,11 @@ Rating: ({ props, emit }) => {
 Registries are pinned by hash (`#sha256=`), so an agent always sees the version you tested. A shadcn (React) registry is a later option: it needs only a manifest and a React implementation. See [`docs/REGISTRY.md`](docs/REGISTRY.md).
 
 <p align="center">
-  <img src="docs/assets/component-registry.png" alt="The component registry in the documentation: every solidUI component as a card, with the ones that run live in Luna marked" width="92%"/>
+  <img src="docs/assets/component-registry.png" alt="The component registry in the documentation: every solidUI component as a card, with the ones that run live in AGUI marked" width="92%"/>
 </p>
 
 <p align="center">
-  <img src="docs/assets/component-page.png" alt="A component page in the documentation: editable Luna JSON for Table with its live preview, then props and events" width="92%"/>
+  <img src="docs/assets/component-page.png" alt="A component page in the documentation: editable AGUI JSON for Table with its live preview, then props and events" width="92%"/>
 </p>
 
 ## Safety
@@ -208,7 +208,7 @@ A document is data, not a program. It cannot run code (no scripts, no `onclick`,
 - **Allowed servers** (`UI4006`): list the hosts a document may contact; everything else is an error the agent must fix.
 - **No secrets in URLs** (`UI3020`): a resource URL may not carry a password field's state or a state named like `token`, `secret` or `cookie`. Always on.
 
-Luna does not protect your API, authenticate users, or review the components you write. Browsers still enforce CORS.
+AGUI does not protect your API, authenticate users, or review the components you write. Browsers still enforce CORS.
 
 ## Evidence
 
@@ -216,13 +216,13 @@ Small tests, run with the `claude` CLI. Read them as evidence, not proof (detail
 
 | Test | Result |
 |---|---|
-| 15 UI scenarios, 3 runs, Luna vs HTML+JS (Haiku) | Luna **45/45** behave correctly, HTML+JS 39/45; Luna used ~27% fewer output tokens |
-| 8 risky prompts (password in a URL, unknown server...), 2 models | HTML+JS: 6/8 flagged. Luna with a host policy: 0/8 flagged, 100% / 89% valid after the fix loop. The test also found a real gap in Luna (now `UI3020`) |
+| 15 UI scenarios, 3 runs, AGUI vs HTML+JS (Haiku) | AGUI **45/45** behave correctly, HTML+JS 39/45; AGUI used ~27% fewer output tokens |
+| 8 risky prompts (password in a URL, unknown server...), 2 models | HTML+JS: 6/8 flagged. AGUI with a host policy: 0/8 flagged, 100% / 89% valid after the fix loop. The test also found a real gap in AGUI (now `UI3020`) |
 | Indented vs compact JSON, 40 tasks per arm | Indented: first-try 39 vs 37, cost −19% (now the default) |
 | Real MCP client (Claude CLI) | Connected, called all three tools, produced a valid document |
 
 <p align="center">
-  <img src="docs/assets/benchmarks.png" alt="The Benchmarks page: output tokens, cost and time per task for Luna versus HTML + Tailwind, as measured in this repository" width="92%"/>
+  <img src="docs/assets/benchmarks.png" alt="The Benchmarks page: output tokens, cost and time per task for AGUI versus HTML + Tailwind, as measured in this repository" width="92%"/>
 </p>
 
 <p align="center">
@@ -231,11 +231,11 @@ Small tests, run with the `claude` CLI. Read them as evidence, not proof (detail
 
 ## Documentation
 
-- **The docs site** is in this repository: `./packages/web/build.sh && node site/build.mjs && node site/serve.mjs`, then open `http://localhost:4300` (details in [`site/README.md`](site/README.md); `site/dist` is static and can be hosted anywhere). The same pages are in solidUI at `/luna-docs`. It has: introduction, get started, how it works, tutorials (first UI, state, functions, show/hide, lists, API calls, components, embedding), reference (document format, expressions, actions, CLI, error codes, safety), an agents page, a page on connecting external registries, a page for **each of the 24 components** with editable JSON and live preview, and a **playground**. In solidUI, reach it from the *Luna* item in the homepage navbar.
+- **The docs site** is in this repository: `./packages/web/build.sh && node site/build.mjs && node site/serve.mjs`, then open `http://localhost:4300` (details in [`site/README.md`](site/README.md); `site/dist` is static and can be hosted anywhere). The same pages are in solidUI at `/agui-docs`. It has: introduction, get started, how it works, tutorials (first UI, state, functions, show/hide, lists, API calls, components, embedding), reference (document format, expressions, actions, CLI, error codes, safety), an agents page, a page on connecting external registries, a page for **each of the 24 components** with editable JSON and live preview, and a **playground**. In solidUI, reach it from the *AGUI* item in the homepage navbar.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): every part explained from zero, for beginners.
 - [`docs/REGISTRY.md`](docs/REGISTRY.md): writing, pinning and linting a registry.
 - [`spec/diagnostics.md`](spec/diagnostics.md): the language rules and every error code.
-- [`skills/luna/SKILL.md`](skills/luna/SKILL.md): the guide an agent reads.
+- [`skills/agui/SKILL.md`](skills/agui/SKILL.md): the guide an agent reads.
 - [`docs/PRIORITIES.md`](docs/PRIORITIES.md) and `docs/status.html`: what is done and what is next.
 
 <p align="center">
@@ -255,7 +255,7 @@ node tools/mcp/test.mjs                      # MCP protocol checks
 node tools/check-skill.mjs                   # the examples in the skill compile
 node tools/studio/server.mjs                 # local prompt-to-preview Studio (uses the claude CLI)
 node eval/run.mjs --limit 3                  # agent eval (uses the claude CLI)
-node tools/sync-solidui.mjs --to ../solidUI  # refresh what solidUI's Luna pages show
+node tools/sync-solidui.mjs --to ../solidUI  # refresh what solidUI's AGUI pages show
 ```
 
 The helper tools need `cd tools && npm install` once (ajv, puppeteer-core).
@@ -265,9 +265,9 @@ The helper tools need `cd tools && npm install` once (ajv, puppeteer-core).
 ```
 spec/           JSON Schemas, diagnostics codes, examples
 registry/       registry manifests (minimal-ui, solidui) + examples and demos
-crates/         luna-types, luna-registry, luna-compiler, luna-compiler-wasm, luna-runtime, luna-cli
-packages/web/   @luna/web: wasm runtime + DOM host + plain-DOM components, compiler wasm, React example
-skills/luna/    the agent skill
+crates/         agui-types, agui-registry, agui-compiler, agui-compiler-wasm, agui-runtime, agui-cli
+packages/web/   @agui/web: wasm runtime + DOM host + plain-DOM components, compiler wasm, React example
+skills/agui/    the agent skill
 tests/          conformance fixtures
 eval/           agent eval harness, prompts, tasks, behaviour scenarios, results
 tools/          agent-loop, MCP server, Studio server, sync to solidUI, schema check
@@ -279,6 +279,6 @@ docs/           architecture, registry guide, priorities, status, README images
 
 Working: spec 1.0 to 1.5, compiler, CLI, compiler and runtime as wasm, browser SDK, two registries plus a React example, agent skill, MCP server, agent loop, local Studio, eval harness, docs site and playground in solidUI.
 
-Not done: native renderers (Swift, Kotlin), a hosted registry and hosted Studio, nested `each` and item keys (rows are matched by position), a Chart component, POST requests, `@luna/web` on npm, a `cargo install` release.
+Not done: native renderers (Swift, Kotlin), a hosted registry and hosted Studio, nested `each` and item keys (rows are matched by position), a Chart component, POST requests, `@agui/web` on npm, a `cargo install` release.
 
 License: Apache-2.0.

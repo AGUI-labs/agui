@@ -1,5 +1,5 @@
-// The system prompt that teaches a model to write Luna for one registry. Shared by the eval and the Studio server.
-//   arm: base (nothing about lists/resources) | terse (short reference) | skill (skills/luna/SKILL.md section)
+// The system prompt that teaches a model to write AGUI for one registry. Shared by the eval and the Studio server.
+//   arm: base (nothing about lists/resources) | terse (short reference) | skill (skills/agui/SKILL.md section)
 //   indent: ask for indented JSON (fewer lost brackets in small models)
 import fs from "node:fs";
 import path from "node:path";
@@ -21,14 +21,14 @@ export function describeRegistry(m) {
   }).join("\n\n");
 }
 
-export function buildLunaSystem({ root, reg = "minimal-ui", arm = "base", indent = false }) {
+export function buildAguiSystem({ root, reg = "minimal-ui", arm = "base", indent = false }) {
 const manifest = JSON.parse(fs.readFileSync(path.join(root, `registry/${reg}/manifest.json`), "utf8"));
 const example = fs.readFileSync(path.join(root, reg === "solidui" ? "spec/examples/solidui-counter.json" : "spec/examples/counter.json"), "utf8");
 
 // How the model is told about lists, data and resources (what the arms of the experiment differ in):
 //   base  : nothing (the original prompt)
 //   terse : the facts, as a short reference, like a spec table
-//   skill : skills/luna/SKILL.md "Lists, data and resources" section: JavaScript analogies, where the analogy breaks, examples, common errors
+//   skill : skills/agui/SKILL.md "Lists, data and resources" section: JavaScript analogies, where the analogy breaks, examples, common errors
 const PROMPT_ARM = arm;
 const TERSE_LISTS = `
 ARRAYS, LISTS AND RESOURCES
@@ -38,14 +38,14 @@ ARRAYS, LISTS AND RESOURCES
 - { "fn": "length", "args": [{ "bind": "state.<array>" }] } counts items. An array state cannot be shown or compared directly. No each inside each.
 - Top-level "resources": { "<name>": { "url": "https://...", "into": "<state>", "path": "a.b", "loading": "<boolean state>", "error": "<string state>", "auto": true } } fetches JSON when the page opens; the value at path goes into the state (a string, number, boolean or array state). To fill several states from one answer use "fields": { "<state>": "<path>", ... } instead of into/path (one request, all or nothing). resource.refetch { resource } fetches again. The url may contain {state} placeholders after the host ("https://api.example.com/search?q={query}"): the current value of that string/number/boolean state, URL-encoded, at the time of each request. Changing the state does not fetch by itself: set it and resource.refetch in the same handler.`;
 function skillLists() {
-  const s = fs.readFileSync(path.join(root, "skills/luna/SKILL.md"), "utf8");
+  const s = fs.readFileSync(path.join(root, "skills/agui/SKILL.md"), "utf8");
   const a = s.indexOf("## Lists, data and resources"), b = s.indexOf("## Common mistakes");
   const errors = s.slice(b);
   return "\n" + s.slice(a, b).replace("## Lists, data and resources", "LISTS, DATA AND RESOURCES (arrays, each, list actions, resources)") + "\n" + errors.replace("## Common mistakes and what the compiler says", "COMMON MISTAKES AND WHAT THE COMPILER SAYS");
 }
 const ARM_TEXT = PROMPT_ARM === "terse" ? TERSE_LISTS : PROMPT_ARM === "skill" ? skillLists() : "";
 const INDENT = indent ? " Write the JSON indented with 2 spaces, one property or array item per line, so every bracket can be matched by eye." : "";
-return `You write user interfaces in Luna, a JSON UI language. Reply with ONE JSON document and nothing else: no markdown fences, no commentary.${INDENT}
+return `You write user interfaces in AGUI, a JSON UI language. Reply with ONE JSON document and nothing else: no markdown fences, no commentary.${INDENT}
 
 DOCUMENT
 { "specVersion": "1", "state": { "<name>": { "type": "string|number|boolean", "initial": <value> } }, "root": <node> }

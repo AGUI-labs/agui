@@ -1,4 +1,4 @@
-# Luna documentation site
+# AGUI documentation site
 
 A static website with the whole documentation: install, tutorials, reference, connecting AI agents and external registries, a page for each of the 24 components, and a playground. Every example is editable and runs on the **real** compiler and runtime (both Rust, compiled to wasm), in the browser, with no server.
 
@@ -12,17 +12,17 @@ node site/serve.mjs         # http://localhost:4300   (node site/serve.mjs 8080 
 
 | Path | What it is |
 |---|---|
-| `content/*.md` | The pages. Frontmatter: `title`, `description`, `group`, `order`. A fenced block starting with `luna-live` becomes an editable example (`mock=weather` picks a fake API) |
+| `content/*.md` | The pages. Frontmatter: `title`, `description`, `group`, `order`. A fenced block starting with `agui-live` becomes an editable example (`mock=weather` picks a fake API) |
 | `data/` | `manifest.json` (the registry), `gallery.json` (one example per component), `lists.json` (list and API demos). Refresh them with `node tools/sync-solidui.mjs` |
 | `src/` | `style.css` and `app.js` (routing, live examples, playground) |
 | `build.mjs`, `serve.mjs` | Build and local server |
 
-The same pages also exist inside solidUI at `/luna-docs`. `site/content` is the copy that ships with Luna.
+The same pages also exist inside solidUI at `/agui-docs`. `site/content` is the copy that ships with AGUI.
 
 ## Previews use the real solidUI components
 
-`kit/luna-kit.js` and `kit/luna-kit.css` are a standalone build of solidUI's Solid kit (about 200 KB gzip). Each preview is an iframe (`src/preview.html`) that loads it with the Luna runtime. The steps to rebuild the kit are on the "Use Luna with solidUI" page. `node tools/sync-site.mjs` rebuilds it, and refreshes `data/` (manifest, gallery, lists, solidUI catalog), in one go; `node site/test-previews.mjs` checks that every registry component draws.
+`kit/agui-kit.js` and `kit/agui-kit.css` are a standalone build of solidUI's Solid kit (about 200 KB gzip). Each preview is an iframe (`src/preview.html`) that loads it with the AGUI runtime. The steps to rebuild the kit are on the "Use AGUI with solidUI" page. `node tools/sync-site.mjs` rebuilds it, and refreshes `data/` (manifest, gallery, lists, solidUI catalog), in one go; `node site/test-previews.mjs` checks that every registry component draws.
 
 ## Two component sets
 
-The sidebar has two accordions (opening one closes the other): **solidUI** (all components of the solidUI library (89 entries now) in six categories, taken from solidUI's own catalog in `data/solid-catalog.json`; the ones in the Luna registry, 53 today, also run live) and **Native** (29 Luna components drawn with plain DOM, `src/native.css`). Every component page has JSON / Catalog / Preview Catalog tabs, Import, Details & Behavior and API & Props. Components without a Luna registry entry show their real import, notes and props and say so. There is also a Benchmarks page (numbers from `eval/` and `tools/bench-runtime.mjs`) and a Playground. Refresh the catalog with `bun` from solidUI's `src/inspector/catalog.ts`.
+The sidebar has two accordions (opening one closes the other): **solidUI** (all components of the solidUI library (89 entries now) in six categories, taken from solidUI's own catalog in `data/solid-catalog.json`; the ones in the AGUI registry, 53 today, also run live) and **Native** (29 AGUI components drawn with plain DOM, `src/native.css`). Every component page has JSON / Catalog / Preview Catalog tabs, Import, Details & Behavior and API & Props. Components without an AGUI registry entry show their real import, notes and props and say so. There is also a Benchmarks page (numbers from `eval/` and `tools/bench-runtime.mjs`) and a Playground. Refresh the catalog with `bun` from solidUI's `src/inspector/catalog.ts`.

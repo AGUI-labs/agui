@@ -1,4 +1,4 @@
-// prompt -> Luna document, with the compiler's fix loop. Used by server.mjs (Studio) and usable on its own.
+// prompt -> AGUI document, with the compiler's fix loop. Used by server.mjs (Studio) and usable on its own.
 //   import { generate } from "./generate.mjs";
 //   for await (const ev of generate({ prompt: "a login form" })) console.log(ev);
 // Events: { type: "draft", round, document } | { type: "diagnostics", round, errors, warnings } | { type: "done", ok, round, document, artifact, ... }
@@ -6,17 +6,17 @@
 import { spawn, spawnSync } from "node:child_process";
 
 // Studio previews run real fetches in the visitor's browser, so a generated document may not reach other servers unless the
-// person who runs Studio says which: LUNA_ALLOW_HOSTS=api.example.com,*.example.org. Unset: no external host at all (UI4006).
-const studioEnv = { ...process.env, ...(process.env.LUNA_ALLOW_HOSTS ? {} : { LUNA_DENY_EXTERNAL: "1" }) };
+// person who runs Studio says which: AGUI_ALLOW_HOSTS=api.example.com,*.example.org. Unset: no external host at all (UI4006).
+const studioEnv = { ...process.env, ...(process.env.AGUI_ALLOW_HOSTS ? {} : { AGUI_DENY_EXTERNAL: "1" }) };
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildLunaSystem } from "../../eval/prompt.mjs";
+import { buildAguiSystem } from "../../eval/prompt.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const LUNA = path.join(root, "target/release/luna");
-const work = fs.mkdtempSync(path.join(os.tmpdir(), "luna-studio-"));
+const AGUI = path.join(root, "target/release/agui");
+const work = fs.mkdtempSync(path.join(os.tmpdir(), "agui-studio-"));
 
 const stripFences = (s) => { const m = s.trim().match(/^```[a-zA-Z]*\n([\s\S]*?)\n```$/); return m ? m[1] : s.trim(); };
 
@@ -40,7 +40,7 @@ function callModel(system, prompt, model, signal) {
 export function compile(document, reg, id = "doc") {
   const f = path.join(work, `${id}.json`), a = path.join(work, `${id}.artifact.json`);
   fs.writeFileSync(f, document);
-  const r = spawnSync(LUNA, ["build", f, "--registry", path.join(root, `registry/${reg}/manifest.json`), "--strip", "-o", a, "--json"], { encoding: "utf8", env: studioEnv });
+  const r = spawnSync(AGUI, ["build", f, "--registry", path.join(root, `registry/${reg}/manifest.json`), "--strip", "-o", a, "--json"], { encoding: "utf8", env: studioEnv });
   let diags = [];
   try { diags = JSON.parse(r.stdout || "{}").diagnostics ?? []; } catch { /* not JSON: leave empty, the exit code decides */ }
   const errors = diags.filter((d) => d.severity === "error"), warnings = diags.filter((d) => d.severity === "warning");
@@ -49,8 +49,8 @@ export function compile(document, reg, id = "doc") {
 }
 
 export async function* generate({ prompt, reg = "solidui", model = "sonnet", maxFix = 2, arm = "skill", indent = true, signal }) {
-  if (!fs.existsSync(LUNA)) throw new Error("build first: cargo build --release");
-  const system = buildLunaSystem({ root, reg, arm, indent });
+  if (!fs.existsSync(AGUI)) throw new Error("build first: cargo build --release");
+  const system = buildAguiSystem({ root, reg, arm, indent });
   let ask = `Build this UI:\n${prompt}`, cost = 0, last = "", c;
   for (let round = 0; round <= maxFix; round++) {
     const r = await callModel(system, ask, model, signal);

@@ -74,6 +74,6 @@
     },
     Table: null,
   };
-  impl.Table = (c) => window.LunaWebMinimalUi.Table(c);
-  window.LunaWebSolidUi = impl;
+  impl.Table = (c) => window.AguiWebMinimalUi.Table(c);
+  window.AguiWebSolidUi = impl;
 })();

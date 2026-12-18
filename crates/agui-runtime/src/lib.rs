@@ -1,0 +1,1266 @@
+//! AGUI runtime core: takes a compiled artifact and drives a UI through a command buffer.
+//!
+//! Pure Rust, no DOM and no framework. The host (a browser page, later native) applies the ops it gets back.
+//! Model: state is a set of typed values. Every place the UI reads state (a prop, a text, a `visible` condition) is a
+//! *site* with a compiled expression and a dependency list. A state write marks its sites dirty; `flush` recomputes only
+//! those, compares with the last value and emits an op only for what changed. Nothing is diffed or re-rendered wholesale.
+//!
+//! Ops are u32 words (see `op`). Strings are interned: `take_strings` returns the ones the host has not seen yet.
+use agui_types::Artifact;
+use serde_json::Value;
+use std::collections::HashMap;
+
+#[cfg(feature = "wasm")]
+mod wasm;
+
+pub mod ssr;
+
+/// Op codes of the command buffer. Layouts (u32 words after the code):
+/// CREATE id kind(0 component,1 element,2 text) nameStr | SET_PROP id nameStr tag a b | SET_TEXT id tag a b
+/// INSERT parent id before (u32::MAX = root / append) | REMOVE id | LISTEN id eventStr
+/// A value is `tag a b`: 0 null, 1 bool(a), 2 number(a = low bits, b = high bits of the f64), 3 string(a = string id), 4 json(a = string id).
+pub mod op {
+    pub const CREATE: u32 = 1;
+    pub const SET_PROP: u32 = 2;
+    pub const SET_TEXT: u32 = 3;
+    pub const INSERT: u32 = 4;
+    pub const REMOVE: u32 = 5;
+    pub const LISTEN: u32 = 6;
+    pub const NONE: u32 = u32::MAX;
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Val {
+    Null,
+    Bool(bool),
+    Num(f64),
+    Str(String),
+    /// arrays and objects (typed array props such as Table rows): constant, passed to the host as JSON text
+    Json(String),
+    /// the items of an array state
+    List(Vec<Value>),
+}
+
+impl Val {
+    fn from_json(v: &Value) -> Val {
+        match v {
+            Value::Null => Val::Null,
+            Value::Bool(b) => Val::Bool(*b),
+            Value::Number(n) => Val::Num(n.as_f64().unwrap_or(f64::NAN)),
+            Value::String(s) => Val::Str(s.clone()),
+            other => Val::Json(other.to_string()),
+        }
+    }
+    fn truthy(&self) -> bool {
+        match self {
+            Val::Null => false,
+            Val::Bool(b) => *b,
+            Val::Num(n) => *n != 0.0 && !n.is_nan(),
+            Val::Str(s) => !s.is_empty(),
+            Val::Json(_) => true,
+            Val::List(l) => !l.is_empty(),
+        }
+    }
+    fn num(&self) -> f64 {
+        match self {
+            Val::Num(n) => *n,
+            Val::Bool(b) => *b as u8 as f64,
+            Val::Str(s) => s.trim().parse().unwrap_or(f64::NAN),
+            Val::Null => 0.0,
+            Val::Json(_) | Val::List(_) => f64::NAN,
+        }
+    }
+    fn text(&self) -> String {
+        match self {
+            Val::Null => String::new(),
+            Val::Bool(b) => b.to_string(),
+            Val::Num(n) => fmt_num(*n),
+            Val::Str(s) | Val::Json(s) => s.clone(),
+            Val::List(l) => Value::Array(l.clone()).to_string(),
+        }
+    }
+}
+
+/// Whole numbers stay integers so that a value that went through JSON compares equal to one computed here.
+fn num_json(n: f64) -> Value {
+    if n.fract() == 0.0 && n.abs() < 9e15 {
+        Value::Number((n as i64).into())
+    } else {
+        serde_json::Number::from_f64(n).map(Value::Number).unwrap_or(Value::Null)
+    }
+}
+
+/// Numbers print like JavaScript's String(n) for the cases that matter here (integers without ".0").
+fn fmt_num(n: f64) -> String {
+    if n.fract() == 0.0 && n.abs() < 1e21 {
+        format!("{}", n as i64)
+    } else {
+        format!("{n}")
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Func {
+    Eq, Neq, Gt, Gte, Lt, Lte, Not, And, Or, Add, Sub, Mul, Min, Max, Concat, Length, If,
+}
+
+fn func(name: &str) -> Option<Func> {
+    Some(match name {
+        "eq" => Func::Eq, "neq" => Func::Neq, "gt" => Func::Gt, "gte" => Func::Gte, "lt" => Func::Lt, "lte" => Func::Lte,
+        "not" => Func::Not, "and" => Func::And, "or" => Func::Or, "add" => Func::Add, "sub" => Func::Sub, "mul" => Func::Mul,
+        "min" => Func::Min, "max" => Func::Max, "concat" => Func::Concat, "length" => Func::Length, "if" => Func::If,
+        _ => return None,
+    })
+}
+
+#[derive(Debug, Clone)]
+enum Expr {
+    Lit(Val),
+    State(usize),
+    Event(String),
+    /// a field of the item of the enclosing `each` (empty path: the item itself, for plain-value items)
+    Item(Vec<String>),
+    /// position of the item in the enclosing `each`
+    Index,
+    Call(Func, Vec<Expr>),
+}
+
+impl Expr {
+    fn deps(&self, out: &mut Vec<usize>) {
+        match self {
+            Expr::State(i) => {
+                if !out.contains(i) {
+                    out.push(*i)
+                }
+            }
+            Expr::Call(_, a) => a.iter().for_each(|e| e.deps(out)),
+            _ => {}
+        }
+    }
+    fn uses_item(&self) -> bool {
+        match self {
+            Expr::Item(_) | Expr::Index => true,
+            Expr::Call(_, a) => a.iter().any(|e| e.uses_item()),
+            _ => false,
+        }
+    }
+}
+
+/// Type of the items of an array state, as declared.
+#[derive(Debug, Clone)]
+enum ItemTy {
+    Scalar(String),
+    Object(Vec<(String, String)>),
+}
+
+enum ListVal {
+    Scalar(Expr),
+    Object(Vec<(String, Expr)>),
+}
+
+enum Action {
+    Set { target: usize, value: Expr },
+    Update { target: usize, op: String, by: f64 },
+    Nav(String),
+    Refetch(String),
+    Append { target: usize, value: ListVal },
+    Remove { target: usize, index: Expr },
+    SetItem { target: usize, index: Expr, field: Option<String>, value: Expr },
+    Clear { target: usize },
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum SiteKind {
+    Prop(usize),
+    Text,
+    Visible,
+    /// the array of an `each`: a change re-syncs the instances
+    Each,
+}
+
+/// A live reactive site: one expression of one live node.
+struct Site {
+    node: usize,
+    /// static node and prototype this site was made from
+    src: usize,
+    pi: usize,
+    kind: SiteKind,
+    last: Option<Val>,
+    dirty: bool,
+    dead: bool,
+}
+
+/// What a static node declares about one site; every live node made from it gets a `Site`.
+struct Proto {
+    kind: SiteKind,
+    expr: Expr,
+    deps: Vec<usize>,
+    uses_item: bool,
+}
+
+/// A node of the compiled artifact.
+struct Stat {
+    kind: String,
+    name: Option<String>,
+    parent: Option<usize>,
+    kids: Vec<usize>,
+    prop_names: Vec<String>,
+    protos: Vec<Proto>,
+    on: HashMap<String, Vec<Action>>,
+    event_names: Vec<String>,
+    /// the `each` this node is a template of (directly or deeper)
+    template_of: Option<usize>,
+    depth: u32,
+}
+
+struct Scope {
+    item: Value,
+    index: usize,
+}
+
+/// One item's copy of an `each` template.
+struct Inst {
+    scope: usize,
+    roots: Vec<usize>,
+    nodes: Vec<usize>,
+}
+
+/// A node that exists at runtime. Artifact nodes have id == their index; copies of template nodes get higher ids.
+struct NodeRt {
+    src: usize,
+    parent: Option<usize>,
+    kids: Vec<usize>,
+    scope: Option<usize>,
+    depth: u32,
+    mounted: bool,
+    alive: bool,
+    sites: Vec<usize>,
+    visible_site: Option<usize>,
+    insts: Vec<Inst>,
+}
+
+/// What the runtime needs the host to do (the runtime itself never touches the network or the address bar).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Effect {
+    Navigate(String),
+    /// GET `url`, then call `resource_result(resource, id, ok, body)`. A newer request for the same resource makes older answers stale.
+    Fetch { resource: String, url: String, id: u32 },
+}
+
+/// A resource url is literal text and `{state}` placeholders (spec 1.5), filled in when the request starts.
+enum UrlPart {
+    Lit(String),
+    State(usize),
+}
+
+fn parse_url(url: &str, state_idx: &HashMap<String, usize>, resource: &str) -> Result<Vec<UrlPart>, String> {
+    let mut parts = vec![];
+    let mut rest = url;
+    while let Some(i) = rest.find('{') {
+        let j = rest[i..].find('}').ok_or_else(|| format!("resource '{resource}': unclosed '{{' in url"))? + i;
+        if i > 0 {
+            parts.push(UrlPart::Lit(rest[..i].to_string()));
+        }
+        let name = &rest[i + 1..j];
+        parts.push(UrlPart::State(*state_idx.get(name).ok_or_else(|| format!("resource '{resource}': url names unknown state '{name}'"))?));
+        rest = &rest[j + 1..];
+    }
+    if !rest.is_empty() {
+        parts.push(UrlPart::Lit(rest.to_string()));
+    }
+    Ok(parts)
+}
+
+/// Percent-encode a value for a url: everything except A-Z a-z 0-9 - . _ ~ becomes %XX per UTF-8 byte.
+fn encode_component(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+struct Res {
+    name: String,
+    url: Vec<UrlPart>,
+    /// where each part of the answer goes: (state, path in the JSON)
+    targets: Vec<(usize, Vec<String>)>,
+    loading: Option<usize>,
+    error: Option<usize>,
+    auto: bool,
+    /// id of the latest request; answers with another id are dropped
+    req: u32,
+}
+
+pub struct Runtime {
+    art: Artifact,
+    stat: Vec<Stat>,
+    roots: Vec<usize>,
+    state: Vec<Val>,
+    state_ty: Vec<String>,
+    state_items: Vec<Option<ItemTy>>,
+    sites: Vec<Site>,
+    free_sites: Vec<usize>,
+    dead_sites: usize,
+    by_state: Vec<Vec<usize>>,
+    nodes: Vec<NodeRt>,
+    free_nodes: Vec<usize>,
+    scopes: Vec<Option<Scope>>,
+    free_scopes: Vec<usize>,
+    dirty: Vec<usize>,
+    ops: Vec<u32>,
+    strings: Vec<String>,
+    string_ids: HashMap<String, u32>,
+    sent_strings: usize,
+    effects: Vec<Effect>,
+    res: Vec<Res>,
+    /// ops emitted since creation, for tests and benchmarks
+    pub ops_total: usize,
+}
+
+impl Runtime {
+    pub fn from_json(src: &str) -> Result<Runtime, String> {
+        let art: Artifact = serde_json::from_str(src).map_err(|e| format!("invalid artifact: {e}"))?;
+        Runtime::new(art)
+    }
+
+    pub fn new(art: Artifact) -> Result<Runtime, String> {
+        let mut state_idx: HashMap<String, usize> = HashMap::new();
+        let (mut state, mut state_ty, mut state_items) = (vec![], vec![], vec![]);
+        for (name, d) in &art.state {
+            let ty = d.get("type").and_then(|t| t.as_str()).unwrap_or("string").to_string();
+            let init = match (d.get("initial"), ty.as_str()) {
+                (Some(Value::Array(a)), "array") => Val::List(a.clone()),
+                (None, "array") => Val::List(vec![]),
+                (Some(v), _) => Val::from_json(v),
+                (None, "number") => Val::Num(0.0),
+                (None, "boolean") => Val::Bool(false),
+                (None, _) => Val::Str(String::new()),
+            };
+            state_items.push(if ty == "array" { Some(item_ty(d.get("items"))?) } else { None });
+            state_idx.insert(name.clone(), state.len());
+            state.push(init);
+            state_ty.push(ty);
+        }
+        let n = art.nodes.len();
+        let mut stat: Vec<Stat> = Vec::with_capacity(n);
+        let mut roots = vec![];
+        for (i, node) in art.nodes.iter().enumerate() {
+            let (template_of, depth) = match node.parent {
+                Some(p) if p < i => (if art.nodes[p].kind == "each" { Some(p) } else { stat[p].template_of }, stat[p].depth + 1),
+                Some(p) => return Err(format!("node {i} has parent {p}, which must come before it")),
+                None => (None, 0),
+            };
+            let scope_name = template_of.map(|e| art.nodes[e].props.get("as").and_then(|a| a.as_str()).unwrap_or("item").to_string());
+            let sn = scope_name.as_deref();
+            let mut protos = vec![];
+            let mut proto = |kind: SiteKind, v: &Value| -> Result<(), String> {
+                let expr = compile(v, &state_idx, sn)?;
+                let mut deps = vec![];
+                expr.deps(&mut deps);
+                protos.push(Proto { kind, uses_item: expr.uses_item(), expr, deps });
+                Ok(())
+            };
+            if let Some(v) = &node.visible {
+                if !matches!(v, Value::Bool(true)) {
+                    proto(SiteKind::Visible, v)?;
+                }
+            }
+            if node.kind == "text" {
+                if let Some(t) = &node.text {
+                    proto(SiteKind::Text, t)?;
+                }
+            }
+            if node.kind == "each" {
+                proto(SiteKind::Each, node.props.get("of").ok_or("each without 'of'")?)?;
+            } else {
+                for (k, (_, v)) in node.props.iter().enumerate() {
+                    proto(SiteKind::Prop(k), v)?;
+                }
+            }
+            let mut on = HashMap::new();
+            for (ev, list) in &node.on {
+                let acts = list.as_array().ok_or("`on` handlers must be arrays")?;
+                let mut v = vec![];
+                for a in acts {
+                    v.push(compile_action(a, &state_idx, &state_ty, &state_items, sn)?);
+                }
+                on.insert(ev.clone(), v);
+            }
+            let mut event_names: Vec<String> = on.keys().cloned().collect();
+            event_names.sort();
+            let prop_names = if node.kind == "each" { vec![] } else { node.props.keys().cloned().collect() };
+            stat.push(Stat { kind: node.kind.clone(), name: node.name.clone(), parent: node.parent, kids: vec![], prop_names, protos, on, event_names, template_of, depth });
+            match node.parent {
+                Some(p) => stat[p].kids.push(i),
+                None => roots.push(i),
+            }
+        }
+        let mut rt = Runtime {
+            by_state: vec![vec![]; state.len()], state, state_ty, state_items, sites: vec![], free_sites: vec![], dead_sites: 0,
+            nodes: vec![], free_nodes: vec![], scopes: vec![], free_scopes: vec![], dirty: vec![], ops: vec![],
+            strings: vec![], string_ids: HashMap::new(), sent_strings: 0, effects: vec![], res: vec![], ops_total: 0, roots, stat, art,
+        };
+        for (name, d) in &rt.art.resources {
+            let st = |f: &str| -> Result<Option<usize>, String> {
+                match d.get(f).and_then(|v| v.as_str()) {
+                    None => Ok(None),
+                    Some(t) => state_idx.get(t).copied().map(Some).ok_or_else(|| format!("resource '{name}': unknown state '{t}'")),
+                }
+            };
+            let split = |p: &str| -> Vec<String> { p.split('.').filter(|x| !x.is_empty()).map(String::from).collect() };
+            let mut targets = vec![];
+            if let Some(m) = d.get("fields").and_then(|f| f.as_object()) {
+                for (state, path) in m {
+                    let i = state_idx.get(state).copied().ok_or_else(|| format!("resource '{name}': unknown state '{state}'"))?;
+                    targets.push((i, split(path.as_str().unwrap_or(""))));
+                }
+            } else {
+                let into = st("into")?.ok_or_else(|| format!("resource '{name}' has no 'into' or 'fields'"))?;
+                targets.push((into, d.get("path").and_then(|v| v.as_str()).map(split).unwrap_or_default()));
+            }
+            rt.res.push(Res {
+                name: name.clone(),
+                url: parse_url(d.get("url").and_then(|v| v.as_str()).ok_or_else(|| format!("resource '{name}' has no 'url'"))?, &state_idx, name)?,
+                targets,
+                loading: st("loading")?,
+                error: st("error")?,
+                auto: d.get("auto").and_then(|v| v.as_bool()).unwrap_or(true),
+                req: 0,
+            });
+        }
+        // artifact nodes: ids 0..n. Template nodes are placeholders (never mounted); everything else gets live sites now.
+        for i in 0..n {
+            let (parent, depth, template) = (rt.stat[i].parent, rt.stat[i].depth, rt.stat[i].template_of.is_some());
+            rt.nodes.push(NodeRt { src: i, parent, kids: rt.stat[i].kids.clone(), scope: None, depth, mounted: false, alive: true, sites: vec![], visible_site: None, insts: vec![] });
+            if !template {
+                rt.make_sites(i);
+            }
+        }
+        Ok(rt)
+    }
+
+    /// Creates the live sites of node `id` from its static node's prototypes.
+    fn make_sites(&mut self, id: usize) {
+        let src = self.nodes[id].src;
+        for pi in 0..self.stat[src].protos.len() {
+            let kind = self.stat[src].protos[pi].kind;
+            let site = Site { node: id, src, pi, kind, last: None, dirty: false, dead: false };
+            let sid = match self.free_sites.pop() {
+                Some(f) => {
+                    self.sites[f] = site;
+                    f
+                }
+                None => {
+                    self.sites.push(site);
+                    self.sites.len() - 1
+                }
+            };
+            for d in self.stat[src].protos[pi].deps.clone() {
+                self.by_state[d].push(sid);
+            }
+            self.nodes[id].sites.push(sid);
+            if kind == SiteKind::Visible {
+                self.nodes[id].visible_site = Some(sid);
+            }
+        }
+    }
+
+    // ---- evaluation ----
+    fn eval(&self, e: &Expr, payload: &Value, scope: Option<usize>) -> Val {
+        match e {
+            Expr::Lit(v) => v.clone(),
+            Expr::State(i) => self.state[*i].clone(),
+            Expr::Event(f) => payload.get(f).map(Val::from_json).unwrap_or(Val::Null),
+            Expr::Index => scope.and_then(|s| self.scopes[s].as_ref()).map(|s| Val::Num(s.index as f64)).unwrap_or(Val::Null),
+            Expr::Item(path) => {
+                let Some(sc) = scope.and_then(|s| self.scopes[s].as_ref()) else { return Val::Null };
+                let mut cur = &sc.item;
+                for seg in path {
+                    match cur.get(seg) {
+                        Some(v) => cur = v,
+                        None => return Val::Null,
+                    }
+                }
+                Val::from_json(cur)
+            }
+            Expr::Call(Func::If, a) => {
+                if self.eval(&a[0], payload, scope).truthy() { self.eval(&a[1], payload, scope) } else { self.eval(&a[2], payload, scope) }
+            }
+            Expr::Call(f, a) => {
+                let v: Vec<Val> = a.iter().map(|x| self.eval(x, payload, scope)).collect();
+                match f {
+                    Func::Eq => Val::Bool(v[0] == v[1]),
+                    Func::Neq => Val::Bool(v[0] != v[1]),
+                    Func::Gt => Val::Bool(v[0].num() > v[1].num()),
+                    Func::Gte => Val::Bool(v[0].num() >= v[1].num()),
+                    Func::Lt => Val::Bool(v[0].num() < v[1].num()),
+                    Func::Lte => Val::Bool(v[0].num() <= v[1].num()),
+                    Func::Not => Val::Bool(!v[0].truthy()),
+                    Func::And => Val::Bool(v.iter().all(|x| x.truthy())),
+                    Func::Or => Val::Bool(v.iter().any(|x| x.truthy())),
+                    Func::Add => Val::Num(v.iter().map(|x| x.num()).sum()),
+                    Func::Sub => Val::Num(v[0].num() - v[1].num()),
+                    Func::Mul => Val::Num(v.iter().map(|x| x.num()).product()),
+                    Func::Min => Val::Num(v.iter().map(|x| x.num()).fold(f64::INFINITY, f64::min)),
+                    Func::Max => Val::Num(v.iter().map(|x| x.num()).fold(f64::NEG_INFINITY, f64::max)),
+                    Func::Concat => Val::Str(v.iter().map(|x| x.text()).collect()),
+                    Func::Length => match &v[0] {
+                        Val::List(l) => Val::Num(l.len() as f64),
+                        other => Val::Num(other.text().chars().count() as f64),
+                    },
+                    Func::If => unreachable!(),
+                }
+            }
+        }
+    }
+
+    fn site_value(&self, s: usize) -> Val {
+        let site = &self.sites[s];
+        self.eval(&self.stat[site.src].protos[site.pi].expr, &Value::Null, self.nodes[site.node].scope)
+    }
+
+    // ---- ops ----
+    fn intern(&mut self, s: &str) -> u32 {
+        if let Some(&i) = self.string_ids.get(s) {
+            return i;
+        }
+        let i = self.strings.len() as u32;
+        self.strings.push(s.to_string());
+        self.string_ids.insert(s.to_string(), i);
+        i
+    }
+    fn push_val(&mut self, v: &Val) {
+        match v {
+            Val::Null => self.ops.extend([0, 0, 0]),
+            Val::Bool(b) => self.ops.extend([1, *b as u32, 0]),
+            Val::Num(n) => {
+                let bits = n.to_bits();
+                self.ops.extend([2, bits as u32, (bits >> 32) as u32])
+            }
+            Val::Str(s) => {
+                let id = self.intern(s);
+                self.ops.extend([3, id, 0])
+            }
+            Val::Json(_) | Val::List(_) => {
+                let t = match v { Val::Json(s) => s.clone(), other => other.text() };
+                let id = self.intern(&t);
+                self.ops.extend([4, id, 0])
+            }
+        }
+    }
+
+    fn emit_site(&mut self, site: usize, v: &Val) {
+        let (node, kind, src) = (self.sites[site].node, self.sites[site].kind, self.sites[site].src);
+        match kind {
+            SiteKind::Prop(k) => {
+                let name = self.stat[src].prop_names[k].clone();
+                let nid = self.intern(&name);
+                self.ops.extend([op::SET_PROP, node as u32, nid]);
+                self.push_val(v);
+            }
+            SiteKind::Text => {
+                // text nodes always show text, never "null"
+                let shown = Val::Str(v.text());
+                self.ops.extend([op::SET_TEXT, node as u32]);
+                self.push_val(&shown);
+            }
+            SiteKind::Visible | SiteKind::Each => {}
+        }
+    }
+
+    fn is_each(&self, n: usize) -> bool {
+        self.stat[self.nodes[n].src].kind == "each"
+    }
+
+    /// The children of a DOM parent in order, with every `each` replaced by the roots of its instances.
+    fn dom_children(&self, parent: Option<usize>) -> Vec<usize> {
+        let base = match parent {
+            Some(p) => &self.nodes[p].kids,
+            None => &self.roots,
+        };
+        let mut out = vec![];
+        for &k in base {
+            if self.is_each(k) {
+                for inst in &self.nodes[k].insts {
+                    out.extend(inst.roots.iter().copied());
+                }
+            } else {
+                out.push(k);
+            }
+        }
+        out
+    }
+
+    fn next_mounted_sibling(&self, n: usize) -> u32 {
+        let sibs = self.dom_children(self.nodes[n].parent);
+        let pos = sibs.iter().position(|&s| s == n).unwrap_or(0);
+        sibs[pos + 1..].iter().find(|&&s| self.nodes[s].mounted).map(|&s| s as u32).unwrap_or(op::NONE)
+    }
+
+    /// First mounted DOM node after the instances of `each` `e` (where new instances are inserted before).
+    fn after_each(&self, e: usize) -> u32 {
+        let base = match self.nodes[e].parent {
+            Some(p) => &self.nodes[p].kids,
+            None => &self.roots,
+        };
+        let pos = base.iter().position(|&s| s == e).unwrap_or(0);
+        for &k in &base[pos + 1..] {
+            if self.is_each(k) {
+                if let Some(r) = self.nodes[k].insts.iter().flat_map(|i| i.roots.iter()).find(|&&r| self.nodes[r].mounted) {
+                    return *r as u32;
+                }
+            } else if self.nodes[k].mounted {
+                return k as u32;
+            }
+        }
+        op::NONE
+    }
+
+    /// Creates the node and everything under it (children whose `visible` is false are skipped), then attaches it.
+    fn mount(&mut self, n: usize, before: u32) {
+        self.mount_tree(n);
+        let parent = self.nodes[n].parent.map(|p| p as u32).unwrap_or(op::NONE);
+        self.ops.extend([op::INSERT, parent, n as u32, before]);
+    }
+
+    fn mount_tree(&mut self, n: usize) {
+        self.nodes[n].mounted = true;
+        let src = self.nodes[n].src;
+        let (kind, name) = match self.stat[src].kind.as_str() {
+            "component" => (0, self.stat[src].name.clone().unwrap_or_default()),
+            "element" => (1, self.stat[src].name.clone().unwrap_or_default()),
+            _ => (2, String::new()),
+        };
+        let nid = self.intern(&name);
+        self.ops.extend([op::CREATE, n as u32, kind, nid]);
+        for si in 0..self.nodes[n].sites.len() {
+            let s = self.nodes[n].sites[si];
+            if self.sites[s].kind == SiteKind::Visible {
+                continue;
+            }
+            let v = self.site_value(s);
+            self.emit_site(s, &v);
+            self.sites[s].last = Some(v);
+            self.sites[s].dirty = false;
+        }
+        for ev in self.stat[src].event_names.clone() {
+            let eid = self.intern(&ev);
+            self.ops.extend([op::LISTEN, n as u32, eid]);
+        }
+        for c in self.nodes[n].kids.clone() {
+            self.mount_child(c, Some(n));
+        }
+    }
+
+    /// Mounts child `c` into DOM parent `parent` (appended; used while the parent is being built).
+    fn mount_child(&mut self, c: usize, parent: Option<usize>) {
+        if self.is_each(c) {
+            self.mount_each(c, op::NONE);
+        } else if self.child_visible(c) {
+            self.mount_tree(c);
+            self.ops.extend([op::INSERT, parent.map(|p| p as u32).unwrap_or(op::NONE), c as u32, op::NONE]);
+        }
+    }
+
+    /// Mounts a root of an `each` copy unless its own `visible` is false.
+    fn mount_root(&mut self, r: usize, parent: u32, before: u32) {
+        if self.child_visible(r) {
+            self.mount_tree(r);
+            self.ops.extend([op::INSERT, parent, r as u32, before]);
+        }
+    }
+
+    fn child_visible(&mut self, c: usize) -> bool {
+        match self.nodes[c].visible_site {
+            None => true,
+            Some(s) => {
+                let v = self.site_value(s).truthy();
+                self.sites[s].last = Some(Val::Bool(v));
+                self.sites[s].dirty = false;
+                v
+            }
+        }
+    }
+
+    fn unmount(&mut self, n: usize) {
+        self.ops.extend([op::REMOVE, n as u32]);
+        self.forget(n);
+    }
+
+    /// Marks a subtree unmounted (no ops: the host drops it with its root). Instances of an `each` inside are destroyed.
+    fn forget(&mut self, n: usize) {
+        self.nodes[n].mounted = false;
+        if self.is_each(n) {
+            for inst in std::mem::take(&mut self.nodes[n].insts) {
+                self.destroy_inst(inst);
+            }
+            return;
+        }
+        for c in self.nodes[n].kids.clone() {
+            if self.nodes[c].mounted || self.is_each(c) {
+                self.forget(c);
+            }
+        }
+    }
+
+    // ---- each ----
+    fn items_of(&self, e: usize) -> Vec<Value> {
+        let src = self.nodes[e].src;
+        match self.eval(&self.stat[src].protos[0].expr, &Value::Null, None) {
+            Val::List(l) => l,
+            _ => vec![],
+        }
+    }
+
+    fn alloc_node(&mut self, node: NodeRt) -> usize {
+        match self.free_nodes.pop() {
+            Some(i) => {
+                self.nodes[i] = node;
+                i
+            }
+            None => {
+                self.nodes.push(node);
+                self.nodes.len() - 1
+            }
+        }
+    }
+
+    /// Copies the template of `e` for one item. Nothing is mounted yet.
+    fn instantiate(&mut self, e: usize, index: usize, item: &Value) -> Inst {
+        let scope = Scope { item: item.clone(), index };
+        let sc = match self.free_scopes.pop() {
+            Some(i) => {
+                self.scopes[i] = Some(scope);
+                i
+            }
+            None => {
+                self.scopes.push(Some(scope));
+                self.scopes.len() - 1
+            }
+        };
+        let mut inst = Inst { scope: sc, roots: vec![], nodes: vec![] };
+        let parent = self.nodes[e].parent;
+        let depth = self.nodes[e].depth;
+        for t in self.stat[self.nodes[e].src].kids.clone() {
+            let id = self.clone_template(t, parent, sc, depth, &mut inst.nodes);
+            inst.roots.push(id);
+        }
+        inst
+    }
+
+    fn clone_template(&mut self, t: usize, parent: Option<usize>, scope: usize, depth: u32, all: &mut Vec<usize>) -> usize {
+        let id = self.alloc_node(NodeRt { src: t, parent, kids: vec![], scope: Some(scope), depth, mounted: false, alive: true, sites: vec![], visible_site: None, insts: vec![] });
+        all.push(id);
+        self.make_sites(id);
+        for k in self.stat[t].kids.clone() {
+            let c = self.clone_template(k, Some(id), scope, depth + 1, all);
+            self.nodes[id].kids.push(c);
+        }
+        id
+    }
+
+    fn destroy_inst(&mut self, inst: Inst) {
+        for id in inst.nodes {
+            for s in std::mem::take(&mut self.nodes[id].sites) {
+                self.sites[s].dead = true;
+                self.dead_sites += 1;
+            }
+            self.nodes[id].mounted = false;
+            self.nodes[id].alive = false;
+            self.nodes[id].kids.clear();
+            self.free_nodes.push(id);
+        }
+        self.scopes[inst.scope] = None;
+        self.free_scopes.push(inst.scope);
+    }
+
+    /// Builds all instances of `e` and attaches them before `before`.
+    fn mount_each(&mut self, e: usize, before: u32) {
+        self.nodes[e].mounted = true;
+        let parent = self.nodes[e].parent.map(|p| p as u32).unwrap_or(op::NONE);
+        for (i, item) in self.items_of(e).iter().enumerate() {
+            let inst = self.instantiate(e, i, item);
+            for &r in &inst.roots {
+                self.mount_root(r, parent, before);
+            }
+            self.nodes[e].insts.push(inst);
+        }
+        let site = self.nodes[e].sites.first().copied();
+        if let Some(s) = site {
+            self.sites[s].dirty = false;
+        }
+    }
+
+    /// The array of `e` changed: fix the instances by position. Existing ones get their item updated, extra ones are
+    /// removed from the end, missing ones are added at the end.
+    fn sync_each(&mut self, e: usize) {
+        let items = self.items_of(e);
+        let have = self.nodes[e].insts.len();
+        for i in 0..have.min(items.len()) {
+            let sc = self.nodes[e].insts[i].scope;
+            if self.scopes[sc].as_ref().map(|s| s.item != items[i]).unwrap_or(false) {
+                self.scopes[sc].as_mut().unwrap().item = items[i].clone();
+                for id in self.nodes[e].insts[i].nodes.clone() {
+                    for s in self.nodes[id].sites.clone() {
+                        let site = &self.sites[s];
+                        if self.stat[site.src].protos[site.pi].uses_item && !site.dirty {
+                            self.sites[s].dirty = true;
+                            self.dirty.push(s);
+                        }
+                    }
+                }
+            }
+        }
+        while self.nodes[e].insts.len() > items.len() {
+            let inst = self.nodes[e].insts.pop().unwrap();
+            for &r in &inst.roots {
+                self.ops.extend([op::REMOVE, r as u32]);
+            }
+            self.destroy_inst(inst);
+        }
+        if items.len() > have {
+            let before = self.after_each(e);
+            let parent = self.nodes[e].parent.map(|p| p as u32).unwrap_or(op::NONE);
+            for (i, item) in items.iter().enumerate().skip(have) {
+                let inst = self.instantiate(e, i, item);
+                for &r in &inst.roots {
+                    self.mount_root(r, parent, before);
+                }
+                self.nodes[e].insts.push(inst);
+            }
+        }
+    }
+
+    // ---- public API ----
+    /// Builds the initial UI. Returns the ops to apply (use `take_ops`).
+    pub fn mount_all(&mut self) {
+        // auto resources start before the first render, so the first frame already shows loading = true
+        for r in 0..self.res.len() {
+            if self.res[r].auto {
+                self.start(r);
+            }
+        }
+        for r in self.roots.clone() {
+            self.mount_child(r, None);
+        }
+    }
+
+    /// Recomputes the sites that depend on changed state and emits ops for what really changed.
+    pub fn flush(&mut self) {
+        let mut rounds = 0;
+        while !self.dirty.is_empty() && rounds < 16 {
+            rounds += 1;
+            let mut pending = std::mem::take(&mut self.dirty);
+            // parents before children, so a node that disappears is not updated first
+            pending.sort_unstable_by_key(|&s| (self.nodes[self.sites[s].node].depth, self.sites[s].node, s));
+            pending.dedup();
+            for s in pending {
+                self.process_site(s);
+            }
+        }
+        if self.dead_sites > 256 && self.dead_sites * 2 > self.sites.len() {
+            self.compact();
+        }
+    }
+
+    fn process_site(&mut self, s: usize) {
+        if self.sites[s].dead {
+            return;
+        }
+        self.sites[s].dirty = false;
+        let (n, kind) = (self.sites[s].node, self.sites[s].kind);
+        if kind == SiteKind::Each {
+            if self.nodes[n].mounted {
+                self.sync_each(n);
+            }
+            return;
+        }
+        if !self.nodes[n].mounted && kind != SiteKind::Visible {
+            return;
+        }
+        let v = self.site_value(s);
+        if self.sites[s].last.as_ref() == Some(&v) {
+            return;
+        }
+        self.sites[s].last = Some(v.clone());
+        if kind == SiteKind::Visible {
+            let parent_up = match self.nodes[n].parent {
+                Some(p) => self.nodes[p].mounted,
+                None => true,
+            };
+            if !parent_up {
+                return;
+            }
+            match (v.truthy(), self.nodes[n].mounted) {
+                (true, false) => {
+                    let before = self.next_mounted_sibling(n);
+                    self.mount(n, before);
+                }
+                (false, true) => self.unmount(n),
+                _ => {}
+            }
+        } else {
+            self.emit_site(s, &v);
+        }
+    }
+
+    /// Drops dead sites from the state index and makes their slots reusable.
+    fn compact(&mut self) {
+        let sites = &self.sites;
+        for list in &mut self.by_state {
+            list.retain(|&s| !sites[s].dead);
+        }
+        for (i, s) in self.sites.iter().enumerate() {
+            if s.dead {
+                self.free_sites.push(i);
+            }
+        }
+        self.dead_sites = 0;
+        // dead slots stay marked `dead` until reused, so stale ids in `dirty` are ignored
+    }
+
+    fn write(&mut self, target: usize, v: Val) {
+        if self.state[target] == v {
+            return;
+        }
+        self.state[target] = v;
+        for s in self.by_state[target].clone() {
+            if !self.sites[s].dirty && !self.sites[s].dead {
+                self.sites[s].dirty = true;
+                self.dirty.push(s);
+            }
+        }
+    }
+
+    fn start(&mut self, r: usize) {
+        self.res[r].req += 1;
+        if let Some(l) = self.res[r].loading {
+            self.write(l, Val::Bool(true));
+        }
+        if let Some(e) = self.res[r].error {
+            self.write(e, Val::Str(String::new()));
+        }
+        let url: String = self.res[r]
+            .url
+            .iter()
+            .map(|p| match p {
+                UrlPart::Lit(s) => s.clone(),
+                UrlPart::State(i) => encode_component(&self.state[*i].text()),
+            })
+            .collect();
+        let (resource, id) = (self.res[r].name.clone(), self.res[r].req);
+        self.effects.push(Effect::Fetch { resource, url, id });
+    }
+
+    /// The host's answer to a `Fetch`. `ok` false means the request failed; `body` is then the error message to show.
+    /// On success `body` is the JSON text: the value at `path` is converted to the target state's type and written.
+    pub fn resource_result(&mut self, resource: &str, id: u32, ok: bool, body: &str) {
+        let Some(r) = self.res.iter().position(|r| r.name == resource) else { return };
+        if self.res[r].req != id {
+            return; // a newer request is in flight: this answer is stale
+        }
+        let outcome = if ok { self.extract(r, body) } else { Err(body.to_string()) };
+        if let Some(l) = self.res[r].loading {
+            self.write(l, Val::Bool(false));
+        }
+        let error = self.res[r].error;
+        match outcome {
+            Ok(values) => {
+                // all or nothing: a conversion error in any field wrote nothing above
+                for (state, v) in values {
+                    self.write(state, v);
+                }
+                if let Some(e) = error {
+                    self.write(e, Val::Str(String::new()));
+                }
+            }
+            Err(msg) => {
+                if let Some(e) = error {
+                    self.write(e, Val::Str(msg));
+                }
+            }
+        }
+        self.flush();
+    }
+
+    /// Reads every target out of the answer. Nothing is written unless all of them convert.
+    fn extract(&self, r: usize, body: &str) -> Result<Vec<(usize, Val)>, String> {
+        let whole: Value = serde_json::from_str(body).map_err(|_| "response is not JSON".to_string())?;
+        let many = self.res[r].targets.len() > 1;
+        let mut out = vec![];
+        for (into, path) in &self.res[r].targets {
+            let v = self.extract_one(*into, path, &whole).map_err(|e| if many { format!("{}: {e}", self.art.state.keys().nth(*into).cloned().unwrap_or_default()) } else { e })?;
+            out.push((*into, v));
+        }
+        Ok(out)
+    }
+
+    fn extract_one(&self, into: usize, path: &[String], whole: &Value) -> Result<Val, String> {
+        let mut cur: Value = whole.clone();
+        for seg in path {
+            cur = match &cur {
+                Value::Object(m) => m.get(seg).cloned(),
+                Value::Array(a) => seg.parse::<usize>().ok().and_then(|i| a.get(i).cloned()),
+                _ => None,
+            }
+            .ok_or_else(|| format!("'{}' not found in response", path.join(".")))?;
+        }
+        if let Some(it) = &self.state_items[into] {
+            let Value::Array(list) = &cur else { return Err(format!("expected an array in the response, got {}", kind_of(&cur))) };
+            let mut out = Vec::with_capacity(list.len());
+            for (i, item) in list.iter().enumerate() {
+                out.push(strict_item(it, item).map_err(|e| format!("item {i}: {e}"))?);
+            }
+            return Ok(Val::List(out));
+        }
+        match (self.state_ty[into].as_str(), &cur) {
+            ("string", Value::String(_) | Value::Number(_) | Value::Bool(_)) => Ok(Val::Str(Val::from_json(&cur).text())),
+            ("number", Value::Number(n)) => Ok(Val::Num(n.as_f64().unwrap_or(f64::NAN))),
+            ("boolean", Value::Bool(b)) => Ok(Val::Bool(*b)),
+            (ty, other) => Err(format!("expected a {ty} in the response, got {}", kind_of(other))),
+        }
+    }
+
+    /// Runs the actions of `event` on `node` with the event payload (JSON object text), then flushes.
+    /// Each action sees the writes of the ones before it: state is written immediately, only the UI work is batched.
+    pub fn dispatch(&mut self, node: usize, event: &str, payload: &str) {
+        if !self.nodes.get(node).map(|n| n.alive && n.mounted).unwrap_or(false) {
+            return; // a late event for a node that is gone
+        }
+        let payload: Value = serde_json::from_str(payload).unwrap_or(Value::Null);
+        let (src, scope) = (self.nodes[node].src, self.nodes[node].scope);
+        let Some(acts) = self.stat[src].on.get_mut(event).map(std::mem::take) else { return };
+        for a in &acts {
+            self.run_action(a, &payload, scope);
+        }
+        self.stat[src].on.insert(event.to_string(), acts);
+        self.flush();
+    }
+
+    fn run_action(&mut self, a: &Action, payload: &Value, scope: Option<usize>) {
+        match a {
+            Action::Set { target, value } => {
+                let v = self.eval(value, payload, scope);
+                self.write(*target, v);
+            }
+            Action::Update { target, op, by } => {
+                let cur = self.state[*target].clone();
+                let next = match op.as_str() {
+                    "inc" => Val::Num(cur.num() + by),
+                    "dec" => Val::Num(cur.num() - by),
+                    _ => Val::Bool(!cur.truthy()),
+                };
+                self.write(*target, next);
+            }
+            Action::Nav(to) => self.effects.push(Effect::Navigate(to.clone())),
+            Action::Refetch(name) => {
+                if let Some(r) = self.res.iter().position(|r| &r.name == name) {
+                    self.start(r);
+                }
+            }
+            Action::Append { target, value } => {
+                let Some(it) = self.state_items[*target].clone() else { return };
+                let item = match (&it, value) {
+                    (ItemTy::Scalar(t), ListVal::Scalar(e)) => coerce(t, &self.eval(e, payload, scope)),
+                    (ItemTy::Object(fields), ListVal::Object(vals)) => {
+                        let mut m = serde_json::Map::new();
+                        for (f, t) in fields {
+                            let v = vals.iter().find(|(k, _)| k == f).map(|(_, e)| self.eval(e, payload, scope)).unwrap_or(Val::Null);
+                            m.insert(f.clone(), coerce(t, &v));
+                        }
+                        Value::Object(m)
+                    }
+                    _ => return,
+                };
+                let mut list = self.list(*target);
+                list.push(item);
+                self.write(*target, Val::List(list));
+            }
+            Action::Remove { target, index } => {
+                let mut list = self.list(*target);
+                if let Some(i) = self.index(index, payload, scope, list.len()) {
+                    list.remove(i);
+                    self.write(*target, Val::List(list));
+                }
+            }
+            Action::SetItem { target, index, field, value } => {
+                let Some(it) = self.state_items[*target].clone() else { return };
+                let mut list = self.list(*target);
+                let Some(i) = self.index(index, payload, scope, list.len()) else { return };
+                let v = self.eval(value, payload, scope);
+                match (&it, field) {
+                    (ItemTy::Scalar(t), _) => list[i] = coerce(t, &v),
+                    (ItemTy::Object(fields), Some(f)) => {
+                        let Some((_, t)) = fields.iter().find(|(k, _)| k == f) else { return };
+                        if let Some(o) = list[i].as_object_mut() {
+                            o.insert(f.clone(), coerce(t, &v));
+                        }
+                    }
+                    _ => return,
+                }
+                self.write(*target, Val::List(list));
+            }
+            Action::Clear { target } => self.write(*target, Val::List(vec![])),
+        }
+    }
+
+    fn list(&self, state: usize) -> Vec<Value> {
+        match &self.state[state] {
+            Val::List(l) => l.clone(),
+            _ => vec![],
+        }
+    }
+
+    /// An index that is not a whole number inside the list is ignored.
+    fn index(&self, e: &Expr, payload: &Value, scope: Option<usize>, len: usize) -> Option<usize> {
+        let n = self.eval(e, payload, scope).num();
+        (n.fract() == 0.0 && n >= 0.0 && (n as usize) < len).then_some(n as usize)
+    }
+
+    pub fn take_ops(&mut self) -> Vec<u32> {
+        self.ops_total += self.ops.len();
+        std::mem::take(&mut self.ops)
+    }
+    /// Strings interned since the last call (ids continue where the previous batch ended).
+    pub fn take_strings(&mut self) -> Vec<String> {
+        let out = self.strings[self.sent_strings..].to_vec();
+        self.sent_strings = self.strings.len();
+        out
+    }
+    pub fn take_effects(&mut self) -> Vec<Effect> {
+        std::mem::take(&mut self.effects)
+    }
+    pub fn state_value(&self, name: &str) -> Option<Val> {
+        let i = self.art.state.keys().position(|k| k == name)?;
+        self.state.get(i).cloned()
+    }
+}
+
+fn kind_of(v: &Value) -> &'static str {
+    match v {
+        Value::Null => "null",
+        Value::Bool(_) => "a boolean",
+        Value::Number(_) => "a number",
+        Value::String(_) => "a string",
+        Value::Array(_) => "an array",
+        Value::Object(_) => "an object",
+    }
+}
+
+fn item_ty(v: Option<&Value>) -> Result<ItemTy, String> {
+    match v {
+        Some(Value::String(t)) => Ok(ItemTy::Scalar(t.clone())),
+        Some(Value::Object(o)) => {
+            let f = o.get("fields").and_then(|f| f.as_object()).ok_or("array 'items' needs fields")?;
+            Ok(ItemTy::Object(f.iter().map(|(k, t)| (k.clone(), t.as_str().unwrap_or("string").to_string())).collect()))
+        }
+        _ => Err("array state without 'items'".into()),
+    }
+}
+
+/// Converts a value to the declared type for storing in an array (never fails: events carry loosely typed payloads).
+fn coerce(ty: &str, v: &Val) -> Value {
+    match ty {
+        "number" => num_json(if v.num().is_nan() { 0.0 } else { v.num() }),
+        "boolean" => Value::Bool(v.truthy()),
+        _ => Value::String(v.text()),
+    }
+}
+
+/// Converts one item of a server answer: strict about numbers and booleans, text accepts any scalar.
+fn strict_scalar(ty: &str, v: &Value) -> Result<Value, String> {
+    match (ty, v) {
+        ("string", Value::String(_)) => Ok(v.clone()),
+        ("string", Value::Number(_) | Value::Bool(_)) => Ok(Value::String(Val::from_json(v).text())),
+        ("number", Value::Number(n)) => Ok(num_json(n.as_f64().unwrap_or(f64::NAN))),
+        ("boolean", Value::Bool(_)) => Ok(v.clone()),
+        _ => Err(format!("expected a {ty}, got {}", kind_of(v))),
+    }
+}
+
+fn strict_item(it: &ItemTy, v: &Value) -> Result<Value, String> {
+    match it {
+        ItemTy::Scalar(t) => strict_scalar(t, v),
+        ItemTy::Object(fields) => {
+            let o = v.as_object().ok_or_else(|| format!("expected an object, got {}", kind_of(v)))?;
+            let mut m = serde_json::Map::new();
+            for (f, t) in fields {
+                let fv = o.get(f).ok_or_else(|| format!("missing '{f}'"))?;
+                m.insert(f.clone(), strict_scalar(t, fv).map_err(|e| format!("'{f}': {e}"))?);
+            }
+            Ok(Value::Object(m))
+        }
+    }
+}
+
+fn compile(v: &Value, st: &HashMap<String, usize>, scope: Option<&str>) -> Result<Expr, String> {
+    if let Some(path) = v.get("bind").and_then(|b| b.as_str()) {
+        let mut parts = path.split('.');
+        let head = parts.next();
+        if let (Some(h), Some(sc)) = (head, scope) {
+            if path == "index" {
+                return Ok(Expr::Index);
+            }
+            if h == sc {
+                return Ok(Expr::Item(parts.map(String::from).collect()));
+            }
+        }
+        return match head {
+            Some("state") => {
+                let h = parts.next().unwrap_or("");
+                st.get(h).map(|&i| Expr::State(i)).ok_or_else(|| format!("unknown state '{h}'"))
+            }
+            Some("event") => Ok(Expr::Event(parts.next().unwrap_or("").to_string())),
+            _ => Err(format!("bad binding '{path}'")),
+        };
+    }
+    if let Some(name) = v.get("fn").and_then(|f| f.as_str()) {
+        let f = func(name).ok_or_else(|| format!("unknown function '{name}'"))?;
+        let args = v.get("args").and_then(|a| a.as_array()).ok_or("expression without args")?;
+        return Ok(Expr::Call(f, args.iter().map(|a| compile(a, st, scope)).collect::<Result<_, _>>()?));
+    }
+    Ok(Expr::Lit(Val::from_json(v)))
+}
+
+fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items: &[Option<ItemTy>], scope: Option<&str>) -> Result<Action, String> {
+    let name = a.get("action").and_then(|x| x.as_str()).ok_or("action without a name")?;
+    let target = || -> Result<usize, String> {
+        let t = a.get("target").and_then(|x| x.as_str()).ok_or("action without target")?;
+        st.get(t).copied().ok_or_else(|| format!("unknown state '{t}'"))
+    };
+    let expr = |k: &str| -> Result<Expr, String> { compile(a.get(k).ok_or_else(|| format!("{name} without {k}"))?, st, scope) };
+    Ok(match name {
+        "state.set" => Action::Set { target: target()?, value: expr("value")? },
+        "state.update" => Action::Update {
+            target: target()?,
+            op: a.get("op").and_then(|x| x.as_str()).unwrap_or("inc").to_string(),
+            by: a.get("by").and_then(|x| x.as_f64()).unwrap_or(1.0),
+        },
+        "nav.go" => Action::Nav(a.get("to").and_then(|x| x.as_str()).unwrap_or("").to_string()),
+        "resource.refetch" => Action::Refetch(a.get("resource").and_then(|x| x.as_str()).unwrap_or("").to_string()),
+        "list.append" => {
+            let t = target()?;
+            let v = a.get("value").ok_or("list.append without value")?;
+            let value = match items[t] {
+                Some(ItemTy::Object(_)) if v.is_object() && v.get("bind").is_none() && v.get("fn").is_none() => {
+                    ListVal::Object(v.as_object().unwrap().iter().map(|(k, x)| Ok((k.clone(), compile(x, st, scope)?))).collect::<Result<_, String>>()?)
+                }
+                _ => ListVal::Scalar(compile(v, st, scope)?),
+            };
+            let _ = tys;
+            Action::Append { target: t, value }
+        }
+        "list.remove" => Action::Remove { target: target()?, index: expr("index")? },
+        "list.set" => Action::SetItem { target: target()?, index: expr("index")?, field: a.get("field").and_then(|f| f.as_str()).map(String::from), value: expr("value")? },
+        "list.clear" => Action::Clear { target: target()? },
+        other => return Err(format!("unknown action '{other}'")),
+    })
+}
+
+#[cfg(test)]
+mod tests;

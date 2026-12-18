@@ -205,7 +205,7 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok"), { timeout: 30000 });
   ok(calls.length === 2, `the model was asked twice: a wrong answer, then a fix (${calls.length})`);
   ok(calls[0].key === "sk-ant-test-123" && calls[0].url === "https://api.anthropic.com/v1/messages" && calls[0].body.model === "claude-sonnet-5-5", "the key and the chosen model go to api.anthropic.com");
-  ok(calls[0].body.system.includes("Writing Luna") && calls[0].body.system.includes("- Card:"), "the request carries the skill and the registry components");
+  ok(calls[0].body.system.includes("Writing AGUI") && calls[0].body.system.includes("- Card:"), "the request carries the skill and the registry components");
   const second = calls[1].body.messages.at(-1).content;
   ok(second.includes("UI2001") && second.includes("Texxt"), "the retry contains the real compiler error");
   ok(keyLeaks.length === 0 && !JSON.stringify(calls.map((c) => c.body)).includes("sk-ant-test-123"), "the key is never sent anywhere else or in a body");

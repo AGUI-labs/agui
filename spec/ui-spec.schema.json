@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://luna.invalid/spec/ui-spec.schema.json",
-  "title": "Luna UI spec v1",
+  "$id": "https://agui.invalid/spec/ui-spec.schema.json",
+  "title": "AGUI UI spec v1",
   "description": "Authoring format. JSON only: no code strings. Components come from a registry manifest; the compiler checks props, children and events against it.",
   "type": "object",
   "required": [

@@ -11,9 +11,9 @@ const comp = { props: { label: { type: "string" }, variant: { type: "string" }, 
 const entry = { import: "components/_common/button", export: "Button", props: { label: "$children", variant: "kind", size: "size", disabled: "isDisabled", note: "$none" }, events: { press: "onClick", change: "onChange" }, fixed: { showOnHover: false } };
 const p = planFor("Button", comp, entry);
 ok(p.ok && p.module === "components/_common/button" && p.export === "Button", "a plan names the module and export");
-eq(p.props.map((x) => `${x.luna}>${x.to}:${x.type}`), ["variant>kind:string", "size>size:number", "disabled>isDisabled:boolean"], "props are renamed; $children and $none are not props");
-ok(p.childrenFrom === "label", "$children says which Luna prop becomes the text child");
-eq(p.events, [{ luna: "press", callback: "onClick", fields: [] }, { luna: "change", callback: "onChange", fields: ["value"] }], "events carry their callback and payload fields");
+eq(p.props.map((x) => `${x.agui}>${x.to}:${x.type}`), ["variant>kind:string", "size>size:number", "disabled>isDisabled:boolean"], "props are renamed; $children and $none are not props");
+ok(p.childrenFrom === "label", "$children says which AGUI prop becomes the text child");
+eq(p.events, [{ agui: "press", callback: "onClick", fields: [] }, { agui: "change", callback: "onChange", fields: ["value"] }], "events carry their callback and payload fields");
 eq(p.fixed, { showOnHover: false }, "fixed library props are carried");
 ok(planFor("B", comp, { ...entry, export: undefined }).export === "B", "no export named: the component's own name");
 

@@ -5,12 +5,12 @@ html.stage body{min-height:244px!important;box-sizing:border-box;display:flex;al
 </head><body><div id="root"></div>
 <script type="module">
 if (new URLSearchParams(location.search).get("stage")) document.documentElement.classList.add("stage");
-// One sandboxed preview: the real solidUI components (kit/luna-kit.js) on the Luna runtime. The page sends {type:"run", artifact, mocks, theme}.
+// One sandboxed preview: the real solidUI components (kit/agui-kit.js) on the AGUI runtime. The page sends {type:"run", artifact, mocks, theme}.
 import { mount, minimalUi } from "./vendor/web/index.mjs";
 // ?kit=solidui: the real solidUI components. ?kit=native: the plain-DOM components with system styling.
 const kitName = new URLSearchParams(location.search).get("kit") === "native" ? "native" : "solidui";
-const link = document.createElement("link"); link.rel = "stylesheet"; link.href = kitName === "native" ? "native.css" : "kit/luna-kit.css"; document.head.append(link);
-const kit = kitName === "native" ? minimalUi : (await import("./kit/luna-kit.js")).solidKit;
+const link = document.createElement("link"); link.rel = "stylesheet"; link.href = kitName === "native" ? "native.css" : "kit/agui-kit.css"; document.head.append(link);
+const kit = kitName === "native" ? minimalUi : (await import("./kit/agui-kit.js")).solidKit;
 const root = document.getElementById("root");
 let app, seq = 0;
 const theme = (t) => { const h = document.documentElement; h.dataset.theme = t; h.dataset.preset = "ink"; h.classList.toggle("dark", t === "dark"); };

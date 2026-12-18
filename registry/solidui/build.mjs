@@ -36,4 +36,4 @@ const pub = arg("--publish-to", null);
 if (pub) { fs.mkdirSync(pub, { recursive: true }); fs.writeFileSync(path.join(pub, "manifest.json"), out); }
 console.log(`${Object.keys(src.components).length} components, catalog entries checked: ${COMPONENT_CATALOG.length}`);
 console.log(`sha256 ${hash}`);
-console.log(`pin: https://solid-ui-eta.vercel.app/luna/manifest.json#sha256=${hash}${pub ? "   (written to " + pub + ")" : ""}`);
+console.log(`pin: https://solid-ui-eta.vercel.app/agui/manifest.json#sha256=${hash}${pub ? "   (written to " + pub + ")" : ""}`);

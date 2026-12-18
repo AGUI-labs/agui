@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // node tools/studio/server.mjs [--port 8787] [--model sonnet]
-// Local server for solidUI's /luna/studio: POST /generate {prompt, registry?} streams NDJSON events (see generate.mjs).
+// Local server for solidUI's /agui/studio: POST /generate {prompt, registry?} streams NDJSON events (see generate.mjs).
 // Dev only: it listens on 127.0.0.1, accepts requests from localhost pages only, and the model runs with no tools.
 import http from "node:http";
 import { generate } from "./generate.mjs";
@@ -35,4 +35,4 @@ http.createServer(async (req, res) => {
   } catch (e) {
     res.write(JSON.stringify({ type: "done", ok: false, error: String(e.message || e) }) + "\n");
   } finally { busy--; res.end(); }
-}).listen(PORT, "127.0.0.1", () => console.log(`luna studio server on http://127.0.0.1:${PORT} (model ${MODEL})`));
+}).listen(PORT, "127.0.0.1", () => console.log(`agui studio server on http://127.0.0.1:${PORT} (model ${MODEL})`));

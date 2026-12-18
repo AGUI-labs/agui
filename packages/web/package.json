@@ -1,8 +1,8 @@
 {
-  "name": "@luna/web",
+  "name": "@agui/web",
   "version": "0.1.0",
   "type": "module",
-  "description": "Luna runtime for the browser: Rust core compiled to wasm plus a DOM host.",
+  "description": "AGUI runtime for the browser: Rust core compiled to wasm plus a DOM host.",
   "main": "index.mjs",
   "types": "index.d.ts",
   "exports": { ".": { "types": "./index.d.ts", "default": "./index.mjs" }, "./early": "./early.js" },

@@ -1,4 +1,4 @@
-# Luna diagnostics
+# AGUI diagnostics
 
 Compiler and runtime emit the same format. An AI agent reads `hint` to fix its output, so hints are part of the contract.
 
@@ -47,7 +47,7 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI2011 | Array item is missing a required field | `field`, `type` |
 | UI2012 | `slot` used outside a composite component's template | `allowed` |
 | UI2013 | Composite components nested too deep (16): a composite that uses itself | |
-| UI2014 | Attribute not allowed on an `element` (anything but the HTML attributes Luna lists, `data-*` and `aria-*`; `on*` is UI4003) | `allowed`, `also`, `didYouMean` |
+| UI2014 | Attribute not allowed on an `element` (anything but the HTML attributes AGUI lists, `data-*` and `aria-*`; `on*` is UI4003) | `allowed`, `also`, `didYouMean` |
 | UI2015 | `style` on an `element` is not a literal string, or has `url()`, other resource-loading functions, `@`, a backslash, `expression`, `var()` without a fallback, or `position` other than static/relative | `use` |
 | UI2016 | `class` on an `element` is not a literal string, or names a class the registry does not list (the host has no CSS for it). Only when the registry lists classes (`styles.classes`) | `didYouMean`, `registryClasses` |
 | UI3001 | Duplicate key | `firstSeenAt` |
@@ -74,7 +74,7 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI3018 | Item binding or list field wrong: unknown field (`didYouMean`), object bound without a field, plain value bound with a field | `allowed`, `didYouMean` |
 | UI4003 | Inline event-handler prop (`onclick`...) | `use` |
 | UI4004 | URL scheme not allowed | `allowedSchemes` |
-| UI4006 | Host not allowed: the host (CLI `--allow-host`, `LUNA_ALLOW_HOSTS`, wasm `check_with_hosts`) set a list of servers and this absolute https URL (resource, `nav.go`, `href`/`src`) points elsewhere. Not a spec rule: the document is checked against a policy the host chose | `allowedHosts` |
+| UI4006 | Host not allowed: the host (CLI `--allow-host`, `AGUI_ALLOW_HOSTS`, wasm `check_with_hosts`) set a list of servers and this absolute https URL (resource, `nav.go`, `href`/`src`) points elsewhere. Not a spec rule: the document is checked against a policy the host chose | `allowedHosts` |
 | UI4005 | Expression nested deeper than 16 levels | |
 
 ## Action parameters

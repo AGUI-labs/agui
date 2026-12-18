@@ -1,31 +1,31 @@
 #!/usr/bin/env node
-// Luna eval harness. No dependencies. Calls the model through the `claude` CLI in headless mode
+// AGUI eval harness. No dependencies. Calls the model through the `claude` CLI in headless mode
 // (uses the logged-in account; no API key needed).
 //
 //   node eval/run.mjs [--model sonnet] [--limit 6] [--tasks id1,id2] [--tasks-file tasks.stretch.json]
-//                     [--gens luna,html] [--max-fix 3] [--concurrency 3] [--render]
+//                     [--gens agui,html] [--max-fix 3] [--concurrency 3] [--render]
 //   --registry <dir under registry/>  default minimal-ui; solidui uses registry/solidui
-//   --behave  after rendering, run eval/behaviour.json click/type/assert scenarios (luna only)
+//   --behave  after rendering, run eval/behaviour.json click/type/assert scenarios (agui only)
 //   --fix-warnings  feed validator warnings into the fix loop too, not only errors
-//   --render  also screenshots every output (luna via tools/preview, html in Chrome) and writes gallery.html
+//   --render  also screenshots every output (agui via tools/preview, html in Chrome) and writes gallery.html
 //
 // Generators (same model, same task text):
-//   luna : system prompt built from the registry manifest; output checked by `luna build`; on errors the
+//   agui : system prompt built from the registry manifest; output checked by `agui build`; on errors the
 //          diagnostics are sent back, up to --max-fix times.
 //   html : plain HTML + Tailwind (CDN). No validator exists, so "valid" only means "looks like a full HTML file".
 //
-// What this measures: Luna validity and fix-loop cost, and output size/cost versus plain HTML.
+// What this measures: AGUI validity and fix-loop cost, and output size/cost versus plain HTML.
 // What it does NOT measure yet: how good the rendered UI looks. That needs a renderer (not built).
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildLunaSystem } from "./prompt.mjs";
+import { buildAguiSystem } from "./prompt.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
-const LUNA = path.join(root, "target/release/luna");
+const AGUI = path.join(root, "target/release/agui");
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > -1 ? process.argv[i + 1] : d; };
 const REG = arg("--registry", "minimal-ui");
@@ -33,7 +33,7 @@ const MANIFEST = path.join(root, `registry/${REG}/manifest.json`);
 const MODEL = arg("--model", "sonnet");
 const LIMIT = Number(arg("--limit", "0"));
 const ONLY = arg("--tasks", "");
-const GENS = arg("--gens", "luna,html").split(",");
+const GENS = arg("--gens", "agui,html").split(",");
 const MAX_FIX = Number(arg("--max-fix", "3"));
 const CONC = Number(arg("--concurrency", "3"));
 const TASKS_FILE = arg("--tasks-file", "tasks.json");
@@ -41,7 +41,7 @@ const RENDER = process.argv.includes("--render") || process.argv.includes("--beh
 const BEHAVE = process.argv.includes("--behave");
 const FIXW = process.argv.includes("--fix-warnings");
 
-if (!fs.existsSync(LUNA)) { console.error("build first: cargo build --release"); process.exit(2); }
+if (!fs.existsSync(AGUI)) { console.error("build first: cargo build --release"); process.exit(2); }
 let tasks = JSON.parse(fs.readFileSync(path.join(here, TASKS_FILE), "utf8"));
 if (ONLY) tasks = tasks.filter((t) => ONLY.split(",").includes(t.id));
 if (LIMIT) tasks = tasks.slice(0, LIMIT);
@@ -49,18 +49,18 @@ if (LIMIT) tasks = tasks.slice(0, LIMIT);
 const runId = new Date().toISOString().replace(/[:.]/g, "-");
 const outDir = path.join(here, "results", runId);
 fs.mkdirSync(outDir, { recursive: true });
-const work = fs.mkdtempSync(path.join(os.tmpdir(), "luna-eval-"));
+const work = fs.mkdtempSync(path.join(os.tmpdir(), "agui-eval-"));
 
 // ---------- prompts ----------
 const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
 const example = fs.readFileSync(path.join(root, REG === "solidui" ? "spec/examples/solidui-counter.json" : "spec/examples/counter.json"), "utf8");
 
 const PROMPT_ARM = arg("--prompt", "base"); // base | terse | skill: see prompt.mjs
-const LUNA_SYSTEM = buildLunaSystem({ root, reg: REG, arm: PROMPT_ARM, indent: !process.argv.includes("--no-indent") }); // 2-space JSON is the default: fewer lost brackets and fewer fix rounds (README, 17 Dec 2026)
+const AGUI_SYSTEM = buildAguiSystem({ root, reg: REG, arm: PROMPT_ARM, indent: !process.argv.includes("--no-indent") }); // 2-space JSON is the default: fewer lost brackets and fewer fix rounds (README, 17 Dec 2026)
 
 const HTML_SYSTEM = `You write user interfaces as one complete, self-contained HTML file. Use Tailwind CSS through the CDN script <script src="https://cdn.tailwindcss.com"></script>. Make it look clean and professional. Reply with the HTML file only: no markdown fences, no commentary.`;
 
-// What an agent would write without Luna: one self-contained file with plain JavaScript for behaviour.
+// What an agent would write without AGUI: one self-contained file with plain JavaScript for behaviour.
 const HTMLJS_SYSTEM = `You write user interfaces as one complete, self-contained HTML file. Use Tailwind CSS through the CDN script <script src="https://cdn.tailwindcss.com"></script> for styling and plain JavaScript in an inline <script> for behaviour. Make it work, not just look right. Reply with the HTML file only: no markdown fences, no commentary.`;
 
 // ---------- model call ----------
@@ -92,12 +92,12 @@ function stripFences(s) {
   return { text: m ? m[1] : s.trim(), fenced: !!m };
 }
 
-function lunaCheck(id, doc) {
+function aguiCheck(id, doc) {
   const f = path.join(work, `${id}.json`), a = path.join(work, `${id}.artifact.json`);
   fs.writeFileSync(f, doc);
-  const r = spawnSync(LUNA, ["build", f, "--registry", MANIFEST, "-o", a, "--json"], { encoding: "utf8" });
+  const r = spawnSync(AGUI, ["build", f, "--registry", MANIFEST, "-o", a, "--json"], { encoding: "utf8" });
   let diags = [];
-  try { const j = JSON.parse(r.stdout || "{}"); diags = j.diagnostics ?? []; } catch { diags = [{ code: "UI1001", message: "luna output unreadable", pointer: "" }]; }
+  try { const j = JSON.parse(r.stdout || "{}"); diags = j.diagnostics ?? []; } catch { diags = [{ code: "UI1001", message: "agui output unreadable", pointer: "" }]; }
   const errors = diags.filter((d) => d.severity !== "warning");
   const warnings = diags.filter((d) => d.severity === "warning");
   let nodes = 0;
@@ -106,20 +106,20 @@ function lunaCheck(id, doc) {
 }
 
 // ---------- generators ----------
-async function genLuna(task) {
+async function genAGUI(task) {
   const calls = [];
   let prompt = `Build this UI:\n${task.prompt}`;
   let last = "", check = null, fenced = false, firstErrors = [];
   for (let round = 0; round <= MAX_FIX; round++) {
-    const r = await callModel(LUNA_SYSTEM, prompt);
+    const r = await callModel(AGUI_SYSTEM, prompt);
     calls.push(r);
     if (r.isError) break;
     const s = stripFences(r.text);
     if (round === 0) fenced = s.fenced;
     last = s.text;
-    check = lunaCheck(task.id, last);
+    check = aguiCheck(task.id, last);
     if (round === 0) firstErrors = check.errors.map((e) => e.code);
-    if (round === 0 && firstErrors.length && process.env.LUNA_EVAL_KEEP_FIRST) { fs.mkdirSync(path.join(outDir, "first"), { recursive: true }); fs.writeFileSync(path.join(outDir, "first", `${task.id}.txt`), r.text); }
+    if (round === 0 && firstErrors.length && process.env.AGUI_EVAL_KEEP_FIRST) { fs.mkdirSync(path.join(outDir, "first"), { recursive: true }); fs.writeFileSync(path.join(outDir, "first", `${task.id}.txt`), r.text); }
     const pending = FIXW ? [...check.errors, ...check.warnings] : check.errors;
     if (!pending.length) break;
     prompt = `Build this UI:\n${task.prompt}\n\nYour previous answer:\n${last}\n\nThe validator ${check.errors.length ? "rejected it with these errors" : "accepted it but reports these warnings (the UI will not behave as intended)"}:\n${JSON.stringify(pending, null, 1)}\n\nReturn the complete corrected JSON document only.`;
@@ -145,7 +145,7 @@ async function genHtmlJs(task) {
   return { output: s.text, ext: "html", valid, firstTryValid: valid, fixRounds: 0, fenced: s.fenced, remainingErrors: [], nodes: 0, calls: [r] };
 }
 
-const GEN = { luna: genLuna, html: genHtml, htmljs: genHtmlJs };
+const GEN = { agui: genAGUI, html: genHtml, htmljs: genHtmlJs };
 
 // ---------- run ----------
 const jobs = [];
@@ -158,7 +158,7 @@ async function worker() {
     const r = await GEN[g](t);
     fs.mkdirSync(path.join(outDir, g), { recursive: true });
     fs.writeFileSync(path.join(outDir, g, `${t.id}.${r.ext}`), r.output);
-    if (g === "luna" && r.valid) {
+    if (g === "agui" && r.valid) {
       fs.mkdirSync(path.join(outDir, "artifacts"), { recursive: true });
       fs.copyFileSync(path.join(work, `${t.id}.artifact.json`), path.join(outDir, "artifacts", `${t.id}.artifact.json`));
     }
@@ -199,9 +199,9 @@ for (const g of GENS) {
 }
 const line = (name, f) => `| ${name} | ${GENS.map((g) => f(summary[g])).join(" | ")} |`;
 const md = [
-  `# Luna eval, ${runId}`,
+  `# AGUI eval, ${runId}`,
   ``,
-  `Model: ${MODEL}. Prompt arm: ${PROMPT_ARM}. Tasks: ${tasks.length}. Max fix rounds (luna): ${MAX_FIX}. Registry: ${manifest.id}@${manifest.version} (${Object.keys(manifest.components).length} components).`,
+  `Model: ${MODEL}. Prompt arm: ${PROMPT_ARM}. Tasks: ${tasks.length}. Max fix rounds (agui): ${MAX_FIX}. Registry: ${manifest.id}@${manifest.version} (${Object.keys(manifest.components).length} components).`,
   ``,
   `| metric | ${GENS.join(" | ")} |`,
   `|---|${GENS.map(() => "---").join("|")}|`,
@@ -217,12 +217,12 @@ const md = [
   line("model/CLI errors", (s) => String(s.modelErrors)),
   line("valid but with warnings (e.g. state that does nothing)", (s) => (s.withWarnings ? String(s.withWarnings) : "-")),
   ``,
-  `"valid" for html only means a full <html> document came back; there is no validator, so it is not comparable to luna's validity.`,
+  `"valid" for html only means a full <html> document came back; there is no validator, so it is not comparable to agui's validity.`,
   ``,
-  `First-attempt luna errors by code: ${JSON.stringify(Object.fromEntries(Object.entries(results.filter((r) => r.gen === "luna").flatMap((r) => r.firstErrors).reduce((m, c) => ((m[c] = (m[c] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1])))}`,
+  `First-attempt agui errors by code: ${JSON.stringify(Object.fromEntries(Object.entries(results.filter((r) => r.gen === "agui").flatMap((r) => r.firstErrors).reduce((m, c) => ((m[c] = (m[c] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1])))}`,
   ``,
-  `Luna tasks that never became valid:`,
-  ...results.filter((r) => r.gen === "luna" && !r.valid).map((r) => `- ${r.task}: ${r.modelError ?? r.remainingErrors.join(", ")}`),
+  `AGUI tasks that never became valid:`,
+  ...results.filter((r) => r.gen === "agui" && !r.valid).map((r) => `- ${r.task}: ${r.modelError ?? r.remainingErrors.join(", ")}`),
 ].join("\n");
 fs.writeFileSync(path.join(outDir, "summary.md"), md + "\n");
 fs.writeFileSync(path.join(outDir, "results.json"), JSON.stringify({ model: MODEL, runId, maxFix: MAX_FIX, promptArm: PROMPT_ARM, registry: REG, tasksFile: TASKS_FILE, summary, results }, null, 1));
@@ -239,7 +239,7 @@ if (BEHAVE && GENS.includes("htmljs")) {
   for (const r of results.filter((x) => x.gen === "htmljs" && x.valid)) fs.copyFileSync(path.join(outDir, "htmljs", `${r.task}.html`), path.join(outDir, "pages", `${r.task}.htmljs.html`));
   spawnSync("node", [path.join(root, "tools/behave.mjs"), outDir, "--gen", "htmljs", "--scenarios", arg("--behaviour", "eval/behaviour.json")], { stdio: "inherit" });
 }
-if (BEHAVE && GENS.includes("luna")) {
+if (BEHAVE && GENS.includes("agui")) {
   spawnSync("node", [path.join(root, "tools/wasm-pages.mjs"), outDir], { stdio: "inherit" });
-  spawnSync("node", [path.join(root, "tools/behave.mjs"), outDir, "--gen", "luna", "--pages", "pages-wasm", "--scenarios", arg("--behaviour", "eval/behaviour.json")], { stdio: "inherit" });
+  spawnSync("node", [path.join(root, "tools/behave.mjs"), outDir, "--gen", "agui", "--pages", "pages-wasm", "--scenarios", arg("--behaviour", "eval/behaviour.json")], { stdio: "inherit" });
 }

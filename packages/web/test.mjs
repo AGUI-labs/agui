@@ -10,7 +10,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
 const counter = fs.readFileSync(path.join(root, "eval/results/2026-12-17T00-48-13-666Z/artifacts/toggle-panel.artifact.json"), "utf8");
 // resource document, compiled by the real CLI
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "luna-web-test-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-web-test-"));
 fs.writeFileSync(path.join(tmp, "res.json"), JSON.stringify({ specVersion: "1",
   state: { city: { type: "string", initial: "-" }, busy: { type: "boolean", initial: false }, err: { type: "string", initial: "" } },
   resources: { w: { url: "https://api.example.com/w", into: "city", path: "data.city", loading: "busy", error: "err" } },
@@ -19,7 +19,7 @@ fs.writeFileSync(path.join(tmp, "res.json"), JSON.stringify({ specVersion: "1",
     { kind: "component", name: "Text", props: { content: { fn: "if", args: [{ bind: "state.busy" }, "loading", "idle"] } } },
     { kind: "component", name: "Text", props: { content: { bind: "state.err" } } },
     { kind: "component", name: "Button", props: { label: "Reload" }, on: { press: [{ action: "resource.refetch", resource: "w" }] } }] } }));
-const b = spawnSync(path.join(root, "target/release/luna"), ["build", path.join(tmp, "res.json"), "--registry", path.join(root, "registry/minimal-ui/manifest.json"), "-o", path.join(tmp, "res.art.json")], { encoding: "utf8" });
+const b = spawnSync(path.join(root, "target/release/agui"), ["build", path.join(tmp, "res.json"), "--registry", path.join(root, "registry/minimal-ui/manifest.json"), "-o", path.join(tmp, "res.art.json")], { encoding: "utf8" });
 if (b.status) { console.error(b.stdout, b.stderr); process.exit(1); }
 const resArt = fs.readFileSync(path.join(tmp, "res.art.json"), "utf8");
 // todo list document (array state, each, list actions)
@@ -35,7 +35,7 @@ fs.writeFileSync(path.join(tmp, "todo.json"), JSON.stringify({ specVersion: "1",
     { kind: "component", name: "Input", props: { label: "New", value: { bind: "state.draft" } }, on: { change: [{ action: "state.set", target: "draft", value: { bind: "event.value" } }] } },
     { kind: "component", name: "Button", props: { label: "add" }, on: { press: [{ action: "list.append", target: "todos", value: { title: { bind: "state.draft" }, done: false } }, { action: "state.set", target: "draft", value: "" }] } },
     { kind: "component", name: "Text", props: { content: { fn: "concat", args: ["count: ", { fn: "length", args: [{ bind: "state.todos" }] }] } } }] } }));
-const tb = spawnSync(path.join(root, "target/release/luna"), ["build", path.join(tmp, "todo.json"), "--registry", path.join(root, "registry/minimal-ui/manifest.json"), "-o", path.join(tmp, "todo.art.json")], { encoding: "utf8" });
+const tb = spawnSync(path.join(root, "target/release/agui"), ["build", path.join(tmp, "todo.json"), "--registry", path.join(root, "registry/minimal-ui/manifest.json"), "-o", path.join(tmp, "todo.art.json")], { encoding: "utf8" });
 if (tb.status) { console.error(tb.stdout, tb.stderr); process.exit(1); }
 const todoArt = fs.readFileSync(path.join(tmp, "todo.art.json"), "utf8");
 const types = { ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".html": "text/html", ".json": "application/json" };

@@ -9,13 +9,13 @@
 //   * a TypeScript component catalog (a .ts file exporting a list of {name, summary, props:[{name,type,defaultVal,description}], category}, like solidUI's
 //     src/inspector/catalog.ts). Needs Node 24+ (it loads the .ts directly). Props a person can set from JSON become props, `onX` callbacks become events,
 //     JSX/store/object-typed props are left out and listed as notes. --merge <manifest> keeps that manifest's components untouched and adds only the new ones.
-//   * a Luna manifest (it already has "components"): copied, given your id and checked.
+//   * an AGUI manifest (it already has "components"): copied, given your id and checked.
 //   * anything else (docs page, .d.ts, README, a component file): needs --ai. A model reads the text and drafts the manifest,
 //     then the real checker's errors go back to it until the manifest is valid. The key comes from an environment variable
 //     (--key-env, default ANTHROPIC_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY) and goes only to that provider.
 //
-// --out can point anywhere, including the design system's own repo (for example ../solidUI/public/luna/manifest.json),
-// so the design system can ship its manifest next to its components. The result is always checked with `luna registry check`.
+// --out can point anywhere, including the design system's own repo (for example ../solidUI/public/agui/manifest.json),
+// so the design system can ship its manifest next to its components. The result is always checked with `agui registry check`.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -24,9 +24,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { PROVIDERS, extractJson, makeAsk } from "../site/src/ai-llm.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const LUNA = process.env.LUNA_BIN || path.join(root, "target/release/luna");
+const AGUI = process.env.AGUI_BIN || path.join(root, "target/release/agui");
 
-// ---------- Custom Elements Manifest -> Luna manifest ----------
+// ---------- Custom Elements Manifest -> AGUI manifest ----------
 const pascal = (s) => s.replace(/(^|[-_ ])+([a-zA-Z0-9])/g, (_, __, c) => c.toUpperCase()).replace(/[^A-Za-z0-9]/g, "");
 const camel = (s) => { const p = pascal(s); return p.charAt(0).toLowerCase() + p.slice(1); };
 const firstSentences = (t) => String(t || "").replace(/\s+/g, " ").trim();
@@ -105,7 +105,7 @@ export function fromCustomElements(cem, { id, version = "0.1.0", stripPrefix = "
 }
 
 
-// ---------- TypeScript component catalog -> Luna manifest ----------
+// ---------- TypeScript component catalog -> AGUI manifest ----------
 const SKIP_PROPS = new Set(["class", "className", "style", "ref", "as", "id", "key"]);
 const PRIM = new Set(["string", "number", "boolean"]);
 function tsProp(typeText) {
@@ -161,17 +161,17 @@ export function fromCatalog(entries, { id, version = "0.1.0", skipCategories = [
 
 // ---------- AI fallback ----------
 // the system prompt is the registry skill itself, so the tool and a person reading the skill follow the same rules
-const FORMAT = fs.readFileSync(path.join(root, "skills/luna-registry/SKILL.md"), "utf8").replace(/^---[\s\S]*?---\s*/, "");
+const FORMAT = fs.readFileSync(path.join(root, "skills/agui-registry/SKILL.md"), "utf8").replace(/^---[\s\S]*?---\s*/, "");
 
 function checkFile(file) {
-  const r = spawnSync(LUNA, ["registry", "check", file, "--json", "--offline"], { encoding: "utf8" });
-  try { return JSON.parse(r.stdout); } catch { return { ok: false, errors: 1, findings: [], error: (r.stderr || r.stdout || "luna registry check failed").trim() }; }
+  const r = spawnSync(AGUI, ["registry", "check", file, "--json", "--offline"], { encoding: "utf8" });
+  try { return JSON.parse(r.stdout); } catch { return { ok: false, errors: 1, findings: [], error: (r.stderr || r.stdout || "agui registry check failed").trim() }; }
 }
 const errorsText = (rep) => rep.error || (rep.findings || []).filter((f) => f.severity === "error").map((f) => `${f.at}: ${f.message}`).join("\n");
 
 export async function viaModel(text, { id, ai, model, key, host, maxFixes = 3, fetchImpl = fetch, log = () => {} }) {
   const ask = makeAsk({ provider: ai, model, key, host, system: FORMAT, fetchImpl });
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "luna-import-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-import-"));
   const messages = [{ role: "user", content: `Make the manifest (id "${id}") for the design system described below.\n\n${text.slice(0, 60000)}` }];
   let last = null;
   for (let attempt = 1; attempt <= 1 + maxFixes; attempt++) {
@@ -212,10 +212,10 @@ export async function importManifest(src, opts) {
   let json = null; try { json = JSON.parse(text); } catch {}
   if (json && Array.isArray(json.modules) && json.schemaVersion) return { how: "custom-elements", ...fromCustomElements(json, opts) };
   if (json && json.components && typeof json.components === "object" && !Array.isArray(json.components)) {
-    return { how: "luna-manifest", manifest: { ...json, id: opts.id }, notes: [] };
+    return { how: "agui-manifest", manifest: { ...json, id: opts.id }, notes: [] };
   }
   if (!opts.ai) {
-    throw new Error("I can read a custom-elements.json or a Luna manifest exactly. This link is something else (docs page, types, source). Add --ai anthropic|openai|gemini|ollama --model <name> and a key in the environment, and a model will draft the manifest, checked by the real checker.");
+    throw new Error("I can read a custom-elements.json or an AGUI manifest exactly. This link is something else (docs page, types, source). Add --ai anthropic|openai|gemini|ollama --model <name> and a key in the environment, and a model will draft the manifest, checked by the real checker.");
   }
   const r = await viaModel(text, opts);
   return { how: "model", manifest: r.manifest, notes: r.failed ? [`the model could not make a valid manifest in ${r.attempts} attempts; the last draft is saved with its errors`] : [], failed: r.failed };

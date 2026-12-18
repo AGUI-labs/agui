@@ -18,24 +18,24 @@ const all = []; for (let s = 0; s < STATES; s++) all.push({ action: "state.updat
 kids.push({ kind: "component", name: "Button", props: { label: "burst" }, on: { press: all } });
 kids.push({ kind: "component", name: "Button", props: { label: "one" }, on: { press: [{ action: "state.update", target: "s0", op: "inc" }] } });
 const doc = { specVersion: "1", state, root: { kind: "component", name: "Stack", children: kids } };
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "luna-bench-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-bench-"));
 fs.writeFileSync(path.join(tmp, "doc.json"), JSON.stringify(doc));
-const b = spawnSync(path.join(root, "target/release/luna"), ["build", path.join(tmp, "doc.json"), "--registry", path.join(root, "registry/minimal-ui/manifest.json"), "-o", path.join(tmp, "art.json"), ...(process.argv.includes("--full") ? [] : ["--strip"])], { encoding: "utf8" });
+const b = spawnSync(path.join(root, "target/release/agui"), ["build", path.join(tmp, "doc.json"), "--registry", path.join(root, "registry/minimal-ui/manifest.json"), "-o", path.join(tmp, "art.json"), ...(process.argv.includes("--full") ? [] : ["--strip"])], { encoding: "utf8" });
 if (b.status) { console.error(b.stdout, b.stderr); process.exit(1); }
 const artText = fs.readFileSync(path.join(tmp, "art.json"), "utf8");
 const css = fs.readFileSync(path.join(here, "preview/style.css"), "utf8");
-const jsPage = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}</style></head><body><div id="luna-root"></div><div id="luna-status"></div>
-<script>const __TXT__ = ${JSON.stringify(artText).replace(/</g, "\\u003c")};window.__T0__ = performance.now();window.__LUNA_ARTIFACT__ = JSON.parse(__TXT__);</script>
-<script>${fs.readFileSync(path.join(here, "preview/render.js"), "utf8")}</script><script>window.__MOUNT_MS__ = performance.now() - window.__T0__;window.__LUNA_READY__ = true;</script></body></html>`;
-let wasmPage = pageFor(artText).replace("window.__LUNA_READY__ = LunaWeb.mount(", "window.__T0__ = performance.now();\nwindow.__LUNA_READY__ = LunaWeb.mount(").replace(/\{ wasm: wasmBytes \}\);/, "{ wasm: wasmBytes, timings: (window.__TIMINGS__ = {}) }).then((r) => { window.__MOUNT_MS__ = performance.now() - window.__T0__; return r; });");
+const jsPage = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}</style></head><body><div id="agui-root"></div><div id="agui-status"></div>
+<script>const __TXT__ = ${JSON.stringify(artText).replace(/</g, "\\u003c")};window.__T0__ = performance.now();window.__AGUI_ARTIFACT__ = JSON.parse(__TXT__);</script>
+<script>${fs.readFileSync(path.join(here, "preview/render.js"), "utf8")}</script><script>window.__MOUNT_MS__ = performance.now() - window.__T0__;window.__AGUI_READY__ = true;</script></body></html>`;
+let wasmPage = pageFor(artText).replace("window.__AGUI_READY__ = AguiWeb.mount(", "window.__T0__ = performance.now();\nwindow.__AGUI_READY__ = AguiWeb.mount(").replace(/\{ wasm: wasmBytes \}\);/, "{ wasm: wasmBytes, timings: (window.__TIMINGS__ = {}) }).then((r) => { window.__MOUNT_MS__ = performance.now() - window.__T0__; return r; });");
 fs.writeFileSync(path.join(tmp, "js.html"), jsPage); fs.writeFileSync(path.join(tmp, "wasm.html"), wasmPage);
 const median = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 async function run(file) {
   const page = await browser.newPage();
   await page.goto("file://" + path.join(tmp, file));
-  await page.waitForFunction("window.__LUNA_READY__ && window.__MOUNT_MS__ !== undefined", { timeout: 60000 });
-  await page.evaluate("window.__LUNA_READY__");
+  await page.waitForFunction("window.__AGUI_READY__ && window.__MOUNT_MS__ !== undefined", { timeout: 60000 });
+  await page.evaluate("window.__AGUI_READY__");
   const r = await page.evaluate(() => {
     const btn = (l) => [...document.querySelectorAll("button")].find((b) => b.textContent === l);
     const time = (f) => { const t = performance.now(); f(); return performance.now() - t; };
@@ -60,4 +60,4 @@ console.log(`| burst: 1,000 state writes in one handler | ${f("js", "burst")} | 
 console.log(`| single update (1 state, 10 nodes bound) | ${f("js", "one")} | ${f("wasm", "one")} |`);
 console.log(`| JS heap used after mount + updates (MB) | ${(median(res.js.map((r) => r.heap)) / 1048576).toFixed(1)} | ${(median(res.wasm.map((r) => r.heap)) / 1048576).toFixed(1)} |`);
 if (process.argv.includes("--phases")) console.log("wasm mount phases (ms, last run):", JSON.stringify(Object.fromEntries(Object.entries(res.wasm.at(-1).timings || {}).map(([k, v]) => [k, +v.toFixed(1)]))));
-console.log(`dom nodes: js ${res.js[0].dom}, wasm ${res.wasm[0].dom}; wasm gzip ${spawnSync("sh", ["-c", `gzip -c ${root}/packages/web/pkg/luna_runtime_bg.wasm | wc -c`], { encoding: "utf8" }).stdout.trim()} bytes`);
+console.log(`dom nodes: js ${res.js[0].dom}, wasm ${res.wasm[0].dom}; wasm gzip ${spawnSync("sh", ["-c", `gzip -c ${root}/packages/web/pkg/agui_runtime_bg.wasm | wc -c`], { encoding: "utf8" }).stdout.trim()} bytes`);

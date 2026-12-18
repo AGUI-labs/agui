@@ -1,9 +1,9 @@
 // Tiny syntax highlighter shared by the build (static code blocks) and the browser (editors). Colours come from solidUI's --syntax-* tokens.
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 export function highlight(code, lang = "") {
-  if (lang === "json" || lang === "luna" || lang === "") {
+  if (lang === "json" || lang === "agui" || lang === "") {
     const re = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|([{}\[\],:])/g;
-    // Luna-aware colours: structure keys, block keys, logic keys, and what a string value means (component, reference, function, action, type)
+    // AGUI-aware colours: structure keys, block keys, logic keys, and what a string value means (component, reference, function, action, type)
     const STRUCT = new Set(["kind", "name", "specVersion"]), BLOCK = new Set(["root", "state", "props", "children", "on", "visible", "resources", "each", "components", "meta", "registry"]);
     const LOGIC = new Set(["bind", "fn", "args", "action", "target", "op", "as", "into", "path", "fields", "url", "loading", "error", "auto", "resource", "by", "to", "index", "template"]);
     let out = "", last = 0, m, lastKey = "";
@@ -27,7 +27,7 @@ export function highlight(code, lang = "") {
     return out + esc(code.slice(last));
   }
   if (lang === "sh" || lang === "bash" || lang === "shell") {
-    return code.split("\n").map((l) => (/^\s*#/.test(l) ? `<span class="tk-c">${esc(l)}</span>` : esc(l).replace(/(\s#\s.*)$/, '<span class="tk-c">$1</span>').replace(/^(\s*)(\$ )?(luna|node|cargo|cd|git|export|cp|mkdir|ollama|rustup|claude|printf|echo|cat|sed)\b/, '$1$2<span class="tk-fn">$3</span>').replace(/(--[a-z-]+)/g, '<span class="tk-attr">$1</span>'))).join("\n");
+    return code.split("\n").map((l) => (/^\s*#/.test(l) ? `<span class="tk-c">${esc(l)}</span>` : esc(l).replace(/(\s#\s.*)$/, '<span class="tk-c">$1</span>').replace(/^(\s*)(\$ )?(agui|node|cargo|cd|git|export|cp|mkdir|ollama|rustup|claude|printf|echo|cat|sed)\b/, '$1$2<span class="tk-fn">$3</span>').replace(/(--[a-z-]+)/g, '<span class="tk-attr">$1</span>'))).join("\n");
   }
   if (lang === "js" || lang === "javascript" || lang === "tsx" || lang === "html") {
     return esc(code).replace(/(\/\/.*)$/gm, '<span class="tk-c">$1</span>').replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`)/g, '<span class="tk-str">$1</span>').replace(/\b(import|from|export|const|let|await|async|return|new|function|if|else|for|of)\b/g, '<span class="tk-kw">$1</span>');

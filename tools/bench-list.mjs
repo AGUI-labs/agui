@@ -21,12 +21,12 @@ const doc = { specVersion: "1",
       { kind: "component", name: "Stack", children: [
         { kind: "component", name: "Text", props: { content: { bind: "r.title" } } },
         { kind: "component", name: "Badge", props: { label: "done" }, visible: { bind: "r.done" } }] }] }] } };
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "luna-bench-list-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-bench-list-"));
 fs.writeFileSync(path.join(tmp, "d.json"), JSON.stringify(doc));
-const b = spawnSync(path.join(root, "target/release/luna"), ["build", path.join(tmp, "d.json"), "--registry", path.join(root, "registry/minimal-ui/manifest.json"), "-o", path.join(tmp, "a.json"), "--strip"], { encoding: "utf8" });
+const b = spawnSync(path.join(root, "target/release/agui"), ["build", path.join(tmp, "d.json"), "--registry", path.join(root, "registry/minimal-ui/manifest.json"), "-o", path.join(tmp, "a.json"), "--strip"], { encoding: "utf8" });
 if (b.status) { console.error(b.stdout, b.stderr); process.exit(1); }
 let page = pageFor(fs.readFileSync(path.join(tmp, "a.json"), "utf8"));
-page = page.replace("window.__LUNA_READY__ = LunaWeb.mount(", "window.__T0__ = performance.now();\nwindow.__LUNA_READY__ = LunaWeb.mount(").replace(/\{ wasm: wasmBytes \}\);/, "{ wasm: wasmBytes }).then((r) => { window.__MOUNT_MS__ = performance.now() - window.__T0__; return r; });");
+page = page.replace("window.__AGUI_READY__ = AguiWeb.mount(", "window.__T0__ = performance.now();\nwindow.__AGUI_READY__ = AguiWeb.mount(").replace(/\{ wasm: wasmBytes \}\);/, "{ wasm: wasmBytes }).then((r) => { window.__MOUNT_MS__ = performance.now() - window.__T0__; return r; });");
 fs.writeFileSync(path.join(tmp, "p.html"), page);
 const median = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });

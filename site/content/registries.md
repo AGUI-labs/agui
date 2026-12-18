@@ -1,13 +1,13 @@
 ---
 title: Connect an external registry
-description: Point Luna at a registry published as a link, pin it by hash, work offline, and use it with the browser, agents and your own components.
+description: Point AGUI at a registry published as a link, pin it by hash, work offline, and use it with the browser, agents and your own components.
 group: Tutorials
 order: 12
 ---
 
 # Connect an external registry
 
-A registry is the menu of components an agent may use. You can keep it in a file next to your project, or **publish it as a link** so every team and every agent reads the same one. Luna accepts both.
+A registry is the menu of components an agent may use. You can keep it in a file next to your project, or **publish it as a link** so every team and every agent reads the same one. AGUI accepts both.
 
 ## What you will learn
 
@@ -21,7 +21,7 @@ A registry is the menu of components an agent may use. You can keep it in a file
 Put `manifest.json` on any static host (your site, GitHub Pages, a CDN). Then:
 
 ```sh
-luna check doc.json --registry https://your.site/luna/manifest.json
+agui check doc.json --registry https://your.site/agui/manifest.json
 ```
 
 ```
@@ -36,13 +36,13 @@ Only `https://` links are accepted. `http://` is allowed for `localhost` only, s
 The note above printed the file's SHA-256. Add it to the link after `#sha256=`:
 
 ```sh
-luna check doc.json --registry "https://your.site/luna/manifest.json#sha256=1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
+agui check doc.json --registry "https://your.site/agui/manifest.json#sha256=1158db4e0dc13921f5573c092d92a589cb9cd70b1d7581c7b2e2945b42aa068e"
 ```
 
-Now Luna refuses any other version of the file. If the host changes the manifest, you get:
+Now AGUI refuses any other version of the file. If the host changes the manifest, you get:
 
 ```
-luna: integrity check failed for https://your.site/luna/manifest.json:
+agui: integrity check failed for https://your.site/agui/manifest.json:
 expected sha256 deadbeef, got 1158db4e... Refusing to use it.
 ```
 
@@ -50,10 +50,10 @@ The exit code is 2. Pinning matters for agents: the components an agent sees can
 
 ## 3. Offline and cache
 
-Every successful download is cached in `~/.cache/luna/registries/` (or `$XDG_CACHE_HOME`). If the network is down, Luna warns and uses the cached copy. To never touch the network, add `--offline`:
+Every successful download is cached in `~/.cache/agui/registries/` (or `$XDG_CACHE_HOME`). If the network is down, AGUI warns and uses the cached copy. To never touch the network, add `--offline`:
 
 ```sh
-luna check doc.json --registry https://your.site/luna/manifest.json --offline
+agui check doc.json --registry https://your.site/agui/manifest.json --offline
 ```
 
 ## 4. Let the document name its registry
@@ -63,19 +63,19 @@ Instead of a flag, a document can carry its registry in `meta.registry`, a file 
 ```json
 {
   "specVersion": "1",
-  "meta": { "registry": "https://your.site/luna/manifest.json#sha256=1158db4e..." },
+  "meta": { "registry": "https://your.site/agui/manifest.json#sha256=1158db4e..." },
   "root": { "kind": "component", "name": "Text", "props": { "text": "Hello" } }
 }
 ```
 
-`luna check doc.json` then needs no `--registry`. The flag wins when both are given.
+`agui check doc.json` then needs no `--registry`. The flag wins when both are given.
 
 ## 5. Write your own registry
 
-The rules are numbered in `spec/registry-rules.md`: what a manifest must contain, the names every library should share (`label`, `value`, `press`, `change`), and which tool enforces each rule. `skills/luna-registry/SKILL.md` is the same thing written for a model, so an AI can write the manifest for any UI library in this one format.
+The rules are numbered in `spec/registry-rules.md`: what a manifest must contain, the names every library should share (`label`, `value`, `press`, `change`), and which tool enforces each rule. `skills/agui-registry/SKILL.md` is the same thing written for a model, so an AI can write the manifest for any UI library in this one format.
 
 ```sh
-luna registry check my-ui/manifest.json --examples my-ui/examples.json
+agui registry check my-ui/manifest.json --examples my-ui/examples.json
 ```
 
 `registry check` reports wrong types, bad defaults, enums that do not match, and children rules naming unknown components. With `--examples` every example must compile and every component must appear in at least one example. A registry that passes is something an agent can rely on. The manifest format and the rules that make one good for agents are in [Components: use and create](#/tutorial-components).
@@ -85,9 +85,9 @@ luna registry check my-ui/manifest.json --examples my-ui/examples.json
 The compiler that runs in this page is the same code as the CLI. You pass it the manifest text:
 
 ```js
-import init, { check } from "./vendor/web/compiler-esm/luna_compiler_wasm.js";
+import init, { check } from "./vendor/web/compiler-esm/agui_compiler_wasm.js";
 await init();
-const manifest = await (await fetch("https://your.site/luna/manifest.json")).text();
+const manifest = await (await fetch("https://your.site/agui/manifest.json")).text();
 const report = JSON.parse(check(documentText, manifest, true));   // report.ok, report.diagnostics, report.artifact
 ```
 
@@ -98,8 +98,8 @@ The report's `registry` field says which `id`, `version` and `hash` the document
 | Route | How to point it at your registry |
 |---|---|
 | **CLI and your own agent code** | Pass `--registry <link>` (or set `meta.registry`). Pin it. |
-| **MCP server** | It serves the bundled registries only. To allow links, start it with `LUNA_MCP_ALLOW_LINKS=1`; pins are honoured. |
-| **Loop script** (`tools/agent-loop.mjs`) | It reads `registry/<name>/manifest.json`: put your registry in a folder there and set `LUNA_REGISTRY=<name>`. |
+| **MCP server** | It serves the bundled registries only. To allow links, start it with `AGUI_MCP_ALLOW_LINKS=1`; pins are honoured. |
+| **Loop script** (`tools/agent-loop.mjs`) | It reads `registry/<name>/manifest.json`: put your registry in a folder there and set `AGUI_REGISTRY=<name>`. |
 
 Whichever way the agent gets the registry, the rule is the same: it can only use components in that file, and the compiler checks every document against it.
 
@@ -113,8 +113,8 @@ import { myComponents } from "./my-ui.js";      // { Button: ({props, emit}) => 
 await mount(document.getElementById("app"), artifact, myComponents);
 ```
 
-How to write one: [Components: use and create](#/tutorial-components) and [Run Luna in your own app](#/tutorial-embed). The repository has a complete React example (`packages/web/examples/react`).
+How to write one: [Components: use and create](#/tutorial-components) and [Run AGUI in your own app](#/tutorial-embed). The repository has a complete React example (`packages/web/examples/react`).
 
 ## Next
 
-[Use Luna with solidUI](/luna-docs/solidui) shows one registry from end to end. [Use Luna with an AI agent](/luna-docs/ai-agents) shows how an agent reads it.
+[Use AGUI with solidUI](/agui-docs/solidui) shows one registry from end to end. [Use AGUI with an AI agent](/agui-docs/ai-agents) shows how an agent reads it.

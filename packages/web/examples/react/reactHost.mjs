@@ -1,16 +1,16 @@
-// An adapter from React components to Luna's web host contract (see ../../src/host.js).
+// An adapter from React components to AGUI's web host contract (see ../../src/host.js).
 //
 //   const impl = fromReact({ Text: (p) => <span>{p.content}</span>, ... });
 //   await mount(root, artifact, impl);
 //
-// A React component receives the Luna props as its props, plus `emit` (report an event: emit("press")) and `slot`, a DOM node it
-// should attach where its children go (use `<Slot node={slot} />`). Luna decides what changes; React only draws. Each Luna node is
-// its own small React root, re-rendered when the runtime sets a prop. Nothing about Luna state or expressions lives in React.
+// A React component receives the AGUI props as its props, plus `emit` (report an event: emit("press")) and `slot`, a DOM node it
+// should attach where its children go (use `<Slot node={slot} />`). AGUI decides what changes; React only draws. Each AGUI node is
+// its own small React root, re-rendered when the runtime sets a prop. Nothing about AGUI state or expressions lives in React.
 import { createElement as h, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 
-/** Where a container's children go: Luna puts the child components' DOM nodes into `node`. */
+/** Where a container's children go: AGUI puts the child components' DOM nodes into `node`. */
 export function Slot({ node }) {
   const ref = useRef(null);
   useEffect(() => {

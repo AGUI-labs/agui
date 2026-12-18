@@ -1,18 +1,18 @@
 ---
-title: How Luna works
+title: How AGUI works
 description: One request, followed from the person's prompt to a click on the screen, with every part explained where it appears.
 group: Start here
 order: 3
 ---
 
-# How Luna works
+# How AGUI works
 
-This page follows **one request** from start to finish: *"a pricing card with a Choose button"*. Each part of Luna is explained at the moment it shows up.
+This page follows **one request** from start to finish: *"a pricing card with a Choose button"*. Each part of AGUI is explained at the moment it shows up.
 
-```luna-flow
+```agui-flow
 ```
 
-The agent never picks a framework. It writes Luna JSON against a registry, the compiler says what is wrong, and the host decides which components draw the result.
+The agent never picks a framework. It writes AGUI JSON against a registry, the compiler says what is wrong, and the host decides which components draw the result.
 
 ## What you will learn
 
@@ -42,9 +42,9 @@ The `semantics` line is for the agent: it says what the component is for. The co
 
 ## Step 2: The agent writes a document
 
-The agent receives the person's request, the registry, and a short instruction file called the [skill](/luna-docs/agent-skill). It answers with a document:
+The agent receives the person's request, the registry, and a short instruction file called the [skill](/agui-docs/agent-skill). It answers with a document:
 
-```luna-live title=pricing rows=26
+```agui-live title=pricing rows=26
 {
   "specVersion": "1",
   "state": { "picked": { "type": "string", "initial": "nothing yet" } },
@@ -65,7 +65,7 @@ A document has four parts:
 
 | Part | What it is |
 |---|---|
-| **`specVersion`** | The version of the Luna format. |
+| **`specVersion`** | The version of the AGUI format. |
 | **`state`** | What the screen remembers. Every name used later must be declared here with a type: `string`, `number`, `boolean` or `array`. |
 | **`resources`** | Optional. Data fetched from an API. |
 | **`root`** | The screen: a tree of nodes. |
@@ -100,7 +100,7 @@ When the document is valid, the compiler writes an **artifact**: the same docume
 
 - every component exists and every prop has the right type,
 - every binding names declared state,
-- every action is one Luna knows, and every URL is allowed,
+- every action is one AGUI knows, and every URL is allowed,
 - the size limits hold (depth 64, 100,000 nodes).
 
 The runtime relies on that and does not check again.
@@ -111,9 +111,9 @@ The **runtime** runs the artifact. It is Rust compiled to WebAssembly (about 112
 
 The **host** is the thin layer that listens. It turns those instructions into real elements. The host picks the real component for each name:
 
-- Luna contains no buttons. The registry says a `Button` exists. Your host supplies the one that draws it.
+- AGUI contains no buttons. The registry says a `Button` exists. Your host supplies the one that draws it.
 - The same document can run on plain DOM, on solidUI, or on your own React or Solid components. The agent never sees which.
-- See [Components: use and create](/luna-docs/tutorial-components).
+- See [Components: use and create](/agui-docs/tutorial-components).
 
 ## Step 5: A click
 
@@ -128,10 +128,10 @@ Nothing was sent to a server, and no agent code ran. If the document had a `reso
 
 ## Words used on this page
 
-**Registry**, **document**, **artifact**, **runtime**, **host**, **binding**, **action**: all are defined in the [glossary](/luna-docs/glossary).
+**Registry**, **document**, **artifact**, **runtime**, **host**, **binding**, **action**: all are defined in the [glossary](/agui-docs/glossary).
 
 ## Next
 
-- [Your first UI](/luna-docs/tutorial-first-ui) builds a document step by step.
-- [Registries](/luna-docs/registries) shows how to turn your own component library into a registry.
-- [Safety](/luna-docs/safety) lists what a document can and cannot do.
+- [Your first UI](/agui-docs/tutorial-first-ui) builds a document step by step.
+- [Registries](/agui-docs/registries) shows how to turn your own component library into a registry.
+- [Safety](/agui-docs/safety) lists what a document can and cannot do.

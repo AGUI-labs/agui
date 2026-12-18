@@ -1,5 +1,5 @@
 // node site/test-previews.mjs : every component of the solidUI registry has a docs page whose live preview draws (not "No implementation").
-// This is what caught a stale kit bundle: the registry grew, site/kit/luna-kit.js did not, and new components showed "No implementation for X".
+// This is what caught a stale kit bundle: the registry grew, site/kit/agui-kit.js did not, and new components showed "No implementation for X".
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -34,7 +34,7 @@ try {
     await page.evaluate(() => [...document.querySelectorAll(".tabs button")].find((x) => /Preview Catalog/.test(x.textContent))?.click());
     await page.waitForFunction(() => { const f = [...document.querySelectorAll("iframe")].find((x) => x.offsetParent !== null); return f && f.contentDocument && f.contentDocument.body && f.contentDocument.body.children.length > 0; }, { timeout: 8000 }).catch(() => {});
     await new Promise((r) => setTimeout(r, 600));
-    const r = await page.evaluate(() => { const f = [...document.querySelectorAll("iframe")].find((x) => x.offsetParent !== null); if (!f) return { frame: false }; const d = f.contentDocument; return { frame: true, unsupported: !!d.querySelector("[data-luna-unsupported]"), len: d.body.innerText.length, html: d.body.innerHTML.length }; });
+    const r = await page.evaluate(() => { const f = [...document.querySelectorAll("iframe")].find((x) => x.offsetParent !== null); if (!f) return { frame: false }; const d = f.contentDocument; return { frame: true, unsupported: !!d.querySelector("[data-agui-unsupported]"), len: d.body.innerText.length, html: d.body.innerHTML.length }; });
     if (!r.frame || r.unsupported || (!EMPTY_OK.has(n) && r.len < 2) || r.html < 20) bad.push(`${n} ${JSON.stringify(r)}`);
   }
   ok(bad.length === 0, `all ${names.length} registry components draw in their docs page${bad.length ? ": " + bad.join("; ") : ""}`);

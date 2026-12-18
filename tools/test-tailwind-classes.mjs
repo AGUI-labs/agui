@@ -24,5 +24,6 @@ ok(classes.every((c) => css.includes("." + c.replace(/[^a-zA-Z0-9_-]/g, "\\$&") 
 ok(!/data-theme|--color-danger:\s*#f00/.test(css), "rules outside @theme in the theme file are not copied into the CSS");
 ok(/background-color:\s*var\(--color-danger\)/.test(css), "colours stay variables, so the host's theme switch still works");
 ok(!/url\s*\(/.test(css), "no url() in the CSS");
+ok(/@layer components \{/.test(css) && !/^\.[a-z]/m.test(css.replace(/@layer components \{[\s\S]*\n\}\n$/, "")), "all rules are inside @layer components, so they never beat the host's own utilities");
 ok(candidates(theme).length > classes.length, "candidates Tailwind has no rule for are dropped");
 process.exit(fails ? 1 : 0);

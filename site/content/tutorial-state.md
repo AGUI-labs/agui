@@ -7,7 +7,7 @@ order: 5
 
 # State and actions
 
-**State** is what the UI remembers. **Actions** change it. **Bindings** show it. Luna has no code for this: you declare, bind and list actions.
+**State** is what the UI remembers. **Actions** change it. **Bindings** show it. AGUI has no code for this: you declare, bind and list actions.
 
 ## What you will learn
 
@@ -18,7 +18,7 @@ order: 5
 
 ## 1. Declare, show, change
 
-```luna-live title=counter rows=30
+```agui-live title=counter rows=30
 {
   "specVersion": "1",
   "state": { "count": { "type": "number", "initial": 0 } },
@@ -49,7 +49,7 @@ Change `"target": "count"` to `"target": "cont"`: the compiler says that state i
 
 Components tell the runtime what happened through **events**. An `Input` has a `change` event that carries the new text. Read it with `{ "bind": "event.value" }` and store it with `state.set`.
 
-```luna-live title=greeting rows=36
+```agui-live title=greeting rows=36
 {
   "specVersion": "1",
   "state": { "name": { "type": "string", "initial": "" } },
@@ -71,7 +71,7 @@ Which fields an event carries is in the registry. `Input.change` carries `value`
 
 A handler may list many actions. They run in order, and each sees what the ones before it wrote.
 
-```luna-live title=toggle rows=34
+```agui-live title=toggle rows=34
 {
   "specVersion": "1",
   "state": {
@@ -93,7 +93,7 @@ A handler may list many actions. They run in order, and each sees what the ones 
 }
 ```
 
-All eight actions are in the [actions reference](/luna-docs/reference-actions).
+All eight actions are in the [actions reference](/agui-docs/reference-actions).
 
 ## Two warnings you may see
 
@@ -104,4 +104,4 @@ They are warnings, not errors: the document still runs, but it is probably not w
 
 ## Next
 
-[Functions](/luna-docs/tutorial-functions) computes values from state. [Show and hide](/luna-docs/tutorial-visibility) makes parts of the screen appear only when a condition is true. The [actions reference](/luna-docs/reference-actions) lists all eight actions.
+[Functions](/agui-docs/tutorial-functions) computes values from state. [Show and hide](/agui-docs/tutorial-visibility) makes parts of the screen appear only when a condition is true. The [actions reference](/agui-docs/reference-actions) lists all eight actions.

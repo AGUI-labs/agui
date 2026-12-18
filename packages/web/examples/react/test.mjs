@@ -1,4 +1,4 @@
-// Luna with React components, end to end in real Chrome: compile a document against the example registry, bundle the React
+// AGUI with React components, end to end in real Chrome: compile a document against the example registry, bundle the React
 // adapter, mount on the Rust runtime, click, and check that React drew what the runtime decided.
 import http from "node:http";
 import fs from "node:fs";
@@ -9,9 +9,9 @@ import { build } from "esbuild";
 import puppeteer from "../../../../tools/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const web = path.resolve(here, "../..");
-const luna = path.resolve(web, "../../target/release/luna");
+const agui = path.resolve(web, "../../target/release/agui");
 fs.mkdirSync(path.join(here, "dist"), { recursive: true });
-const c = spawnSync(luna, ["build", path.join(here, "counter.json"), "--registry", path.join(here, "registry.json"), "--strip", "-o", path.join(here, "dist/counter.artifact.json")], { encoding: "utf8" });
+const c = spawnSync(agui, ["build", path.join(here, "counter.json"), "--registry", path.join(here, "registry.json"), "--strip", "-o", path.join(here, "dist/counter.artifact.json")], { encoding: "utf8" });
 if (c.status) { console.error(c.stdout, c.stderr); process.exit(1); }
 await build({ entryPoints: [path.join(here, "app.mjs")], bundle: true, format: "esm", outfile: path.join(here, "dist/app.js"), external: ["/index.mjs"], logLevel: "error", define: { "process.env.NODE_ENV": '"production"' } });
 const types = { ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".html": "text/html", ".json": "application/json" };

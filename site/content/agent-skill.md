@@ -1,15 +1,15 @@
 ---
 title: Agent skill (SKILL.md)
-description: The exact text an AI agent reads to write Luna. Copy it into your agent. Same file as skills/luna/SKILL.md.
+description: The exact text an AI agent reads to write AGUI. Copy it into your agent. Same file as skills/agui/SKILL.md.
 group: For AI agents
 order: 20
 ---
 
-# Agent skill: Writing Luna
+# Agent skill: Writing AGUI
 
-Luna is JSON, not JavaScript. A UI is one document: some **state**, a tree of **nodes** that read that state, and **actions** that change it. There is no code, no loops, no `if` statements, no callbacks. Everything below has a JavaScript equivalent, shown so you can map what you know onto it. Where the analogy breaks, this says so.
+AGUI is JSON, not JavaScript. A UI is one document: some **state**, a tree of **nodes** that read that state, and **actions** that change it. There is no code, no loops, no `if` statements, no callbacks. Everything below has a JavaScript equivalent, shown so you can map what you know onto it. Where the analogy breaks, this says so.
 
-Always reply with ONE JSON document, no markdown fences, no commentary. Check it with `luna check doc.json --registry <manifest>` when you can run commands, and fix errors using the hints (`didYouMean`, `allowed`).
+Always reply with ONE JSON document, no markdown fences, no commentary. Check it with `agui check doc.json --registry <manifest>` when you can run commands, and fix errors using the hints (`didYouMean`, `allowed`).
 
 ## The document
 
@@ -66,7 +66,7 @@ todos.map((todo, index) => <Row>{todo.title}</Row>)
     { "kind": "component", "name": "Text", "props": { "content": { "bind": "todo.title" } } } ] }
 ```
 
-| JavaScript | Luna |
+| JavaScript | AGUI |
 |---|---|
 | `const [todos, setTodos] = useState([...])` | `"todos": { "type": "array", "items": { "fields": { "title": "string", "done": "boolean" } }, "initial": [...] }` |
 | `todos.map((todo, i) => ...)` | `{ "kind": "each", "of": { "bind": "state.todos" }, "as": "todo", "children": [template] }` |

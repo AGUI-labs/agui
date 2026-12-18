@@ -1,6 +1,6 @@
 ---
 title: CLI reference
-description: The luna command: check, build and registry check, with every flag.
+description: The agui command: check, build and registry check, with every flag.
 group: Reference
 order: 24
 ---
@@ -10,13 +10,13 @@ order: 24
 
 ## What you will learn
 
-- Find every flag of `luna check`, `luna build` and `luna registry check`.
+- Find every flag of `agui check`, `agui build` and `agui registry check`.
 
 ```
-luna check <doc.json | -> [--registry <manifest | link>] [--offline] [--allow-host <host>]... [--deny-external] [--json]
-luna build <doc.json | -> [--registry <manifest | link>] [--offline] [--allow-host <host>]... [--strip] [--pretty] -o <artifact.json>
-luna registry check <manifest | link> [--examples <file.json>] [--offline] [--json]
-luna ssr <artifact.json | -> [-o <out.html>] [--json]
+agui check <doc.json | -> [--registry <manifest | link>] [--offline] [--allow-host <host>]... [--deny-external] [--json]
+agui build <doc.json | -> [--registry <manifest | link>] [--offline] [--allow-host <host>]... [--strip] [--pretty] -o <artifact.json>
+agui registry check <manifest | link> [--examples <file.json>] [--offline] [--json]
+agui ssr <artifact.json | -> [-o <out.html>] [--json]
 ```
 
 The exit code is 1 when there are errors, 0 otherwise.
@@ -26,14 +26,14 @@ The exit code is 1 when there are errors, 0 otherwise.
 | `-` instead of a file | Read the document from stdin (for scripts and agents) |
 | `--registry` | A manifest file or an `https://` link. Add `#sha256=<hex>` to a link to pin it. Without it the document's `meta.registry` is used |
 | `--offline` | Use the cached copy of a linked registry, never the network |
-| `--allow-host` | A server the document may contact. Repeat it, or use `*.example.com`. Also read from `LUNA_ALLOW_HOSTS` (comma separated) |
-| `--deny-external` | No absolute https URL at all. Also `LUNA_DENY_EXTERNAL=1` |
+| `--allow-host` | A server the document may contact. Repeat it, or use `*.example.com`. Also read from `AGUI_ALLOW_HOSTS` (comma separated) |
+| `--deny-external` | No absolute https URL at all. Also `AGUI_DENY_EXTERNAL=1` |
 | `--json` | One JSON object on stdout: `ok`, `errors`, `warnings`, `specVersion`, `registry {id, version, hash}`, `diagnostics[]` |
 | `--strip` | (build) drop the source map and generated keys: use it for what ships to the runtime |
 | `--pretty` | (build) indented artifact |
 | `--examples` | (registry check) every example must compile and every component must be used by one |
 
-`luna ssr` runs a built artifact once and writes its first screen as HTML, for server rendering. It supports the Native kit (registry `minimal-ui`); an artifact for another registry is refused with a message. Nothing is fetched: a resource that starts on mount shows its loading state, and the CLI lists it on stderr (or under `pending` with `--json`). See [Run Luna in your own app](#/tutorial-embed).
+`agui ssr` runs a built artifact once and writes its first screen as HTML, for server rendering. It supports the Native kit (registry `minimal-ui`); an artifact for another registry is refused with a message. Nothing is fetched: a resource that starts on mount shows its loading state, and the CLI lists it on stderr (or under `pending` with `--json`). See [Run AGUI in your own app](#/tutorial-embed).
 
 ## The JSON report
 
@@ -61,4 +61,4 @@ The exit code is 1 when there are errors, 0 otherwise.
 
 ## Next
 
-[Get started](/luna-docs/getting-started) uses the commands step by step. [Error codes](/luna-docs/reference-diagnostics) explains what they print.
+[Get started](/agui-docs/getting-started) uses the commands step by step. [Error codes](/agui-docs/reference-diagnostics) explains what they print.

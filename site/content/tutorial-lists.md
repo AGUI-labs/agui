@@ -40,7 +40,7 @@ Inside, `{ "bind": "todo.title" }` reads a field of the current item (for plain-
 
 ## A todo list
 
-```luna-live title=todos rows=60
+```agui-live title=todos rows=60
 {
   "specVersion": "1",
   "state": {
@@ -86,8 +86,8 @@ The four list actions: `list.append` (add to the end), `list.remove` (by `index`
 
 ## Lists you give to a component
 
-A few components take a fixed array as a prop, like `Select.options` (`["Free", "Pro"]`) and `Table.columns` / `Table.rows`. Those arrays are written straight in the document; see [Select](/luna-docs/components/Select) and [Table](/luna-docs/components/Table).
+A few components take a fixed array as a prop, like `Select.options` (`["Free", "Pro"]`) and `Table.columns` / `Table.rows`. Those arrays are written straight in the document; see [Select](/agui-docs/components/Select) and [Table](/agui-docs/components/Table).
 
 ## Next
 
-[API calls](/luna-docs/tutorial-api) fills a list from a server.
+[API calls](/agui-docs/tutorial-api) fills a list from a server.

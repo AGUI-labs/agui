@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Every complete manifest inside skills/luna-registry/SKILL.md must pass `luna registry check` with no errors and no warnings,
+// Every complete manifest inside skills/agui-registry/SKILL.md must pass `agui registry check` with no errors and no warnings,
 // so the skill never teaches something the checker rejects.   node tools/check-registry-skill.mjs
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -7,12 +7,12 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const md = fs.readFileSync(path.join(root, "skills/luna-registry/SKILL.md"), "utf8");
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "luna-regskill-"));
+const md = fs.readFileSync(path.join(root, "skills/agui-registry/SKILL.md"), "utf8");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-regskill-"));
 let n = 0, bad = 0;
 const check = (doc, label) => {
   const f = path.join(tmp, `m${n++}.json`); fs.writeFileSync(f, JSON.stringify(doc));
-  const r = spawnSync(path.join(root, "target/release/luna"), ["registry", "check", f, "--json", "--offline"], { encoding: "utf8" });
+  const r = spawnSync(path.join(root, "target/release/agui"), ["registry", "check", f, "--json", "--offline"], { encoding: "utf8" });
   const rep = JSON.parse(r.stdout || "{}");
   if (!rep.ok || rep.warnings) { bad++; console.log(`FAIL ${label}:`, JSON.stringify((rep.findings || []).slice(0, 4))); }
 };

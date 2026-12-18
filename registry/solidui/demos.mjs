@@ -1,4 +1,4 @@
-// Demos for solidUI's /luna/lists page: each, list actions and resources, running on the Rust runtime.
+// Demos for solidUI's /agui/lists page: each, list actions and resources, running on the Rust runtime.
 // demos-build.mjs compiles each against manifest.json. The page injects a fake `fetch` for these URLs (see MOCKS).
 const c = (name, props, children, extra = {}) => ({ kind: "component", name, ...(props ? { props } : {}), ...extra, ...(children ? { children } : {}) });
 const bind = (k) => ({ bind: k });
@@ -23,7 +23,7 @@ export const demos = [
         todos: { type: "array", items: { fields: { title: "string", done: "boolean" } }, initial: [{ title: "Write the spec", done: true }, { title: "Ship the runtime", done: false }] },
         draft: { type: "string", initial: "" },
       },
-      root: c("Card", { title: "Todos", subtitle: "Luna on the Rust runtime" }, [
+      root: c("Card", { title: "Todos", subtitle: "AGUI on the Rust runtime" }, [
         c("Row", null, [
           c("Input", { label: "New todo", placeholder: "What needs doing?", value: st("draft") }, null, { on: { change: [act("state.set", { target: "draft", value: bind("event.value") })] } }),
           c("Button", { label: "Add", variant: "primary", disabled: fn("eq", fn("length", st("draft")), 0) }, null, {

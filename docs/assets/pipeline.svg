@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" role="img" aria-labelledby="t d" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif">
-  <title id="t">How Luna turns a prompt into a running UI</title>
-  <desc id="d">A prompt goes to an AI agent, which writes a Luna JSON document. The Rust compiler checks it against the component registry; errors go back to the agent. A valid document becomes an artifact that the Rust runtime runs, drawing real components in the browser.</desc>
+  <title id="t">How AGUI turns a prompt into a running UI</title>
+  <desc id="d">A prompt goes to an AI agent, which writes an AGUI JSON document. The Rust compiler checks it against the component registry; errors go back to the agent. A valid document becomes an artifact that the Rust runtime runs, drawing real components in the browser.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#475569"/></marker>
     <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#dc2626"/></marker>
@@ -19,7 +19,7 @@
   <g>
     <rect class="box" x="24" y="70" width="140" height="78" rx="10"/><text class="t" x="94" y="104">Person</text><text class="s" x="94" y="124">asks in plain words</text>
     <rect class="box" x="200" y="70" width="140" height="78" rx="10"/><text class="t" x="270" y="104">AI agent</text><text class="s" x="270" y="124">Claude, GPT, local</text>
-    <rect class="box" x="376" y="70" width="140" height="78" rx="10"/><text class="t" x="446" y="104">Luna JSON</text><text class="s" x="446" y="124">the document</text>
+    <rect class="box" x="376" y="70" width="140" height="78" rx="10"/><text class="t" x="446" y="104">AGUI JSON</text><text class="s" x="446" y="124">the document</text>
     <rect class="hot" x="552" y="70" width="140" height="78" rx="10"/><text class="t" x="622" y="104">Compiler</text><text class="s" x="622" y="124">Rust, checks + hints</text>
     <rect class="hot" x="728" y="70" width="140" height="78" rx="10"/><text class="t" x="798" y="104">Runtime</text><text class="s" x="798" y="124">Rust → wasm, 112 KB</text>
   </g>

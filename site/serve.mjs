@@ -15,4 +15,4 @@ http.createServer((req, res) => {
   if (!fs.existsSync(f)) return res.writeHead(404).end("not found");
   res.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" });
   fs.createReadStream(f).pipe(res);
-}).listen(port, () => console.log(`Luna docs: http://localhost:${port}`));
+}).listen(port, () => console.log(`AGUI docs: http://localhost:${port}`));

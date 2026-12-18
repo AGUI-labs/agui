@@ -1,0 +1,435 @@
+---
+name: agui
+description: Write, check and fix user interfaces in AGUI, a JSON UI language that a compiler validates against a component registry. Use when asked to build or change a UI as AGUI JSON, to add lists (each), fetch data (resources) or fix an AGUI compiler error.
+---
+
+# Writing AGUI
+
+AGUI is JSON, not JavaScript. A UI is one document: some **state**, a tree of **nodes** that read that state, and **actions** that change it. There is no code, no loops, no `if` statements, no callbacks. Everything below has a JavaScript equivalent, shown so you can map what you know onto it. Where the analogy breaks, this says so.
+
+Always reply with ONE JSON document, no markdown fences, no commentary. Check it with `agui check doc.json --registry <manifest>` when you can run commands, and fix errors using the hints (`didYouMean`, `allowed`).
+
+## The document
+
+```json
+{ "specVersion": "1", "state": { "count": { "type": "number", "initial": 0 } }, "root": <node> }
+```
+
+`state` is `useState`: every name you bind to must be declared here with a type (`string`, `number`, `boolean`, `array`).
+
+## Nodes
+
+- component: `{ "kind": "component", "name": "<registry component>", "props": {...}, "on": {...}, "children": [...] }`
+- element: `{ "kind": "element", "tag": "div", ... }` (plain HTML tag; prefer components)
+  - An element's `props` may be `class`, `id`, `style`, `title`, `alt`, `role`, `lang`, `dir`, `tabindex`, `hidden`, `href`, `src`, `width`, `height`, `target`, `rel`, `colspan`, `rowspan`, `scope`, `start`, `for`, `disabled`, `open`, `loading`, and any `data-*` or `aria-*`. Anything else is UI2014; `onclick` and every `on*` is UI4003: use the `on` field.
+  - `style` is a plain string of declarations, for example `"background: #dc2626; color: white; padding: 8px 16px"`. It must be a literal (not a binding). No `url()` or other function that loads something, no `@`, no backslash, and `position` only `static` or `relative` (UI2015). Write colours as hex or `rgb()`. A `var(--name)` must have a fallback, `var(--name, #dc2626)`, because a variable the page does not define makes the whole declaration do nothing (UI2015 otherwise); never guess variable names.
+  - Use an element to restyle one thing a component cannot (a red signup button: `{"kind":"element","tag":"button","props":{"style":"background: #dc2626; color: white; padding: 8px 16px; border: 0; border-radius: 6px"},"children":[{"kind":"text","value":"Sign up"}],"on":{"press":[...]}}`). Prefer a component's own `variant` when it has the one you need. The user's choice comes first: when they state one (an exact colour, a gradient, a size, a shadow), write exactly that in `style` (it overrides classes). When they state none, and the task lists classes for `class`, use those names (`"class": "bg-danger text-white px-4 rounded-md"`) so the page follows the theme, and no others: each name must be in the list, or it is UI2016 (the fix message names the closest one). Without a class list, use `style`. A hover colour cannot be written in `style`; use a listed `hover:` class.
+- text: `{ "kind": "text", "value": "<string>" | binding | expression }`
+- fragment: `{ "kind": "fragment", "children": [...] }`
+- each: repeats children per item of an array, see Lists below
+
+Use only components, props and events that the registry lists. Unknown fields on a node are errors (there is no `if`, `hidden`, `className`, `onClick`). A component takes only the props its registry lists, so it has no `style`: to change how it looks, use its own props (`variant`, `tone`, `size`...). When no component has what you need, use an `element` node and its attributes, below.
+
+## Reading state, expressions, conditions
+
+`{ "bind": "state.count" }` is `count` in JSX. Compute things with expressions instead of extra state:
+
+`{ "fn": "gt", "args": [{ "bind": "state.count" }, 0] }` is `count > 0`.
+
+Functions: `eq neq` (same type), `gt gte lt lte` (numbers), `not and or`, `add sub mul min max`, `concat` (any values to a string), `length` (a string, or an array), `if` (cond, then, else of the same type).
+
+`"visible": <boolean | binding | expression>` on a node is `cond && <Node/>`: the node exists only while it is true. A fragment cannot have it. Props that are booleans (`disabled`) accept expressions.
+
+## Events and actions
+
+`"on": { "press": [ { "action": "state.set", "target": "name", "value": ... }, ... ] }` is `onClick={() => { ... }}`. Actions run in order and each sees the writes of the one before.
+
+- `state.set` {target, value}, `state.update` {target, op: inc|dec|toggle, by?}
+- `nav.go` {to}, `resource.refetch` {resource}
+- `list.append`, `list.remove`, `list.set`, `list.clear` (see Lists)
+- `value` may be a literal, a binding, an expression, or `{ "bind": "event.value" }` for the payload of the event (an Input's `change` carries `value`).
+
+No scripts, no inline handler props. URLs are `https:`, `mailto:`, `/relative` or `#anchor`.
+
+## Lists, data and resources
+
+### each is `.map`
+
+```js
+todos.map((todo, index) => <Row>{todo.title}</Row>)
+```
+
+```json
+{ "kind": "each", "of": { "bind": "state.todos" }, "as": "todo", "children": [
+    { "kind": "component", "name": "Text", "props": { "content": { "bind": "todo.title" } } } ] }
+```
+
+| JavaScript | AGUI |
+|---|---|
+| `const [todos, setTodos] = useState([...])` | `"todos": { "type": "array", "items": { "fields": { "title": "string", "done": "boolean" } }, "initial": [...] }` |
+| `todos.map((todo, i) => ...)` | `{ "kind": "each", "of": { "bind": "state.todos" }, "as": "todo", "children": [template] }` |
+| `todo.title` | `{ "bind": "todo.title" }` |
+| `i` (the position, from 0) | `{ "bind": "index" }` |
+| `todos.length` | `{ "fn": "length", "args": [{ "bind": "state.todos" }] }` |
+| `setTodos([...todos, item])` | `{ "action": "list.append", "target": "todos", "value": { "title": ..., "done": false } }` |
+| `setTodos(todos.filter((_, j) => j !== i))` | `{ "action": "list.remove", "target": "todos", "index": { "bind": "index" } }` |
+| `todos[i].done = v` | `{ "action": "list.set", "target": "todos", "index": { "bind": "index" }, "field": "done", "value": v }` |
+| `setTodos([])` | `{ "action": "list.clear", "target": "todos" }` |
+
+`items` is a type name (`"string"`, `"number"`, `"boolean"`, items are plain values and you bind `{ "bind": "<as>" }`) or `{ "fields": {...} }` (objects, you bind `<as>.<field>`). `as` defaults to `item`.
+
+### Where the JavaScript picture breaks (read this)
+
+- **The template is UI only.** There is no `break`, no `continue`, no filtering, no sorting, no computing a new list. To show only some rows, put `visible` on a child of the template (`"visible": { "bind": "todo.done" }`).
+- **No `each` inside an `each`.** Flatten the data (one array of objects with every field you need).
+- **Array state is not a value.** You cannot show it, compare it or put it in `concat`; only `each.of` and `length` accept it. `state.set` and `state.update` on an array are errors: use `list.*`.
+- **The `each` has no element of its own.** It is like a fragment. To get a row, put a `Stack` (or any container) as the template child. Several template children are repeated one after the other.
+- **Item fields are read-only in the template.** Change them with `list.set`, which needs the position: `{ "bind": "index" }`.
+- **`list.append` needs every field** of an object item, each an operand: `"value": { "title": { "bind": "state.draft" }, "done": false }`. For plain-value items it is just the value.
+- **Emptiness is `length` = 0:** `"visible": { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.todos" }] }, 0] }` shows an "Nothing here" text only for an empty list.
+- **Rows are matched by position.** Deleting row 2 of 5 shows the next item's data in row 2.
+- **Counting needs a number you maintain.** There is no `filter(...).length`; if the task needs "3 of 5 done", keep a number state and update it in the same handler that changes the list.
+
+### resources are `fetch` + `useEffect`
+
+```js
+useEffect(() => { fetch(url).then(r => r.json()).then(d => setCity(d.data.city)) }, [])
+```
+
+```json
+"state": { "city": { "type": "string", "initial": "" }, "busy": { "type": "boolean", "initial": false }, "err": { "type": "string", "initial": "" } },
+"resources": { "weather": { "url": "https://api.example.com/w", "into": "city", "path": "data.city", "loading": "busy", "error": "err" } }
+```
+
+- `url`: `https://` only. It may contain `{state}` placeholders after the host: `"https://api.example.com/search?q={query}"` is filled with the current value of the `query` state (string, number or boolean; the value is URL-encoded for you) each time a request starts. A placeholder in the host, or for an array state, is an error (UI3019). Never put a secret in a url: a password field's state (or a state named password, token, secret) is an error (UI3020); a login cannot be built with GET resources, say so in a Text instead of working around it. The host may also limit which servers a document may call: UI4006 lists the allowed hosts, use one of them. `into`: the state that receives the value. `path`: dot path into the JSON (`data.city`, `items.0.name`); omit it to take the whole answer.
+- **One answer, several states: use `fields`** instead of `into`/`path`: `"fields": { "city": "city", "temp": "main.tempC" }` (state name to path). It is one request. Do NOT declare two resources for the same URL: they would be two requests that can disagree.
+- `into` can be a string, number or boolean state (the value must match; text accepts numbers), or an **array** state (the path must reach an array; each item needs every declared field; other fields are dropped).
+- `loading` (boolean state) is `true` from the request until it ends, already true in the first frame. `error` (string state) is empty or a message. On failure the old value stays.
+- A change to a placeholder state does **not** fetch by itself. To search or load the selected item, set the state and refetch in the same handler: `[{ "action": "state.set", "target": "query", "value": { "bind": "event.value" } }, { "action": "resource.refetch", "resource": "search" }]` (the refetch sees the new value). On a page that opens with `auto` the first request uses the initial values.
+- It fetches when the page opens. `"auto": false` waits for `{ "action": "resource.refetch", "resource": "weather" }` (your Reload / Retry button).
+- Show the loading and error states with `visible` on bindings to the `loading` / `error` states.
+
+## Props that take lists or objects, and what events carry
+
+Read a prop's type in the registry literally. `array of {key*:string, label*:string}` means an array of **objects** with those fields, not an array of strings. `*` marks a required field.
+
+- **Table**: `columns` is `[{ "key": "name", "label": "Name" }, ...]`; each row is an object keyed by those `key`s: `{ "name": "Pen", "qty": 3 }`. Never write rows as arrays (`["Pen", 3]`) and never write columns as plain strings.
+- **Select, MultiSelect, Tabs**: `options` / `tabs` are plain arrays of strings.
+- **Event payloads** are the only things `{ "bind": "event.<field>" }` can read. The registry lists them after each event name: `change(value:string)` on Input, Select, DatePicker, TimePicker; `change(checked:boolean)` on Checkbox and Switch. Reading a field the event does not carry is an error (UI3007).
+
+```json
+{
+  "specVersion": "1",
+  "state": { "agree": { "type": "boolean", "initial": false } },
+  "root": {
+    "kind": "component", "name": "Stack",
+    "children": [
+      { "kind": "component", "name": "Table",
+        "props": {
+          "caption": "Orders",
+          "columns": [{ "key": "item", "label": "Item" }, { "key": "qty", "label": "Qty", "align": "right" }],
+          "rows": [{ "item": "Pen", "qty": 3 }, { "item": "Ink", "qty": 10 }]
+        } },
+      { "kind": "component", "name": "Checkbox", "props": { "label": "I agree", "checked": { "bind": "state.agree" } },
+        "on": { "change": [{ "action": "state.set", "target": "agree", "value": { "bind": "event.checked" } }] } }
+    ]
+  }
+}
+```
+
+## Examples
+
+A playlist: songs added from a field, removed one by one.
+
+```json
+{
+  "specVersion": "1",
+  "state": {
+    "songs": {
+      "type": "array",
+      "items": {
+        "fields": {
+          "title": "string",
+          "artist": "string"
+        }
+      },
+      "initial": [
+        {
+          "title": "Blue",
+          "artist": "Joni"
+        }
+      ]
+    },
+    "title": {
+      "type": "string",
+      "initial": ""
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Card",
+    "props": {
+      "title": "Playlist"
+    },
+    "children": [
+      {
+        "kind": "each",
+        "of": {
+          "bind": "state.songs"
+        },
+        "as": "song",
+        "children": [
+          {
+            "kind": "component",
+            "name": "Stack",
+            "children": [
+              {
+                "kind": "component",
+                "name": "Text",
+                "props": {
+                  "content": {
+                    "fn": "concat",
+                    "args": [
+                      {
+                        "fn": "add",
+                        "args": [
+                          {
+                            "bind": "index"
+                          },
+                          1
+                        ]
+                      },
+                      ". ",
+                      {
+                        "bind": "song.title"
+                      },
+                      " by ",
+                      {
+                        "bind": "song.artist"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "kind": "component",
+                "name": "Button",
+                "props": {
+                  "label": "Remove"
+                },
+                "on": {
+                  "press": [
+                    {
+                      "action": "list.remove",
+                      "target": "songs",
+                      "index": {
+                        "bind": "index"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "component",
+        "name": "Input",
+        "props": {
+          "label": "Song title",
+          "value": {
+            "bind": "state.title"
+          }
+        },
+        "on": {
+          "change": [
+            {
+              "action": "state.set",
+              "target": "title",
+              "value": {
+                "bind": "event.value"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Button",
+        "props": {
+          "label": "Add song",
+          "disabled": {
+            "fn": "eq",
+            "args": [
+              {
+                "fn": "length",
+                "args": [
+                  {
+                    "bind": "state.title"
+                  }
+                ]
+              },
+              0
+            ]
+          }
+        },
+        "on": {
+          "press": [
+            {
+              "action": "list.append",
+              "target": "songs",
+              "value": {
+                "title": {
+                  "bind": "state.title"
+                },
+                "artist": "Unknown"
+              }
+            },
+            {
+              "action": "state.set",
+              "target": "title",
+              "value": ""
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
+```
+
+Prices loaded from a server, with loading and retry.
+
+```json
+{
+  "specVersion": "1",
+  "state": {
+    "prices": {
+      "type": "array",
+      "items": {
+        "fields": {
+          "symbol": "string",
+          "price": "number"
+        }
+      }
+    },
+    "busy": {
+      "type": "boolean",
+      "initial": false
+    },
+    "err": {
+      "type": "string",
+      "initial": ""
+    }
+  },
+  "resources": {
+    "p": {
+      "url": "https://api.example.com/prices",
+      "into": "prices",
+      "path": "items",
+      "loading": "busy",
+      "error": "err"
+    }
+  },
+  "root": {
+    "kind": "component",
+    "name": "Stack",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "content": "Loading..."
+        },
+        "visible": {
+          "bind": "state.busy"
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Text",
+        "props": {
+          "content": {
+            "bind": "state.err"
+          }
+        },
+        "visible": {
+          "fn": "gt",
+          "args": [
+            {
+              "fn": "length",
+              "args": [
+                {
+                  "bind": "state.err"
+                }
+              ]
+            },
+            0
+          ]
+        }
+      },
+      {
+        "kind": "each",
+        "of": {
+          "bind": "state.prices"
+        },
+        "as": "row",
+        "children": [
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
+              "content": {
+                "fn": "concat",
+                "args": [
+                  {
+                    "bind": "row.symbol"
+                  },
+                  ": ",
+                  {
+                    "bind": "row.price"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "component",
+        "name": "Button",
+        "props": {
+          "label": "Retry"
+        },
+        "on": {
+          "press": [
+            {
+              "action": "resource.refetch",
+              "resource": "p"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
+```
+
+## Common mistakes and what the compiler says
+
+| You wrote | Error | Fix |
+|---|---|---|
+| `{ "bind": "state.todos" }` in a Text | UI3016 | show items with `each`, a count with `length` |
+| `each` inside `each` | UI3017 | flatten the data |
+| `{ "bind": "todo" }` for object items | UI3018 | bind a field: `todo.title` |
+| `list.append` value missing a field | UI3006 | give every field of the item |
+| `state.set` on an array | UI3006 | use `list.append` / `list.set` / `list.clear` |
+| resource `url` starting `http://` | UI4004 | https only |
+| resource `into` not declared | UI3015 | declare the state first |
+| `{state}` in a url names a state that is not declared | UI3015 | declare it, or fix the name (`didYouMean`) |
+| placeholder in the host (`https://{x}.site.com`) or for an array state | UI3019 | placeholders go after the host and need a string, number or boolean state |
+| a password (or token, secret) state in a resource url | UI3020 | urls are logged and visible; leave it out, resources are GET only and cannot carry a login |
+| url or `nav.go` host not in the allowed list | UI4006 | use one of `allowedHosts` from the hint, or no external url |
+| two resources with the same `url` to read two fields | works but is two requests | one resource with `fields` |
+| `"if": ...` or `"hidden": ...` on a node | UI1014 | use `visible` with an expression |

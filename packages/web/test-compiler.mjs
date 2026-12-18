@@ -5,12 +5,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
-import { initSync, check } from "./compiler-esm/luna_compiler_wasm.js";
+import { initSync, check } from "./compiler-esm/agui_compiler_wasm.js";
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../..");
-initSync({ module: fs.readFileSync(path.join(here, "compiler-esm/luna_compiler_wasm_bg.wasm")) });
+initSync({ module: fs.readFileSync(path.join(here, "compiler-esm/agui_compiler_wasm_bg.wasm")) });
 const manifestPath = path.join(root, "registry/minimal-ui/manifest.json"), manifest = fs.readFileSync(manifestPath, "utf8");
 const dir = path.join(root, "tests/conformance"), files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "luna-wasm-parity-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-wasm-parity-"));
 let bad = 0, hashChecked = 0;
 for (const f of files) {
   const fx = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
@@ -22,7 +22,7 @@ for (const f of files) {
   if (r.artifact && hashChecked < 20) {
     const inp = path.join(tmp, "in.json"), out = path.join(tmp, "out.json");
     fs.writeFileSync(inp, src);
-    const c = spawnSync(path.join(root, "target/release/luna"), ["build", inp, "--registry", manifestPath, "-o", out], { encoding: "utf8" });
+    const c = spawnSync(path.join(root, "target/release/agui"), ["build", inp, "--registry", manifestPath, "-o", out], { encoding: "utf8" });
     const cli = JSON.parse(fs.readFileSync(out, "utf8"));
     if (cli.contentHash !== r.artifact.contentHash) { bad++; console.log(`FAIL ${f}: artifact hash differs from the CLI`); }
     hashChecked++;

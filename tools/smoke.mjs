@@ -13,7 +13,7 @@ for (const f of pages) {
   const errs = [];
   page.on("pageerror", (e) => errs.push(String(e.message)));
   await page.goto("file://" + path.join(dir, "pages", f));
-  const snap = () => page.evaluate(() => document.getElementById("luna-root").innerText);
+  const snap = () => page.evaluate(() => document.getElementById("agui-root").innerText);
   const before = await snap();
   const nBtn = (await page.$$(".btn, button")).length;
   for (let i = 0; i < nBtn; i++) {

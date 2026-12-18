@@ -1,0 +1,18 @@
+[package]
+name = "agui-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "agui"
+path = "src/main.rs"
+
+[dependencies]
+agui-types = { path = "../agui-types" }
+agui-registry = { path = "../agui-registry" }
+agui-compiler = { path = "../agui-compiler" }
+agui-runtime = { path = "../agui-runtime" }
+serde_json.workspace = true
+sha2.workspace = true
+ureq = "2"

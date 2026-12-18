@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Reads a Tailwind theme and puts its design tokens into a Luna manifest, so a prop can accept "danger" or "primary-600" (a name from the
+// Reads a Tailwind theme and puts its design tokens into an AGUI manifest, so a prop can accept "danger" or "primary-600" (a name from the
 // theme) and nothing else: the compiler then rejects "#ff0000" or "red-123", and the model learns the real names from the error.
 //
 //   node tools/theme-tokens.mjs <theme.css | tailwind.config.js> --into <manifest.json> [--group color] [--only primary,danger,text-]
@@ -104,7 +104,7 @@ async function main() {
   fs.writeFileSync(out, JSON.stringify(manifest, null, 2) + "\n");
   console.log(`${r.tokens} tokens read (${Object.entries(skipped).map(([k, n]) => `${n} ${k} left out`).join(", ") || "none left out"}); ${r.names} '${group}' names${r.set.length ? `; set on ${r.set.join(", ")}` : ""}; wrote ${out}`);
   if (r.names > 40 && r.set.length) console.log(`warning: ${r.names} names in one enum is a long list for a prompt; narrow it with --only`);
-  const bin = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../target/release/luna");
+  const bin = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../target/release/agui");
   if (fs.existsSync(bin)) { const c = spawnSync(bin, ["registry", "check", out], { encoding: "utf8" }); process.stdout.write(c.stdout + c.stderr); process.exit(c.status ?? 0); }
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e.message); process.exit(1); });

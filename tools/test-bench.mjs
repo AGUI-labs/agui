@@ -42,8 +42,8 @@ ok(summarize([]).firstTryValid === 0, "no prompts: no division by zero");
 // the real prompt list and the CLI refuse bad use
 const list = JSON.parse(fs.readFileSync(path.join(root, "tools/bench-prompts.json"), "utf8"));
 ok(list.length >= 20 && new Set(list.map((p) => p.id)).size === list.length && list.every((p) => p.id && p.prompt), `the prompt list has ${list.length} prompts with unique ids`);
-const noKey = spawnSync("node", [path.join(root, "tools/bench-model.mjs"), "--provider", "anthropic", "--model", "m"], { encoding: "utf8", env: { ...process.env, LUNA_BENCH_KEY: "" } });
-ok(noKey.status === 2 && /LUNA_BENCH_KEY/.test(noKey.stderr), "a provider that needs a key refuses to start without LUNA_BENCH_KEY");
+const noKey = spawnSync("node", [path.join(root, "tools/bench-model.mjs"), "--provider", "anthropic", "--model", "m"], { encoding: "utf8", env: { ...process.env, AGUI_BENCH_KEY: "" } });
+ok(noKey.status === 2 && /AGUI_BENCH_KEY/.test(noKey.stderr), "a provider that needs a key refuses to start without AGUI_BENCH_KEY");
 const noArg = spawnSync("node", [path.join(root, "tools/bench-model.mjs")], { encoding: "utf8" });
 ok(noArg.status === 2 && /usage/.test(noArg.stderr), "no arguments: usage");
 console.log(fails ? `${fails} FAILED` : "all ok"); process.exit(fails ? 1 : 0);

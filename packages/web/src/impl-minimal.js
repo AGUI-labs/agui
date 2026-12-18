@@ -172,5 +172,5 @@ function toggle(props, emit, kind) {
       return make(e, { value: (v) => { value = str(v); t.textContent = shown ?? value; }, display: (v) => { shown = v == null ? undefined : str(v); t.textContent = shown ?? value; } }, props);
     },
   };
-  window.LunaWebMinimalUi = impl;
+  window.AguiWebMinimalUi = impl;
 })();

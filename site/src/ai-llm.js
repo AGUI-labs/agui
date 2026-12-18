@@ -1,5 +1,5 @@
 // The AI playground's brain, with no DOM: build the prompt, call a model, pull the JSON out of its answer, check it with the
-// Luna compiler and, when the compiler says no, give the model the errors and ask again. Everything that touches the outside
+// AGUI compiler and, when the compiler says no, give the model the errors and ask again. Everything that touches the outside
 // (the model call, the compiler) is passed in, so it can be tested without either.
 
 /** The registry as short text the model can read: each component with its props, events and children rule. */
@@ -44,7 +44,7 @@ export function systemPrompt(skill, manifest, registryId) {
   return `${skill}
 
 # This task
-Write the UI the user describes as ONE Luna JSON document for the registry "${registryId}". Set "meta": {"registry": "${registryId}"}.
+Write the UI the user describes as ONE AGUI JSON document for the registry "${registryId}". Set "meta": {"registry": "${registryId}"}.
 Reply with the JSON document only: no markdown fences, no commentary. Use only these components (* = required prop, then type or allowed values, =default):
 
 ${compactRegistry(manifest)}${classVocabulary(manifest)}`;
@@ -91,7 +91,7 @@ export async function generate({ prompt, current, ask, compile, maxFixes = 3, on
     messages.push({ role: "assistant", content: text });
     if (doc == null) {
       step({ attempt, ok: false, text: "The model did not answer with JSON." });
-      messages.push({ role: "user", content: "That was not a JSON document. Reply with ONE Luna JSON document only." });
+      messages.push({ role: "user", content: "That was not a JSON document. Reply with ONE AGUI JSON document only." });
       continue;
     }
     let report;
@@ -100,7 +100,7 @@ export async function generate({ prompt, current, ask, compile, maxFixes = 3, on
     if (report.ok) { step({ attempt, ok: true, text: attempt === 1 ? "Valid on the first try." : `Valid after ${attempt - 1} fix${attempt > 2 ? "es" : ""}.` }); return { ok: true, doc, report, attempts: attempt, steps }; }
     const why = describeErrors(report);
     step({ attempt, ok: false, text: why });
-    messages.push({ role: "user", content: `The Luna compiler rejected that document:\n${why}\n\nFix every error and reply with the whole corrected document, JSON only.` });
+    messages.push({ role: "user", content: `The AGUI compiler rejected that document:\n${why}\n\nFix every error and reply with the whole corrected document, JSON only.` });
   }
   return { ok: false, doc: last.doc, report: last.report, attempts: 1 + maxFixes, steps };
 }

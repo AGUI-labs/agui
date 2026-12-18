@@ -13,7 +13,7 @@ A document cannot run code, so it cannot call `fetch`. It declares a **resource*
 
 1. Declare a **resource**: a URL whose answer goes into state.
 2. Show loading, error and success states.
-3. Refetch, and fill a list from an API, within the limits Luna sets on purpose.
+3. Refetch, and fill a list from an API, within the limits AGUI sets on purpose.
 
 
 ```json
@@ -40,7 +40,7 @@ A document cannot run code, so it cannot call `fetch`. It declares a **resource*
 
 All the examples on this page use a fake server (`api.example.com`), so they work offline and answer after a short delay.
 
-```luna-live title=weather mock=weather rows=70
+```agui-live title=weather mock=weather rows=70
 {
   "specVersion": "1",
   "state": {
@@ -93,7 +93,7 @@ What each piece does:
 
 Use `into` with an array state. `path` must reach an array, and every item is checked against the declared `items`.
 
-```luna-live title=prices mock=prices rows=56
+```agui-live title=prices mock=prices rows=56
 {
   "specVersion": "1",
   "state": {
@@ -125,10 +125,10 @@ Use `into` with an array state. `path` must reach an array, and every item is ch
 ## Limits (on purpose)
 
 - GET only, `https://` only, no cookies, no custom headers, 15 seconds then it gives up. A failed request keeps the previous value and sets `error`.
-- You cannot send data to a server (no POST). Luna is for showing and navigating, not yet for submitting.
-- A URL placeholder can never carry a password-like value (UI3020), and you can restrict which servers a document may contact (UI4006). See [Safety](/luna-docs/safety).
+- You cannot send data to a server (no POST). AGUI is for showing and navigating, not yet for submitting.
+- A URL placeholder can never carry a password-like value (UI3020), and you can restrict which servers a document may contact (UI4006). See [Safety](/agui-docs/safety).
 - Browsers enforce CORS: the server must allow your page to read its answer.
 
 ## Next
 
-[Safety](/luna-docs/safety) explains which servers a document may talk to and how you control that. [Components: use and create](/luna-docs/tutorial-components) shows how to add your own.
+[Safety](/agui-docs/safety) explains which servers a document may talk to and how you control that. [Components: use and create](/agui-docs/tutorial-components) shows how to add your own.

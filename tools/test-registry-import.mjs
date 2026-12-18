@@ -7,7 +7,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { fromCatalog, fromCustomElements } from "./registry-import.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
-const tool = path.join(here, "registry-import.mjs"), luna = path.join(here, "../target/release/luna");
+const tool = path.join(here, "registry-import.mjs"), agui = path.join(here, "../target/release/agui");
 let fails = 0; const ok = (c, m) => { if (c) console.log("ok  ", m); else { fails++; console.log("FAIL", m); } };
 
 const CEM = { schemaVersion: "1.0.0", modules: [{ declarations: [
@@ -71,7 +71,7 @@ const srv = http.createServer((q, r) => {
     r.statusCode = 404; r.end();
   });
 }).listen(0);
-const port = srv.address().port, tmp = fs.mkdtempSync(path.join(os.tmpdir(), "luna-ri-"));
+const port = srv.address().port, tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-ri-"));
 // async: the test server lives in this process, so the tool must run beside it, not block it
 const run = (args, env = {}) => new Promise((res) => {
   const t = performance.now(); const p = spawn("node", [tool, ...args], { env: { ...process.env, ...env } });
@@ -83,8 +83,8 @@ let out = path.join(tmp, "ds/manifest.json");
 let r = await run([`http://localhost:${port}/custom-elements.json`, "--id", "ds", "--strip-prefix", "ds-", "--out", out]);
 ok(r.status === 0 && fs.existsSync(out) && JSON.parse(fs.readFileSync(out, "utf8")).id === "ds", `link -> manifest saved and checked (${r.ms} ms)`);
 ok(/2 component/.test(r.stdout) && /0 error/.test(r.stdout), "it reports how many components and the check result");
-const chk = spawnSync(luna, ["registry", "check", out], { encoding: "utf8" });
-ok(chk.status === 0, "the saved file passes `luna registry check` by itself");
+const chk = spawnSync(agui, ["registry", "check", out], { encoding: "utf8" });
+ok(chk.status === 0, "the saved file passes `agui registry check` by itself");
 
 r = await run([`http://localhost:${port}/docs.html`, "--id", "ds", "--out", path.join(tmp, "x.json")]);
 ok(r.status === 1 && /--ai/.test(r.stderr) && !fs.existsSync(path.join(tmp, "x.json")), "a docs page without --ai: clear message, nothing saved");
@@ -93,7 +93,7 @@ out = path.join(tmp, "ai/manifest.json");
 r = await run([`http://localhost:${port}/docs.html`, "--id", "ds", "--ai", "ollama", "--model", "m", "--host", `http://localhost:${port}`, "--out", out]);
 ok(r.status === 0 && calls.length === 2 && fs.existsSync(out), `model path: wrong draft, checker errors sent back, second draft saved (${r.ms} ms)`);
 console.log("     shown to model:", calls[1].messages.at(-1).content.split("\n").slice(0, 3).join(" / "));
-ok(/Writing a Luna registry manifest/.test(calls[0].messages[0].content) && /A Luna registry manifest|Shape/.test(JSON.stringify(calls[0])), "the model is given the registry skill as its rules");
+ok(/Writing an AGUI registry manifest/.test(calls[0].messages[0].content) && /An AGUI registry manifest|Shape/.test(JSON.stringify(calls[0])), "the model is given the registry skill as its rules");
 ok(/default 5 is not a string/.test(JSON.stringify(calls[1])), "the checker's error text is what the model is shown");
 
 r = await run([`http://localhost:${port}/nothing`, "--id", "ds", "--out", path.join(tmp, "y.json")]);

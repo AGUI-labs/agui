@@ -1,4 +1,4 @@
-// Three ordinary React components. They know nothing about Luna except the props the registry gives them.
+// Three ordinary React components. They know nothing about AGUI except the props the registry gives them.
 import { createElement as h } from "react";
 import { Slot } from "./reactHost.mjs";
 

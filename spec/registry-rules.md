@@ -2,14 +2,14 @@
 
 One format for every UI library. A manifest that follows these rules can be written by any model, checked by any machine, and bound to any framework. Each rule says who enforces it.
 
-**Enforced by:** `schema` = `spec/registry-manifest.schema.json` (hand it to a model as its output schema); `check` = `luna registry check` (errors fail it, warnings do not); `review` = a person reads it, because no tool can tell.
+**Enforced by:** `schema` = `spec/registry-manifest.schema.json` (hand it to a model as its output schema); `check` = `agui registry check` (errors fail it, warnings do not); `review` = a person reads it, because no tool can tell.
 
 ## The file
 
 | # | Rule | Enforced by |
 |---|---|---|
 | R1 | One JSON object with `id`, `version` (`major.minor.patch`) and `components`. `compat` and `implementations` are optional. | schema, check |
-| R2 | The manifest holds no code and nothing framework-specific. State, data passing and lifecycle belong to Luna's runtime. | review |
+| R2 | The manifest holds no code and nothing framework-specific. State, data passing and lifecycle belong to AGUI's runtime. | review |
 
 ## Components
 
@@ -45,7 +45,7 @@ One format for every UI library. A manifest that follows these rules can be writ
 
 | # | Rule | Enforced by |
 |---|---|---|
-| R18 | `implementations[target].components[Name]` names where the real component lives and how Luna's props and events map to it. Fields: `import`, `export`, `slug`, `props`, `events`, `adapter: "custom"`. See `docs/REGISTRY.md`. | check |
+| R18 | `implementations[target].components[Name]` names where the real component lives and how AGUI's props and events map to it. Fields: `import`, `export`, `slug`, `props`, `events`, `adapter: "custom"`. See `docs/REGISTRY.md`. | check |
 | R19 | A mapped prop or event must exist in the manifest. Every prop is mapped, to a library prop or `"$children"`, `"$class"`, `"$none"`. | check |
 
 ## Names every library should share
@@ -77,8 +77,8 @@ A library whose own name differs (`onValueChange`, `isDisabled`) keeps it in `im
 ## Checking
 
 ```sh
-luna registry check manifest.json            # R1, R3 to R5, R9 to R19
+agui registry check manifest.json            # R1, R3 to R5, R9 to R19
 node tools/validate-schemas.mjs              # the schema itself, and what it must reject
 ```
 
-`skills/luna-registry/SKILL.md` is the same rules written for a model to follow, with examples that `tools/check-registry-skill.mjs` runs through the checker.
+`skills/agui-registry/SKILL.md` is the same rules written for a model to follow, with examples that `tools/check-registry-skill.mjs` runs through the checker.

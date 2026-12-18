@@ -38,4 +38,4 @@ An event handler is a list of actions, run in order. Each sees the writes of the
 
 ## Next
 
-[Expressions reference](/luna-docs/reference-expressions) covers the functions that compute values. The [State and actions](/luna-docs/tutorial-state) tutorial uses them one at a time.
+[Expressions reference](/agui-docs/reference-expressions) covers the functions that compute values. The [State and actions](/agui-docs/tutorial-state) tutorial uses them one at a time.

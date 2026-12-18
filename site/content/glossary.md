@@ -1,21 +1,21 @@
 ---
 title: Glossary
-description: Every Luna word in one place, in alphabetical order, each with a short definition.
+description: Every AGUI word in one place, in alphabetical order, each with a short definition.
 group: Reference
 order: 26
 ---
 
 # Glossary
 
-The words Luna uses, in alphabetical order. Each entry says what the word means and where to read more.
+The words AGUI uses, in alphabetical order. Each entry says what the word means and where to read more.
 
 ## A
 
-**Action**: One step that runs when an event happens, for example `state.set` or `list.append`. Luna has a fixed list of actions, so a document cannot run anything else. See the [actions reference](/luna-docs/reference-actions).
+**Action**: One step that runs when an event happens, for example `state.set` or `list.append`. AGUI has a fixed list of actions, so a document cannot run anything else. See the [actions reference](/agui-docs/reference-actions).
 
-**Adapter**: The code that draws one registry component with one UI library, for example Luna's `Button` with solidUI's `Button`. A mapping table in the registry can describe simple ones, so no code is needed for them. See [Registries](/luna-docs/registries).
+**Adapter**: The code that draws one registry component with one UI library, for example AGUI's `Button` with solidUI's `Button`. A mapping table in the registry can describe simple ones, so no code is needed for them. See [Registries](/agui-docs/registries).
 
-**Agent**: The AI (or program around it) that writes Luna documents.
+**Agent**: The AI (or program around it) that writes AGUI documents.
 
 **Artifact**: A document the compiler accepted, flattened and fingerprinted with a hash. The runtime runs artifacts, never raw documents.
 
@@ -25,17 +25,17 @@ The words Luna uses, in alphabetical order. Each entry says what the word means 
 
 ## C
 
-**Compiler**: The checker. It reads a document and a registry, reports every mistake with a code, a place and a hint, and writes an artifact when there are none. Written in Rust, available as the `luna` command and as wasm.
+**Compiler**: The checker. It reads a document and a registry, reports every mistake with a code, a place and a hint, and writes an artifact when there are none. Written in Rust, available as the `agui` command and as wasm.
 
 **Component**: A building block a registry lists, such as `Button` or `Card`. The registry says what it accepts. A host draws it.
 
-**Composite component**: A component written in JSON from other components, with no code. The compiler expands it, so the runtime sees only the parts it is made of. See [Registries](/luna-docs/registries).
+**Composite component**: A component written in JSON from other components, with no code. The compiler expands it, so the runtime sees only the parts it is made of. See [Registries](/agui-docs/registries).
 
 ## D
 
-**Diagnostic**: One error or warning from the compiler. It has a code such as `UI2001`, a JSON path and often a hint. See [error codes](/luna-docs/reference-diagnostics).
+**Diagnostic**: One error or warning from the compiler. It has a code such as `UI2001`, a JSON path and often a hint. See [error codes](/agui-docs/reference-diagnostics).
 
-**Document**: The JSON an agent writes: `specVersion`, optional `state` and `resources`, and a `root` node. See [How Luna works](/luna-docs/concepts).
+**Document**: The JSON an agent writes: `specVersion`, optional `state` and `resources`, and a `root` node. See [How AGUI works](/agui-docs/concepts).
 
 ## E
 
@@ -43,7 +43,7 @@ The words Luna uses, in alphabetical order. Each entry says what the word means 
 
 **Event**: Something the person does to a component, such as `press` or `change`. The `on` field turns it into actions.
 
-**Expression**: A small calculation inside a prop, written `{ "fn": "concat", "args": [...] }`. Luna has a fixed set of functions and no loops. See the [expressions reference](/luna-docs/reference-expressions).
+**Expression**: A small calculation inside a prop, written `{ "fn": "concat", "args": [...] }`. AGUI has a fixed set of functions and no loops. See the [expressions reference](/agui-docs/reference-expressions).
 
 ## F
 
@@ -67,13 +67,13 @@ The words Luna uses, in alphabetical order. Each entry says what the word means 
 
 **Registry**: The list of components an agent may use. Published as a manifest, optionally from a link and pinned by a hash.
 
-**Resource**: Data fetched from an API and kept by the runtime. A document may only fetch from hosts you allow. See [API calls](/luna-docs/tutorial-api).
+**Resource**: Data fetched from an API and kept by the runtime. A document may only fetch from hosts you allow. See [API calls](/agui-docs/tutorial-api).
 
 **Runtime**: The engine that runs an artifact: state, bindings and actions. Rust compiled to WebAssembly. It knows nothing about buttons or colours.
 
 ## S
 
-**Skill**: A short instruction file that teaches an agent to write Luna. See the [agent skill](/luna-docs/agent-skill).
+**Skill**: A short instruction file that teaches an agent to write AGUI. See the [agent skill](/agui-docs/agent-skill).
 
 **State**: What the screen remembers, declared at the top of a document with a name and a type (`string`, `number`, `boolean` or `array`).
 
@@ -83,4 +83,4 @@ The words Luna uses, in alphabetical order. Each entry says what the word means 
 
 ## V
 
-**Visible**: A field that shows or hides a node depending on state. See [Show and hide](/luna-docs/tutorial-visibility).
+**Visible**: A field that shows or hides a node depending on state. See [Show and hide](/agui-docs/tutorial-visibility).

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Runs eval/behaviour.json scenarios against rendered eval pages (headless Chrome).
-// Usage: node behave.mjs <results dir> [--gen luna]   Writes <dir>/behave.json and prints a table.
+// Usage: node behave.mjs <results dir> [--gen agui]   Writes <dir>/behave.json and prints a table.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,16 +8,16 @@ import puppeteer from "puppeteer-core";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dir = path.resolve(process.argv[2]);
 const pagesDir = process.argv.includes("--pages") ? process.argv[process.argv.indexOf("--pages") + 1] : "pages";
-const gen = process.argv.includes("--gen") ? process.argv[process.argv.indexOf("--gen") + 1] : "luna";
+const gen = process.argv.includes("--gen") ? process.argv[process.argv.indexOf("--gen") + 1] : "agui";
 const scenFile = process.argv.includes("--scenarios") ? process.argv[process.argv.indexOf("--scenarios") + 1] : "eval/behaviour.json";
 const scenarios = JSON.parse(fs.readFileSync(path.resolve(root, scenFile), "utf8"));
 // fetch answers for resource tasks, by URL, used in order (the last one repeats)
 const mocks = scenarios._mocks || {};
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
-const text = (page) => page.evaluate(() => document.getElementById("luna-root").innerText);
+const text = (page) => page.evaluate(() => document.getElementById("agui-root").innerText);
 const buttons = (page, re) => page.evaluateHandle((src) => {
   const r = new RegExp(src, "i");
-  return [...document.querySelectorAll("#luna-root button, #luna-root a, #luna-root [role=button], #luna-root summary, #luna-root label:has(input[type=checkbox])")].filter((e) => e.offsetParent !== null && r.test(e.innerText));
+  return [...document.querySelectorAll("#agui-root button, #agui-root a, #agui-root [role=button], #agui-root summary, #agui-root label:has(input[type=checkbox])")].filter((e) => e.offsetParent !== null && r.test(e.innerText));
 }, re);
 async function runStep(page, st, ctx) {
   if (st.wait !== undefined) { await new Promise((r) => setTimeout(r, st.wait)); return null; }
@@ -36,7 +36,7 @@ async function runStep(page, st, ctx) {
     return null;
   }
   if (st.type !== undefined) {
-    const ins = (await page.$$("#luna-root input:not([type=checkbox]), #luna-root textarea"));
+    const ins = (await page.$$("#agui-root input:not([type=checkbox]), #agui-root textarea"));
     const targets = st.into === "all" ? ins : [ins[st.into || 0]];
     if (!targets[0]) return "no input field";
     for (const i of targets) { await i.click({ clickCount: 3 }); await i.type(st.type); }
@@ -68,12 +68,12 @@ for (const [id, steps] of Object.entries(scenarios)) {
       return new Promise((res) => setTimeout(() => res(new Response(r.json ? JSON.stringify(r.json) : "", { status: r.status || 200 })), mock.delayMs || 0));
     };
   }, mocks);
-  // pages not made by Luna have no #luna-root: the body plays that part, so the same scenarios apply
-  if (gen !== "luna") await page.evaluateOnNewDocument(() => addEventListener("DOMContentLoaded", () => { if (!document.getElementById("luna-root")) document.body.id = "luna-root"; }));
+  // pages not made by AGUI have no #agui-root: the body plays that part, so the same scenarios apply
+  if (gen !== "agui") await page.evaluateOnNewDocument(() => addEventListener("DOMContentLoaded", () => { if (!document.getElementById("agui-root")) document.body.id = "agui-root"; }));
   const errs = [];
   page.on("pageerror", (e) => errs.push(e.message));
   await page.goto("file://" + file);
-  if (pagesDir !== "pages") await page.waitForFunction("window.__LUNA_READY__", { timeout: 15000 }).then(() => page.evaluate("window.__LUNA_READY__")).catch((e) => errs.push("mount: " + e.message));
+  if (pagesDir !== "pages") await page.waitForFunction("window.__AGUI_READY__", { timeout: 15000 }).then(() => page.evaluate("window.__AGUI_READY__")).catch((e) => errs.push("mount: " + e.message));
   const ctx = {};
   let fail = null;
   for (let i = 0; i < steps.length && !fail; i++) {

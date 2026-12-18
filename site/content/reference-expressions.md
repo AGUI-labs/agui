@@ -44,4 +44,4 @@ Form: `{ "fn": "<name>", "args": [operand, ...] }`. Operands are values, binding
 
 ## Next
 
-The [Functions](/luna-docs/tutorial-functions) tutorial builds a price calculator with them. [Error codes](/luna-docs/reference-diagnostics) explains the type errors.
+The [Functions](/agui-docs/tutorial-functions) tutorial builds a price calculator with them. [Error codes](/agui-docs/reference-diagnostics) explains the type errors.

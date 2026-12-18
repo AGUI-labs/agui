@@ -1,4 +1,4 @@
-# Builds the `luna` command for macOS, Linux and Windows when you push a tag like v0.1.0, and attaches it to a GitHub release.
+# Builds the `agui` command for macOS, Linux and Windows when you push a tag like v0.1.0, and attaches it to a GitHub release.
 name: release
 on:
   push:
@@ -10,10 +10,10 @@ jobs:
     strategy:
       matrix:
         include:
-          - { os: macos-14, target: aarch64-apple-darwin, name: luna-macos-arm64 }
-          - { os: macos-13, target: x86_64-apple-darwin, name: luna-macos-x64 }
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, name: luna-linux-x64 }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: luna-windows-x64 }
+          - { os: macos-14, target: aarch64-apple-darwin, name: agui-macos-arm64 }
+          - { os: macos-13, target: x86_64-apple-darwin, name: agui-macos-x64 }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, name: agui-linux-x64 }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: agui-windows-x64 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -21,13 +21,13 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - run: cargo test --workspace
-      - run: cargo build --release -p luna-cli --target ${{ matrix.target }}
+      - run: cargo build --release -p agui-cli --target ${{ matrix.target }}
       - name: Package
         shell: bash
         run: |
           mkdir out
           ext=""; [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
-          cp "target/${{ matrix.target }}/release/luna$ext" "out/${{ matrix.name }}$ext"
+          cp "target/${{ matrix.target }}/release/agui$ext" "out/${{ matrix.name }}$ext"
           (cd out && shasum -a 256 "${{ matrix.name }}$ext" > "${{ matrix.name }}$ext.sha256")
       - uses: actions/upload-artifact@v4
         with:

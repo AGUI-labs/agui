@@ -1,43 +1,43 @@
 #!/usr/bin/env node
-// Prompt -> checked Luna document, with ANY chat model that speaks the OpenAI "chat completions" protocol:
+// Prompt -> checked AGUI document, with ANY chat model that speaks the OpenAI "chat completions" protocol:
 // OpenAI (ChatGPT's API), Ollama, LM Studio, llama.cpp server, vLLM, OpenRouter, Together, Groq...
 //
 //   node tools/agent-loop.mjs "a login form with email and password" -o login.json
 //
 // Settings (environment variables):
-//   LUNA_LLM_URL    base URL, default http://localhost:11434/v1  (Ollama).  OpenAI: https://api.openai.com/v1
-//   LUNA_LLM_MODEL  model name, default llama3.1               (OpenAI: gpt-4o-mini ...)
-//   LUNA_LLM_KEY    API key, if the server wants one (local servers do not)
-//   LUNA_REGISTRY   solidui (default) or minimal-ui
-//   LUNA_MAX_FIX    how many times the model may repair its answer, default 3
-// Needs: target/release/luna built (cargo build --release), Node 20+. No packages.
+//   AGUI_LLM_URL    base URL, default http://localhost:11434/v1  (Ollama).  OpenAI: https://api.openai.com/v1
+//   AGUI_LLM_MODEL  model name, default llama3.1               (OpenAI: gpt-4o-mini ...)
+//   AGUI_LLM_KEY    API key, if the server wants one (local servers do not)
+//   AGUI_REGISTRY   solidui (default) or minimal-ui
+//   AGUI_MAX_FIX    how many times the model may repair its answer, default 3
+// Needs: target/release/agui built (cargo build --release), Node 20+. No packages.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildLunaSystem } from "../eval/prompt.mjs";
+import { buildAguiSystem } from "../eval/prompt.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const LUNA = process.env.LUNA_BIN || path.join(root, "target/release/luna");
-const URL_ = (process.env.LUNA_LLM_URL || "http://localhost:11434/v1").replace(/\/+$/, "");
-const MODEL = process.env.LUNA_LLM_MODEL || "llama3.1";
-const REG = process.env.LUNA_REGISTRY || "solidui";
-const MAX_FIX = Number(process.env.LUNA_MAX_FIX ?? 3);
+const AGUI = process.env.AGUI_BIN || path.join(root, "target/release/agui");
+const URL_ = (process.env.AGUI_LLM_URL || "http://localhost:11434/v1").replace(/\/+$/, "");
+const MODEL = process.env.AGUI_LLM_MODEL || "llama3.1";
+const REG = process.env.AGUI_REGISTRY || "solidui";
+const MAX_FIX = Number(process.env.AGUI_MAX_FIX ?? 3);
 
 const args = process.argv.slice(2);
 const oi = args.indexOf("-o");
 const out = oi >= 0 ? args.splice(oi, 2)[1] : "";
 const prompt = args.join(" ").trim();
 if (!prompt) { console.error('usage: node tools/agent-loop.mjs "describe the UI" [-o file.json]'); process.exit(2); }
-if (!fs.existsSync(LUNA)) { console.error("build the compiler first: cargo build --release"); process.exit(2); }
+if (!fs.existsSync(AGUI)) { console.error("build the compiler first: cargo build --release"); process.exit(2); }
 
 const unfence = (s) => { const m = s.trim().match(/^```[a-zA-Z]*\n([\s\S]*?)\n```$/); return m ? m[1] : s.trim(); };
 
 async function ask(messages) {
   const res = await fetch(`${URL_}/chat/completions`, {
     method: "POST",
-    headers: { "content-type": "application/json", ...(process.env.LUNA_LLM_KEY ? { authorization: `Bearer ${process.env.LUNA_LLM_KEY}` } : {}) },
+    headers: { "content-type": "application/json", ...(process.env.AGUI_LLM_KEY ? { authorization: `Bearer ${process.env.AGUI_LLM_KEY}` } : {}) },
     body: JSON.stringify({ model: MODEL, messages, temperature: 0.2 }),
   });
   if (!res.ok) throw new Error(`${URL_} answered HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
@@ -45,13 +45,13 @@ async function ask(messages) {
 }
 
 function check(doc) {
-  const r = spawnSync(LUNA, ["check", "-", "--registry", path.join(root, `registry/${REG}/manifest.json`), "--json"], { input: doc, encoding: "utf8" });
+  const r = spawnSync(AGUI, ["check", "-", "--registry", path.join(root, `registry/${REG}/manifest.json`), "--json"], { input: doc, encoding: "utf8" });
   try { return JSON.parse(r.stdout).diagnostics.filter((d) => d.severity === "error"); }
   catch { return [{ code: "UI0000", message: (r.stderr || "the compiler gave no answer").slice(0, 300), pointer: "" }]; }
 }
 
 const messages = [
-  { role: "system", content: buildLunaSystem({ root, reg: REG, arm: "skill", indent: true }) },
+  { role: "system", content: buildAguiSystem({ root, reg: REG, arm: "skill", indent: true }) },
   { role: "user", content: `Build this UI:\n${prompt}` },
 ];
 let doc = "", errors = [];

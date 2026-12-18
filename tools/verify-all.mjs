@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One command that runs every check Luna has, in order, and prints one table. Run it after every task.
+// One command that runs every check AGUI has, in order, and prints one table. Run it after every task.
 //
 //   node tools/verify-all.mjs            everything (about 3 to 5 minutes: it opens a real browser)
 //   node tools/verify-all.mjs --fast     no browser, no solidUI tests (about 1 minute)
@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const solidui = path.resolve(root, "../solidUI");
 const fast = process.argv.includes("--fast"), asJson = process.argv.includes("--json");
-const bin = "target/release/luna";
+const bin = "target/release/agui";
 const node = (f) => ["node", [f]];
 
 const steps = [
@@ -39,7 +39,7 @@ const steps = [
 if (!fast) {
   steps.push(["site: AI playground end to end (browser)", ...node("site/test-ai.mjs")]);
   steps.push(["site: every registry component preview draws (browser)", ...node("site/test-previews.mjs")]);
-  steps.push(["solidUI: luna tests", "bunx", ["vitest", "run", "src/luna"], solidui]);
+  steps.push(["solidUI: agui tests", "bunx", ["vitest", "run", "src/agui"], solidui]);
 }
 
 const rows = [];

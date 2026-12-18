@@ -1,15 +1,15 @@
-// Reference preview renderer for Luna artifacts (minimal-ui). Plain JS, no deps.
+// Reference preview renderer for AGUI artifacts (minimal-ui). Plain JS, no deps.
 // This is a dev tool for looking at output and for eval screenshots. It is NOT the Rust runtime:
 // state is a plain object, bindings re-run on change, no signals, no keyed lists, no lifecycle.
 (function () {
-  const art = window.__LUNA_ARTIFACT__;
+  const art = window.__AGUI_ARTIFACT__;
   const state = {};
   const subs = {};
   for (const [k, d] of Object.entries(art.state || {})) state[k] = d.initial !== undefined ? d.initial : { string: "", number: 0, boolean: false }[d.type];
   const sub = (name, fn) => (subs[name] ||= new Set()).add(fn);
   const setState = (name, v) => { state[name] = v; (subs[name] || []).forEach((f) => f()); };
   const isBind = (v) => v !== null && typeof v === "object" && "bind" in v;
-  const status = (msg) => { const s = document.getElementById("luna-status"); if (s) s.textContent = msg; };
+  const status = (msg) => { const s = document.getElementById("agui-status"); if (s) s.textContent = msg; };
 
   function read(path) {
     const parts = path.split(".");
@@ -255,6 +255,6 @@
     return withVisible(n, out.el);
   }
 
-  const root = document.getElementById("luna-root");
+  const root = document.getElementById("agui-root");
   roots.forEach((r) => root.appendChild(render(r)));
 })();

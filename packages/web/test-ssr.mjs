@@ -1,4 +1,4 @@
-// Server rendering must match the browser. For each document: `luna ssr` makes HTML, the real host mounts the same artifact
+// Server rendering must match the browser. For each document: `agui ssr` makes HTML, the real host mounts the same artifact
 // in headless Chrome, and both DOMs must be equal (after the same normalisation of form state and style text).
 import http from "node:http";
 import fs from "node:fs";
@@ -9,9 +9,9 @@ import { spawnSync } from "node:child_process";
 import puppeteer from "../../tools/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
-const luna = path.join(root, "target/release/luna");
+const agui = path.join(root, "target/release/agui");
 const manifest = path.join(root, "registry/minimal-ui/manifest.json");
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "luna-ssr-test-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-ssr-test-"));
 const c = (name, props, children, on) => ({ kind: "component", name, ...(props ? { props } : {}), ...(children ? { children } : {}), ...(on ? { on } : {}) });
 
 // every Native component, with props that change the DOM
@@ -28,7 +28,7 @@ const sink = (state = {}) => ({ specVersion: "1", state, root: c("Stack", { dire
   c("Spinner", { size: 24 }), c("Skeleton", { lines: 2 }),
   c("Avatar", { name: "ada lovelace x", shape: "circle" }), c("Avatar", { name: "Pic", src: "/assets/a.png" }),
   c("Image", { src: "/assets/hero.svg", alt: "hero", caption: "A <hero>", aspectRatio: "16/9", zoomable: true }),
-  c("EmptyState", { title: "Nothing", message: "Add one" }), c("StatusDot", { status: "running", label: "Up", size: 10 }), c("Copyable", { value: "npm i luna", display: "install" }),
+  c("EmptyState", { title: "Nothing", message: "Add one" }), c("StatusDot", { status: "running", label: "Up", size: 10 }), c("Copyable", { value: "npm i agui", display: "install" }),
   c("Tooltip", { title: "tip", placement: "top" }, [c("Text", { content: "hover" })]),
   c("Modal", { open: true, title: "Sure?", placement: "center" }, [c("Text", { content: "body" })]),
   c("Accordion", { title: "More", open: true }, [c("Text", { content: "details" })]),
@@ -49,10 +49,10 @@ const ok = (cond, m) => { console.log((cond ? "ok   " : "FAIL ") + m); if (!cond
 for (const [name, doc] of Object.entries(docs)) {
   const f = path.join(tmp, name.replace(/\W/g, "_") + ".json");
   fs.writeFileSync(f, JSON.stringify(doc));
-  const b = spawnSync(luna, ["build", f, "--registry", manifest, "-o", f + ".art"], { encoding: "utf8" });
+  const b = spawnSync(agui, ["build", f, "--registry", manifest, "-o", f + ".art"], { encoding: "utf8" });
   if (b.status) { ok(false, `${name}: build failed\n${b.stdout}${b.stderr}`); continue; }
-  const s = spawnSync(luna, ["ssr", f + ".art"], { encoding: "utf8" });
-  ok(s.status === 0 && s.stdout.length > 0, `${name}: luna ssr wrote HTML`);
+  const s = spawnSync(agui, ["ssr", f + ".art"], { encoding: "utf8" });
+  ok(s.status === 0 && s.stdout.length > 0, `${name}: agui ssr wrote HTML`);
   arts[name] = { art: fs.readFileSync(f + ".art", "utf8"), html: s.stdout.replace(/\n$/, "") };
 }
 const types = { ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" };
@@ -110,7 +110,7 @@ try {
   const f = arts["hydrate form"];
   const h = await page.evaluate(async (art, html) => {
     const el = document.getElementById("live"); el.innerHTML = html;
-    LunaEarly(el);
+    AguiEarly(el);
     const input = el.querySelector("input.input"), box = el.querySelector("input[type=checkbox]"), btn = el.querySelector("button.btn");
     input.focus(); input.value = "Ada"; input.setSelectionRange(1, 2); input.dispatchEvent(new Event("input", { bubbles: true }));
     box.click(); btn.click(); btn.click();
@@ -131,7 +131,7 @@ try {
   // a server HTML that does not match the artifact must not crash or replay onto the wrong nodes
   const bad = await page.evaluate(async (art, html) => {
     const el = document.getElementById("live"); el.innerHTML = "<div><button>other</button></div>";
-    LunaEarly(el); el.querySelector("button").click();
+    AguiEarly(el); el.querySelector("button").click();
     await window.mountLive(el, art, false, true);
     return { text: el.querySelector("p.text").textContent };
   }, f.art, f.html);

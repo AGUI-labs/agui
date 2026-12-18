@@ -3,7 +3,7 @@
 //
 //   node tools/tailwind-classes.mjs <theme.css> --tailwind <path to the tailwindcss package> --into <source.json> --css-out <file.css>
 //
-// Why: Tailwind makes CSS at build time from class names it finds in source files. A class the AI writes in a Luna document is never in
+// Why: Tailwind makes CSS at build time from class names it finds in source files. A class the AI writes in an AGUI document is never in
 // the host's source, so its CSS does not exist and the class silently does nothing. Here the vocabulary is fixed up front: every
 // candidate is run through Tailwind's own `compile().build()`, only the ones that really produce a rule are kept, the manifest lists
 // them (`styles.classes`, so the compiler can refuse any other name, UI2016) and the CSS for the same list is written for the host to ship.
@@ -69,7 +69,10 @@ export async function build({ themeCss, tailwindDir }) {
   }
   good.sort();
   // Only the utilities: the theme's own variables belong to the host (and its theme switch), so they are cut from this file.
-  const css = `:where(:root) { ${[["spacing", "0.25rem"], ["color-white", "#fff"], ["color-black", "#000"]].filter(([n]) => !new RegExp(`--${n}\\s*:`).test(themeOnly)).map(([n, v]) => `--${n}: ${v};`).join(" ")} }\n` + c.build(good).replace(/\/\*![\s\S]*?\*\/\s*/, "").replace(/:root, :host \{[\s\S]*?\n\}\n?/, "").replace(/@layer properties;\n?/, "");
+  // Everything goes inside `@layer components`. Plain (unlayered) rules beat the host's own Tailwind utilities, so a `.hidden` here would
+  // hide a sidebar that the host marks `hidden md:flex`. In this layer the host's utilities always win and these only fill the gaps.
+  let css = `:where(:root) { ${[["spacing", "0.25rem"], ["color-white", "#fff"], ["color-black", "#000"]].filter(([n]) => !new RegExp(`--${n}\\s*:`).test(themeOnly)).map(([n, v]) => `--${n}: ${v};`).join(" ")} }\n` + c.build(good).replace(/\/\*![\s\S]*?\*\/\s*/, "").replace(/:root, :host \{[\s\S]*?\n\}\n?/, "").replace(/@layer properties;\n?/, "");
+  css = `${css.split("\n")[0]}\n@layer components {\n${css.split("\n").slice(1).join("\n")}\n}\n`;
   return { classes: good, css };
 }
 

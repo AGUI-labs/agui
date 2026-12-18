@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// How well does a real model write Luna? Runs the AI Playground's own loop (site/src/ai-llm.js: same system prompt, same fix loop) for a
-// list of prompts against the real compiler (the `luna` binary), and reports first-try validity, validity after fixes, attempts, latency
+// How well does a real model write AGUI? Runs the AI Playground's own loop (site/src/ai-llm.js: same system prompt, same fix loop) for a
+// list of prompts against the real compiler (the `agui` binary), and reports first-try validity, validity after fixes, attempts, latency
 // and the error codes the model ran into.
 //
-//   LUNA_BENCH_KEY=<key> node tools/bench-model.mjs --provider anthropic --model claude-sonnet-5-5 [--registry solidui|native]
+//   AGUI_BENCH_KEY=<key> node tools/bench-model.mjs --provider anthropic --model claude-sonnet-5-5 [--registry solidui|native]
 //        [--prompts tools/bench-prompts.json] [--limit 10] [--fixes 3] [--out results.json] [--docs-dir dir]
 //   providers: anthropic | openai | gemini | ollama (no key)
 //
@@ -20,7 +20,7 @@ const MANIFEST = { solidui: "registry/solidui/manifest.json", native: "registry/
 const REGISTRY_ID = { solidui: "solidui", native: "minimal-ui" };
 
 /** The compiler as the loop's `compile` function: the real binary, the same JSON report the playground gets. */
-export function cliCompile(registryFile, bin = path.join(root, "target/release/luna")) {
+export function cliCompile(registryFile, bin = path.join(root, "target/release/agui")) {
   return async (doc) => {
     const r = spawnSync(bin, ["check", "-", "--registry", registryFile, "--json"], { input: doc, encoding: "utf8" });
     try { return JSON.parse(r.stdout); } catch { return { ok: false, error: (r.stderr || "the compiler gave no answer").trim(), diagnostics: [] }; }
@@ -74,13 +74,13 @@ async function main() {
   const a = process.argv.slice(2);
   const flag = (n, d) => (a.includes(n) ? a[a.indexOf(n) + 1] : d);
   const provider = flag("--provider"), model = flag("--model");
-  if (!provider || !PROVIDERS[provider] || !model) { console.error("usage: LUNA_BENCH_KEY=<key> node tools/bench-model.mjs --provider anthropic|openai|gemini|ollama --model <name> [--registry solidui|native] [--limit N] [--fixes 3] [--out file]"); process.exit(2); }
-  const key = process.env.LUNA_BENCH_KEY || "";
-  if (PROVIDERS[provider].needsKey && !key) { console.error(`${provider} needs a key: set LUNA_BENCH_KEY in the environment (it is never taken from an argument, so it stays out of shell history).`); process.exit(2); }
+  if (!provider || !PROVIDERS[provider] || !model) { console.error("usage: AGUI_BENCH_KEY=<key> node tools/bench-model.mjs --provider anthropic|openai|gemini|ollama --model <name> [--registry solidui|native] [--limit N] [--fixes 3] [--out file]"); process.exit(2); }
+  const key = process.env.AGUI_BENCH_KEY || "";
+  if (PROVIDERS[provider].needsKey && !key) { console.error(`${provider} needs a key: set AGUI_BENCH_KEY in the environment (it is never taken from an argument, so it stays out of shell history).`); process.exit(2); }
   const reg = flag("--registry", "solidui");
   if (!MANIFEST[reg]) { console.error("--registry is solidui or native"); process.exit(2); }
   const manifestFile = path.join(root, MANIFEST[reg]);
-  const skill = fs.readFileSync(path.join(root, "skills/luna/SKILL.md"), "utf8").split("---").slice(2).join("---").trim();
+  const skill = fs.readFileSync(path.join(root, "skills/agui/SKILL.md"), "utf8").split("---").slice(2).join("---").trim();
   const system = systemPrompt(skill, fs.readFileSync(manifestFile, "utf8"), REGISTRY_ID[reg]);
   let prompts = JSON.parse(fs.readFileSync(path.resolve(flag("--prompts", path.join(root, "tools/bench-prompts.json"))), "utf8"));
   if (flag("--limit")) prompts = prompts.slice(0, +flag("--limit"));

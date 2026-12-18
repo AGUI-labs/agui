@@ -1,4 +1,4 @@
-// The browser host's copy of the rule the compiler applies to `element` attributes (crates/luna-types/src/attrs.rs). An artifact can be
+// The browser host's copy of the rule the compiler applies to `element` attributes (crates/agui-types/src/attrs.rs). An artifact can be
 // written by hand and never meet the compiler, so the host checks again before it touches the DOM. tests/attrs-cases.json runs on both.
 export const ELEMENT_ATTRS = ["class", "id", "style", "title", "alt", "role", "lang", "dir", "tabindex", "hidden", "href", "src", "width", "height", "target", "rel", "colspan", "rowspan", "scope", "start", "for", "disabled", "open", "loading"];
 const STYLE_FNS = new Set(["var", "calc", "rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "color-mix", "min", "max", "clamp", "repeat", "minmax", "fit-content", "translate", "translatex", "translatey", "scale", "rotate", "linear-gradient", "radial-gradient", "conic-gradient", "cubic-bezier", "steps"]);

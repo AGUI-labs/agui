@@ -7,7 +7,7 @@ order: 10
 
 # Components: use and create
 
-A Luna component has **two halves** that live in different places:
+An AGUI component has **two halves** that live in different places:
 
 ## What you will learn
 
@@ -25,9 +25,9 @@ The AI only ever sees the description. That is why one document can run on any f
 
 ## Use a component
 
-Look it up in the [component list](/luna-docs/components), copy its JSON, and put it in the tree. Each page has a live editor.
+Look it up in the [component list](/agui-docs/components), copy its JSON, and put it in the tree. Each page has a live editor.
 
-```luna-live title=use rows=26
+```agui-live title=use rows=26
 {
   "specVersion": "1",
   "root": {
@@ -58,7 +58,7 @@ Add an entry to your registry's `manifest.json`. This is a complete `Rating` com
 `semantics` matters: it is what the AI reads to decide when to use the component. Write it like a sentence for a new colleague. Then check the registry itself:
 
 ```sh
-luna registry check registry/my-ui/manifest.json
+agui registry check registry/my-ui/manifest.json
 ```
 
 It reports wrong types, bad defaults, enums that do not match, and children rules naming unknown components.
@@ -94,15 +94,15 @@ The contract is only this: `({ props, emit }) => ({ el, mount?, set?, dispose? }
 | `set(name, value)` | The runtime calls this when a bound prop changes; update only what changed |
 | `dispose` | Clean up listeners |
 
-You can write the same component as a React or Solid component and wrap it. The repository has working examples: `packages/web/examples/react` (three React components behind the same contract) and `src/luna/solidHost.tsx` in solidUI (24 Solid components).
+You can write the same component as a React or Solid component and wrap it. The repository has working examples: `packages/web/examples/react` (three React components behind the same contract) and `src/agui/solidHost.tsx` in solidUI (24 Solid components).
 
 ## Create a component, step 3: connect and test
 
-1. Mount a document that uses it, with your implementation: `mount(root, artifact, { ...solidUi, ...implementation })`. See [Run Luna in your own app](/luna-docs/tutorial-embed).
-2. Pin the registry so agents always see the same version: use the link with `#sha256=<hash>` that `luna check` prints in its report.
+1. Mount a document that uses it, with your implementation: `mount(root, artifact, { ...solidUi, ...implementation })`. See [Run AGUI in your own app](/agui-docs/tutorial-embed).
+2. Pin the registry so agents always see the same version: use the link with `#sha256=<hash>` that `agui check` prints in its report.
 
 > Today solidUI's registry has 53 components. A shadcn (React) registry is planned: it needs only a manifest and a React implementation, because the compiler and runtime do not change.
 
 ## Next
 
-[Run Luna in your own app](/luna-docs/tutorial-embed) mounts a document in your page. [Registries](/luna-docs/registries) shows how to publish yours.
+[Run AGUI in your own app](/agui-docs/tutorial-embed) mounts a document in your page. [Registries](/agui-docs/registries) shows how to publish yours.

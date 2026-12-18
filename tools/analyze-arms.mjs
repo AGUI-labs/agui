@@ -17,15 +17,15 @@ for (const d of fs.readdirSync(resDir).sort()) {
   if (!fs.existsSync(rp)) continue;
   const r = JSON.parse(fs.readFileSync(rp, "utf8"));
   if (r.tasksFile !== "tasks.lists.json") continue;
-  const luna = r.results.filter((x) => x.gen === "luna");
-  if (luna.length < 9 || luna.some((x) => x.modelError)) continue; // incomplete runs (limits, errors) are not counted
+  const agui = r.results.filter((x) => x.gen === "agui");
+  if (agui.length < 9 || agui.some((x) => x.modelError)) continue; // incomplete runs (limits, errors) are not counted
   const key = `${r.model} | ${r.promptArm}`;
-  const bf = fs.readdirSync(path.join(resDir, d)).find((f) => f.startsWith("behave.luna.pages-wasm") && f.endsWith("lists.json"));
+  const bf = fs.readdirSync(path.join(resDir, d)).find((f) => f.startsWith("behave.agui.pages-wasm") && f.endsWith("lists.json"));
   const beh = bf ? JSON.parse(fs.readFileSync(path.join(resDir, d, bf), "utf8")) : {};
-  const doc = (t) => { try { return fs.readFileSync(path.join(resDir, d, "luna", `${t}.json`), "utf8"); } catch { return ""; } };
+  const doc = (t) => { try { return fs.readFileSync(path.join(resDir, d, "agui", `${t}.json`), "utf8"); } catch { return ""; } };
   const run = {
-    dir: d.slice(11, 19), n: luna.length, first: luna.filter((x) => x.firstTryValid).length, final: luna.filter((x) => x.valid).length,
-    fix: luna.reduce((a, x) => a + x.fixRounds, 0) / luna.length,
+    dir: d.slice(11, 19), n: agui.length, first: agui.filter((x) => x.firstTryValid).length, final: agui.filter((x) => x.valid).length,
+    fix: agui.reduce((a, x) => a + x.fixRounds, 0) / agui.length,
     beh: Object.values(beh).filter((v) => v.pass).length,
     each: NEEDS_EACH.filter((t) => /"kind"\s*:\s*"each"/.test(doc(t))).length,
     res: NEEDS_RESOURCE.filter((t) => /"resources"\s*:/.test(doc(t))).length,

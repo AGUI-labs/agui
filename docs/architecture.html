@@ -105,9 +105,9 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
   <p style="margin:6px 0">Is page ke baaki sections design ke time ke hain. Ye box code ki sthiti batata hai; farq ho to ye sahi hai.</p>
   <ul style="margin:6px 0 0;padding-left:20px">
     <li><strong>Spec 1.4:</strong> <code>visible</code>, 17 typed expressions, typed arrays aur Table (1.2), <code>resources</code> (https fetch, loading/error, <code>fields</code> se ek request kai states) aur <code>nav.go</code> (1.3), array state, <code>each</code> aur <code>list.append/remove/set/clear</code> (1.4). 125 conformance fixtures.</li>
-    <li><strong>Runtime Rust mein, TypeScript mein nahi:</strong> <code>crates/luna-runtime</code> (fine-grained sites, dynamic instances for <code>each</code>, stale-answer guard), wasm ~99 KB gzip, <code>@luna/web</code> SDK. 10k nodes mount JS reference ke barabar (~60 ms); burst thoda dheema (12 vs 9 ms). 5,000-row list: edit ka kharch rows ke saath badhta hai (position matching, key nahi).</li>
-    <li><strong>Agents:</strong> <code>skills/luna/SKILL.md</code> + eval arms. Kuch bhi batana hi farq laata hai (bina bataye models lists nakli banate hain); JS-analogy skill aur chhota reference 9 tasks par barabar nikle.</li>
-    <li><strong>Baaki:</strong> solidUI ka Solid kit Rust runtime par nahi chalta (<code>each</code>/resources nahi), native renderers, URL templating, item <code>key</code>, nested each, Chart, <code>luna registry check</code>, hosted registry (zarurat padne par).</li>
+    <li><strong>Runtime Rust mein, TypeScript mein nahi:</strong> <code>crates/agui-runtime</code> (fine-grained sites, dynamic instances for <code>each</code>, stale-answer guard), wasm ~99 KB gzip, <code>@agui/web</code> SDK. 10k nodes mount JS reference ke barabar (~60 ms); burst thoda dheema (12 vs 9 ms). 5,000-row list: edit ka kharch rows ke saath badhta hai (position matching, key nahi).</li>
+    <li><strong>Agents:</strong> <code>skills/agui/SKILL.md</code> + eval arms. Kuch bhi batana hi farq laata hai (bina bataye models lists nakli banate hain); JS-analogy skill aur chhota reference 9 tasks par barabar nikle.</li>
+    <li><strong>Baaki:</strong> solidUI ka Solid kit Rust runtime par nahi chalta (<code>each</code>/resources nahi), native renderers, URL templating, item <code>key</code>, nested each, Chart, <code>agui registry check</code>, hosted registry (zarurat padne par).</li>
   </ul>
 </div>
 

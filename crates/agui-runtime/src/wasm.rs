@@ -1,0 +1,48 @@
+//! wasm-bindgen surface. Everything crosses as u32 ops plus a few JSON strings.
+use crate::{Effect, Runtime};
+use wasm_bindgen::prelude::*;
+
+#[wasm_bindgen]
+pub struct AguiRuntime {
+    rt: Runtime,
+}
+
+#[wasm_bindgen]
+impl AguiRuntime {
+    #[wasm_bindgen(constructor)]
+    pub fn new(artifact_json: &str) -> Result<AguiRuntime, JsError> {
+        Ok(AguiRuntime { rt: Runtime::from_json(artifact_json).map_err(|e| JsError::new(&e))? })
+    }
+    /// Ops that build the initial UI.
+    pub fn mount(&mut self) -> Vec<u32> {
+        self.rt.mount_all();
+        self.rt.take_ops()
+    }
+    /// Run the handler of `event` on `node` and return the ops for what changed.
+    pub fn dispatch(&mut self, node: u32, event: &str, payload_json: &str) -> Vec<u32> {
+        self.rt.dispatch(node as usize, event, payload_json);
+        self.rt.take_ops()
+    }
+    /// Strings interned since the last call, as a JSON array. Call after every mount/dispatch, before applying the ops.
+    pub fn take_strings(&mut self) -> String {
+        serde_json::to_string(&self.rt.take_strings()).unwrap_or_else(|_| "[]".into())
+    }
+    /// The host's answer to a fetch effect. Returns the ops for what changed.
+    pub fn resource_result(&mut self, resource: &str, id: u32, ok: bool, body: &str) -> Vec<u32> {
+        self.rt.resource_result(resource, id, ok, body);
+        self.rt.take_ops()
+    }
+    /// Things the host must do, as JSON: [["nav", "/x"], ["fetch", "name", "https://...", "3"]].
+    pub fn take_effects(&mut self) -> String {
+        let v: Vec<Vec<String>> = self
+            .rt
+            .take_effects()
+            .into_iter()
+            .map(|e| match e {
+                Effect::Navigate(t) => vec!["nav".to_string(), t],
+                Effect::Fetch { resource, url, id } => vec!["fetch".to_string(), resource, url, id.to_string()],
+            })
+            .collect();
+        serde_json::to_string(&v).unwrap_or_else(|_| "[]".into())
+    }
+}

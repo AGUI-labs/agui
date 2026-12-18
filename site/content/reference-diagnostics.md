@@ -16,7 +16,7 @@ Every diagnostic has a `code`, a `severity` (error or warning), a `message`, a `
 
 | Range | Meaning |
 |---|---|
-| UI1xxx | The JSON is not shaped like a Luna document |
+| UI1xxx | The JSON is not shaped like an AGUI document |
 | UI2xxx | The registry: component, prop or event not allowed |
 | UI3xxx | Meaning: state, actions, bindings, expressions, resources, lists |
 | UI4xxx | Limits and safety |
@@ -53,4 +53,4 @@ The complete table, with every hint field, is in `spec/diagnostics.md` in the re
 
 ## Next
 
-[CLI reference](/luna-docs/reference-cli) shows how to get the errors as JSON. [Glossary](/luna-docs/glossary) defines the words used here.
+[CLI reference](/agui-docs/reference-cli) shows how to get the errors as JSON. [Glossary](/agui-docs/glossary) defines the words used here.

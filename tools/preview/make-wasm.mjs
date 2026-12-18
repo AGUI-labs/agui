@@ -10,21 +10,21 @@ const web = path.resolve(here, "../../packages/web");
 export function pageFor(artifactText) {
   const art = JSON.parse(artifactText);
   const reg = Object.keys(art.pins.registry)[0];
-  const implName = reg === "solidui" ? "LunaWebSolidUi" : "LunaWebMinimalUi";
+  const implName = reg === "solidui" ? "AguiWebSolidUi" : "AguiWebMinimalUi";
   const read = (p) => fs.readFileSync(path.join(web, p), "utf8");
-  const wasm = fs.readFileSync(path.join(web, "pkg/luna_runtime_bg.wasm")).toString("base64");
+  const wasm = fs.readFileSync(path.join(web, "pkg/agui_runtime_bg.wasm")).toString("base64");
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luna (wasm runtime)</title><style>${fs.readFileSync(path.join(here, "style.css"), "utf8")}</style></head>
-<body><div id="luna-root"></div><div id="luna-status">luna wasm runtime</div>
-<script>${read("pkg/luna_runtime.js")}</script>
+<title>AGUI (wasm runtime)</title><style>${fs.readFileSync(path.join(here, "style.css"), "utf8")}</style></head>
+<body><div id="agui-root"></div><div id="agui-status">agui wasm runtime</div>
+<script>${read("pkg/agui_runtime.js")}</script>
 <script>${read("src/host.js")}</script>
 <script>${read("src/impl-minimal.js")}</script>
 <script>${read("src/impl-solidui.js")}</script>
 <script>
 const wasmBytes = Uint8Array.from(atob("${wasm}"), (c) => c.charCodeAt(0));
 const artifact = ${artifactText.replace(/</g, "\\u003c")};
-window.__LUNA_READY__ = LunaWeb.mount(document.getElementById("luna-root"), artifact, window.${implName}, { wasm: wasmBytes });
+window.__AGUI_READY__ = AguiWeb.mount(document.getElementById("agui-root"), artifact, window.${implName}, { wasm: wasmBytes });
 </script></body></html>
 `;
 }

@@ -1,5 +1,5 @@
-// The only JavaScript of the app: pick a screen, fetch its artifact, hand it to the Luna host.
-import { mount, minimalUi } from "./luna/index.mjs";
+// The only JavaScript of the app: pick a screen, fetch its artifact, hand it to the AGUI host.
+import { mount, minimalUi } from "./agui/index.mjs";
 
 const routes = await (await fetch("./screens.json")).json();   // { "/": "screens/home.<hash>.json", ... }
 const root = document.getElementById("app");

@@ -1,4 +1,4 @@
-// renderer-web-batched: applies the Luna runtime's command buffer to the DOM. Classic script, exposes window.LunaWeb.
+// renderer-web-batched: applies the AGUI runtime's command buffer to the DOM. Classic script, exposes window.AguiWeb.
 //
 // Component contract (what a registry's web implementation provides), one function per component name:
 //   (ctx) => ({ el, mount?, set(name, value), dispose?() })
@@ -65,7 +65,7 @@
   const pairs = (a, b, out) => { for (let i = 0; i < a.childNodes.length; i++) { out.push([a.childNodes[i], b.childNodes[i]]); pairs(a.childNodes[i], b.childNodes[i], out); } return out; };
   const at = (root, path) => path.reduce((n, i) => n && n.childNodes[i], root);
   function hydrate(target, stage) {
-    const early = target.__lunaEarly || []; if (target.__lunaEarlyStop) target.__lunaEarlyStop();
+    const early = target.__aguiEarly || []; if (target.__aguiEarlyStop) target.__aguiEarlyStop();
     const same = [...target.childNodes].map(shape).join() === [...stage.childNodes].map(shape).join();
     let focus = null;
     if (same) {
@@ -91,15 +91,15 @@
         else { if (n.type === "checkbox") n.checked = e.value; else n.value = e.value; n.dispatchEvent(new Event(e.type, { bubbles: true })); }
       }
     }
-    target.__lunaEarly = null;
+    target.__aguiEarly = null;
   }
   async function mountWith(api, target, artifactJson, impl, opts = {}) {
     // opts.hydrate: build the live UI off-page, carry over what the user already did to the server HTML, swap, replay early events
     let root = opts.hydrate ? document.createElement("div") : target;
     const T = opts.timings || {}; let t = performance.now(); const lap = (k) => { const n = performance.now(); T[k] = (T[k] || 0) + n - t; t = n; };
-    await api.init(opts.wasm); // bytes, URL or Response of luna_runtime_bg.wasm
+    await api.init(opts.wasm); // bytes, URL or Response of agui_runtime_bg.wasm
     lap("instantiate");
-    const rt = new api.LunaRuntime(typeof artifactJson === "string" ? artifactJson : JSON.stringify(artifactJson));
+    const rt = new api.AguiRuntime(typeof artifactJson === "string" ? artifactJson : JSON.stringify(artifactJson));
     lap("parse+compile");
     const strings = [];
     const nodes = new Map(); // id -> {kind, name, props, el, mount, set, listens, built}
@@ -131,7 +131,7 @@
       }
       const f = impl[n.name];
       if (!f) {
-        n.el = document.createElement("div"); n.el.textContent = "No implementation for " + n.name; n.el.dataset.lunaUnsupported = n.name;
+        n.el = document.createElement("div"); n.el.textContent = "No implementation for " + n.name; n.el.dataset.aguiUnsupported = n.name;
         n.set = () => {}; return n;
       }
       const c = f({ props: n.props, emit: (ev, p) => emit(id, ev, p) });
@@ -225,13 +225,13 @@
       }
     }
     const ops0 = rt.mount(); lap("rt.mount");
-    // opts.replace: the root holds server-rendered HTML (luna ssr). Swap it for the live UI in one step, so nothing flashes.
+    // opts.replace: the root holds server-rendered HTML (agui ssr). Swap it for the live UI in one step, so nothing flashes.
     if (opts.replace && !opts.hydrate) target.textContent = "";
     run(ops0, lap);
     if (opts.hydrate) { hydrate(target, root); root = target; }
     return { dispatch: emit, dispose() { alive = false; rt.free(); for (const n of nodes.values()) if (n.dispose) { try { n.dispose(); } catch (e) { console.error(e); } } nodes.clear(); target.textContent = ""; } };
   }
-  const classic = { init: (w) => wasm_bindgen({ module_or_path: w }), get LunaRuntime() { return wasm_bindgen.LunaRuntime; } };
+  const classic = { init: (w) => wasm_bindgen({ module_or_path: w }), get AguiRuntime() { return wasm_bindgen.AguiRuntime; } };
   const g = typeof window !== "undefined" ? window : globalThis;
-  g.LunaWeb = { mount: (...a) => mountWith(classic, ...a), mountWith };
+  g.AguiWeb = { mount: (...a) => mountWith(classic, ...a), mountWith };
 })();

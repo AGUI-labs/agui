@@ -1,0 +1,554 @@
+use super::*;
+use agui_compiler::compile;
+use agui_registry::{InMemory, Manifest};
+use std::path::PathBuf;
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+fn registry(name: &str) -> InMemory {
+    InMemory(Manifest::load(&root().join(format!("registry/{name}/manifest.json"))).unwrap())
+}
+fn runtime(doc: &str, reg: &str) -> Runtime {
+    let r = compile(doc, &registry(reg));
+    let art = r.artifact.unwrap_or_else(|| panic!("did not compile: {:?}", r.diagnostics));
+    Runtime::new(art).unwrap()
+}
+fn example(name: &str, reg: &str) -> Runtime {
+    runtime(&std::fs::read_to_string(root().join(format!("spec/examples/{name}.json"))).unwrap(), reg)
+}
+
+/// Decodes ops into one readable line each, resolving strings. `strings` must hold every string so far.
+fn decode(ops: &[u32], strings: &[String]) -> Vec<String> {
+    let s = |i: u32| strings[i as usize].clone();
+    let val = |t: u32, a: u32, b: u32| match t {
+        0 => "null".to_string(),
+        1 => format!("{}", a == 1),
+        2 => format!("{}", fmt_num(f64::from_bits(a as u64 | (b as u64) << 32))),
+        3 => format!("{:?}", s(a)),
+        _ => s(a),
+    };
+    let id = |x: u32| if x == op::NONE { "ROOT".to_string() } else { x.to_string() };
+    let mut out = vec![];
+    let mut i = 0;
+    while i < ops.len() {
+        match ops[i] {
+            op::CREATE => { out.push(format!("CREATE {} {} {}", ops[i + 1], ["component", "element", "text"][ops[i + 2] as usize], s(ops[i + 3]))); i += 4 }
+            op::SET_PROP => { out.push(format!("SET_PROP {} {} = {}", ops[i + 1], s(ops[i + 2]), val(ops[i + 3], ops[i + 4], ops[i + 5]))); i += 6 }
+            op::SET_TEXT => { out.push(format!("SET_TEXT {} {}", ops[i + 1], val(ops[i + 2], ops[i + 3], ops[i + 4]))); i += 5 }
+            op::INSERT => { out.push(format!("INSERT {} into {} before {}", ops[i + 2], id(ops[i + 1]), id(ops[i + 3]))); i += 4 }
+            op::REMOVE => { out.push(format!("REMOVE {}", ops[i + 1])); i += 2 }
+            op::LISTEN => { out.push(format!("LISTEN {} {}", ops[i + 1], s(ops[i + 2]))); i += 3 }
+            other => panic!("bad op {other}"),
+        }
+    }
+    out
+}
+
+struct H {
+    rt: Runtime,
+    strings: Vec<String>,
+}
+impl H {
+    fn new(rt: Runtime) -> H {
+        H { rt, strings: vec![] }
+    }
+    fn ops(&mut self) -> Vec<String> {
+        let o = self.rt.take_ops();
+        self.strings.extend(self.rt.take_strings());
+        decode(&o, &self.strings)
+    }
+    fn mount(&mut self) -> Vec<String> {
+        self.rt.mount_all();
+        self.ops()
+    }
+    fn press(&mut self, node: usize) -> Vec<String> {
+        self.rt.dispatch(node, "press", "{}");
+        self.ops()
+    }
+}
+fn find(h: &H, name: &str, nth: usize) -> usize {
+    h.rt.art.nodes.iter().enumerate().filter(|(_, n)| n.name.as_deref() == Some(name)).nth(nth).unwrap().0
+}
+
+#[test]
+fn counter_update_emits_exactly_one_op() {
+    let mut h = H::new(example("counter", "minimal-ui"));
+    let first = h.mount();
+    assert!(first.iter().any(|l| l.starts_with("CREATE") && l.ends_with("Card")));
+    assert!(first.iter().any(|l| l == "LISTEN 3 press"), "{first:?}");
+    let button = find(&h, "Button", 0);
+    let after = h.press(button);
+    assert_eq!(after.len(), 1, "{after:?}");
+    assert!(after[0].starts_with("SET_PROP") && after[0].ends_with("= 1"), "{after:?}");
+    assert_eq!(h.press(button), vec!["SET_PROP 2 content = 2".to_string()]);
+}
+
+#[test]
+fn writing_the_same_value_emits_nothing() {
+    let rt = runtime(r#"{"specVersion":"1","state":{"on":{"type":"boolean","initial":true}},"root":{"kind":"fragment","children":[
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.on"}}},
+        {"kind":"component","name":"Button","props":{"label":"x"},"on":{"press":[{"action":"state.set","target":"on","value":true}]}}]}}"#, "minimal-ui");
+    let mut h = H::new(rt);
+    h.mount();
+    let b = find(&h, "Button", 0);
+    assert!(h.press(b).is_empty());
+}
+
+#[test]
+fn visible_mounts_inserts_in_order_and_unmounts() {
+    let rt = runtime(r#"{"specVersion":"1","state":{"open":{"type":"boolean","initial":false}},"root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"content":"first"}},
+        {"kind":"component","name":"Text","props":{"content":"panel"},"visible":{"bind":"state.open"}},
+        {"kind":"component","name":"Button","props":{"label":"toggle"},"on":{"press":[{"action":"state.update","target":"open","op":"toggle"}]}}]}}"#, "minimal-ui");
+    let mut h = H::new(rt);
+    let m = h.mount();
+    assert!(!m.iter().any(|l| l.contains("CREATE 2")), "hidden node must not be created: {m:?}");
+    let b = find(&h, "Button", 0);
+    let on = h.press(b);
+    assert_eq!(on.first().map(String::as_str), Some("CREATE 2 component Text"));
+    assert_eq!(on.last().map(String::as_str), Some("INSERT 2 into 0 before 3"), "{on:?}"); // before the button
+    assert_eq!(h.press(b), vec!["REMOVE 2".to_string()]);
+}
+
+#[test]
+fn hidden_parent_hides_children_and_their_updates_cost_nothing() {
+    let rt = runtime(r#"{"specVersion":"1","state":{"show":{"type":"boolean","initial":false},"n":{"type":"number","initial":0}},"root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Card","visible":{"bind":"state.show"},"children":[{"kind":"component","name":"Text","props":{"content":{"bind":"state.n"}}}]},
+        {"kind":"component","name":"Button","props":{"label":"inc"},"on":{"press":[{"action":"state.update","target":"n","op":"inc"}]}},
+        {"kind":"component","name":"Button","props":{"label":"show"},"on":{"press":[{"action":"state.set","target":"show","value":true}]}}]}}"#, "minimal-ui");
+    let mut h = H::new(rt);
+    h.mount();
+    let (inc, show) = (find(&h, "Button", 0), find(&h, "Button", 1));
+    assert!(h.press(inc).is_empty(), "text under a hidden card is not live");
+    let shown = h.press(show);
+    assert!(shown.iter().any(|l| l.contains("content = 1")), "the card appears with the current value: {shown:?}");
+}
+
+#[test]
+fn disabled_expression_emits_only_when_the_boolean_flips() {
+    let mut h = H::new(example("signup", "minimal-ui"));
+    h.mount();
+    let more = find(&h, "Button", 0);
+    let first = h.press(more); // qty 1 -> 2: Less becomes enabled, and the quantity text changes
+    assert!(first.iter().any(|l| l.contains("disabled = false")), "{first:?}");
+    let second = h.press(more); // qty 2 -> 3: only the text changes
+    assert!(!second.iter().any(|l| l.contains("disabled")), "{second:?}");
+    assert_eq!(second.len(), 1);
+}
+
+#[test]
+fn actions_in_one_handler_see_earlier_writes_and_payload_feeds_state() {
+    let rt = runtime(r#"{"specVersion":"1","state":{"n":{"type":"number","initial":1},"m":{"type":"number","initial":0},"s":{"type":"string","initial":""}},"root":{"kind":"fragment","children":[
+        {"kind":"component","name":"Button","props":{"label":"go"},"on":{"press":[{"action":"state.update","target":"n","op":"inc"},{"action":"state.set","target":"m","value":{"fn":"mul","args":[{"bind":"state.n"},10]}}]}},
+        {"kind":"component","name":"Input","props":{"label":"i"},"on":{"change":[{"action":"state.set","target":"s","value":{"bind":"event.value"}}]}},
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.m"}}},
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.s"}}}]}}"#, "minimal-ui");
+    let mut h = H::new(rt);
+    h.mount();
+    h.press(find(&h, "Button", 0));
+    assert_eq!(h.rt.state_value("m"), Some(Val::Num(20.0)));
+    h.rt.dispatch(find(&h, "Input", 0), "change", r#"{"value":"hi"}"#);
+    assert_eq!(h.rt.state_value("s"), Some(Val::Str("hi".into())));
+}
+
+#[test]
+fn every_valid_conformance_fixture_mounts_and_every_handler_runs() {
+    let dir = root().join("tests/conformance");
+    let reg = registry("minimal-ui");
+    let mut mounted = 0;
+    for e in std::fs::read_dir(dir).unwrap() {
+        let p = e.unwrap().path();
+        let f: Value = serde_json::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap();
+        let r = compile(&f["input"].to_string(), &reg);
+        let Some(art) = r.artifact else { continue };
+        let mut rt = Runtime::new(art).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
+        rt.mount_all();
+        let _ = rt.take_ops();
+        let handlers: Vec<(usize, String)> = rt.stat.iter().enumerate().flat_map(|(i, n)| n.on.keys().map(move |k| (i, k.clone()))).collect();
+        for (i, ev) in handlers {
+            rt.dispatch(i, &ev, r#"{"value":"x"}"#);
+            let _ = rt.take_ops();
+        }
+        mounted += 1;
+    }
+    assert!(mounted >= 10, "only {mounted} fixtures mounted");
+}
+
+// ---- resources ----
+fn weather(extra: &str) -> H {
+    H::new(runtime(&format!(r#"{{"specVersion":"1","state":{{"city":{{"type":"string","initial":"-"}},"busy":{{"type":"boolean","initial":false}},"err":{{"type":"string","initial":""}},"temp":{{"type":"number","initial":0}}}},
+      "resources":{{"w":{{"url":"https://api.example.com/w","into":"city","path":"data.city","loading":"busy","error":"err"{extra}}}}},
+      "root":{{"kind":"component","name":"Stack","children":[
+        {{"kind":"component","name":"Text","props":{{"content":{{"bind":"state.city"}}}}}},
+        {{"kind":"component","name":"Text","props":{{"content":{{"fn":"if","args":[{{"bind":"state.busy"}},"loading","idle"]}}}}}},
+        {{"kind":"component","name":"Text","props":{{"content":{{"bind":"state.err"}}}}}},
+        {{"kind":"component","name":"Text","props":{{"content":{{"bind":"state.temp"}}}}}},
+        {{"kind":"component","name":"Button","props":{{"label":"Reload"}},"on":{{"press":[{{"action":"resource.refetch","resource":"w"}}]}}}}]}}}}"#), "minimal-ui"))
+}
+fn fetches(h: &mut H) -> Vec<(String, u32)> {
+    h.rt.take_effects().into_iter().filter_map(|e| match e { Effect::Fetch { url, id, .. } => Some((url, id)), _ => None }).collect()
+}
+
+#[test]
+fn an_auto_resource_fetches_once_and_the_first_frame_already_shows_loading() {
+    let mut h = weather("");
+    let m = h.mount();
+    assert!(m.iter().any(|l| l.contains("content = \"loading\"")), "{m:?}");
+    assert_eq!(fetches(&mut h), vec![("https://api.example.com/w".to_string(), 1)]);
+}
+
+#[test]
+fn an_answer_writes_the_path_value_and_clears_loading_with_minimal_ops() {
+    let mut h = weather("");
+    h.mount();
+    fetches(&mut h);
+    h.rt.resource_result("w", 1, true, r#"{"data":{"city":"Pune"}}"#);
+    let ops = h.ops();
+    assert_eq!(ops.len(), 2, "city text and loading text only: {ops:?}");
+    assert!(ops.iter().any(|l| l.ends_with("= \"Pune\"")) && ops.iter().any(|l| l.ends_with("= \"idle\"")), "{ops:?}");
+    assert_eq!(h.rt.state_value("busy"), Some(Val::Bool(false)));
+}
+
+#[test]
+fn a_stale_answer_is_dropped_and_the_latest_one_wins() {
+    let mut h = weather("");
+    h.mount();
+    fetches(&mut h);
+    let b = find(&h, "Button", 0);
+    h.press(b);
+    h.press(b);
+    let ids: Vec<u32> = fetches(&mut h).into_iter().map(|f| f.1).collect();
+    assert_eq!(ids, vec![2, 3]);
+    h.rt.resource_result("w", 3, true, r#"{"data":{"city":"New"}}"#);
+    h.rt.resource_result("w", 2, true, r#"{"data":{"city":"Old"}}"#); // arrives late
+    assert_eq!(h.rt.state_value("city"), Some(Val::Str("New".into())));
+}
+
+#[test]
+fn a_failure_sets_error_keeps_the_old_value_and_a_retry_clears_the_error() {
+    let mut h = weather("");
+    h.mount();
+    fetches(&mut h);
+    h.rt.resource_result("w", 1, true, r#"{"data":{"city":"Pune"}}"#);
+    let b = find(&h, "Button", 0);
+    h.press(b);
+    h.rt.resource_result("w", 2, false, "network down");
+    assert_eq!(h.rt.state_value("err"), Some(Val::Str("network down".into())));
+    assert_eq!(h.rt.state_value("city"), Some(Val::Str("Pune".into())));
+    assert_eq!(h.rt.state_value("busy"), Some(Val::Bool(false)));
+    h.press(b);
+    assert_eq!(h.rt.state_value("err"), Some(Val::Str(String::new())));
+    assert_eq!(h.rt.state_value("busy"), Some(Val::Bool(true)));
+}
+
+#[test]
+fn bad_answers_become_errors_not_panics() {
+    for (body, want) in [
+        ("not json", "not JSON"),
+        (r#"{"data":{}}"#, "'data.city' not found"),
+        (r#"{"data":{"city":{"a":1}}}"#, "got an object"),
+        (r#"{"data":{"city":null}}"#, "got null"),
+    ] {
+        let mut h = weather("");
+        h.mount();
+        fetches(&mut h);
+        h.rt.resource_result("w", 1, true, body);
+        match h.rt.state_value("err") {
+            Some(Val::Str(e)) => assert!(e.contains(want), "{body}: {e}"),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(h.rt.state_value("city"), Some(Val::Str("-".into())));
+    }
+}
+
+#[test]
+fn numbers_become_text_for_string_states_and_strictly_numbers_for_number_states() {
+    let mut h = weather("");
+    h.mount();
+    fetches(&mut h);
+    h.rt.resource_result("w", 1, true, r#"{"data":{"city":12.5}}"#);
+    assert_eq!(h.rt.state_value("city"), Some(Val::Str("12.5".into())));
+    let mut h = H::new(runtime(r#"{"specVersion":"1","state":{"t":{"type":"number","initial":0}},"resources":{"w":{"url":"https://x.test/t","into":"t","path":"list.1"}},
+        "root":{"kind":"component","name":"Text","props":{"content":{"bind":"state.t"}}}}"#, "minimal-ui"));
+    h.mount();
+    h.rt.resource_result("w", 1, true, r#"{"list":[1,22,3]}"#);
+    assert_eq!(h.rt.state_value("t"), Some(Val::Num(22.0)));
+}
+
+#[test]
+fn auto_false_waits_for_refetch() {
+    let mut h = weather(r#","auto":false"#);
+    h.mount();
+    assert!(fetches(&mut h).is_empty());
+    assert_eq!(h.rt.state_value("busy"), Some(Val::Bool(false)));
+    let b = find(&h, "Button", 0);
+    h.press(b);
+    assert_eq!(fetches(&mut h).len(), 1);
+}
+
+#[test]
+fn nav_go_reaches_the_host_and_changes_no_state() {
+    let rt = runtime(r##"{"specVersion":"1","root":{"kind":"component","name":"Button","props":{"label":"Go"},"on":{"press":[{"action":"nav.go","to":"/pricing"}]}}}"##, "minimal-ui");
+    let mut h = H::new(rt);
+    h.mount();
+    assert!(h.press(0).is_empty());
+    assert_eq!(h.rt.take_effects(), vec![Effect::Navigate("/pricing".to_string())]);
+}
+
+// ---- each and array state ----
+const TODOS: &str = r#"{"specVersion":"1","state":{
+    "todos":{"type":"array","items":{"fields":{"title":"string","done":"boolean"}},"initial":[{"title":"a","done":false},{"title":"b","done":true}]},
+    "draft":{"type":"string","initial":""},"busy":{"type":"boolean","initial":false}},
+  "root":{"kind":"component","name":"Stack","children":[
+    {"kind":"component","name":"Text","props":{"content":"top"}},
+    {"kind":"each","of":{"bind":"state.todos"},"as":"todo","children":[
+      {"kind":"component","name":"Text","props":{"content":{"bind":"todo.title"}}},
+      {"kind":"component","name":"Badge","props":{"label":"done"},"visible":{"bind":"todo.done"}},
+      {"kind":"component","name":"Button","props":{"label":"flip","disabled":{"bind":"state.busy"}},"on":{"press":[{"action":"list.set","target":"todos","index":{"bind":"index"},"field":"done","value":{"fn":"not","args":[{"bind":"todo.done"}]}}]}},
+      {"kind":"component","name":"Button","props":{"label":"del"},"on":{"press":[{"action":"list.remove","target":"todos","index":{"bind":"index"}}]}}]},
+    {"kind":"component","name":"Input","props":{"label":"new","value":{"bind":"state.draft"}},"on":{"change":[{"action":"state.set","target":"draft","value":{"bind":"event.value"}}]}},
+    {"kind":"component","name":"Button","props":{"label":"add"},"on":{"press":[{"action":"list.append","target":"todos","value":{"title":{"bind":"state.draft"},"done":false}},{"action":"state.set","target":"draft","value":""}]}},
+    {"kind":"component","name":"Button","props":{"label":"clear"},"on":{"press":[{"action":"list.clear","target":"todos"}]}},
+    {"kind":"component","name":"Text","props":{"content":{"fn":"concat","args":[{"bind":"state.todos"}]}},"visible":false},
+    {"kind":"component","name":"Text","props":{"content":{"fn":"length","args":[{"bind":"state.todos"}]}}}]}}"#;
+
+fn todos() -> H {
+    let mut h = H::new(runtime(&TODOS.replace(r#"{"fn":"concat","args":[{"bind":"state.todos"}]}"#, r#""-""#), "minimal-ui"));
+    h.mount();
+    h
+}
+fn btn(h: &H, label: &str, nth: usize) -> usize {
+    // the live node ids of Buttons with this label, in document order
+    let mut ids: Vec<usize> = h.rt.dom_children(None).iter().flat_map(|&r| h.walk(r)).filter(|&n| h.rt.stat[h.rt.nodes[n].src].name.as_deref() == Some("Button") && h.label(n) == label).collect();
+    ids.sort_by_key(|&n| h.order(n));
+    ids[nth]
+}
+impl H {
+    fn walk(&self, n: usize) -> Vec<usize> {
+        let mut out = vec![];
+        if self.rt.nodes[n].mounted {
+            out.push(n);
+            for &c in &self.rt.nodes[n].kids {
+                if self.rt.is_each(c) {
+                    for i in &self.rt.nodes[c].insts {
+                        for &r in &i.roots {
+                            out.extend(self.walk(r));
+                        }
+                    }
+                } else {
+                    out.extend(self.walk(c));
+                }
+            }
+        }
+        out
+    }
+    fn label(&self, n: usize) -> String {
+        match self.rt.site_value(self.rt.nodes[n].sites.iter().copied().find(|&s| matches!(self.rt.sites[s].kind, SiteKind::Prop(_)) && self.rt.stat[self.rt.sites[s].src].prop_names.get(match self.rt.sites[s].kind { SiteKind::Prop(k) => k, _ => 0 }).map(|x| x == "label").unwrap_or(false)).unwrap()) {
+            Val::Str(s) => s,
+            _ => String::new(),
+        }
+    }
+    fn order(&self, n: usize) -> usize {
+        self.rt.dom_children(None).iter().flat_map(|&r| self.walk(r)).position(|x| x == n).unwrap()
+    }
+    /// Every live, mounted text in document order, with its current content.
+    fn shown(&self) -> Vec<String> {
+        self.rt.dom_children(None).iter().flat_map(|&r| self.walk(r)).filter(|&n| self.rt.stat[self.rt.nodes[n].src].name.as_deref() == Some("Text") || self.rt.stat[self.rt.nodes[n].src].name.as_deref() == Some("Badge")).map(|n| {
+            let s = self.rt.nodes[n].sites.iter().copied().find(|&s| matches!(self.rt.sites[s].kind, SiteKind::Prop(_))).unwrap();
+            self.rt.site_value(s).text()
+        }).collect()
+    }
+}
+
+#[test]
+fn each_mounts_one_copy_per_item_in_place_with_item_values() {
+    let mut h = H::new(runtime(&TODOS.replace(r#"{"fn":"concat","args":[{"bind":"state.todos"}]}"#, r#""-""#), "minimal-ui"));
+    let m = h.mount();
+    assert_eq!(h.shown(), ["top", "a", "b", "done", "2"].map(String::from), "second item is done so its badge shows: {m:?}");
+    // the first item's row goes in before the Input and after "top"
+    assert!(m.iter().filter(|l| l.starts_with("CREATE")).count() > 10);
+}
+
+#[test]
+fn append_adds_one_row_at_the_right_place_and_costs_few_ops() {
+    let mut h = todos();
+    h.rt.dispatch(find(&h, "Input", 0), "change", r#"{"value":"c"}"#);
+    h.ops();
+    let ops = h.press(btn(&h, "add", 0));
+    let inserts = ops.iter().filter(|l| l.starts_with("INSERT")).count();
+    assert!(ops.iter().any(|l| l.ends_with("= \"c\"")), "{ops:?}");
+    assert!(!ops.iter().any(|l| l.contains("content = \"a\"") || l.contains("content = \"b\"")), "existing rows untouched: {ops:?}");
+    assert!(inserts <= 5, "new row (text, badge hidden, two buttons) + root insert only: {ops:?}");
+    assert_eq!(h.shown(), ["top", "a", "b", "done", "c", "3"].map(String::from));
+    // inserted before the Input that follows the list
+    let last_insert = ops.iter().rev().find(|l| l.starts_with("INSERT")).unwrap();
+    assert!(last_insert.contains("before"), "{last_insert}");
+}
+
+#[test]
+fn removing_the_first_row_shifts_values_up_and_drops_the_last_instance() {
+    let mut h = todos();
+    let ops = h.press(btn(&h, "del", 0));
+    assert_eq!(h.shown(), ["top", "b", "done", "1"].map(String::from), "{ops:?}");
+    assert_eq!(ops.iter().filter(|l| l.starts_with("REMOVE")).count(), 4, "one REMOVE per root of the dropped copy: {ops:?}");
+}
+
+#[test]
+fn an_item_field_change_updates_only_what_reads_it() {
+    let mut h = todos();
+    let ops = h.press(btn(&h, "flip", 0)); // a: done false -> true
+    assert_eq!(h.shown(), ["top", "a", "done", "b", "done", "2"].map(String::from), "{ops:?}");
+    // title text did not change, so no SET for it; only the badge appears
+    assert!(!ops.iter().any(|l| l.starts_with("SET_PROP") && l.contains("\"a\"")), "{ops:?}");
+    let ops = h.press(btn(&h, "flip", 0));
+    assert_eq!(ops.iter().filter(|l| l.starts_with("REMOVE")).count(), 1, "{ops:?}");
+}
+
+#[test]
+fn outer_state_reaches_into_every_row() {
+    let mut h = todos();
+    let idx = h.rt.art.state.keys().position(|k| k == "busy").unwrap();
+    h.rt.write(idx, Val::Bool(true));
+    h.rt.flush();
+    let ops = h.ops();
+    assert_eq!(ops.iter().filter(|l| l.contains("disabled = true")).count(), 2, "one flip button per row: {ops:?}");
+}
+
+#[test]
+fn clear_removes_everything_and_the_slots_are_reused() {
+    let mut h = todos();
+    h.press(btn(&h, "clear", 0));
+    assert_eq!(h.shown(), ["top", "0"].map(String::from));
+    let ids_before = h.rt.nodes.len();
+    for _ in 0..3 {
+        h.rt.dispatch(find(&h, "Input", 0), "change", r#"{"value":"x"}"#);
+        h.press(btn(&h, "add", 0));
+        h.press(btn(&h, "clear", 0));
+    }
+    assert!(h.rt.nodes.len() <= ids_before + 8, "node ids are reused, not leaked: {} -> {}", ids_before, h.rt.nodes.len());
+    assert_eq!(h.shown(), ["top", "0"].map(String::from));
+}
+
+#[test]
+fn a_late_event_for_a_removed_row_is_ignored() {
+    let mut h = todos();
+    let del = btn(&h, "del", 1);
+    h.press(btn(&h, "del", 0));
+    h.press(btn(&h, "clear", 0));
+    h.rt.dispatch(del, "press", "{}"); // the host still held the old id
+    assert!(h.ops().is_empty());
+}
+
+#[test]
+fn a_hidden_parent_hides_the_whole_list_and_it_comes_back_with_current_data() {
+    let rt = runtime(r#"{"specVersion":"1","state":{"show":{"type":"boolean","initial":false},"xs":{"type":"array","items":"string","initial":["p","q"]}},"root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Card","visible":{"bind":"state.show"},"children":[{"kind":"each","of":{"bind":"state.xs"},"children":[{"kind":"component","name":"Text","props":{"content":{"bind":"item"}}}]}]},
+        {"kind":"component","name":"Button","props":{"label":"show"},"on":{"press":[{"action":"state.update","target":"show","op":"toggle"}]}},
+        {"kind":"component","name":"Button","props":{"label":"add"},"on":{"press":[{"action":"list.append","target":"xs","value":"r"}]}}]}}"#, "minimal-ui");
+    let mut h = H::new(rt);
+    let m = h.mount();
+    assert!(!m.iter().any(|l| l.contains("\"p\"")), "hidden card builds nothing: {m:?}");
+    h.press(find(&h, "Button", 1));
+    assert!(h.ops().is_empty(), "list edits under a hidden card cost nothing");
+    let shown = h.press(find(&h, "Button", 0));
+    assert_eq!(shown.iter().filter(|l| l.contains("content = \"")).count(), 3, "{shown:?}");
+    let hide = h.press(find(&h, "Button", 0));
+    assert_eq!(hide, vec![format!("REMOVE {}", find(&h, "Card", 0))]);
+}
+
+#[test]
+fn scalar_items_and_index_and_bad_indexes() {
+    let rt = runtime(r#"{"specVersion":"1","state":{"xs":{"type":"array","items":"number","initial":[10,20,30]}},"root":{"kind":"component","name":"Stack","children":[
+        {"kind":"each","of":{"bind":"state.xs"},"as":"x","children":[{"kind":"component","name":"Text","props":{"content":{"fn":"concat","args":[{"bind":"index"},":",{"bind":"x"}]}}}]},
+        {"kind":"component","name":"Button","props":{"label":"bad"},"on":{"press":[{"action":"list.remove","target":"xs","index":9},{"action":"list.remove","target":"xs","index":-1},{"action":"list.remove","target":"xs","index":1.5},{"action":"list.set","target":"xs","index":7,"value":1}]}},
+        {"kind":"component","name":"Button","props":{"label":"bump"},"on":{"press":[{"action":"list.set","target":"xs","index":1,"value":{"fn":"add","args":[5,6]}}]}}]}}"#, "minimal-ui");
+    let mut h = H::new(rt);
+    h.mount();
+    assert_eq!(h.shown(), ["0:10", "1:20", "2:30"].map(String::from));
+    assert!(h.press(find(&h, "Button", 0)).is_empty(), "out-of-range, negative and fractional indexes are ignored");
+    h.press(find(&h, "Button", 1));
+    assert_eq!(h.shown(), ["0:10", "1:11", "2:30"].map(String::from));
+}
+
+#[test]
+fn append_coerces_loose_event_values_to_the_declared_item_types() {
+    let rt = runtime(r#"{"specVersion":"1","state":{"xs":{"type":"array","items":{"fields":{"n":"number","s":"string","b":"boolean"}}}},"root":{"kind":"component","name":"Input","props":{"label":"i"},"on":{"change":[{"action":"list.append","target":"xs","value":{"n":{"bind":"event.value"},"s":{"bind":"event.value"},"b":{"bind":"event.value"}}}]}}}"#, "minimal-ui");
+    let mut h = H::new(rt);
+    h.mount();
+    h.rt.dispatch(0, "change", r#"{"value":"12"}"#);
+    h.rt.dispatch(0, "change", r#"{"value":"zz"}"#);
+    match h.rt.state_value("xs") {
+        Some(Val::List(l)) => assert_eq!(l, vec![serde_json::json!({"n":12,"s":"12","b":true}), serde_json::json!({"n":0,"s":"zz","b":true})]),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_resource_fills_a_list_and_bad_items_become_errors() {
+    let doc = r##"{"specVersion":"1","state":{"ts":{"type":"array","items":{"fields":{"title":"string","n":"number"}}},"err":{"type":"string","initial":""}},
+      "resources":{"r":{"url":"https://x.test/t","into":"ts","path":"data.items","error":"err"}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"each","of":{"bind":"state.ts"},"as":"t","children":[{"kind":"component","name":"Text","props":{"content":{"fn":"concat","args":[{"bind":"t.title"},"#",{"bind":"t.n"}]}}}]},
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.err"}}}]}}"##;
+    let mut h = H::new(runtime(doc, "minimal-ui"));
+    h.mount();
+    h.rt.resource_result("r", 1, true, r#"{"data":{"items":[{"title":"x","n":1,"extra":true},{"title":"y","n":2}]}}"#);
+    assert_eq!(h.shown(), ["x#1", "y#2", ""].map(String::from));
+    let mut h = H::new(runtime(doc, "minimal-ui"));
+    h.mount();
+    h.rt.resource_result("r", 1, true, r#"{"data":{"items":[{"title":"x","n":"one"}]}}"#);
+    assert!(h.shown().last().unwrap().contains("item 0: 'n': expected a number"), "{:?}", h.shown());
+    assert_eq!(h.shown().len(), 1, "no rows on error");
+}
+
+#[test]
+fn one_answer_fills_several_states_all_or_nothing() {
+    let doc = r#"{"specVersion":"1","state":{"city":{"type":"string","initial":"-"},"temp":{"type":"number","initial":0},"err":{"type":"string","initial":""}},
+      "resources":{"w":{"url":"https://x.test/w","fields":{"city":"city","temp":"main.tempC"},"error":"err"}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.city"}}},
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.temp"}}},
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.err"}}}]}}"#;
+    let mut h = H::new(runtime(doc, "minimal-ui"));
+    h.mount();
+    assert_eq!(fetches(&mut h).len(), 1, "one request, not one per field");
+    h.rt.resource_result("w", 1, true, r#"{"city":"Pune","main":{"tempC":21}}"#);
+    assert_eq!(h.shown(), ["Pune", "21", ""].map(String::from));
+    let mut h = H::new(runtime(doc, "minimal-ui"));
+    h.mount();
+    h.rt.resource_result("w", 1, true, r#"{"city":"Pune","main":{"tempC":"hot"}}"#);
+    assert_eq!(h.rt.state_value("city"), Some(Val::Str("-".into())), "city is not written when temp fails");
+    match h.rt.state_value("err") {
+        Some(Val::Str(e)) => assert!(e.starts_with("temp: expected a number"), "{e}"),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_url_placeholder_is_the_state_at_request_time_and_percent_encoded() {
+    let doc = r#"{"specVersion":"1","state":{"q":{"type":"string","initial":""},"page":{"type":"number","initial":1},"res":{"type":"string","initial":""}},
+      "resources":{"r":{"url":"https://api.example.com/search?q={q}&page={page}","into":"res"}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.res"}}},
+        {"kind":"component","name":"Button","props":{"label":"Go"},"on":{"press":[
+          {"action":"state.set","target":"q","value":"a b&c/é"},{"action":"state.set","target":"page","value":2.5},{"action":"resource.refetch","resource":"r"}]}}]}}"#;
+    let mut h = H::new(runtime(doc, "minimal-ui"));
+    h.mount();
+    assert_eq!(fetches(&mut h), vec![("https://api.example.com/search?q=&page=1".to_string(), 1)], "the first request uses the initial state");
+    let b = find(&h, "Button", 0);
+    h.press(b);
+    assert_eq!(
+        fetches(&mut h),
+        vec![("https://api.example.com/search?q=a%20b%26c%2F%C3%A9&page=2.5".to_string(), 2)],
+        "refetch sees what the same handler just wrote, and the value cannot add a '&' or '/' of its own"
+    );
+}
+
+#[test]
+fn a_placeholder_for_an_unknown_state_is_rejected_when_the_runtime_loads() {
+    let doc = r#"{"specVersion":"1","state":{"res":{"type":"string","initial":""}},"resources":{"r":{"url":"https://x.test/{nope}","into":"res"}},
+      "root":{"kind":"component","name":"Text","props":{"content":{"bind":"state.res"}}}}"#;
+    let art = agui_compiler::compile(doc, &InMemory(Manifest::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/minimal-ui/manifest.json")).unwrap()));
+    assert!(art.diagnostics.iter().any(|d| d.code == "UI3015"), "the compiler stops it first");
+}

@@ -14,14 +14,14 @@
           "props": {
             "gap": "$class"
           },
-          "note": "drawn by the Luna kit itself (src/luna/components.tsx), no library component"
+          "note": "drawn by the AGUI kit itself (src/agui/components.tsx), no library component"
         },
         "Row": {
           "slug": null,
           "props": {
             "gap": "$class"
           },
-          "note": "drawn by the Luna kit itself (src/luna/components.tsx), no library component"
+          "note": "drawn by the AGUI kit itself (src/agui/components.tsx), no library component"
         },
         "Grid": {
           "slug": null,
@@ -29,7 +29,7 @@
             "columns": "$class",
             "gap": "$class"
           },
-          "note": "drawn by the Luna kit itself (src/luna/components.tsx), no library component"
+          "note": "drawn by the AGUI kit itself (src/agui/components.tsx), no library component"
         },
         "Card": {
           "slug": "card",
@@ -44,7 +44,7 @@
             "text": "$children",
             "level": "$class"
           },
-          "note": "drawn by the Luna kit itself (src/luna/components.tsx), no library component"
+          "note": "drawn by the AGUI kit itself (src/agui/components.tsx), no library component"
         },
         "Text": {
           "slug": "text",
@@ -57,7 +57,7 @@
           "props": {
             "label": "$children"
           },
-          "note": "drawn by the Luna kit itself (src/luna/components.tsx), no library component"
+          "note": "drawn by the AGUI kit itself (src/agui/components.tsx), no library component"
         },
         "Divider": {
           "slug": null,
@@ -472,7 +472,7 @@
           "props": {
             "items": "$none"
           },
-          "note": "drawn by the Luna kit itself (src/luna/components.tsx): solidUI's Breadcrumb reads the router, not an items list from a document"
+          "note": "drawn by the AGUI kit itself (src/agui/components.tsx): solidUI's Breadcrumb reads the router, not an items list from a document"
         },
         "FileTree": {
           "slug": "file-tree",

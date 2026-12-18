@@ -9,6 +9,69 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
+name = "agui-cli"
+version = "0.1.0"
+dependencies = [
+ "agui-compiler",
+ "agui-registry",
+ "agui-runtime",
+ "agui-types",
+ "serde_json",
+ "sha2",
+ "ureq",
+]
+
+[[package]]
+name = "agui-compiler"
+version = "0.1.0"
+dependencies = [
+ "agui-registry",
+ "agui-types",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "agui-compiler-wasm"
+version = "0.1.0"
+dependencies = [
+ "agui-compiler",
+ "agui-registry",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "agui-registry"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "agui-runtime"
+version = "0.1.0"
+dependencies = [
+ "agui-compiler",
+ "agui-registry",
+ "agui-types",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "agui-types"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "base64"
 version = "0.22.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -268,69 +331,6 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
-
-[[package]]
-name = "luna-cli"
-version = "0.1.0"
-dependencies = [
- "luna-compiler",
- "luna-registry",
- "luna-runtime",
- "luna-types",
- "serde_json",
- "sha2",
- "ureq",
-]
-
-[[package]]
-name = "luna-compiler"
-version = "0.1.0"
-dependencies = [
- "luna-registry",
- "luna-types",
- "serde",
- "serde_json",
- "sha2",
-]
-
-[[package]]
-name = "luna-compiler-wasm"
-version = "0.1.0"
-dependencies = [
- "luna-compiler",
- "luna-registry",
- "serde_json",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "luna-registry"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "sha2",
-]
-
-[[package]]
-name = "luna-runtime"
-version = "0.1.0"
-dependencies = [
- "luna-compiler",
- "luna-registry",
- "luna-types",
- "serde",
- "serde_json",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "luna-types"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
 
 [[package]]
 name = "memchr"

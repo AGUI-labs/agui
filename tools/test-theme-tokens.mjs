@@ -7,8 +7,8 @@ import { applyTokens, fromTailwindConfig, parseThemeCss, readTheme } from "./the
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const bin = path.join(root, "target/release/luna");
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "luna-theme-"));
+const bin = path.join(root, "target/release/agui");
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agui-theme-"));
 
 // Tailwind v4 CSS
 const css = `/* theme */ @import "tailwindcss";
@@ -46,7 +46,7 @@ let unknown = false; try { applyTokens(JSON.parse(JSON.stringify(base)), t.token
 ok(unknown, "a component that is not in the manifest is refused");
 const mf = path.join(dir, "m.json"); fs.writeFileSync(mf, JSON.stringify(m));
 const chk = spawnSync(bin, ["registry", "check", mf, "--json"], { encoding: "utf8" });
-ok(chk.status === 0, "luna registry check accepts the manifest with tokens");
+ok(chk.status === 0, "agui registry check accepts the manifest with tokens");
 const doc = (color) => JSON.stringify({ specVersion: "1", root: { kind: "component", name: "Button", props: { label: "Sign up", color } } });
 const run = (color) => spawnSync(bin, ["check", "-", "--registry", mf, "--json"], { input: doc(color), encoding: "utf8" });
 ok(run("danger").status === 0 && run("primary-600").status === 0, "the compiler accepts a name from the theme");
@@ -58,7 +58,7 @@ ok(run("red-500").status === 1, "a name that is not in the theme is an error");
 const drift = JSON.parse(JSON.stringify(m)); drift.components.Button.props.color.enum.push("hotpink");
 fs.writeFileSync(mf, JSON.stringify(drift));
 const d = spawnSync(bin, ["registry", "check", mf], { encoding: "utf8" });
-ok(d.status === 1 && /hotpink/.test(d.stdout + d.stderr), "an enum value that is not a theme token fails luna registry check");
+ok(d.status === 1 && /hotpink/.test(d.stdout + d.stderr), "an enum value that is not a theme token fails agui registry check");
 
 // the real solidUI theme, if it is next to this repo
 const real = "/Users/shekhars/Documents/Projects/solidUI/src/styles/theme.css";

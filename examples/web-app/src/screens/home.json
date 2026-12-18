@@ -4,8 +4,8 @@
   "root": {
     "kind": "component", "name": "Stack", "props": { "gap": "md" },
     "children": [
-      { "kind": "component", "name": "Image", "props": { "src": "/assets/hero.svg", "alt": "Luna app banner" } },
-      { "kind": "component", "name": "Heading", "props": { "content": "Hello from a Luna screen" } },
+      { "kind": "component", "name": "Image", "props": { "src": "/assets/hero.svg", "alt": "AGUI app banner" } },
+      { "kind": "component", "name": "Heading", "props": { "content": "Hello from an AGUI screen" } },
       { "kind": "component", "name": "Text", "props": { "content": { "fn": "concat", "args": ["Clicked ", { "bind": "state.count" }, " times"] } } },
       { "kind": "component", "name": "Row", "children": [
         { "kind": "component", "name": "Button", "props": { "label": "Add", "variant": "primary" },

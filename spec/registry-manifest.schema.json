@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://luna.invalid/spec/registry-manifest.schema.json",
-  "title": "Luna registry manifest v1 (metadata only; no HTML/CSS/JS)",
+  "$id": "https://agui.invalid/spec/registry-manifest.schema.json",
+  "title": "AGUI registry manifest v1 (metadata only; no HTML/CSS/JS)",
   "type": "object",
   "required": [
     "id",
@@ -170,7 +170,7 @@
     },
     "implementations": {
       "type": "object",
-      "description": "Optional pointers to implementations, keyed by target (e.g. web/solid, web/react, ios/swiftui). The compiler ignores this section; `luna registry check` checks its shape. A target with a `components` map names, per Luna component: `import`, `export` or `slug` (where the library component lives), `props` (lunaProp -> library prop, or $children / $class / $none), `events` (lunaEvent -> library callback such as onClick) and `adapter: custom` when you write the adapter by hand. The contract (components, props, events, children) does not depend on any framework.",
+      "description": "Optional pointers to implementations, keyed by target (e.g. web/solid, web/react, ios/swiftui). The compiler ignores this section; `agui registry check` checks its shape. A target with a `components` map names, per AGUI component: `import`, `export` or `slug` (where the library component lives), `props` (aguiProp -> library prop, or $children / $class / $none), `events` (aguiEvent -> library callback such as onClick) and `adapter: custom` when you write the adapter by hand. The contract (components, props, events, children) does not depend on any framework.",
       "additionalProperties": {
         "type": "object"
       }

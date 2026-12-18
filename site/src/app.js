@@ -1,5 +1,5 @@
-// Luna docs site: hash routes, live examples (real compiler + real runtime, both wasm), playground. No framework.
-import initCompiler, { check } from "./vendor/web/compiler-esm/luna_compiler_wasm.js";
+// AGUI docs site: hash routes, live examples (real compiler + real runtime, both wasm), playground. No framework.
+import initCompiler, { check } from "./vendor/web/compiler-esm/agui_compiler_wasm.js";
 import { highlight } from "./hl.js";
 import { LEVELS, PROVIDERS, generate, hasEffort, makeAsk, systemPrompt } from "./ai-llm.js";
 
@@ -54,7 +54,7 @@ function legend() {
 }
 function editor(value, onInput) {
   const wrap = el("div", "ed"), pre = el("pre"), ta = el("textarea");
-  ta.spellcheck = false; ta.setAttribute("aria-label", "Luna JSON"); ta.value = value;
+  ta.spellcheck = false; ta.setAttribute("aria-label", "AGUI JSON"); ta.value = value;
   const paint = () => { pre.innerHTML = highlight(ta.value) + "\n"; };
   paint(); wrap.append(pre, ta);
   ta.addEventListener("input", () => { paint(); onInput(ta.value); });
@@ -101,7 +101,7 @@ function buildComponent(host, { code, title, reg }) {
   const hint = el("span", "hint"); hint.innerHTML = `<a href="#/playground">Open playground →</a> &nbsp; &lt;${title} /&gt;`;
   const bar = el("div", "tabbar"); bar.append(tabs, hint);
 
-  // JSON: editable Luna JSON, diagnostics, compiled artifact
+  // JSON: editable AGUI JSON, diagnostics, compiled artifact
   const codePanel = el("div", "panel tabpane");
   const ch = el("div"); ch.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:8px 12px 8px 16px;border-bottom:1px solid var(--color-border-subtle)";
   const fn = el("span", "mono", `${title}.json`); fn.style.cssText = "font-size:11.5px;color:var(--color-text-tertiary)";
@@ -163,7 +163,7 @@ function buildLive(host, { code, title, mock, tall, reg = "solidui" }) {
   let frame;
   const ed = editor(code, (v) => eng.edit(v));
   out.append(diags, slot);
-  const lp1 = el("div", "lp"), lh1 = el("div", "lph"), lp2 = el("div", "lp"), lh2 = el("div", "lph"); lh1.append(el("span", "", "Luna document"), el("em", "", "JSON")); lh2.append(el("span", "", "Live preview"));
+  const lp1 = el("div", "lp"), lh1 = el("div", "lph"), lp2 = el("div", "lp"), lh2 = el("div", "lph"); lh1.append(el("span", "", "AGUI document"), el("em", "", "JSON")); lh2.append(el("span", "", "Live preview"));
   lp1.append(lh1, ed.el); lp2.append(lh2, out); g.append(lp1, lp2); host.append(bar, g);
   const eng = engine({ code, reg, onReport(r) {
     verdict.className = "verdict " + (r.ok ? "ok" : "bad"); verdict.textContent = verdictText(r); renderReport(r, diags);
@@ -190,13 +190,13 @@ function buildPlayground() {
   const card = el("div", "pgcard");
   // header: badge, title, one-line help, example chips
   const head = el("div", "pg-head2"), left = el("div"), chipsBox = el("div", "pg-actions");
-  const badge = el("span", "pg-badge", "Playground"), title = el("h2", "", "Write Luna JSON, see the UI");
+  const badge = el("span", "pg-badge", "Playground"), title = el("h2", "", "Write AGUI JSON, see the UI");
   const help = el("p", "", "Pick a component set, load an example (or write your own) and read what the compiler says. A valid document runs on the right.");
   left.append(badge, title, help); head.append(left, chipsBox);
   const steps = el("ol", "pg-steps"); ["Choose the component set", "Load an example or edit the JSON", "Read the compiler message", "Use the live preview"].forEach((t) => steps.append(el("li", "", t)));
   // editor panel
   const grid = el("div", "pg-grid"), col = el("div", "pg-col");
-  const edPanel = el("div", "pg-panel"), eh = el("div", "pg-ph"), et = el("span", "pg-pt"); et.append("Luna document ", el("em", "", "JSON"));
+  const edPanel = el("div", "pg-panel"), eh = el("div", "pg-ph"), et = el("span", "pg-pt"); et.append("AGUI document ", el("em", "", "JSON"));
   const eacts = el("span", "pg-acts"), verdict = el("span", "verdict"), reset = copyBtn("Reset"), copy = copyBtn(), run = el("button", "pg-run", "Run"); reset.textContent = "Reset"; run.type = "button"; eacts.append(verdict, reset, copy, run); eh.append(et, eacts);
   const dxPanel = el("div", "pg-panel"), dh = el("div", "pg-ph"), diags = el("div", "diags pg-diags"); dh.append(el("span", "pg-pt", "What the compiler says")); dxPanel.append(dh, diags);
   // preview panel
@@ -230,7 +230,7 @@ function buildPlayground() {
 }
 
 
-// ---- AI playground: prompt -> model -> Luna JSON -> compiler (fix loop) -> preview + code ----
+// ---- AI playground: prompt -> model -> AGUI JSON -> compiler (fix loop) -> preview + code ----
 const aiHost = $("#ai-host");
 let aiStarted = false, fitAi = () => {};
 const AI_PROMPTS = ["A login form with email, password and a Remember me switch", "A pricing card with three plans and a Choose button on each", "A todo list where I can add and remove items", "A dashboard with three metric cards and a table of recent orders", "A counter with plus, minus and reset buttons", "A signup form with name, email, a country dropdown and a terms checkbox", "A settings page with switches for notifications, dark mode and email updates", "A profile card with an avatar, name, role and a Follow button", "A product page with an image, price, description and an Add to cart button", "A FAQ with four questions, each opening to show its answer"];
@@ -243,7 +243,7 @@ const ICON_EYE_OFF = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none
 let skillText;
 function buildAi() {
   aiHost.replaceChildren();
-  const store = (k, v) => { try { return v === undefined ? localStorage.getItem("luna.ai." + k) : v === null ? localStorage.removeItem("luna.ai." + k) : localStorage.setItem("luna.ai." + k, v); } catch { return null; } };
+  const store = (k, v) => { try { return v === undefined ? localStorage.getItem("agui.ai." + k) : v === null ? localStorage.removeItem("agui.ai." + k) : localStorage.setItem("agui.ai." + k, v); } catch { return null; } };
   const card = el("div", "pgcard ai");
   // ---- tabs: Prompt | JSON | Preview
   const tabs = el("div", "ai-tabs"); tabs.setAttribute("role", "tablist");
@@ -278,7 +278,7 @@ function buildAi() {
   const rem = el("input"); rem.type = "checkbox"; const remL = el("label", "ai-rem"); remL.append(rem, " Remember on this device");
   const reg = "solidui"; // the AI Playground writes for the solidUI registry
   const customF = el("label", "ai-f"); const custom = el("input"); custom.placeholder = "model name"; custom.spellcheck = false; customF.append(el("span", "", "Custom model name"), custom); customF.hidden = true;
-  const note = el("p", "ai-note"); note.textContent = "Your key stays in this browser tab and is sent only to the platform you chose, in a request header. Nothing goes to Luna or anyone else. Ollama needs no key.";
+  const note = el("p", "ai-note"); note.textContent = "Your key stays in this browser tab and is sent only to the platform you chose, in a request header. Nothing goes to AGUI or anyone else. Ollama needs no key.";
   settings.append(keyF, remL, customF, note);
   comp.append(head, ta, settings, foot);
   const dock = el("div", "ai-dock"); dock.append(comp);
@@ -321,7 +321,7 @@ function buildAi() {
   };
   // ---- JSON pane
   const codePanel = el("div", "pg-panel"), ch = el("div", "pg-ph"), cbtn = copyBtn(), body = el("div", "ai-code");
-  const ct = el("span", "pg-pt"); ct.append("Luna document ", el("em", "", "JSON")); ch.append(ct, cbtn);
+  const ct = el("span", "pg-pt"); ct.append("AGUI document ", el("em", "", "JSON")); ch.append(ct, cbtn);
   const noDoc = '<div class="pg-empty"><b>No document yet</b><p>Write a prompt on the Prompt tab and press send.</p></div>';
   body.innerHTML = noDoc; codePanel.append(ch, body); panes.json.append(codePanel);
   // ---- Preview pane
@@ -419,7 +419,7 @@ function route() {
   const qi = $(".railx", page); if (qi) { const d = el("div", "qi"); d.innerHTML = qi.innerHTML; rail.append(d); }
   $("#app").classList.remove("open");
   $("#scroll").scrollTo(0, 0);
-  document.title = title + " | Luna";
+  document.title = title + " | AGUI";
   if (v === "playground" && !pgStarted) { pgStarted = true; buildPlayground(); }
   document.body.classList.toggle("ai-on", v === "ai");
   if (v === "ai" && !aiStarted) { aiStarted = true; buildAi(); }
@@ -450,9 +450,9 @@ $$("[data-filter]").forEach((inp) => inp.addEventListener("input", () => { const
 
 // ---- chrome ----
 const root = document.documentElement;
-const saved = (() => { try { return localStorage.getItem("luna-theme"); } catch { return null; } })();
+const saved = (() => { try { return localStorage.getItem("agui-theme"); } catch { return null; } })();
 root.dataset.theme = saved || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); root.dataset.preset = "ink";
-$("#theme").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("luna-theme", root.dataset.theme); } catch {} frames.forEach((f) => f.theme()); };
+$("#theme").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("agui-theme", root.dataset.theme); } catch {} frames.forEach((f) => f.theme()); };
 $("#toggle").onclick = () => $("#app").classList.toggle("collapsed");
 $("#menu").onclick = () => $("#app").classList.toggle("open");
 $(".scrim").onclick = () => $("#app").classList.remove("open");
@@ -461,7 +461,7 @@ document.addEventListener("click", async (e) => { const b = e.target.closest(".c
 
 // sidebar accordions: opening one closes the other
 $$("details.acc").forEach((d) => d.addEventListener("toggle", () => { if (d.open) $$("details.acc").forEach((o) => { if (o !== d) o.open = false; }); }));
-// static tabs on component pages that have no live Luna preview
+// static tabs on component pages that have no live AGUI preview
 $$(".stabs").forEach((box) => { const bs = $$(".tabs button", box), ps = $$(".sp", box); bs.forEach((b, i) => (b.onclick = () => { bs.forEach((x, j) => x.classList.toggle("on", i === j)); ps.forEach((p, j) => (p.hidden = i !== j)); })); });
 
 $$("details.acc>summary").forEach((sm) => sm.addEventListener("click", (e) => { e.preventDefault(); location.hash = "#/components/" + sm.parentElement.dataset.set; }));

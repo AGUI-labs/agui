@@ -1,6 +1,6 @@
 ---
 title: Document format
-description: Every field a Luna document may have, in one place.
+description: Every field an AGUI document may have, in one place.
 group: Reference
 order: 21
 ---
@@ -61,4 +61,4 @@ Depth 64, 100,000 nodes, expression depth 16, document size is up to you. The co
 
 ## Next
 
-[Actions reference](/luna-docs/reference-actions) and [Expressions reference](/luna-docs/reference-expressions) cover the two things a document can run. [Error codes](/luna-docs/reference-diagnostics) lists what the compiler can say.
+[Actions reference](/agui-docs/reference-actions) and [Expressions reference](/agui-docs/reference-expressions) cover the two things a document can run. [Error codes](/agui-docs/reference-diagnostics) lists what the compiler can say.
