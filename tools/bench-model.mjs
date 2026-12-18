@@ -4,7 +4,7 @@
 // and the error codes the model ran into.
 //
 //   LUNA_BENCH_KEY=<key> node tools/bench-model.mjs --provider anthropic --model claude-sonnet-5-5 [--registry solidui|native]
-//        [--prompts tools/bench-prompts.json] [--limit 10] [--fixes 3] [--out results.json]
+//        [--prompts tools/bench-prompts.json] [--limit 10] [--fixes 3] [--out results.json] [--docs-dir dir]
 //   providers: anthropic | openai | gemini | ollama (no key)
 //
 // The key is read from the environment only and is sent only to that provider. Each prompt is one fresh conversation, so a run costs about
@@ -29,7 +29,7 @@ export function cliCompile(registryFile, bin = path.join(root, "target/release/l
 
 const median = (a) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)] : 0);
 
-export async function runBench({ ask, compile, prompts, fixes = 3, onResult = () => {} }) {
+export async function runBench({ ask, compile, prompts, fixes = 3, onResult = () => {}, docsDir = null }) {
   const rows = [];
   for (const p of prompts) {
     const t0 = Date.now();
@@ -38,6 +38,7 @@ export async function runBench({ ask, compile, prompts, fixes = 3, onResult = ()
     try {
       r = await generate({ prompt: p.prompt, ask, compile, maxFixes: fixes, onStep: (s) => { if (!s.ok) for (const m of String(s.text).matchAll(/\bUI\d{4}\b/g)) codes.push(m[0]); } });
     } catch (e) { err = String(e.message || e); }
+    if (!err && docsDir && r.doc) fs.writeFileSync(path.join(docsDir, `${p.id}.json`), r.doc);
     const row = err
       ? { id: p.id, error: err, ms: Date.now() - t0 }
       : { id: p.id, firstTry: r.ok && r.attempts === 1, ok: r.ok, attempts: r.attempts, ms: Date.now() - t0, codes: [...new Set(codes)], docChars: r.doc ? r.doc.length : 0 };
@@ -85,7 +86,7 @@ async function main() {
   if (flag("--limit")) prompts = prompts.slice(0, +flag("--limit"));
   const ask = makeAsk({ provider, model, key, system, effort: flag("--effort"), host: flag("--host") });
   console.log(`${prompts.length} prompts, ${provider} ${model}, registry ${reg}, up to ${1 + +flag("--fixes", 3)} attempts each`);
-  const { rows, summary } = await runBench({ ask, compile: cliCompile(manifestFile), prompts, fixes: +flag("--fixes", 3), onResult: (r) => console.log(r.error ? `  ${r.id}: could not ask (${r.error})` : `  ${r.id}: ${r.ok ? "valid" : "NOT valid"} in ${r.attempts} attempt(s), ${r.ms} ms`) });
+  const { rows, summary } = await runBench({ ask, compile: cliCompile(manifestFile), prompts, fixes: +flag("--fixes", 3), docsDir: flag("--docs-dir") ? (fs.mkdirSync(flag("--docs-dir"), { recursive: true }), flag("--docs-dir")) : null, onResult: (r) => console.log(r.error ? `  ${r.id}: could not ask (${r.error})` : `  ${r.id}: ${r.ok ? "valid" : "NOT valid"} in ${r.attempts} attempt(s), ${r.ms} ms`) });
   console.log("\n" + table(rows, summary));
   const out = flag("--out");
   if (out) { fs.writeFileSync(out, JSON.stringify({ provider, model, registry: reg, fixes: +flag("--fixes", 3), date: new Date().toISOString().slice(0, 10), summary, rows }, null, 2) + "\n"); console.log(`\nwrote ${out}`); }

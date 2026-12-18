@@ -33,6 +33,11 @@
       const f = low.slice(s, i);
       if (!STYLE_FNS.has(f)) return `the function '${f}()' is not allowed in a style`;
     }
+    for (let at = low.indexOf("var("); at >= 0; at = low.indexOf("var(", at + 1)) {
+      let depth = 0, comma = false;
+      for (let j = at + 3; j < low.length; j++) { const ch = low[j]; if (ch === "(") depth++; else if (ch === ")") { depth--; if (depth === 0) break; } else if (ch === "," && depth === 1) comma = true; }
+      if (!comma) return "var() needs a fallback, for example var(--color-danger, #dc2626): a variable the page does not define makes the declaration do nothing";
+    }
     for (const decl of low.split(";").map((d) => d.trim()).filter(Boolean)) {
       const k = decl.indexOf(":");
       if (k < 0) return `'${decl}' is not a declaration`;

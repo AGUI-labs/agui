@@ -96,11 +96,11 @@ const REGS = {
   native: { key: "native", label: "Native", registry: "minimal-ui", gallery: { groups: NATIVE.groups, items: NATIVE.items }, manifest: JSON.parse(read("data/manifest-native.json")).components,
     blurb: "The small reference registry (minimal-ui): the Luna components drawn with plain DOM and system styling, no library. It looks like the platform's own controls." },
   solidui: { key: "solidui", label: "solidUI", registry: "solidui", gallery, manifest: JSON.parse(read("data/manifest.json")).components,
-    blurb: "The whole solidUI library, grouped in six categories. Every component has its import, notes and props; the ones in the Luna registry also run live here." },
+    blurb: "The whole solidUI library, grouped in categories (inputs, layout, overlays, navigation, data, icons, AI, Wasm, WebGPU, accessibility). Every component has its import, notes and props; the ones in the Luna registry also run live here." },
 };
 const groups = ["Start here", "Tutorials", "Reference", "For AI agents"];
-// ---- component sets: every solidUI library component (catalog) and the Luna registry components, grouped in the same six categories ----
-const CATS = ["Inputs & Controls", "Layout & Surfaces", "Overlays & Floating", "Navigation & Disclosure", "Data & Feedback", "Icons & Utilities"];
+// ---- component sets: every solidUI library component (catalog) and the Luna registry components, grouped in the same categories ----
+const CATS = ["Inputs & Controls", "Layout & Surfaces", "Overlays & Floating", "Navigation & Disclosure", "Data & Feedback", "Icons & Utilities", "AI", "Wasm", "WebGPU", "Accessibility"];
 const catalog = JSON.parse(read("data/solid-catalog.json"));
 const LUNA_CAT = { Button: 0, Checkbox: 0, Select: 0, Switch: 0, Input: 0, MultiSelect: 0, DatePicker: 0, TimePicker: 0, Stack: 1, Row: 1, Grid: 1, Card: 1, Divider: 1, Heading: 1, Text: 1, Modal: 2, Tooltip: 2, Tabs: 3, Accordion: 3, Table: 4, Badge: 4, Avatar: 4, Image: 4, EmptyState: 4, Progress: 4, Spinner: 4, Skeleton: 4, Copyable: 4, StatusDot: 4 };
 const CAT_OF_LUNA_ALIAS = { Badge: "Pills", Skeleton: "Skeleton & Presets" };
@@ -129,7 +129,7 @@ const I = {
 };
 const ic = (n, s = 15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
 const GHUE = { "Start here": "green", Tutorials: "blue", Reference: "amber", "For AI agents": "violet" };
-const CHUE = ["blue", "teal", "rose", "violet", "amber", "green"];
+const CHUE = ["blue", "teal", "rose", "violet", "amber", "green", "violet", "teal", "rose", "blue"];
 const GICON = { "Start here": "home", Tutorials: "book", Reference: "list", "For AI agents": "bot" };
 
 let nav = "", html = "";
@@ -228,7 +228,7 @@ for (const r of Object.values(REGS)) {
   const es = ENTRIES[r.key];
   navAcc += `<details class="acc" data-set="${r.key}"><summary><span class="sumt">${r.key === "solidui" ? `<svg width="16" height="16" viewBox="0 0 32 32" fill="none" aria-hidden="true"><defs><linearGradient id="sulg" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="var(--color-primary-500)"/><stop offset="100%" stop-color="var(--color-primary-700)"/></linearGradient></defs><rect x="1.5" y="1.5" width="29" height="29" rx="7.5" fill="url(#sulg)"/><path d="M 21.5 11 C 21.5 8.8 19.2 7.5 16 7.5 C 12.6 7.5 10.5 9.2 10.5 11.7 C 10.5 14.3 13 15.4 16 16.2 C 19.2 17 21.7 18.2 21.7 21 C 21.7 23.6 19.3 25 15.8 25 C 12.5 25 10.3 23.7 10.3 21.5" stroke="#fcfaf5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22.5" cy="9.5" r="1.4" fill="#fcfaf5" fill-opacity=".85"/></svg>` : ic("grid", 16)}<span>${r.label}</span></span><span class="pill ${r.key === "native" ? "teal" : "green"}">${es.length}</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>`;
   navAcc += navLink(`#/components/${r.key}`, `components/${r.key}`, `${r.label} overview`, null, es.length, `data-grp="${r.key}" hidden`, "");
-  let ovp = `<section class="page" data-page="components/${r.key}" data-cat="Components" data-title="${r.label} overview"><div class="ph"><div class="row"><div><div class="stats">${es.length} components · ${CATS.length} categories · registry ${r.registry}</div><h1>${r.label} components</h1><p class="d">${esc(r.blurb)}</p></div><input class="filter" data-filter placeholder="Filter ${r.label} components…" aria-label="Filter"></div></div><div class="catalog">`;
+  let ovp = `<section class="page" data-page="components/${r.key}" data-cat="Components" data-title="${r.label} overview"><div class="ph"><div class="row"><div><div class="stats">${es.length} components · ${new Set(es.map((e) => e.cat)).size} categories · registry ${r.registry}</div><h1>${r.label} components</h1><p class="d">${esc(r.blurb)}</p></div><input class="filter" data-filter placeholder="Filter ${r.label} components…" aria-label="Filter"></div></div><div class="catalog">`;
   for (const cat of CATS) {
     const inCat = es.filter((e) => e.cat === cat); if (!inCat.length) continue;
     navAcc += `<div class="cat" data-hue="${CHUE[CATS.indexOf(cat)]}" data-grp="${r.key}"><span>${cat}</span><span class="pill">${inCat.length}</span></div>`;

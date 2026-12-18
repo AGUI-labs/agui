@@ -13,7 +13,7 @@ fn codes(props: Value) -> Vec<String> {
 
 #[test]
 fn presentation_and_accessibility_attributes_are_accepted() {
-    assert!(codes(json!({"class": "cta", "id": "signup", "style": "background: var(--color-danger); padding: 8px 16px; border-radius: 6px", "title": "Sign up", "role": "button",
+    assert!(codes(json!({"class": "cta", "id": "signup", "style": "background: var(--color-danger, #dc2626); padding: 8px 16px; border-radius: 6px", "title": "Sign up", "role": "button",
         "tabindex": 0, "data-id": "signup", "data-analytics-key": "x", "aria-label": "Sign up now", "aria-pressed": false, "lang": "en"}))
     .is_empty());
 }
@@ -39,7 +39,7 @@ fn urls_in_href_and_src_are_still_checked() {
 
 #[test]
 fn style_is_checked_as_text() {
-    for ok in ["color: red", "color:var(--c)", "width: calc(100% - 8px); margin: 0 auto", "background: linear-gradient(red, blue)", "position: relative", "COLOR: Red;", "/* note */ color: red", "transition: all .2s cubic-bezier(0,0,.2,1)"] {
+    for ok in ["color: red", "color:var(--c, red)", "width: calc(100% - 8px); margin: 0 auto", "background: linear-gradient(red, blue)", "position: relative", "COLOR: Red;", "/* note */ color: red", "transition: all .2s cubic-bezier(0,0,.2,1)"] {
         assert_eq!(style_problem(ok), None, "{ok}");
     }
     for (bad, why) in [
@@ -91,4 +91,14 @@ fn shared_cases_with_the_browser_host() {
         let (s, want) = (c[0].as_str().unwrap(), c[1].as_bool().unwrap());
         assert_eq!(style_problem(s).is_none(), want, "style {s}");
     }
+}
+
+#[test]
+fn var_without_a_fallback_is_refused_with_the_fix() {
+    // a model wrote var(--color-danger); the kit has no such variable, so the button had white text on nothing
+    let msg = style_problem("background: var(--color-danger); color: white").expect("refused");
+    assert!(msg.contains("fallback") && msg.contains("var(--color-danger, #dc2626)"), "{msg}");
+    assert_eq!(style_problem("background: var(--color-danger, #dc2626); color: white"), None);
+    assert!(style_problem("margin: calc(var(--gap) * 2)").is_some(), "a var() inside calc() needs one too");
+    assert_eq!(style_problem("color: var(--a, var(--b, red))"), None);
 }

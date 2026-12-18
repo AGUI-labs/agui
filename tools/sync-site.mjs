@@ -1,0 +1,35 @@
+#!/usr/bin/env node
+// node tools/sync-site.mjs [--from ../solidUI]
+// Refreshes what the docs site (site/) shows about solidUI, so it never lags behind the registry:
+//   site/data/manifest.json, gallery.json, lists.json   from registry/solidui (built here)
+//   site/data/solid-catalog.json                        solidUI's own component catalog (src/inspector/catalog.ts, read with bun)
+//   site/kit/luna-kit.js + .css                         the real solidUI components, bundled (vite.luna-kit.config.ts in solidUI)
+// Run it after changing registry/solidui/source.json, examples.mjs or any solidUI component, then `node site/build.mjs`.
+// (tools/sync-solidui.mjs is the other direction: Luna -> solidUI's own /luna pages.) Needs bun and a built luna binary.
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const from = path.resolve(process.argv.includes("--from") ? process.argv[process.argv.indexOf("--from") + 1] : path.join(root, "../solidUI"));
+if (!fs.existsSync(path.join(from, "src/luna"))) { console.error(`not a solidUI checkout: ${from}`); process.exit(1); }
+const run = (cmd, args, opts = {}) => { const r = spawnSync(cmd, args, { stdio: opts.capture ? ["ignore", "pipe", "inherit"] : "inherit", cwd: opts.cwd, encoding: "utf8", maxBuffer: 64 << 20 }); if (r.status) { console.error(`${cmd} ${args.join(" ")} failed`); process.exit(r.status || 1); } return r.stdout; };
+const data = path.join(root, "site/data");
+run("node", [path.join(root, "registry/solidui/build.mjs")]);
+fs.copyFileSync(path.join(root, "registry/solidui/manifest.json"), path.join(data, "manifest.json"));
+run("node", [path.join(root, "registry/solidui/gallery.mjs"), "--out", path.join(data, "gallery.json")]);
+run("node", [path.join(root, "registry/solidui/demos-build.mjs"), "--out", path.join(data, "lists.json")]);
+// the catalog: a throwaway script in a temp folder, so nothing is left in either repo
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "luna-catalog-"));
+const script = path.join(tmp, "cat.ts");
+fs.writeFileSync(script, `import { COMPONENT_CATALOG } from ${JSON.stringify(path.join(from, "src/inspector/catalog"))};\nconsole.log(JSON.stringify(COMPONENT_CATALOG));\n`);
+const catalog = run("bun", ["run", script], { capture: true, cwd: from });
+fs.rmSync(tmp, { recursive: true, force: true });
+const parsed = JSON.parse(catalog);
+if (!Array.isArray(parsed) || parsed.length < 50) { console.error("the catalog looks wrong, not writing it"); process.exit(1); }
+fs.writeFileSync(path.join(data, "solid-catalog.json"), JSON.stringify(parsed));
+run("bunx", ["vite", "build", "-c", "vite.luna-kit.config.ts"], { cwd: from });
+for (const f of ["luna-kit.js", "luna-kit.css"]) fs.copyFileSync(path.join(from, "dist-luna-kit", f), path.join(root, "site/kit", f));
+const reg = Object.keys(JSON.parse(fs.readFileSync(path.join(data, "manifest.json"), "utf8")).components).length;
+console.log(`site refreshed: ${reg} registry components, ${parsed.length} catalog entries, kit rebuilt. Now: node site/build.mjs`);

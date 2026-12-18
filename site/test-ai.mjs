@@ -241,11 +241,11 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   // "make the signup button red": the model first tries a style that is not allowed, reads UI2015, then writes an allowed one
   const redDoc = (style) => JSON.stringify({ specVersion: "1", meta: { registry: "solidui" }, root: { kind: "component", name: "Card", props: { title: "Sign up" }, children: [
     { kind: "element", tag: "button", props: { id: "signup", style, "aria-label": "Sign up" }, children: [{ kind: "text", value: "Sign up" }] }] } });
-  answers.push(redDoc("background: red; position: fixed; inset: 0"), redDoc("background: rgb(220, 38, 38); color: white; padding: 8px 16px; border: 0; border-radius: 6px"));
+  answers.push(redDoc("background: var(--color-danger); color: white"), redDoc("background: rgb(220, 38, 38); color: white; padding: 8px 16px; border: 0; border-radius: 6px"));
   await page.click(".ai-tabs button:nth-child(1)");
   await page.type("#ai-host textarea", "make the signup button red"); await page.keyboard.press("Enter");
   await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok") && document.querySelector(".ai-code, .pg-pvbody"), { timeout: 30000 });
-  ok(calls.length === 5 && calls[4].body.messages.at(-1).content.includes("UI2015") && calls[4].body.messages.at(-1).content.includes("position"), "the style that is not allowed comes back to the model as UI2015, naming the problem");
+  ok(calls.length === 5 && calls[4].body.messages.at(-1).content.includes("UI2015") && calls[4].body.messages.at(-1).content.includes("fallback"), "var(--color-danger) without a fallback comes back to the model as UI2015, saying a fallback is needed");
   const rf = await (await page.$("#ai-host iframe")).contentFrame();
   await rf.waitForSelector("#signup", { timeout: 20000 });
   const bg = await rf.$eval("#signup", (b) => getComputedStyle(b).backgroundColor);

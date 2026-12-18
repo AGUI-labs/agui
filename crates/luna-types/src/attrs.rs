@@ -45,6 +45,30 @@ pub fn style_problem(style: &str) -> Option<String> {
             }
         }
     }
+    // var() must carry a fallback: a name the page does not define makes the whole declaration do nothing, silently (a model guessing
+    // --color-danger got a button with white text and no background). With a fallback the style still works.
+    let mut from = 0;
+    while let Some(k) = low[from..].find("var(") {
+        let open = from + k + 3;
+        let (mut depth, mut comma) = (0i32, false);
+        for ch in low[open..].chars() {
+            match ch {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        break;
+                    }
+                }
+                ',' if depth == 1 => comma = true,
+                _ => {}
+            }
+        }
+        if !comma {
+            return Some("var() needs a fallback, for example var(--color-danger, #dc2626): a variable the page does not define makes the declaration do nothing".into());
+        }
+        from = open + 1;
+    }
     for decl in low.split(';').map(str::trim).filter(|d| !d.is_empty()) {
         let Some((prop, value)) = decl.split_once(':') else { return Some(format!("'{decl}' is not a declaration (property: value)")) };
         let prop = prop.trim();

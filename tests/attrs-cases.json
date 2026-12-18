@@ -67,10 +67,6 @@
    true
   ],
   [
-   "background: var(--c)",
-   true
-  ],
-  [
    "position: relative",
    true
   ],
@@ -113,6 +109,34 @@
   [
    "COLOR: Red;",
    true
+  ],
+  [
+   "background: var(--c, #fff)",
+   true
+  ],
+  [
+   "color: var(--c, rgb(1, 2, 3))",
+   true
+  ],
+  [
+   "color: var(--a, var(--b, red))",
+   true
+  ],
+  [
+   "background: var(--color-danger)",
+   false
+  ],
+  [
+   "color: var(--c,)",
+   true
+  ],
+  [
+   "margin: calc(var(--gap) * 2)",
+   false
+  ],
+  [
+   "color: var(--x); background: var(--y, red)",
+   false
   ]
  ]
 }
