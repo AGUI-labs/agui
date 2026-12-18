@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/assets/agui-logo.svg" alt="" width="44" height="44" align="absmiddle"/> AGUI</h1>
+<h1 align="center"><img src="docs/assets/agui-logo.png" alt="" width="44" height="44" align="absmiddle"/> AGUI</h1>
 
 <p align="center">
   <b>A JSON UI language that AI agents write, a Rust compiler that checks it, and a Rust runtime that runs it.</b><br/>

@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-  <title>AGUI</title>
-  <rect x="1" y="1" width="62" height="62" rx="15" fill="#18181b"/>
-  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#ffffff" stroke-opacity="0.18"/>
-  <path d="M16 50L32 14l16 36M23 38h18" stroke="#f4f4f5" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
