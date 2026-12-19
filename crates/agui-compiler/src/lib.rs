@@ -639,6 +639,14 @@ impl<'a> Ctx<'a> {
                         self.err_hint("UI2004", format!("Prop '{pname}' is not defined on {name}"), pp, hint);
                     }
                     Some(schema) => {
+                        // an array prop may take a whole array state: {"bind": "state.users"} (its items are checked against the prop's `items`)
+                        if schema.ty.as_deref() == Some("array") {
+                            if let Some(head) = whole_state_binding(val) {
+                                self.check_array_prop_binding(name, pname, schema, val, head, &pp);
+                                out.insert(pname.clone(), val.clone());
+                                continue;
+                            }
+                        }
                         match self.check_prop_value(pname, val, &pp) {
                             Some(t) => {
                                 self.check_dynamic_prop(name, pname, schema, t, &pp);
@@ -682,6 +690,55 @@ impl<'a> Ctx<'a> {
             }
         }
         out
+    }
+
+    /// `{"bind": "state.x"}` given to an array prop: x must be an array state whose items fit the prop's `items` shape (spec 1.6).
+    fn check_array_prop_binding(&mut self, comp: &str, pname: &str, schema: &PropSchema, val: &Value, head: &str, pp: &str) {
+        let t = self.check_binding(val, pp);
+        if t == Ty::Any {
+            return; // undeclared state: UI3003 is already reported
+        }
+        if t != Ty::List {
+            self.err_hint("UI2006", format!("Prop '{pname}' on {comp} is an array: bind it to an array state, not a {}", t.name()), pp, json!({"expected": "array state"}));
+            return;
+        }
+        let (Some(items), Some(have)) = (&schema.items, self.state_items.get(head).cloned()) else { return };
+        let mut problems: Vec<String> = vec![];
+        let show = |t: &ItemTy| match t {
+            ItemTy::Scalar(t) => t.name().to_string(),
+            ItemTy::Object(f) => format!("object with {}", f.iter().map(|(k, t)| format!("{k}: {}", t.name())).collect::<Vec<_>>().join(", ")),
+        };
+        match (items, &have) {
+            (Value::String(want), ItemTy::Scalar(got)) => {
+                if want != "scalar" && want != got.name() {
+                    problems.push(format!("its items are {}, the prop needs {want}", got.name()));
+                }
+            }
+            (Value::String(want), ItemTy::Object(_)) => problems.push(format!("its items are objects, the prop needs {want}")),
+            (Value::Object(_), ItemTy::Scalar(got)) => problems.push(format!("its items are {}, the prop needs objects", got.name())),
+            (Value::Object(spec), ItemTy::Object(fields)) => {
+                if let Some(vt) = spec.get("values").and_then(|v| v.as_str()) {
+                    for (k, ty) in fields {
+                        if vt != "scalar" && ty.name() != vt {
+                            problems.push(format!("field '{k}' is {}, the prop needs {vt}", ty.name()));
+                        }
+                    }
+                } else if let Some(want) = spec.get("fields").and_then(|f| f.as_object()) {
+                    for (k, f) in want {
+                        let required = f.get("required").and_then(|r| r.as_bool()).unwrap_or(false);
+                        match (fields.get(k), f.get("type").and_then(|t| t.as_str())) {
+                            (None, _) if required => problems.push(format!("field '{k}' is missing (the prop needs it)")),
+                            (Some(got), Some(t @ ("string" | "number" | "boolean"))) if got.name() != t => problems.push(format!("field '{k}' is {}, the prop needs {t}", got.name())),
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        for p in problems {
+            self.err_hint("UI3021", format!("State '{head}' does not fit prop '{pname}' of {comp}: {p}"), pp, json!({"state": head, "stateItems": show(&have), "propItems": items}));
+        }
     }
 
     fn check_prop_type(&mut self, comp: &str, pname: &str, schema: &PropSchema, val: &Value, pp: &str) {
@@ -824,6 +881,10 @@ impl<'a> Ctx<'a> {
             "string" => return,
             "number" | "boolean" => Ty::from_decl(decl),
             _ => {
+                // the operand already reported why it is not usable (UI3016, UI3004...): one diagnostic per prop is enough
+                if self.diags.iter().any(|d| d.pointer.starts_with(pp)) {
+                    return;
+                }
                 self.err_hint("UI2006", format!("Prop '{pname}' on {comp} is {decl} and cannot be bound to a value"), pp, json!({"expected": decl}));
                 return;
             }
@@ -1829,6 +1890,20 @@ fn is_expr(v: &Value) -> bool {
 fn is_ident(s: &str) -> bool {
     let mut c = s.chars();
     matches!(c.next(), Some(f) if f.is_ascii_alphabetic()) && c.all(|x| x.is_ascii_alphanumeric() || x == '_')
+}
+
+/// `{"bind": "state.name"}` with nothing after the name: the whole state, not a field of it. Returns the state name.
+fn whole_state_binding(v: &Value) -> Option<&str> {
+    let m = v.as_object()?;
+    if m.len() != 1 {
+        return None;
+    }
+    let rest = m.get("bind")?.as_str()?.strip_prefix("state.")?;
+    if rest.is_empty() || rest.contains('.') {
+        None
+    } else {
+        Some(rest)
+    }
 }
 
 fn is_binding(v: &Value) -> bool {

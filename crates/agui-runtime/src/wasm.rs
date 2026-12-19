@@ -27,6 +27,10 @@ impl AguiRuntime {
     pub fn take_strings(&mut self) -> String {
         serde_json::to_string(&self.rt.take_strings()).unwrap_or_else(|_| "[]".into())
     }
+    /// `[[id, text], ...]`: array texts whose slot was reused. Apply as `strings[id] = text` after take_strings, before the ops.
+    pub fn take_reused(&mut self) -> String {
+        serde_json::to_string(&self.rt.take_reused()).unwrap_or_else(|_| "[]".into())
+    }
     /// The host's answer to a fetch effect. Returns the ops for what changed.
     pub fn resource_result(&mut self, resource: &str, id: u32, ok: bool, body: &str) -> Vec<u32> {
         self.rt.resource_result(resource, id, ok, body);

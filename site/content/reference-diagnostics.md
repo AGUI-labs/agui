@@ -44,6 +44,7 @@ Every diagnostic has a `code`, a `severity` (error or warning), a `message`, a `
 | UI3016 | An array used as a value | Use `each` or `length` |
 | UI3017 | `each` is wrong or nested | One level only |
 | UI3019 | Bad URL template | Placeholder only after the host, only a state name |
+| UI3021 | An array state does not fit the array prop it is bound to | Give the state the fields the prop's items need |
 | UI3020 | A secret would be sent in a URL | Do not put passwords or tokens in a resource URL |
 | UI4003 | Inline event handler (`onclick`...) | Use `on` with actions |
 | UI4004 | URL scheme not allowed | Use `https:`, `mailto:`, `/relative` or `#anchor` |

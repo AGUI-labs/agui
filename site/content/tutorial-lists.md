@@ -81,7 +81,7 @@ The four list actions: `list.append` (add to the end), `list.remove` (by `index`
 ## Rules to remember
 
 - **One level only.** An `each` inside another `each` is an error (UI3017).
-- **An array is not a value.** You cannot show it or compare it. Only `each.of` and `length` accept an array state (UI3016).
+- **An array is not a value.** You cannot show it or compare it. Only `each.of` and `length` accept an array state (UI3016). One exception: a component prop that is itself an array (Table `rows`, Select `options`) can take the whole state, `"rows": {"bind": "state.users"}`. Then the table follows every fetch and every `list.append`. The state's items must fit the prop (UI3021).
 - Items are matched by **position**, not by an id. Removing the first item shifts the others up.
 
 ## Lists you give to a component

@@ -22,6 +22,10 @@ export class AguiRuntime {
      */
     take_effects(): string;
     /**
+     * `[[id, text], ...]`: array texts whose slot was reused. Apply as `strings[id] = text` after take_strings, before the ops.
+     */
+    take_reused(): string;
+    /**
      * Strings interned since the last call, as a JSON array. Call after every mount/dispatch, before applying the ops.
      */
     take_strings(): string;
@@ -37,6 +41,7 @@ export interface InitOutput {
     readonly aguiruntime_new: (a: number, b: number, c: number) => void;
     readonly aguiruntime_resource_result: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly aguiruntime_take_effects: (a: number, b: number) => void;
+    readonly aguiruntime_take_reused: (a: number, b: number) => void;
     readonly aguiruntime_take_strings: (a: number, b: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_add_to_stack_pointer: (a: number) => number;

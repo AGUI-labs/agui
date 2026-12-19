@@ -67,9 +67,10 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI4002 | Too many nodes (max 100,000) | |
 | UI3014 | Resource declaration invalid (not an object, missing `url` or `into`, `path`/`auto` of the wrong type) | `fix` |
 | UI3015 | Resource names a state that is not declared, or `loading`/`error` has the wrong state type | `declared`, `expected`, `didYouMean` |
-| UI3016 | An array state used where a value is needed (shown, compared); only `each.of` and `length` accept it | `use` |
+| UI3016 | An array state used where a value is needed (shown, compared); only `each.of`, `length` and a whole-array prop binding accept it | `use` |
 | UI3017 | `each` is wrong: no/invalid `of`, bad `as`, no children, or nested inside another `each` | `example`, `fix` |
 | UI3019 | Resource url template wrong: a placeholder in the host, `{` or `}` unmatched, not a state name, or an array state | `example` |
+| UI3021 | An array state bound to an array prop does not fit the prop's `items`: scalar vs object, a wrong field type, or a required field the state lacks | `state`, `stateItems`, `propItems` |
 | UI3020 | A resource url sends a secret: the placeholder state is bound to a password field (an enum prop of the component with value `password`), or its name contains password, passwd, secret, token, cookie, cvv or ssn. The name rule is a net with holes; the bind rule is the one to rely on | `fix` |
 | UI3018 | Item binding or list field wrong: unknown field (`didYouMean`), object bound without a field, plain value bound with a field | `allowed`, `didYouMean` |
 | UI4003 | Inline event-handler prop (`onclick`...) | `use` |
@@ -128,7 +129,7 @@ A manifest prop of `type: "array"` may declare `items`, the shape of every eleme
 | `{"type":"object","fields":{"key":{"type":"string","required":true,"enum":[...]}}}` | closed object: unknown fields (UI2010), missing required fields (UI2011), wrong types or enum values (UI2009) are errors |
 | `{"type":"object","values":"scalar"}` | open map: any keys, every value of that type (a table row) |
 
-Array contents are fixed in the document: elements cannot be bindings or expressions (state has no array type yet). Example: `Table.columns` is `[{key,label,align?}]`, `Table.rows` is a list of `{columnKey: value}` maps.
+Array contents written in the document are fixed: elements cannot be bindings or expressions. To show data that changes (a fetched list, items the user adds), give the whole prop one array state instead: `"rows": {"bind": "state.users"}`. Only the whole state works (not `state.users.name`, not an expression), the state must be an array whose items fit the prop's `items` (UI3021), and the host gets the new array on every change. Limits: only string, number and boolean field types are compared, so an `enum` on an item field (UI2009 for a literal array) is not enforced for a bound state, and a prop whose items hold a nested list (Footer `columns[].links[]`) cannot take a state at all, because array-state fields are scalars. Write those as literals. Example: `Table.columns` is `[{key,label,align?}]`, `Table.rows` is a list of `{columnKey: value}` maps.
 
 ## Resources (spec 1.3)
 
@@ -174,7 +175,7 @@ Runtime rules (every implementation must follow them; the Rust runtime does):
 - **`each`:** `of` is a binding to one array state, `as` names the item (default `item`; not `state`, `event`, `index`). Its `children` are a template, repeated once per item, in place (the `each` has no element of its own, like a fragment). `visible` on the `each` itself is not allowed; put it on a child.
 - **Inside the template:** `{"bind":"<as>"}` for plain-value items, `{"bind":"<as>.<field>"}` for object items, `{"bind":"index"}` for the 0-based position. They work in props, text, `visible`, expressions and action values. Template nodes can also read ordinary state.
 - **One level:** an `each` inside an `each` is UI3017.
-- **Arrays are not values:** only `each.of` and `length` accept an array state (UI3016). `{"fn":"length","args":[{"bind":"state.todos"}]}` counts items. `state.set` and `state.update` on an array state are UI3006.
+- **Arrays are not values:** only `each.of`, `length` and a whole-array prop binding (`"rows": {"bind": "state.users"}` on a prop of type array) accept an array state (UI3016). `{"fn":"length","args":[{"bind":"state.todos"}]}` counts items. `state.set` and `state.update` on an array state are UI3006.
 - **List actions** are in the action table. An `index` that is not a whole number inside the list is ignored (no error). Values are converted to the declared item types, so an array never holds a wrong type, even when the value came from loosely typed event data (`event.value` into a number field gives `0` if it is not numeric).
 - **Resources** may fill an array state: `path` must reach an array, each item is checked strictly (numbers must be numbers, a missing field is an error, extra fields are dropped). On any error nothing is written and `error` is set (`item 3: 'n': expected a number, got a string`).
 

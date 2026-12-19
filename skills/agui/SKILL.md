@@ -82,7 +82,7 @@ todos.map((todo, index) => <Row>{todo.title}</Row>)
 
 - **The template is UI only.** There is no `break`, no `continue`, no filtering, no sorting, no computing a new list. To show only some rows, put `visible` on a child of the template (`"visible": { "bind": "todo.done" }`).
 - **No `each` inside an `each`.** Flatten the data (one array of objects with every field you need).
-- **Array state is not a value.** You cannot show it, compare it or put it in `concat`; only `each.of` and `length` accept it. `state.set` and `state.update` on an array are errors: use `list.*`.
+- **Array state is not a value.** You cannot show it, compare it or put it in `concat`; only `each.of` and `length` accept it, plus one case: an array **prop** (Table `rows`, Select `options`, Carousel `slides`, Kanban `cards`) can take the whole state, `"rows": {"bind": "state.users"}`, so a fetched or edited list fills a table. Never `state.users.name`, never inside an expression; the state's items must fit the prop's items (UI3021). Props with nested lists (Footer `columns`) must stay literal; enum values of item fields are not checked for a bound state. `state.set` and `state.update` on an array are errors: use `list.*`.
 - **The `each` has no element of its own.** It is like a fragment. To get a row, put a `Stack` (or any container) as the template child. Several template children are repeated one after the other.
 - **Item fields are read-only in the template.** Change them with `list.set`, which needs the position: `{ "bind": "index" }`.
 - **`list.append` needs every field** of an object item, each an operand: `"value": { "title": { "bind": "state.draft" }, "done": false }`. For plain-value items it is just the value.
@@ -113,7 +113,7 @@ useEffect(() => { fetch(url).then(r => r.json()).then(d => setCity(d.data.city))
 
 Read a prop's type in the registry literally. `array of {key*:string, label*:string}` means an array of **objects** with those fields, not an array of strings. `*` marks a required field.
 
-- **Table**: `columns` is `[{ "key": "name", "label": "Name" }, ...]`; each row is an object keyed by those `key`s: `{ "name": "Pen", "qty": 3 }`. Never write rows as arrays (`["Pen", 3]`) and never write columns as plain strings.
+- **Table**: `columns` is `[{ "key": "name", "label": "Name" }, ...]`; rows may also be `{ "bind": "state.users" }` for an array state with those fields (e.g. filled by a resource); each row is an object keyed by those `key`s: `{ "name": "Pen", "qty": 3 }`. Never write rows as arrays (`["Pen", 3]`) and never write columns as plain strings.
 - **Select, MultiSelect, Tabs**: `options` / `tabs` are plain arrays of strings.
 - **Event payloads** are the only things `{ "bind": "event.<field>" }` can read. The registry lists them after each event name: `change(value:string)` on Input, Select, DatePicker, TimePicker; `change(checked:boolean)` on Checkbox and Switch. Reading a field the event does not carry is an error (UI3007).
 
@@ -421,6 +421,7 @@ Prices loaded from a server, with loading and retry.
 | You wrote | Error | Fix |
 |---|---|---|
 | `{ "bind": "state.todos" }` in a Text | UI3016 | show items with `each`, a count with `length` |
+| array state whose items do not fit the prop (`rows` bound to a list of strings) | UI3021 | declare the state with the same fields the prop's items list |
 | `each` inside `each` | UI3017 | flatten the data |
 | `{ "bind": "todo" }` for object items | UI3018 | bind a field: `todo.title` |
 | `list.append` value missing a field | UI3006 | give every field of the item |

@@ -58,6 +58,9 @@ impl H {
     fn ops(&mut self) -> Vec<String> {
         let o = self.rt.take_ops();
         self.strings.extend(self.rt.take_strings());
+        for (i, s) in self.rt.take_reused() {
+            self.strings[i as usize] = s;
+        }
         decode(&o, &self.strings)
     }
     fn mount(&mut self) -> Vec<String> {
@@ -553,4 +556,73 @@ fn a_placeholder_for_an_unknown_state_is_rejected_when_the_runtime_loads() {
       "root":{"kind":"component","name":"Text","props":{"content":{"bind":"state.res"}}}}"#;
     let art = agui_compiler::compile(doc, &InMemory(Manifest::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/minimal-ui/manifest.json")).unwrap()));
     assert!(art.diagnostics.iter().any(|d| d.code == "UI3015"), "the compiler stops it first");
+}
+
+// ---- an array state bound to an array prop (spec 1.6) ----
+
+fn people_table() -> H {
+    let doc = r#"{"specVersion":"1","meta":{"registry":"solidui"},
+      "state":{"people":{"type":"array","items":{"fields":{"name":"string","team":"string"}},"initial":[{"name":"Asha","team":"Design"}]}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Table","props":{"columns":[{"key":"name","label":"Name"},{"key":"team","label":"Team"}],"rows":{"bind":"state.people"}}},
+        {"kind":"component","name":"Button","props":{"label":"Add"},"on":{"press":[{"action":"list.append","target":"people","value":{"name":"Dev","team":"Backend"}}]}},
+        {"kind":"component","name":"Button","props":{"label":"Clear"},"on":{"press":[{"action":"list.clear","target":"people"}]}}]}}"#;
+    H::new(runtime(doc, "solidui"))
+}
+
+#[test]
+fn a_bound_array_prop_starts_with_the_state_and_follows_every_change() {
+    let mut h = people_table();
+    let first = h.mount();
+    let rows = |ops: &[String]| ops.iter().filter(|l| l.starts_with("SET_PROP") && l.contains(" rows = ")).cloned().collect::<Vec<_>>();
+    let r0 = rows(&first);
+    assert_eq!(r0.len(), 1, "one rows prop on the first frame: {first:?}");
+    assert!(r0[0].ends_with(r#"= [{"name":"Asha","team":"Design"}]"#), "{}", r0[0]);
+    let add = find(&h, "Button", 0);
+    let after_add = h.press(add);
+    let r1 = rows(&after_add);
+    assert_eq!(r1.len(), 1, "exactly one rows op, nothing else re-sent: {after_add:?}");
+    assert!(r1[0].ends_with(r#"= [{"name":"Asha","team":"Design"},{"name":"Dev","team":"Backend"}]"#), "{}", r1[0]);
+    assert_eq!(after_add.len(), 1, "no other op: {after_add:?}");
+    let clear = find(&h, "Button", 1);
+    let cleared = h.press(clear);
+    assert!(rows(&cleared)[0].ends_with("= []"), "{cleared:?}");
+}
+
+#[test]
+fn writing_the_same_array_again_emits_nothing() {
+    let mut h = people_table();
+    h.mount();
+    let clear = find(&h, "Button", 1);
+    h.press(clear);
+    assert!(h.press(clear).is_empty(), "clearing an empty list changes nothing");
+}
+
+/// Bytes the runtime keeps in its string table.
+fn kept(rt: &Runtime) -> usize {
+    rt.strings.iter().map(|s| s.len()).sum()
+}
+
+#[test]
+fn a_bound_array_does_not_pile_up_in_memory_over_many_changes() {
+    let rows: Vec<String> = (0..2000).map(|i| format!(r#"{{"name":"user number {i}","team":"team {}"}}"#, i % 7)).collect();
+    let doc = format!(r#"{{"specVersion":"1","meta":{{"registry":"solidui"}},
+      "state":{{"people":{{"type":"array","items":{{"fields":{{"name":"string","team":"string"}}}},"initial":[{}]}}}},
+      "root":{{"kind":"component","name":"Stack","children":[
+        {{"kind":"component","name":"Table","props":{{"columns":[{{"key":"name","label":"Name"}}],"rows":{{"bind":"state.people"}}}}}},
+        {{"kind":"component","name":"Button","props":{{"label":"Add"}},"on":{{"press":[{{"action":"list.append","target":"people","value":{{"name":"x","team":"y"}}}}]}}}}]}}}}"#, rows.join(","));
+    let mut h = H::new(runtime(&doc, "solidui"));
+    h.mount();
+    let add = find(&h, "Button", 0);
+    h.press(add);
+    let after_one = kept(&h.rt);
+    for _ in 0..100 {
+        h.press(add);
+    }
+    let growth = kept(&h.rt) - after_one;
+    let one_copy = after_one / 2;
+    assert!(growth < one_copy * 3, "100 changes kept {growth} more bytes ({} copies of the array)", growth / one_copy.max(1));
+    // and the host still sees the newest rows
+    let ops = h.press(add);
+    assert!(ops.iter().any(|l| l.contains(" rows = ") && l.matches(r#""name":"x""#).count() == 102), "{}", ops.len());
 }

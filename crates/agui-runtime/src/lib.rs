@@ -316,6 +316,12 @@ pub struct Runtime {
     strings: Vec<String>,
     string_ids: HashMap<String, u32>,
     sent_strings: usize,
+    /// string slots that carry array/object values (tag 4): handed out per flush and taken back at the next `take_ops`, so a big array that changes often does not pile up
+    json_live: Vec<u32>,
+    json_prev: Vec<u32>,
+    json_free: Vec<u32>,
+    /// (id, new text) for slots that were reused: the host overwrites its copy before applying the ops
+    reused: Vec<(u32, String)>,
     effects: Vec<Effect>,
     res: Vec<Res>,
     /// ops emitted since creation, for tests and benchmarks
@@ -403,7 +409,7 @@ impl Runtime {
         let mut rt = Runtime {
             by_state: vec![vec![]; state.len()], state, state_ty, state_items, sites: vec![], free_sites: vec![], dead_sites: 0,
             nodes: vec![], free_nodes: vec![], scopes: vec![], free_scopes: vec![], dirty: vec![], ops: vec![],
-            strings: vec![], string_ids: HashMap::new(), sent_strings: 0, effects: vec![], res: vec![], ops_total: 0, roots, stat, art,
+            strings: vec![], string_ids: HashMap::new(), sent_strings: 0, json_live: vec![], json_prev: vec![], json_free: vec![], reused: vec![], effects: vec![], res: vec![], ops_total: 0, roots, stat, art,
         };
         for (name, d) in &rt.art.resources {
             let st = |f: &str| -> Result<Option<usize>, String> {
@@ -534,6 +540,25 @@ impl Runtime {
         self.string_ids.insert(s.to_string(), i);
         i
     }
+    /// A string slot for one array/object value. It is valid until the host has applied the ops that name it.
+    fn json_slot(&mut self, text: String) -> u32 {
+        let id = match self.json_free.pop() {
+            Some(id) => {
+                self.strings[id as usize] = text.clone();
+                // a slot that was never sent yet is still covered by take_strings; a sent one needs its text replaced on the host
+                if (id as usize) < self.sent_strings {
+                    self.reused.push((id, text));
+                }
+                id
+            }
+            None => {
+                self.strings.push(text);
+                (self.strings.len() - 1) as u32
+            }
+        };
+        self.json_live.push(id);
+        id
+    }
     fn push_val(&mut self, v: &Val) {
         match v {
             Val::Null => self.ops.extend([0, 0, 0]),
@@ -548,7 +573,7 @@ impl Runtime {
             }
             Val::Json(_) | Val::List(_) => {
                 let t = match v { Val::Json(s) => s.clone(), other => other.text() };
-                let id = self.intern(&t);
+                let id = self.json_slot(t);
                 self.ops.extend([4, id, 0])
             }
         }
@@ -1124,6 +1149,12 @@ impl Runtime {
 
     pub fn take_ops(&mut self) -> Vec<u32> {
         self.ops_total += self.ops.len();
+        // the array texts of the flush before this one were applied by the host long ago: free them. This flush's stay until the next call
+        // (the host reads them through take_strings after this).
+        for id in std::mem::replace(&mut self.json_prev, std::mem::take(&mut self.json_live)) {
+            self.strings[id as usize] = String::new();
+            self.json_free.push(id);
+        }
         std::mem::take(&mut self.ops)
     }
     /// Strings interned since the last call (ids continue where the previous batch ended).
@@ -1131,6 +1162,10 @@ impl Runtime {
         let out = self.strings[self.sent_strings..].to_vec();
         self.sent_strings = self.strings.len();
         out
+    }
+    /// Slots whose text was replaced since the last call: the host sets `strings[id] = text` before applying the ops.
+    pub fn take_reused(&mut self) -> Vec<(u32, String)> {
+        std::mem::take(&mut self.reused)
     }
     pub fn take_effects(&mut self) -> Vec<Effect> {
         std::mem::take(&mut self.effects)

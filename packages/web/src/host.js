@@ -161,6 +161,7 @@
     }
     function run(ops, lap) {
       const raw = JSON.parse(rt.take_strings()); for (const s of raw) strings.push(s);
+      for (const [i, s] of JSON.parse(rt.take_reused())) strings[i] = s;
       if (lap) lap("strings");
       for (const [kind, a, b, c] of JSON.parse(rt.take_effects())) {
         if (kind === "nav") (opts.onNavigate || navigate)(a);
