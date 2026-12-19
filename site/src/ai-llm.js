@@ -182,6 +182,34 @@ export async function generate({ prompt, current, images = [], pdfs = [], texts 
   return { ok: false, doc: last.doc, report: last.report, attempts: 1 + maxFixes, steps };
 }
 
+/**
+ * A picture becomes a document by placement: the model reads where everything is (the analysis in LAYOUT.md), the page reads the colours
+ * off the pixels, and the document is built from those places (nested Boxes placed by coordinates, registry components inside).
+ * `readFills(analysis)` adds the pixel colours (needs a canvas, so the page gives it), `toDocument(analysis)` builds the document text.
+ * The document is not written by the model, so it is compiled once; the errors are returned as they are.
+ */
+export async function generateByPlacement({ prompt = "", images, layoutSkill, catalogText, ask, compile, readFills, toDocument, onStage = () => {}, onStep = () => {} }) {
+  onStage("Reading where everything is in the picture…");
+  const system = `${layoutSkill}\n\n## Registry components\n\n${catalogText}\n`;
+  const raw = await ask([{ role: "user", content: `Analyse the layout of the attached picture.${prompt ? ` The user also wrote: ${prompt}` : ""}`, images: images.slice(0, 1) }], { system });
+  const j = extractJson(raw);
+  let analysis = null;
+  try { analysis = j && JSON.parse(j); } catch { analysis = null; }
+  if (!analysis || !Array.isArray(analysis.regions)) {
+    const s = { attempt: 1, ok: false, text: "The model did not return a layout analysis (JSON with regions)." };
+    onStep(s);
+    return { ok: false, doc: null, report: null, attempts: 1, steps: [s] };
+  }
+  onStage("Reading colours from the picture…");
+  try { await readFills(analysis); } catch { /* colours are optional: the analysis colours are used */ }
+  const doc = toDocument(analysis);
+  let report;
+  try { report = await compile(doc); } catch (e) { report = { ok: false, error: String(e.message || e), diagnostics: [] }; }
+  const s = report.ok ? { attempt: 1, ok: true, text: "Placed from the picture." } : { attempt: 1, ok: false, text: describeErrors(report) };
+  onStep(s);
+  return { ok: !!report.ok, doc, report, attempts: 1, steps: [s], analysis };
+}
+
 // ---- model providers ----
 const m = (id, label) => ({ id, label });
 export const PROVIDERS = {
@@ -190,7 +218,7 @@ export const PROVIDERS = {
   openai: { label: "OpenAI", vendor: "OpenAI", needsKey: true, host: "https://api.openai.com", keyHint: "sk-...",
     models: [m("gpt-5", "GPT-5"), m("gpt-5-mini", "GPT-5 mini"), m("gpt-4.1", "GPT-4.1")] },
   gemini: { label: "Gemini", vendor: "Google", needsKey: true, host: "https://generativelanguage.googleapis.com", keyHint: "AIza...",
-    models: [m("gemini-3.5-flash-lite", "Gemini 3.5 Flash Lite"), m("gemini-2.5-flash", "Gemini 2.5 Flash"), m("gemini-2.5-pro", "Gemini 2.5 Pro")] },
+    models: [m("gemini-3.5-flash-lite", "Gemini 3.5 Flash Lite"), m("gemini-3.5-flash", "Gemini 3.5 Flash"), m("gemini-2.5-flash", "Gemini 2.5 Flash"), m("gemini-2.5-pro", "Gemini 2.5 Pro")] },
   ollama: { label: "Ollama (local)", vendor: "your machine", needsKey: false, host: "http://localhost:11434",
     models: [m("llama3.1", "Llama 3.1"), m("qwen2.5-coder", "Qwen 2.5 Coder")] },
 };

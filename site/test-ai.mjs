@@ -196,6 +196,7 @@ const browser = await puppeteer.launch({ executablePath: "/Applications/Google C
 try {
   const page = await browser.newPage(); await page.setViewport({ width: 1300, height: 1100 });
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
+  const ANALYSIS = { screen: "marketing", regions: [{ id: "r1", box: { x: 5, y: 5, w: 90, h: 60 }, style: { background: "#eeeeee", radius: "medium" }, items: [{ kind: "heading", text: "Placed title", box: { x: 10, y: 10, w: 50, h: 10 }, style: { textColor: "#111111", fontSize: 36, fontWeight: 700 }, component: { name: "Heading", props: { text: "Placed title" } } }, { kind: "button", text: "Go now", box: { x: 10, y: 40, w: 20, h: 10 }, style: { background: "#111111", textColor: "#ffffff", radius: "pill" }, component: { name: "Button", props: { label: "Go now" } } }] }] };
   let alwaysBad = false; const calls = []; const answers = ["```json\n" + JSON.stringify(BAD) + "\n```", JSON.stringify(GOOD), JSON.stringify({ ...GOOD, root: { ...GOOD.root, props: { title: "Refined card" } } })];
   let keyLeaks = []; const gcalls = [], ocalls = [];
   await page.setRequestInterception(true);
@@ -209,8 +210,10 @@ try {
     }
     if (r.url().startsWith("https://generativelanguage.googleapis.com/")) {
       if (r.method() === "OPTIONS") return r.respond({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST" } });
-      gcalls.push({ url: r.url(), key: h["x-goog-api-key"], body: JSON.parse(r.postData()) });
-      return r.respond({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(GOOD) }] } }] }) });
+      const gbody = JSON.parse(r.postData());
+      gcalls.push({ url: r.url(), key: h["x-goog-api-key"], body: gbody });
+      const analysing = (gbody.systemInstruction?.parts?.[0]?.text || "").includes("## Registry components");
+      return r.respond({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(analysing ? ANALYSIS : GOOD) }] } }] }) });
     }
     if (r.url().startsWith("https://api.openai.com/")) {
       if (r.method() === "OPTIONS") return r.respond({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST" } });
@@ -360,6 +363,7 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
     const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPQqLiDFTEMLQkA8eRfATA3bycAAAAASUVORK5CYII=", "base64");
     const pf = path.join(os.tmpdir(), "agui-test-shot.png"); fs.writeFileSync(pf, PNG);
     ok((await page.$eval("#ai-host .ai-plus", (e) => e.getAttribute("aria-label"))) === "Attach a picture, PDF or file", "the + button is for attaching a picture, PDF or file, not for settings");
+    await page.$eval(".ai-place input", (e) => { if (e.checked) e.click(); }); // this block tests the plain picture flow
     const fileIn = await page.$("#ai-host input[type=file]");
     ok(fileIn && (await page.$eval("#ai-host input[type=file]", (e) => e.accept)).includes("image/png"), "a file picker for pictures exists");
     await fileIn.uploadFile(pf);
@@ -432,6 +436,31 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   await page.select(".ai-model", "__custom");
   await page.type(".ai-settings input[placeholder='model name']", "mistral");
   ok((await page.$eval(".ai-mchip", (e) => e.textContent)) === "mistral", "Custom model: the chip shows the typed name");
+  // a picture placed by its coordinates: the model's analysis becomes a document of placed Boxes with registry components, compiled and shown
+  {
+    await page.click(".ai-tabs button:nth-child(1)");
+    await page.select(".ai-prov", "gemini");
+    if (!(await page.$eval('.ai-settings input[type=password]', (e) => e.value))) await page.type('.ai-settings input[type=password]', "AIza-test-456");
+    ok(await page.$eval(".ai-place input", (e) => e.checked === false), "placement by coordinates is on unless unticked: this tab ticked it off above");
+    await page.$eval(".ai-place input", (e) => e.click());
+    await page.$eval(".ai-fresh", (e) => e.click()); // a picture is placed only on a fresh start; with a document open it is a change request
+    const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPQqLiDFTEMLQkA8eRfATA3bycAAAAASUVORK5CYII=", "base64");
+    const pf = path.join(os.tmpdir(), "agui-test-place.png"); fs.writeFileSync(pf, PNG);
+    await (await page.$("#ai-host input[type=file]")).uploadFile(pf);
+    await page.waitForSelector("#ai-host .ai-shot img", { timeout: 5000 });
+    const before = gcalls.length;
+    await page.focus("#ai-host textarea"); await page.keyboard.press("Enter");
+    await page.waitForFunction(() => /Placed from the picture/.test([...document.querySelectorAll(".ai-status")].at(-1)?.textContent || ""), { timeout: 30000 }).catch(async () => { console.log("status:", await page.$$eval(".ai-status", (s) => s.map((x) => x.textContent).slice(-2)), "log:", await page.$$eval(".ai-step", (s) => s.map((x) => x.textContent.slice(0, 300))), "errs:", errs); });
+    ok(gcalls.length === before + 1, "placement: one request (the layout analysis), the document is built here");
+    ok(gcalls.at(-1).body.systemInstruction.parts[0].text.includes("- Button:") && gcalls.at(-1).body.systemInstruction.parts[0].text.includes("## Registry components"), "placement: the system prompt lists the registry's components from the manifest");
+    await page.click(".ai-tabs button:nth-child(2)");
+    const json = await page.$eval("#ai-host pre", (e) => e.textContent);
+    ok(json.includes('"positioned": true') && json.includes('"name": "Button"') && json.includes('"x": 5.56'), "placement: the JSON tab holds a document of placed Boxes with the Button component");
+    await page.click(".ai-tabs button:nth-child(3)");
+    const fr = await page.waitForSelector("#ai-host iframe"); const cf = await fr.contentFrame();
+    await cf.waitForFunction(() => document.body.textContent.includes("Go now") && document.body.textContent.includes("Placed title"), { timeout: 15000 });
+    ok(true, "placement: the preview shows the placed heading and button");
+  }
   ok(errs.length === 0, "no page errors" + (errs.length ? ": " + errs.join("; ") : ""));
 } finally { await browser.close(); server.close(); }
 

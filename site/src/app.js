@@ -1,7 +1,7 @@
 // AGUI docs site: hash routes, live examples (real compiler + real runtime, both wasm), playground. No framework.
 import initCompiler, { check } from "./vendor/web/compiler-esm/agui_compiler_wasm.js";
 import { highlight } from "./hl.js";
-import { withCore, IMAGE_TYPES, LEVELS, MAX_IMAGES, MAX_PDF, MAX_TEXT, PDF_TYPE, PROVIDERS, TEXT_EXT, canReadImages, canReadPdf, generate, hasEffort, makeAsk, systemPrompt } from "./ai-llm.js";
+import { generateByPlacement, withCore, IMAGE_TYPES, LEVELS, MAX_IMAGES, MAX_PDF, MAX_TEXT, PDF_TYPE, PROVIDERS, TEXT_EXT, canReadImages, canReadPdf, generate, hasEffort, makeAsk, systemPrompt } from "./ai-llm.js";
 
 const SITE = window.SITE; // { lives, samples, mocks, total }
 const $ = (s, r = document) => r.querySelector(s);
@@ -282,7 +282,9 @@ function buildAi() {
   const reg = "solidui"; // the AI Playground writes for the solidUI registry
   const customF = el("label", "ai-f"); const custom = el("input"); custom.placeholder = "model name"; custom.spellcheck = false; customF.append(el("span", "", "Custom model name"), custom); customF.hidden = true;
   const note = el("p", "ai-note"); note.textContent = "Your key stays in this browser tab and is sent only to the platform you chose, in a request header. Nothing goes to AGUI or anyone else. Ollama needs no key. A picture, PDF or file you attach goes only to that same platform, with your prompt, and is not saved.";
-  settings.append(keyF, remL, customF, note);
+  const place = el("input"); place.type = "checkbox"; place.checked = store("place") !== "0"; place.onchange = () => store("place", place.checked ? "1" : "0");
+  const placeL = el("label", "ai-rem ai-place"); placeL.append(place, " Place a picture by its coordinates (the model reads where things are; works best with Gemini 3.5 Flash or a larger model)");
+  settings.append(keyF, remL, placeL, customF, note);
   comp.append(head, shotsBar, shotNote, ta, settings, foot, fileIn);
   const dock = el("div", "ai-dock"); dock.append(comp);
   // ---- state of the selectors
@@ -428,13 +430,26 @@ function buildAi() {
       if (sentShots.length) { imageSkillText ??= await (await fetch("IMAGES.md")).text(); if (store("layoutFirst") === "1") layoutSkillText ??= await (await fetch("LAYOUT.md")).text(); }
       const registryId = reg === "native" ? "minimal-ui" : "solidui";
       const ask = makeAsk({ provider: prov.value, model: mid, key: key.value.trim(), effort: level.value, system: systemPrompt(skillText, withCore(manifests[reg], await coreText()), registryId, sentShots.length ? imageSkillText : ""), signal: ctl.signal });
-      const r = await generate({ prompt, current, images: sentShots.filter((x) => x.kind === "image").map(({ mime, data }) => ({ mime, data })), pdfs: sentShots.filter((x) => x.kind === "pdf").map(({ name, data }) => ({ name, data })), texts: sentShots.filter((x) => x.kind === "text").map(({ name, text }) => ({ name, text })), layoutSkill: sentShots.length && store("layoutFirst") === "1" ? layoutSkillText : "", onStage: (t) => say("", t), ask, maxFixes: LEVELS[level.value].fixes, compile: (d) => compile(d, reg), onStep: (s) => { addStep(s); say("", s.ok ? "Done." : `Attempt ${s.attempt} had errors. Asking the model to fix them…`); } });
+      const pictures = sentShots.filter((x) => x.kind === "image");
+      const byPlace = place.checked && pictures.length && !current && !sentShots.some((x) => x.kind === "pdf");
+      let r;
+      if (byPlace) {
+        layoutSkillText ??= await (await fetch("LAYOUT.md")).text();
+        const [lr, lp] = await Promise.all([import("./vendor/web/layout-registry.mjs"), import("./vendor/web/layout-picture.mjs")]);
+        const man = JSON.parse(manifests[reg]);
+        const pic = pictures[0];
+        const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(pic.data), (c) => c.charCodeAt(0))], { type: pic.mime }));
+        r = await generateByPlacement({ prompt: prompt === "Build the UI shown in the attachment." ? "" : prompt, images: [{ mime: pic.mime, data: pic.data }], layoutSkill: layoutSkillText, catalogText: lr.catalog(man), ask, compile: (d) => compile(d, reg),
+          readFills: (a) => { const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height; const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(bmp, 0, 0); const px = cx.getImageData(0, 0, cv.width, cv.height).data; lp.pixelFills(a, (x, y) => { const i = (y * cv.width + x) * 4; return [px[i], px[i + 1], px[i + 2]]; }, cv.width, cv.height); },
+          toDocument: (a) => JSON.stringify(lp.pictureDocument(a, { manifest: man, aspect: bmp.width / bmp.height })), onStage: (t) => say("", t), onStep: (st) => { addStep(st); } });
+        r.placed = true;
+      } else r = await generate({ prompt, current, images: sentShots.filter((x) => x.kind === "image").map(({ mime, data }) => ({ mime, data })), pdfs: sentShots.filter((x) => x.kind === "pdf").map(({ name, data }) => ({ name, data })), texts: sentShots.filter((x) => x.kind === "text").map(({ name, text }) => ({ name, text })), layoutSkill: sentShots.length && store("layoutFirst") === "1" ? layoutSkillText : "", onStage: (t) => say("", t), ask, maxFixes: LEVELS[level.value].fixes, compile: (d) => compile(d, reg), onStep: (s) => { addStep(s); say("", s.ok ? "Done." : `Attempt ${s.attempt} had errors. Asking the model to fix them…`); } });
       sent = true;
       if (r.doc) showDoc(r.doc);
       log.open = !r.ok;
       if (r.ok) {
         current = r.doc; fresh.hidden = false; showPreview(r.report.artifact); ta.placeholder = "Change something… (for example: make the button red, add a title)";
-        say("ok", r.attempts === 1 ? "Valid on the first try." : `Valid after ${r.attempts - 1} automatic fix${r.attempts > 2 ? "es" : ""}.`); showTab("preview");
+        say("ok", r.placed ? "Placed from the picture. Ask for changes below." : r.attempts === 1 ? "Valid on the first try." : `Valid after ${r.attempts - 1} automatic fix${r.attempts > 2 ? "es" : ""}.`); showTab("preview");
       } else { showPreview(null); say("bad", `The model could not produce a valid document in ${r.attempts} attempts. The last one is on the JSON tab; the errors are below.`); }
     } catch (e) {
       say("bad", e.name === "AbortError" ? "Stopped." : "Could not reach the model: " + (e.message || e) + (prov.value === "ollama" ? " Is Ollama running, with OLLAMA_ORIGINS allowing this page?" : ""));

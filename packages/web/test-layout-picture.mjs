@@ -50,5 +50,16 @@ const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "agui-picture-")), "do
 fs.writeFileSync(f, JSON.stringify(doc));
 const b = spawnSync(path.join(root, "target/release/agui"), ["build", f, "--registry", path.join(root, "vendor/solidui/manifest.json"), "--offline", "-o", f + ".art"], { encoding: "utf8" });
 ok(b.status === 0, "the compiler accepts the document with the solidUI registry" + (b.status ? ": " + b.stdout + b.stderr : ""));
+// a model's boxes are estimates: an item outside its region, a region with no size, boxes off the picture must not produce an invalid document
+const bad = { regions: [
+  { id: "a", box: { x: 10, y: 10, w: 0, h: 0 }, items: [{ kind: "text", text: "outside", box: { x: 50, y: 60, w: 30, h: 5 } }] },
+  { id: "b", box: { x: 90, y: 90, w: 40, h: 40 }, items: [{ kind: "button", text: "off", box: { x: 95, y: 95, w: 50, h: 50 }, component: { name: "Button", props: { label: "off" } } }, { kind: "text", text: "nobox" }] },
+  { id: "nobox", items: [{ kind: "text", text: "in a region with no box", box: { x: 10, y: 10, w: 20, h: 5 } }], regions: [{ id: "inner", items: [{ kind: "text", text: "nested, no box", box: { x: 10, y: 20, w: 20, h: 5 } }] }] },
+  { id: "c", box: { x: 20, y: 20, w: 0.01, h: 0.01 }, items: [{ kind: "text", text: "tiny parent", box: { x: 20, y: 20, w: 10, h: 3 } }] },
+] };
+const bf = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "agui-picture-bad-")), "doc.json");
+fs.writeFileSync(bf, JSON.stringify(pictureDocument(bad, { manifest, aspect: 1.5 })));
+const bb = spawnSync(path.join(root, "target/release/agui"), ["build", bf, "--registry", path.join(root, "vendor/solidui/manifest.json"), "--offline", "-o", bf + ".art"], { encoding: "utf8" });
+ok(bb.status === 0, "boxes that are off the picture, too small or outside their region still give a valid document" + (bb.status ? ": " + bb.stdout.slice(0, 600) : ""));
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);

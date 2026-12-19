@@ -80,6 +80,35 @@ export function pixelFills(a, readPixel, W, H) {
   return a;
 }
 
+// ---------- a model's boxes are estimates: make them usable ----------
+const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+function cleanBox(b) {
+  if (!b || typeof b !== "object") return null;
+  let [x, y, w, h] = [num(b.x), num(b.y), num(b.w), num(b.h)];
+  if (x == null || y == null || w == null || h == null) return null;
+  x = Math.min(100, Math.max(0, x)); y = Math.min(100, Math.max(0, y));
+  w = Math.min(100 - x, w); h = Math.min(100 - y, h); // inside the picture
+  return w >= 0.2 && h >= 0.2 ? { x, y, w, h } : null;
+}
+/** Boxes inside the picture, no box without a size, and a region's box grown to hold everything placed in it (a region the model drew too small). Returns a copy. */
+export function tidyAnalysis(a) {
+  const copy = JSON.parse(JSON.stringify(a || {}));
+  const walk = (n, isItem) => {
+    n.box = cleanBox(n.box) || undefined;
+    if (isItem) return;
+    const kids = [];
+    for (const c of n.items || []) { walk(c, true); if (c.box) kids.push(c.box); }
+    for (const c of n.regions || []) { walk(c, false); if (c.box) kids.push(c.box); }
+    if (n.box && kids.length) {
+      const x0 = Math.min(n.box.x, ...kids.map((k) => k.x)), y0 = Math.min(n.box.y, ...kids.map((k) => k.y));
+      const x1 = Math.max(n.box.x + n.box.w, ...kids.map((k) => k.x + k.w)), y1 = Math.max(n.box.y + n.box.h, ...kids.map((k) => k.y + k.h));
+      n.box = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
+  };
+  for (const r of copy.regions || []) walk(r, false);
+  return copy;
+}
+
 // ---------- tree ----------
 const hex = (c) => (typeof c === "string" && /^#[0-9a-f]{3,8}$/i.test(c.trim()) ? c.trim() : null);
 const lum = (h) => { const m = /^#([0-9a-f]{6})$/i.exec(h || ""); if (!m) return null; const v = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
@@ -91,7 +120,8 @@ const PIC = new Set(["picture", "photo", "image", "logo", "chart", "illustration
 const TEXTY = new Set(["text", "heading", "link", "label"]);
 const rel = (b, p) => ({ left: (b.x - p.x) / p.w, top: (b.y - p.y) / p.h, width: b.w / p.w, height: b.h / p.h });
 
-export function pictureTree(a, { aspect = 1, manifest = null, fontFamily = "system-ui, sans-serif", baseWidth = 1200 } = {}) {
+export function pictureTree(a0, { aspect = 1, manifest = null, fontFamily = "system-ui, sans-serif", baseWidth = 1200 } = {}) {
+  const a = tidyAnalysis(a0);
   let id = 0;
   const K = 1; // sizes are given as if the picture were baseWidth wide; the host scales its container to baseWidth
   void aspect; void baseWidth;
@@ -153,9 +183,11 @@ const WEIGHTS = [["light", 300], ["normal", 400], ["medium", 500], ["semibold", 
 const RADII = { small: "sm", medium: "md", large: "xl", pill: "full" };
 const pct = (v) => Math.round(v * 100) / 100;
 
-export function pictureDocument(a, { aspect = 1.5, manifest = null } = {}) {
+export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
+  const a = tidyAnalysis(a0);
   let key = 0;
-  const place = (b, p) => ({ x: pct((b.x - p.x) / p.w * 100), y: pct((b.y - p.y) / p.h * 100), w: pct(b.w / p.w * 100), h: pct(b.h / p.h * 100) });
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const place = (b, p) => ({ x: pct(clamp((b.x - p.x) / p.w * 100, -100, 200)), y: pct(clamp((b.y - p.y) / p.h * 100, -100, 200)), w: pct(clamp(b.w / p.w * 100, 0.1, 100)), h: pct(clamp(b.h / p.h * 100, 0.1, 100)) });
   const fillProps = (f, st, kind, own) => {
     const out = {};
     const measured = f && (f.type !== "photo" || PIC.has(kind) || !hex(st.background));
@@ -222,7 +254,7 @@ export function pictureDocument(a, { aspect = 1.5, manifest = null } = {}) {
     const here = fillBase(r.fill) || hex(st.background) || under;
     const q = b;
     for (const it of r.items || []) { const x = item(it, q, here); if (x) kids.push(x); }
-    for (const s of r.regions || []) { const x = region(s, q, here); if (x) kids.push(x); }
+    for (const s of r.regions || []) { const x = region(s, q, here); if (Array.isArray(x)) kids.push(...x); else if (x) kids.push(x); }
     if (!r.box) return kids;
     const props = { ...place(b, p), positioned: true, ...look(st, "region") };
     Object.assign(props, fillProps(r.fill, st, "region", false));

@@ -321,7 +321,7 @@ for (const f of ["style.css", "tokens.css", "app.js", "hl.js", "ai-llm.js", "pre
 fs.copyFileSync(path.join(here, "data/manifest.json"), path.join(dist, "manifest.json"));
 fs.copyFileSync(path.join(here, "data/manifest-native.json"), path.join(dist, "manifest-native.json"));
 for (const d of ["kit", "fonts"]) fs.cpSync(path.join(here, d), path.join(dist, d), { recursive: true });
-for (const f of ["index.mjs", "src", "pkg-esm", "compiler-esm"]) {
+for (const f of ["index.mjs", "layout-registry.mjs", "layout-picture.mjs", "src", "pkg-esm", "compiler-esm"]) {
   const from = path.join(root, "packages/web", f);
   if (!fs.existsSync(from)) { console.error(`missing ${from}: run ./packages/web/build.sh first`); process.exit(1); }
   fs.cpSync(from, path.join(dist, "vendor/web", f), { recursive: true, filter: (p) => !p.endsWith(".d.ts") });
