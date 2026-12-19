@@ -23,7 +23,10 @@ export function catalog(manifest) {
   }).join("\n");
 }
 
+// A picture has no real addresses: a model's invented picture or link address (an avatar's src) is refused by the compiler's host policy, so it is not kept.
+const addressLike = (v) => typeof v === "string" && /^\s*(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(v) && !/^\s*(?:mailto|tel):/i.test(v);
 const fits = (p, v) => {
+  if (typeof v === "string" && addressLike(v)) return false;
   if (p.enum && !p.enum.includes(v)) return false;
   if (p.type === "array") return Array.isArray(v) && (p.items === "string" ? v.every((x) => typeof x === "string") : p.items === "number" ? v.every((x) => typeof x === "number") : false);
   if (p.type === "boolean") return typeof v === "boolean";
@@ -42,7 +45,7 @@ export function componentNode(item, manifest) {
   const props = {};
   for (const [k, v] of Object.entries((typeof want === "object" && want.props) || {})) {
     const p = def.props?.[k];
-    if (p && fits(p, v)) props[k] = v;
+    if (p && !/^(src|href|url|image|icon)$/i.test(k) && fits(p, v)) props[k] = v;
   }
   // an item's visible words fill the first text prop when the model gave none
   if (item.text && !Object.keys(props).length) {

@@ -18,6 +18,9 @@ ok(!leaves.includes("Column") && !leaves.includes("Grid") && !leaves.includes("M
 ok(catalog(manifest).split("\n").length === leaves.length, "one catalog line per component");
 const sel = componentNode({ component: { name: "Select", props: { options: ["a", "b"], bogus: 1, label: 5 } } }, manifest);
 ok(JSON.stringify(sel) === '{"name":"Select","props":{"options":["a","b"]}}', "unknown props and wrong types are dropped");
+const av = componentNode({ component: { name: "Avatar", props: { name: "Ada", src: "https://example.com/a.png" } } }, manifest);
+ok(av.props.name === "Ada" && !("src" in av.props), "an invented picture address (src) is dropped, so the host policy does not refuse the document");
+ok(componentNode({ component: { name: "Text", props: { text: "see https://x.dev now" } } }, manifest).props.text.includes("https://x.dev"), "words that merely contain an address are kept");
 ok(componentNode({ component: { name: "Nope" } }, manifest) === null && componentNode({ component: { name: "Column" } }, manifest) === null, "names that are not leaf components give null");
 ok(componentNode({ component: "Button", text: "Go" }, manifest).props.label === "Go", "visible words fill the first text prop");
 
