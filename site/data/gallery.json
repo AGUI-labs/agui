@@ -20,7 +20,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -65,7 +65,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:0e5d6f9af1f5ee019508234937f69467488b57c91c72d92c227e2a08f48502a9"
+    "contentHash": "sha256:256b193ac57e45357ddcb1c65e153d933592966af91fac8ce23e86231d67d600"
    }
   },
   {
@@ -79,7 +79,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -124,7 +124,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:547aa8b12bb54282f1f73b21014502cd6d0a5ed280d1ae5777a5e8f4c4f011e8"
+    "contentHash": "sha256:dc984d879c431146470f1b4954067e5bbc409a87beac0a43b3246d77d772eb35"
    }
   },
   {
@@ -138,7 +138,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -183,7 +183,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:a469d5a6aa9773afde36485b3325912622b7fd3519bab314dfe4af5cd0802824"
+    "contentHash": "sha256:118f8571822b9e7d668059a8ff26dd55dcee02e491ede454db502c2a4e989a3e"
    }
   },
   {
@@ -197,7 +197,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -293,7 +293,7 @@
       "source": "/root/children/3/children/0"
      }
     ],
-    "contentHash": "sha256:0ff08d11170b00a0abc26c1f9eaee1d7352d219e4518bb4745f4b061e8b32473"
+    "contentHash": "sha256:760c00de39cb9b17230fc750cccbe6bfa5ca9b2114d85e53b9a0bac8eaa2e791"
    }
   },
   {
@@ -307,7 +307,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -347,7 +347,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:c90fbec2b143f6fb8a323c19d6a2cf069a8b362da2d15a7ffb9f89a8d1771289"
+    "contentHash": "sha256:0c20dcca750798eeff0bfedd88b4820df51aeb97b82664bd2754df5af02fb07f"
    }
   },
   {
@@ -361,7 +361,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -403,7 +403,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:f1ec0aec84f39fb2d19eb720c36c9906b9f693f9564a889ab5deac9d42a795ca"
+    "contentHash": "sha256:a022b0e43534ebc4a4b20d7de8f8ec7d79ba7780ebb6aabd6841dddc6da127f8"
    }
   },
   {
@@ -417,7 +417,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -474,7 +474,7 @@
       "source": "/root/children/1/children/0"
      }
     ],
-    "contentHash": "sha256:ad7bd7fd41fc3be2da49e240943a92345e72c8e65e5f4351df23255a7cff8c2a"
+    "contentHash": "sha256:e256c76bae38d6c29266d3a51273e411c92bfb80a686bef5f9b83b23d7f924ce"
    }
   },
   {
@@ -488,7 +488,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -580,7 +580,7 @@
       "source": "/root/children/1/children/1"
      }
     ],
-    "contentHash": "sha256:c1d8ee1a6f731fcefa8368969de87281e5edc69964b45bd744ff8ae3c5e30e8c"
+    "contentHash": "sha256:2ed85f34723db898d373c85c2e5d5763f9e66310377de31780cbefc62ce30f42"
    }
   },
   {
@@ -594,7 +594,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -734,7 +734,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:27f90a288b3ac01ca92cec34a791a3987dd43e3efc0f7f997361a07bb04c77c5"
+    "contentHash": "sha256:04a679dfdb5ecfcdf4ffa2420db25485027227bb9b52be7ad5286ef38e5db833"
    }
   },
   {
@@ -748,7 +748,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -793,7 +793,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:7688210e87e5562f828a3ca67389d577fd57091fd3ae2e0bad3584c981d1005b"
+    "contentHash": "sha256:6792244eac604dbbe483923f08989ef070c5c0d17f8eb200ff6c2a891eb61355"
    }
   },
   {
@@ -807,7 +807,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -885,7 +885,7 @@
       "source": "/root/children/0"
      }
     ],
-    "contentHash": "sha256:af81e44a803e3aab414d57f6f47a784baa8c6345d8523c7be5fb0e96075aedcf"
+    "contentHash": "sha256:5fadfa1067bd45b17b918c21e2cdd5bcc160cbc6b5c12c5a2b92e507823589e5"
    }
   },
   {
@@ -899,7 +899,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -914,7 +914,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:bff9dca3b27faa9019a5f2a693e9138f0109d6e3e9324171d3fd9278d97ec25a"
+    "contentHash": "sha256:e34ca770db37598728afc6493aab55c3f33f1cebac8f44a95faffd37723f763d"
    }
   },
   {
@@ -928,7 +928,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -976,7 +976,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:30fd58fa2cc318c4b97cc0a005249a186cbed426148ef5e643d4c7f91c1f1dcd"
+    "contentHash": "sha256:208a2cad2b95209f2e9bb9aafd7b537c540f09e9201449c243d6bf49cabeb9cb"
    }
   },
   {
@@ -990,7 +990,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -1058,7 +1058,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:2d7ba0d042d65310032761b0cef474f35ff44bc45ae0638bd290c1c075b955d0"
+    "contentHash": "sha256:7870f87df0b4cbe76fa12aec8f15a52bed8f1a7b17552730d81e8fbd6b314e8f"
    }
   },
   {
@@ -1072,7 +1072,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -1107,7 +1107,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:948d03664450363ee147a6a30c571c2faaca77fbfe2aa38b23ea0f5f550b9b0c"
+    "contentHash": "sha256:04d21264fe18b99e885b4f918dc33b51a17f826b35ca40b7b47169d0cf6480d0"
    }
   },
   {
@@ -1121,7 +1121,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -1169,7 +1169,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:d081565a6053d3a4eb2d9beda805a0a25eb667d228f85ecfe63a1741d921bf24"
+    "contentHash": "sha256:4d7e587bc3a4e804818a61d6956caa2d9e4e190b63f9f6c507bf49601b25ab50"
    }
   },
   {
@@ -1183,7 +1183,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -1202,7 +1202,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:178ecab96e24b9a66b8b517bed4be07182ae5bae5b19c98fa823bc80f8ccbdd1"
+    "contentHash": "sha256:7478163ebbe0c22831bcc98acc91d23472a13469a2178134eadfc902fc7208df"
    }
   },
   {
@@ -1216,7 +1216,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -1232,7 +1232,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:bd4388719ce959823c4df65f019dc9c06536d27eaa367b2ea93023ffd342d82f"
+    "contentHash": "sha256:12fae2ed22b483ca93b4e37513a09e691b48f81558a9087d963357d1cea6296e"
    }
   },
   {
@@ -1246,7 +1246,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -1350,7 +1350,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:57b4324d9f9b10e9f945edc7c0db4b657b6a234b11551a7868ee26314ee6e796"
+    "contentHash": "sha256:a16cc3e55b3dc844ee56d5b10746759ff9f52dc134ced4cc685ccb04b9ea5e2d"
    }
   },
   {
@@ -1364,7 +1364,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -1540,7 +1540,7 @@
       "source": "/root/children/3"
      }
     ],
-    "contentHash": "sha256:0352377e016fd42da3bb36b1f7850859c7a545637fe2753c322092a39dd4e995"
+    "contentHash": "sha256:95aa9228ea5433b369bb4cffb40c87e94b2c5de95bb1d3c2ac770a3f71665dcc"
    }
   },
   {
@@ -1554,7 +1554,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -1621,7 +1621,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:f7ac13ad25e3ecbb5207181349f35f7e28f55794709cc35f60a6af3b78a4a335"
+    "contentHash": "sha256:e8b80564b4577ae0a1c136904f30e824c0e91a5a60d3f98ce30adff7e315eb58"
    }
   },
   {
@@ -1635,7 +1635,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -1700,7 +1700,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:703f76472f4c5933bf4d384a30c5d8ccbee9ae439958cd79bc530aa697bf5f3b"
+    "contentHash": "sha256:9b77ff14c98aa9be42e70b972d7afc97ea10e583a63d36b7713b5d3a8eed6702"
    }
   },
   {
@@ -1714,7 +1714,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -1783,7 +1783,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:48679b1198a39060fb05ac6a0ed6bc41deff8006abb0cdd2a341fe14ec15f2a4"
+    "contentHash": "sha256:0f2d1c49d24f1b538d9d0a7b96c85168703a9a26c5de2312c16cc878c51443d0"
    }
   },
   {
@@ -1797,7 +1797,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -1900,7 +1900,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:19ded995b131008da34a948846a7c2038f099e2753fa6430aaa194004b11ef78"
+    "contentHash": "sha256:29e1c6c2fc3c33543ba6509159d57c53434120f8fb3103ac141f1ccf0f1b6083"
    }
   },
   {
@@ -1914,7 +1914,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -1995,7 +1995,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:9a0687dab47b0db0b7da350d691d715eab6eba15bcfb08e804944a3a17363b17"
+    "contentHash": "sha256:3c55ffeb0f893d54df2894d396215fbefcd581bf80351f38d7d1a5a0412c3b34"
    }
   },
   {
@@ -2009,7 +2009,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -2044,7 +2044,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:f037a248f54f3dea45543c19fa06b5632c4dc875ff599b40d34d9668451baf2c"
+    "contentHash": "sha256:283d4db91b1d2ebe81ea284638efb07661660b3db78149e1a411dd8611a0dea0"
    }
   },
   {
@@ -2058,7 +2058,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -2133,7 +2133,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:db431ed058479f3dbe75d3cb973545591a56e0ee5281a6aaef26c21a6cf9e978"
+    "contentHash": "sha256:fd45439d2ed1d6700b740d2b5f03a87e5f13f553d8178952400bd5be3c6d7239"
    }
   },
   {
@@ -2147,7 +2147,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -2177,7 +2177,7 @@
       "source": "/root/children/0"
      }
     ],
-    "contentHash": "sha256:a1d870223d04547cde5988995edd2401b34545b4e2b08406f328b994ab6d6c56"
+    "contentHash": "sha256:d5bbe9297a839dbd56d5032d4fbc876c136cc217a693c519e8429e9bd04b1791"
    }
   },
   {
@@ -2191,7 +2191,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -2291,7 +2291,7 @@
       "source": "/root/children/1/children/1"
      }
     ],
-    "contentHash": "sha256:b404a3ae4d0ec4f98622054422cb6c819f440c632a9ce2329ed7ac56a5b99fa0"
+    "contentHash": "sha256:b5b2ee2f0ad39377c3f36f0af1784b81c975d2d9e2301630118f34486dc1f6b5"
    }
   },
   {
@@ -2305,7 +2305,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -2352,7 +2352,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:5913f7180c2a5001e4e52ed50aca6a48a6c9534384244f660c4f8058476f9890"
+    "contentHash": "sha256:2203f69f9f271f328870364edaadeca0252eb580965f027d4a54600e800533ff"
    }
   },
   {
@@ -2366,7 +2366,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -2472,7 +2472,7 @@
       "source": "/root/children/3"
      }
     ],
-    "contentHash": "sha256:2d07257b1fc566ce6fdbbba78614890951daef9b1f5b9728b157bcf313eaf1e9"
+    "contentHash": "sha256:e84e4b73ec3292d042fab6f3047c3eacf3baa32aea9e8e62f8c29effe09ec89c"
    }
   },
   {
@@ -2486,7 +2486,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -2537,7 +2537,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:ff7fd527005d7609cbd6acb6d8b4d4b0e6a1a2772dddc02abf55ce866c10b527"
+    "contentHash": "sha256:6f8c46345aadad2a8180de0a8e7f09c53f01a1c32667ca9251975e2fe47d7e65"
    }
   },
   {
@@ -2551,7 +2551,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -2567,7 +2567,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:00591a73b62c81fbf69a0c72cea42e0273f69cc4e2002480d939f96cb46e4771"
+    "contentHash": "sha256:c622958154abd46e00a188913cb4f9b46ad7156a3260ab0728dd710162599eb5"
    }
   },
   {
@@ -2581,7 +2581,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -2653,7 +2653,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:b440612847b9f18d507b15cc674731b0caf0c0cff93b1b03c765f4aca0e91d04"
+    "contentHash": "sha256:f6ff9a5bd5bdb4cd6e9458517fc551aa31b4fdc3c0f815bc0367a4449a67a717"
    }
   },
   {
@@ -2667,7 +2667,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -2731,7 +2731,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:d1804415ae36f7d864f40e8351cd1d88b55304a59d4af1d55129453e110ac18d"
+    "contentHash": "sha256:2ed324764119571102b60e050d70f9ae0c75af6f078a3db39e2a7bac022a490f"
    }
   },
   {
@@ -2745,7 +2745,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -2825,7 +2825,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:a1508ab18a19458eb722840504f45c30ee0d5546f70f3cb8a7a133e5bea7c429"
+    "contentHash": "sha256:b7816b90624863d2a2177d8f6491844f607d923b978e66f16bc6ac5d1e4335aa"
    }
   },
   {
@@ -2839,7 +2839,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -2861,7 +2861,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:7c05fa423d5a822ed5dfb6ce748083897e198837475d9fc62fedf18a12795c7d"
+    "contentHash": "sha256:c7c1487d6122be02b9d70e51ba6713eef5a9513c1420d39537082969950e3f0b"
    }
   },
   {
@@ -2875,7 +2875,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -2915,7 +2915,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:e3337aabac175c1a7cf86d496427a798a0c73c903511f23207a6b5cd0e1fc391"
+    "contentHash": "sha256:a3fa0fd9b8e7aa621276a15eab6b2ba0c6b2a12347e4911e931c25569dae6d38"
    }
   },
   {
@@ -2929,7 +2929,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -2948,7 +2948,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:6ae037b9c008d1c49f73fb135dd3fd571f8223bfeb020af85b1e199b1f49440b"
+    "contentHash": "sha256:116afc98f36fc483f563a5a6e865dfcb57148d5fe1331b53bc132a5712e91ebd"
    }
   },
   {
@@ -2962,7 +2962,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -3032,7 +3032,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:d6d3bf3f8d3694c4935f3caa25633cb7b56197b7e0020b6247a9a91d4cb33384"
+    "contentHash": "sha256:65638c311483238b1a1f19de352048f79bb3097c089466ef9455b40a75542193"
    }
   },
   {
@@ -3046,7 +3046,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -3076,7 +3076,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:7a8d0f44cc79ed0702eec075b093e3b8bf2dc955f475802f9a78dde5b2bc7616"
+    "contentHash": "sha256:5222543a4b72934e8076899057583c6a8e5b9796751e287084bfcb5256cafd6b"
    }
   },
   {
@@ -3090,7 +3090,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -3159,7 +3159,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:749d92d156d129f2683990ff2ed64449d0eb4a0aa15951416ea8848148ca03bc"
+    "contentHash": "sha256:f21b05c987e4fec3fb08329dfb13ec8249da3be1aabf165790f46a4e1ac19ea4"
    }
   },
   {
@@ -3173,7 +3173,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -3200,7 +3200,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:75d360d1e730d057aab624f80cfd3229a2ddf0aa6850a77b2dcb0d0a6519a7ae"
+    "contentHash": "sha256:03cace8e6c7a0d112dea2456bf3b2bfe87bf4af5298093f6ae16311ba3c32be3"
    }
   },
   {
@@ -3214,7 +3214,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -3291,7 +3291,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:4fdc0394ff40e5a98c7f448f5d16162bcc614a38c2ad970a7028f9a675ffbf59"
+    "contentHash": "sha256:041e5c0bd6f8b4fc23be7cd31b3095ef603ce6aef928fb978ffcaeafb0130689"
    }
   },
   {
@@ -3305,7 +3305,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -3366,7 +3366,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:43a0c3cb582ecfaa1b06fab3fa0513ee2c7f1e87bf02ab281580156c9a0c08c5"
+    "contentHash": "sha256:707d859f86fec71f0cc8e68c89fb3c4cdcd4f76165a799ff5e72bf149c6ccd67"
    }
   },
   {
@@ -3380,7 +3380,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -3396,7 +3396,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:446a51a0e6041bb8343f26e8b823f8fbabbc0354b550a83d9fcf0f4aa4e7fc07"
+    "contentHash": "sha256:6ca225a126bc3299a45a579a99d345d1ddcc3ad82a7c70ed3f47bac08b5e99f2"
    }
   },
   {
@@ -3410,7 +3410,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -3429,7 +3429,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:935f28430ce74a4ca2202bc533655fc430eb33f5febe33656969e6ed48eb0ad8"
+    "contentHash": "sha256:2b3846c4b0a75753a40fd6e9d9a3e9b91fdf0459a0bee9c9c6df5990acad315d"
    }
   },
   {
@@ -3443,7 +3443,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -3544,7 +3544,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:0ea19b0270b643c1bb6b52b997c9b65eab27a8887fbdce46dbc6a921071b09ed"
+    "contentHash": "sha256:cee87ea167bc60370ed1d682920f124015b718bb5668108015d0130cb35d5a8c"
    }
   },
   {
@@ -3558,7 +3558,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -3576,7 +3576,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:56b07831c43798177e5db126577cbcfaa0dbaf7e2f9e5d786f9c9a4e610b56d7"
+    "contentHash": "sha256:ea0d8c3f4a32c2d87b56b84efc58b9665406dda4e9d8b37c3891af2b032d81fc"
    }
   },
   {
@@ -3590,7 +3590,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -3651,7 +3651,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:9e9858618484e90f37eb545efa1085050ab9e6b4ea5f995c1b7fa3ae18953b65"
+    "contentHash": "sha256:ec664c8c67631c59d1322f8717d35b9d8ca1cd1c01a4568f71bc7a8a5f2815b4"
    }
   },
   {
@@ -3665,7 +3665,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -3740,7 +3740,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:0191dfdcc906c6c00c552aceebf904f7e1fcfbf20b9ee6ecdd24d20e69002d47"
+    "contentHash": "sha256:c6b27094e0c3298cde9d27171cf61cef0d6126926094217c1b8d1c88be983f79"
    }
   },
   {
@@ -3754,7 +3754,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -3848,7 +3848,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:e204a759d6da42497d64d1772d1efdaa8f93ddee6fc02d6ee47d209160ad101c"
+    "contentHash": "sha256:452a627b9e0c5cd05f58bd6e991e5a70a367de9c1c31228b60be35dbbcf46eba"
    }
   },
   {
@@ -3862,7 +3862,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -3961,7 +3961,7 @@
       "source": "/root/children/1/children/1"
      }
     ],
-    "contentHash": "sha256:b0f70ea8deb2bea69e381055ed8bb695835cbda3335cfab4fef707297ed1d713"
+    "contentHash": "sha256:072a9fcbf8d41e8274ec853c46c9cc8add986e45479572b9b7a8628fc965314b"
    }
   },
   {
@@ -3975,7 +3975,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -4105,7 +4105,662 @@
       "source": "/root/children/4"
      }
     ],
-    "contentHash": "sha256:c0ad224467d9ad46a06f7576d28a6f75e41aa2a1508b047c9b49e5ace9d9a6b6"
+    "contentHash": "sha256:f848e9b4cfb3a1e6de1b2c4daae561a824f8ccb8a17984dc1848fd654d8f6e84"
+   }
+  },
+  {
+   "name": "Navbar",
+   "group": "Layout",
+   "about": "The top bar of a page: brand, links, one button. Links go to https, mailto, a path or #section.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Navbar\",\n    \"props\": {\n      \"brand\": \"Acme\",\n      \"links\": [\n        {\n          \"label\": \"Features\",\n          \"href\": \"#features\"\n        },\n        {\n          \"label\": \"Pricing\",\n          \"href\": \"#pricing\"\n        },\n        {\n          \"label\": \"Docs\",\n          \"href\": \"/docs\"\n        }\n      ],\n      \"actionLabel\": \"Sign up\",\n      \"actionHref\": \"#signup\"\n    }\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Navbar",
+      "parent": null,
+      "props": {
+       "actionHref": "#signup",
+       "actionLabel": "Sign up",
+       "brand": "Acme",
+       "links": [
+        {
+         "href": "#features",
+         "label": "Features"
+        },
+        {
+         "href": "#pricing",
+         "label": "Pricing"
+        },
+        {
+         "href": "/docs",
+         "label": "Docs"
+        }
+       ],
+       "sticky": false
+      },
+      "source": "/root"
+     }
+    ],
+    "contentHash": "sha256:abf4a2eb39a3a4af6e776ea3f3783b6c0215fd45ea63fab33cfb2c3333c6aae3"
+   }
+  },
+  {
+   "name": "Hero",
+   "group": "Layout",
+   "about": "The opening of a landing page. Buttons are links when they have an href, otherwise they fire primary and secondary.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"state\": {\n    \"clicked\": {\n      \"type\": \"string\",\n      \"initial\": \"\"\n    }\n  },\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Column\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"Hero\",\n        \"props\": {\n          \"badge\": \"New in 2.0\",\n          \"title\": \"Ship your product faster\",\n          \"subtitle\": \"Acme gives small teams the tools big teams use, without the setup.\",\n          \"primaryLabel\": \"Get started\",\n          \"secondaryLabel\": \"See how it works\",\n          \"secondaryHref\": \"#how\"\n        },\n        \"on\": {\n          \"primary\": [\n            {\n              \"action\": \"state.set\",\n              \"target\": \"clicked\",\n              \"value\": \"Get started pressed\"\n            }\n          ]\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": {\n            \"fn\": \"concat\",\n            \"args\": [\n              \"Last action: \",\n              {\n                \"bind\": \"state.clicked\"\n              }\n            ]\n          }\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
+     }
+    },
+    "state": {
+     "clicked": {
+      "initial": "",
+      "type": "string"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Column",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "Hero",
+      "parent": 0,
+      "props": {
+       "align": "center",
+       "badge": "New in 2.0",
+       "primaryLabel": "Get started",
+       "secondaryHref": "#how",
+       "secondaryLabel": "See how it works",
+       "subtitle": "Acme gives small teams the tools big teams use, without the setup.",
+       "title": "Ship your product faster"
+      },
+      "on": {
+       "primary": [
+        {
+         "action": "state.set",
+         "target": "clicked",
+         "value": "Get started pressed"
+        }
+       ]
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": {
+        "args": [
+         "Last action: ",
+         {
+          "bind": "state.clicked"
+         }
+        ],
+        "fn": "concat"
+       }
+      },
+      "source": "/root/children/1"
+     }
+    ],
+    "contentHash": "sha256:c371b52e77941b60bd5aaa2527caad85a94b3b24b9a93fb4206f8850873dd77a"
+   }
+  },
+  {
+   "name": "Section",
+   "group": "Layout",
+   "about": "A full width band with a heading and your content: the building block of a landing page. This one is a whole page: Navbar, Hero, three features, two plans, a quote and a call to action.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Column\",\n    \"props\": {\n      \"gap\": \"sm\"\n    },\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"Navbar\",\n        \"props\": {\n          \"brand\": \"Acme\",\n          \"links\": [\n            {\n              \"label\": \"Features\",\n              \"href\": \"#features\"\n            },\n            {\n              \"label\": \"Pricing\",\n              \"href\": \"#pricing\"\n            }\n          ],\n          \"actionLabel\": \"Sign up\",\n          \"actionHref\": \"#signup\",\n          \"sticky\": false\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Hero\",\n        \"props\": {\n          \"badge\": \"New\",\n          \"title\": \"Plan, build and ship in one place\",\n          \"subtitle\": \"Acme brings your tasks, docs and releases together so nothing gets lost.\",\n          \"primaryLabel\": \"Start free\",\n          \"primaryHref\": \"#signup\",\n          \"secondaryLabel\": \"Talk to sales\",\n          \"secondaryHref\": \"mailto:hello@example.com\",\n          \"align\": \"center\"\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Section\",\n        \"props\": {\n          \"title\": \"Everything you need\",\n          \"subtitle\": \"Three things teams ask us for most.\",\n          \"tone\": \"muted\"\n        },\n        \"children\": [\n          {\n            \"kind\": \"component\",\n            \"name\": \"Grid\",\n            \"props\": {\n              \"columns\": 3,\n              \"gap\": \"md\"\n            },\n            \"children\": [\n              {\n                \"kind\": \"component\",\n                \"name\": \"Feature\",\n                \"props\": {\n                  \"icon\": \"⚡\",\n                  \"title\": \"Fast\",\n                  \"text\": \"Pages load in a blink, even with thousands of items.\"\n                }\n              },\n              {\n                \"kind\": \"component\",\n                \"name\": \"Feature\",\n                \"props\": {\n                  \"icon\": \"🔒\",\n                  \"title\": \"Private\",\n                  \"text\": \"Your data stays yours. Export or delete it any time.\"\n                }\n              },\n              {\n                \"kind\": \"component\",\n                \"name\": \"Feature\",\n                \"props\": {\n                  \"icon\": \"🤝\",\n                  \"title\": \"Together\",\n                  \"text\": \"Comment, assign and review without leaving the page.\"\n                }\n              }\n            ]\n          }\n        ]\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Section\",\n        \"props\": {\n          \"title\": \"Simple pricing\",\n          \"subtitle\": \"Start free. Upgrade when you grow.\"\n        },\n        \"children\": [\n          {\n            \"kind\": \"component\",\n            \"name\": \"Grid\",\n            \"props\": {\n              \"columns\": 2,\n              \"gap\": \"lg\"\n            },\n            \"children\": [\n              {\n                \"kind\": \"component\",\n                \"name\": \"PricingPlan\",\n                \"props\": {\n                  \"name\": \"Free\",\n                  \"price\": \"$0\",\n                  \"period\": \"/month\",\n                  \"description\": \"For trying it out.\",\n                  \"features\": [\n                    \"3 projects\",\n                    \"Basic reports\"\n                  ],\n                  \"ctaLabel\": \"Start free\",\n                  \"ctaHref\": \"#signup\"\n                }\n              },\n              {\n                \"kind\": \"component\",\n                \"name\": \"PricingPlan\",\n                \"props\": {\n                  \"name\": \"Pro\",\n                  \"price\": \"$19\",\n                  \"period\": \"/month\",\n                  \"description\": \"For growing teams.\",\n                  \"features\": [\n                    \"Unlimited projects\",\n                    \"Advanced reports\",\n                    \"Priority support\"\n                  ],\n                  \"ctaLabel\": \"Go Pro\",\n                  \"ctaHref\": \"#signup\",\n                  \"highlighted\": true,\n                  \"badge\": \"Most popular\"\n                }\n              }\n            ]\n          }\n        ]\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Section\",\n        \"props\": {\n          \"title\": \"Loved by teams\",\n          \"tone\": \"muted\"\n        },\n        \"children\": [\n          {\n            \"kind\": \"component\",\n            \"name\": \"Testimonial\",\n            \"props\": {\n              \"quote\": \"We moved our whole release process here in a week.\",\n              \"name\": \"Priya Shah\",\n              \"role\": \"Engineering lead, Northwind\"\n            }\n          }\n        ]\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"CallToAction\",\n        \"props\": {\n          \"title\": \"Ready to ship faster?\",\n          \"text\": \"Join thousands of teams already on Acme.\",\n          \"buttonLabel\": \"Start free\",\n          \"buttonHref\": \"#signup\"\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Column",
+      "parent": null,
+      "props": {
+       "gap": "sm"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "Navbar",
+      "parent": 0,
+      "props": {
+       "actionHref": "#signup",
+       "actionLabel": "Sign up",
+       "brand": "Acme",
+       "links": [
+        {
+         "href": "#features",
+         "label": "Features"
+        },
+        {
+         "href": "#pricing",
+         "label": "Pricing"
+        }
+       ],
+       "sticky": false
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "Hero",
+      "parent": 0,
+      "props": {
+       "align": "center",
+       "badge": "New",
+       "primaryHref": "#signup",
+       "primaryLabel": "Start free",
+       "secondaryHref": "mailto:hello@example.com",
+       "secondaryLabel": "Talk to sales",
+       "subtitle": "Acme brings your tasks, docs and releases together so nothing gets lost.",
+       "title": "Plan, build and ship in one place"
+      },
+      "source": "/root/children/1"
+     },
+     {
+      "key": "@/root/children/2",
+      "kind": "component",
+      "name": "Section",
+      "parent": 0,
+      "props": {
+       "align": "center",
+       "subtitle": "Three things teams ask us for most.",
+       "title": "Everything you need",
+       "tone": "muted"
+      },
+      "source": "/root/children/2"
+     },
+     {
+      "key": "@/root/children/2/children/0",
+      "kind": "component",
+      "name": "Grid",
+      "parent": 3,
+      "props": {
+       "columns": 3,
+       "gap": "md"
+      },
+      "source": "/root/children/2/children/0"
+     },
+     {
+      "key": "@/root/children/2/children/0/children/0",
+      "kind": "component",
+      "name": "Feature",
+      "parent": 4,
+      "props": {
+       "icon": "⚡",
+       "text": "Pages load in a blink, even with thousands of items.",
+       "title": "Fast"
+      },
+      "source": "/root/children/2/children/0/children/0"
+     },
+     {
+      "key": "@/root/children/2/children/0/children/1",
+      "kind": "component",
+      "name": "Feature",
+      "parent": 4,
+      "props": {
+       "icon": "🔒",
+       "text": "Your data stays yours. Export or delete it any time.",
+       "title": "Private"
+      },
+      "source": "/root/children/2/children/0/children/1"
+     },
+     {
+      "key": "@/root/children/2/children/0/children/2",
+      "kind": "component",
+      "name": "Feature",
+      "parent": 4,
+      "props": {
+       "icon": "🤝",
+       "text": "Comment, assign and review without leaving the page.",
+       "title": "Together"
+      },
+      "source": "/root/children/2/children/0/children/2"
+     },
+     {
+      "key": "@/root/children/3",
+      "kind": "component",
+      "name": "Section",
+      "parent": 0,
+      "props": {
+       "align": "center",
+       "subtitle": "Start free. Upgrade when you grow.",
+       "title": "Simple pricing",
+       "tone": "default"
+      },
+      "source": "/root/children/3"
+     },
+     {
+      "key": "@/root/children/3/children/0",
+      "kind": "component",
+      "name": "Grid",
+      "parent": 8,
+      "props": {
+       "columns": 2,
+       "gap": "lg"
+      },
+      "source": "/root/children/3/children/0"
+     },
+     {
+      "key": "@/root/children/3/children/0/children/0",
+      "kind": "component",
+      "name": "PricingPlan",
+      "parent": 9,
+      "props": {
+       "ctaHref": "#signup",
+       "ctaLabel": "Start free",
+       "description": "For trying it out.",
+       "features": [
+        "3 projects",
+        "Basic reports"
+       ],
+       "highlighted": false,
+       "name": "Free",
+       "period": "/month",
+       "price": "$0"
+      },
+      "source": "/root/children/3/children/0/children/0"
+     },
+     {
+      "key": "@/root/children/3/children/0/children/1",
+      "kind": "component",
+      "name": "PricingPlan",
+      "parent": 9,
+      "props": {
+       "badge": "Most popular",
+       "ctaHref": "#signup",
+       "ctaLabel": "Go Pro",
+       "description": "For growing teams.",
+       "features": [
+        "Unlimited projects",
+        "Advanced reports",
+        "Priority support"
+       ],
+       "highlighted": true,
+       "name": "Pro",
+       "period": "/month",
+       "price": "$19"
+      },
+      "source": "/root/children/3/children/0/children/1"
+     },
+     {
+      "key": "@/root/children/4",
+      "kind": "component",
+      "name": "Section",
+      "parent": 0,
+      "props": {
+       "align": "center",
+       "title": "Loved by teams",
+       "tone": "muted"
+      },
+      "source": "/root/children/4"
+     },
+     {
+      "key": "@/root/children/4/children/0",
+      "kind": "component",
+      "name": "Testimonial",
+      "parent": 12,
+      "props": {
+       "name": "Priya Shah",
+       "quote": "We moved our whole release process here in a week.",
+       "role": "Engineering lead, Northwind"
+      },
+      "source": "/root/children/4/children/0"
+     },
+     {
+      "key": "@/root/children/5",
+      "kind": "component",
+      "name": "CallToAction",
+      "parent": 0,
+      "props": {
+       "buttonHref": "#signup",
+       "buttonLabel": "Start free",
+       "text": "Join thousands of teams already on Acme.",
+       "title": "Ready to ship faster?"
+      },
+      "source": "/root/children/5"
+     }
+    ],
+    "contentHash": "sha256:d25ca5a9950e5726615eb944a620f49ed50d04cb09649e4bf026ce9b970a9808"
+   }
+  },
+  {
+   "name": "Feature",
+   "group": "Layout",
+   "about": "One selling point with an emoji icon. Place several in a Grid with columns 3.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Grid\",\n    \"props\": {\n      \"columns\": 3,\n      \"gap\": \"md\"\n    },\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"Feature\",\n        \"props\": {\n          \"icon\": \"⚡\",\n          \"title\": \"Fast\",\n          \"text\": \"Loads in a blink.\"\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Feature\",\n        \"props\": {\n          \"icon\": \"🔒\",\n          \"title\": \"Private\",\n          \"text\": \"Your data stays yours.\"\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Feature\",\n        \"props\": {\n          \"icon\": \"🤝\",\n          \"title\": \"Together\",\n          \"text\": \"Work side by side.\"\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Grid",
+      "parent": null,
+      "props": {
+       "columns": 3,
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "Feature",
+      "parent": 0,
+      "props": {
+       "icon": "⚡",
+       "text": "Loads in a blink.",
+       "title": "Fast"
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "Feature",
+      "parent": 0,
+      "props": {
+       "icon": "🔒",
+       "text": "Your data stays yours.",
+       "title": "Private"
+      },
+      "source": "/root/children/1"
+     },
+     {
+      "key": "@/root/children/2",
+      "kind": "component",
+      "name": "Feature",
+      "parent": 0,
+      "props": {
+       "icon": "🤝",
+       "text": "Work side by side.",
+       "title": "Together"
+      },
+      "source": "/root/children/2"
+     }
+    ],
+    "contentHash": "sha256:8533a0ae3ee397b8be431d645b60e3ee8528fbdb16c58f0164c181c582086895"
+   }
+  },
+  {
+   "name": "PricingPlan",
+   "group": "Layout",
+   "about": "One price option. Mark the best one highlighted. Without ctaHref the button fires choose.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"state\": {\n    \"picked\": {\n      \"type\": \"string\",\n      \"initial\": \"None yet\"\n    }\n  },\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Column\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"Grid\",\n        \"props\": {\n          \"columns\": 2,\n          \"gap\": \"lg\"\n        },\n        \"children\": [\n          {\n            \"kind\": \"component\",\n            \"name\": \"PricingPlan\",\n            \"props\": {\n              \"name\": \"Free\",\n              \"price\": \"$0\",\n              \"period\": \"/month\",\n              \"features\": [\n                \"3 projects\",\n                \"Basic reports\"\n              ],\n              \"ctaLabel\": \"Pick Free\"\n            },\n            \"on\": {\n              \"choose\": [\n                {\n                  \"action\": \"state.set\",\n                  \"target\": \"picked\",\n                  \"value\": \"Free\"\n                }\n              ]\n            }\n          },\n          {\n            \"kind\": \"component\",\n            \"name\": \"PricingPlan\",\n            \"props\": {\n              \"name\": \"Pro\",\n              \"price\": \"$19\",\n              \"period\": \"/month\",\n              \"features\": [\n                \"Unlimited projects\",\n                \"Priority support\"\n              ],\n              \"ctaLabel\": \"Pick Pro\",\n              \"highlighted\": true,\n              \"badge\": \"Most popular\"\n            },\n            \"on\": {\n              \"choose\": [\n                {\n                  \"action\": \"state.set\",\n                  \"target\": \"picked\",\n                  \"value\": \"Pro\"\n                }\n              ]\n            }\n          }\n        ]\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": {\n            \"fn\": \"concat\",\n            \"args\": [\n              \"Chosen: \",\n              {\n                \"bind\": \"state.picked\"\n              }\n            ]\n          }\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
+     }
+    },
+    "state": {
+     "picked": {
+      "initial": "None yet",
+      "type": "string"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Column",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "Grid",
+      "parent": 0,
+      "props": {
+       "columns": 2,
+       "gap": "lg"
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/0/children/0",
+      "kind": "component",
+      "name": "PricingPlan",
+      "parent": 1,
+      "props": {
+       "ctaLabel": "Pick Free",
+       "features": [
+        "3 projects",
+        "Basic reports"
+       ],
+       "highlighted": false,
+       "name": "Free",
+       "period": "/month",
+       "price": "$0"
+      },
+      "on": {
+       "choose": [
+        {
+         "action": "state.set",
+         "target": "picked",
+         "value": "Free"
+        }
+       ]
+      },
+      "source": "/root/children/0/children/0"
+     },
+     {
+      "key": "@/root/children/0/children/1",
+      "kind": "component",
+      "name": "PricingPlan",
+      "parent": 1,
+      "props": {
+       "badge": "Most popular",
+       "ctaLabel": "Pick Pro",
+       "features": [
+        "Unlimited projects",
+        "Priority support"
+       ],
+       "highlighted": true,
+       "name": "Pro",
+       "period": "/month",
+       "price": "$19"
+      },
+      "on": {
+       "choose": [
+        {
+         "action": "state.set",
+         "target": "picked",
+         "value": "Pro"
+        }
+       ]
+      },
+      "source": "/root/children/0/children/1"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": {
+        "args": [
+         "Chosen: ",
+         {
+          "bind": "state.picked"
+         }
+        ],
+        "fn": "concat"
+       }
+      },
+      "source": "/root/children/1"
+     }
+    ],
+    "contentHash": "sha256:6a7cdc3afde0e50baf15f27a0e2c9f81c170216e8ca8bac334df4ea33f6319b2"
+   }
+  },
+  {
+   "name": "Testimonial",
+   "group": "Layout",
+   "about": "A customer quote. Without an avatar picture the person's initials show.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Testimonial\",\n    \"props\": {\n      \"quote\": \"We moved our whole release process here in a week.\",\n      \"name\": \"Priya Shah\",\n      \"role\": \"Engineering lead, Northwind\"\n    }\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Testimonial",
+      "parent": null,
+      "props": {
+       "name": "Priya Shah",
+       "quote": "We moved our whole release process here in a week.",
+       "role": "Engineering lead, Northwind"
+      },
+      "source": "/root"
+     }
+    ],
+    "contentHash": "sha256:9a5db9150586f916cdebad36e3ad6bf7ee1286baae96955e3cbda1a669154a58"
+   }
+  },
+  {
+   "name": "CallToAction",
+   "group": "Layout",
+   "about": "A coloured band asking for one thing. Without buttonHref the button fires press.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"state\": {\n    \"n\": {\n      \"type\": \"number\",\n      \"initial\": 0\n    }\n  },\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Column\",\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"CallToAction\",\n        \"props\": {\n          \"title\": \"Ready to ship faster?\",\n          \"text\": \"Join thousands of teams already on Acme.\",\n          \"buttonLabel\": \"Start free\",\n          \"secondaryLabel\": \"Talk to us\"\n        },\n        \"on\": {\n          \"press\": [\n            {\n              \"action\": \"state.set\",\n              \"target\": \"n\",\n              \"value\": {\n                \"fn\": \"add\",\n                \"args\": [\n                  {\n                    \"bind\": \"state.n\"\n                  },\n                  1\n                ]\n              }\n            }\n          ]\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": {\n            \"fn\": \"concat\",\n            \"args\": [\n              \"Start free pressed: \",\n              {\n                \"bind\": \"state.n\"\n              }\n            ]\n          }\n        }\n      }\n    ]\n  }\n}",
+   "artifact": {
+    "artifactVersion": "1",
+    "pins": {
+     "spec": "1",
+     "compiler": "0.1.0",
+     "registry": {
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
+     }
+    },
+    "state": {
+     "n": {
+      "initial": 0,
+      "type": "number"
+     }
+    },
+    "nodes": [
+     {
+      "key": "@/root",
+      "kind": "component",
+      "name": "Column",
+      "parent": null,
+      "props": {
+       "gap": "md"
+      },
+      "source": "/root"
+     },
+     {
+      "key": "@/root/children/0",
+      "kind": "component",
+      "name": "CallToAction",
+      "parent": 0,
+      "props": {
+       "buttonLabel": "Start free",
+       "secondaryLabel": "Talk to us",
+       "text": "Join thousands of teams already on Acme.",
+       "title": "Ready to ship faster?"
+      },
+      "on": {
+       "press": [
+        {
+         "action": "state.set",
+         "target": "n",
+         "value": {
+          "args": [
+           {
+            "bind": "state.n"
+           },
+           1
+          ],
+          "fn": "add"
+         }
+        }
+       ]
+      },
+      "source": "/root/children/0"
+     },
+     {
+      "key": "@/root/children/1",
+      "kind": "component",
+      "name": "Text",
+      "parent": 0,
+      "props": {
+       "text": {
+        "args": [
+         "Start free pressed: ",
+         {
+          "bind": "state.n"
+         }
+        ],
+        "fn": "concat"
+       }
+      },
+      "source": "/root/children/1"
+     }
+    ],
+    "contentHash": "sha256:2837b2778300491fed49160179f447e532228732e588523034846a350cf64b24"
    }
   },
   {
@@ -4119,7 +4774,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -4165,7 +4820,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:d095c0d3dd2656e9a0ff130c9ff7c27ed2e5a67318aca2a1855001c33013ebdf"
+    "contentHash": "sha256:ece431ff2157f2422054c744bd93d7a640ad6e6255c9f990862d6767606e6c21"
    }
   },
   {
@@ -4179,7 +4834,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -4278,7 +4933,7 @@
       "source": "/root/children/1/children/1"
      }
     ],
-    "contentHash": "sha256:0c3c055070b139de88a647f56f72afc80141d423a01002fe4d2cdf7b4a75295a"
+    "contentHash": "sha256:47f98b606d61e497f3b061ecff47c1a0b9b7073e1a1cedfd2461d0ef0dd5f3a1"
    }
   },
   {
@@ -4292,7 +4947,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -4384,7 +5039,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:afd2af2b267bb9d3e6615d4989bb8ee0e5e0767e3aa2c03e54d169f4d1c0d55a"
+    "contentHash": "sha256:eaab4b749f0f58bdd207dd5bf0bc1debd21652aa20113268493d67a07ef4bd9c"
    }
   },
   {
@@ -4398,7 +5053,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -4490,7 +5145,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:617414c5f6fb1c2bf0afd5f46afa802914408081409f95fe9b8a8ef761e49124"
+    "contentHash": "sha256:13f7f3b78c4958ba4b4899606d294b83c2cc26df12d738affbe8283900a14080"
    }
   },
   {
@@ -4504,7 +5159,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -4524,7 +5179,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:4b3c4bab8b5e18b6b265aafe34b89df45efb070aa44255eac064a591bccf51ba"
+    "contentHash": "sha256:cb012b12815a83928bb3856ab5f99f3205e7920d811ba634a6914e6bd0fa1b4e"
    }
   },
   {
@@ -4538,7 +5193,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -4576,7 +5231,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:591e77cff8034b83faa0e7e1369bc75280f1c177e3b56b7f5d560d7999c10fb5"
+    "contentHash": "sha256:98bb421f07b27075dfabbd5c78e3ef9f7080ac4b3d6ae9c3e1a22c4eedbc1cec"
    }
   },
   {
@@ -4590,7 +5245,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -4609,7 +5264,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:361a6ff115717ad15f0a10fa6f1b10050c9f17421774a099d7e25065e0020da4"
+    "contentHash": "sha256:beea2bde94df952e6a40dc42c5b1c8c5e1916075a10f8c8056b97ed0489e9d8e"
    }
   },
   {
@@ -4623,7 +5278,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -4702,7 +5357,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:093092220272b3d91e69b3a96088e56f1ce83d5eb389bdabc15c89c9d6a5dbc8"
+    "contentHash": "sha256:979244672a0725b2b894606891318b028b68aaab497d5605ffbfe078ba666715"
    }
   },
   {
@@ -4716,7 +5371,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -4834,7 +5489,7 @@
       "source": "/root/children/3"
      }
     ],
-    "contentHash": "sha256:31ac74d167a5a35c77e98f67bd1307985d8fbdee5d386df0fdf878b4e6664d06"
+    "contentHash": "sha256:1c7885fe402275b0db404d4531982aba02f54f448947a6d363ae2d01a476207e"
    }
   },
   {
@@ -4848,7 +5503,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -4955,7 +5610,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:3f7e0f18d8f9ed219d90f8aea5dec3d6321cb17163b1173e1906fba75dbe336a"
+    "contentHash": "sha256:e56f0e62ec61b829be6f3a6e8e626aa5fcaa09004b0caf50ba2f44b323e43065"
    }
   },
   {
@@ -4969,7 +5624,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -5067,7 +5722,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:7f4d64a48de0a7db6aa1e07899e0a5df56c9ad583b354e46fbd73ed7dab25352"
+    "contentHash": "sha256:0a0d2d5e3ab777c129bb94545b3cc55830ce1d67370ce58f7117a64b50901571"
    }
   },
   {
@@ -5081,7 +5736,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -5099,7 +5754,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:3b6e9c62c405cb0b5f123b7547c848a7ec7b05609330552fede7ce4161366ca7"
+    "contentHash": "sha256:04e706e33a9aa9966e79c8dfeeab0c0c4c7089d47acb76be60e3eea15d5464f5"
    }
   },
   {
@@ -5113,7 +5768,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -5175,7 +5830,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:76cf7990399e6471ca253cc479c45eae1c9494d0fffc426340e3030df414cff8"
+    "contentHash": "sha256:37bc3aeb357a8143aaa56fd8ecfea4ffe33ab1071712c6835552c0d5310baecd"
    }
   },
   {
@@ -5189,7 +5844,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -5247,7 +5902,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:fba1d0936f2bb972cbd78463d45e411efd93b1f0d70010b642c550938d93410d"
+    "contentHash": "sha256:c78ec6d7be68746f71cf94b49ca7088a02c5a6b3024de51a6662f1080d65bc30"
    }
   },
   {
@@ -5261,7 +5916,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -5322,7 +5977,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:37acda80c3a3b7b5b04497f3518f454666a45393b54a4e6bff2a36b5359c35ea"
+    "contentHash": "sha256:0de8fa1115a32253cb65bea4e2d3bb648283c2965cc22dc21b263150d4039a1b"
    }
   },
   {
@@ -5336,7 +5991,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -5398,7 +6053,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:797fab2eb3f5b669e4baea211fe9fac23631cd18069d1b8f91a6dd279b597893"
+    "contentHash": "sha256:94e431e93bede559638bb1aee8705fee0585342b788a99ae55e2f1934b10972f"
    }
   },
   {
@@ -5412,7 +6067,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -5492,7 +6147,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:131079b7689d124156d652d51dd588a8800a3bdefcfdb4da50e1a29c2a84cf0f"
+    "contentHash": "sha256:e4a424f208d4e3b80624be96266b4e0a5613f5e4d0e20d93c4f82d354d9bb90b"
    }
   },
   {
@@ -5506,7 +6161,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -5553,7 +6208,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:ef9234a92935056d15524c615be8f6efa355674193a7661ff6e51a717e4d7979"
+    "contentHash": "sha256:51919b003d1240619293c27854e2dda96afe181e3b2f45386c06a219b7618699"
    }
   },
   {
@@ -5567,7 +6222,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -5636,7 +6291,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:d9013dd402fd53b36a497560d9b0aabcde42deda13b0273fea975ce3d90903a0"
+    "contentHash": "sha256:0549e7cb934ddcd04b2ad89516fe7f9d559e65db3d1fc23ab7dc2c3d0e69f37b"
    }
   },
   {
@@ -5650,7 +6305,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -5767,7 +6422,7 @@
       "source": "/root/children/4/children/0"
      }
     ],
-    "contentHash": "sha256:aa5ee7ec4835e55eb438c2f974c1454cefa1417cd3fbfa8d42748b8caf0cf7e4"
+    "contentHash": "sha256:413da13b4a4d827b9733b73e5b97116255e08d380aab82522efba2b88c7431ab"
    }
   },
   {
@@ -5781,7 +6436,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -5860,7 +6515,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:b428f30a183568b4de6c3635af7d711a126df29a3b3bcbb71dda91e456ccaa03"
+    "contentHash": "sha256:375be282a9df1e094c0333b6c05bcbfb80ae076c841cacafbcdb07feb4e7993d"
    }
   },
   {
@@ -5874,7 +6529,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -5952,7 +6607,7 @@
       "source": "/root/children/1/children/0"
      }
     ],
-    "contentHash": "sha256:8c556eb0f44cb378bc6dc24c03edca9d93d4657ead64a2eb53403c5fad48b789"
+    "contentHash": "sha256:24e102bc5e14839e0e16d1c3d7a66d735373dd4d861ca1b52a1f644ff888312a"
    }
   },
   {
@@ -5966,7 +6621,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -5991,7 +6646,7 @@
       "source": "/root/children/0"
      }
     ],
-    "contentHash": "sha256:ed6893c812937e3b7ded438042eb3093ce6de4c5ed37e3750b413080190fa371"
+    "contentHash": "sha256:1d61863db057746274f5e315b65a60f3a8ef128d76aa543900f07f4b5231c5da"
    }
   },
   {
@@ -6005,7 +6660,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "nodes": [
@@ -6032,7 +6687,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:c19d45f890f0861a022d4fc27dc02e3e00675cd022caaf2e6ad23c8f68c3ef9d"
+    "contentHash": "sha256:98cb4d98ffb42b20b4b99bf08e2e6d6c9d1a28183821612e98977b3cf739d215"
    }
   },
   {
@@ -6046,7 +6701,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:5b658036f78be11426db3ec1ff0c70a4ffd9e3b037aafcf986529a7143108068"
+      "solidui": "0.7.0#sha256:79b93eaca3b0a7d8d4fc74aac05e72b9d86c596c4347860d17962ebf82f75610"
      }
     },
     "state": {
@@ -6129,7 +6784,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:455eb51fa3c4073e8f412ac834e4f0f597b66531e5b3d9cea2aa0fc825c0cd22"
+    "contentHash": "sha256:35fb24889a92c4281fc854f5725629608f0dedcfa14e3fd6811542a624fbc2b1"
    }
   }
  ]

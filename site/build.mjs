@@ -103,7 +103,7 @@ const groups = ["Start here", "Tutorials", "Reference", "For AI agents"];
 // ---- component sets: every solidUI library component (catalog) and the AGUI registry components, grouped in the same categories ----
 const CATS = ["Inputs & Controls", "Layout & Surfaces", "Overlays & Floating", "Navigation & Disclosure", "Data & Feedback", "Icons & Utilities", "AI", "Wasm", "WebGPU", "Accessibility"];
 const catalog = JSON.parse(read("data/solid-catalog.json"));
-const AGUI_CAT = { Button: 0, Checkbox: 0, Select: 0, Switch: 0, Input: 0, MultiSelect: 0, DatePicker: 0, TimePicker: 0, Stack: 1, Column: 1, Row: 1, Grid: 1, Card: 1, Divider: 1, Heading: 1, Text: 1, Modal: 2, Tooltip: 2, Tabs: 3, Accordion: 3, SidebarListItem: 1, SidebarEmptyState: 1, Table: 4, Badge: 4, Avatar: 4, Image: 4, EmptyState: 4, Progress: 4, Spinner: 4, Skeleton: 4, Copyable: 4, StatusDot: 4 };
+const AGUI_CAT = { Button: 0, Checkbox: 0, Select: 0, Switch: 0, Input: 0, MultiSelect: 0, DatePicker: 0, TimePicker: 0, Stack: 1, Column: 1, Row: 1, Grid: 1, Card: 1, Divider: 1, Heading: 1, Text: 1, Modal: 2, Tooltip: 2, Tabs: 3, Accordion: 3, Navbar: 1, Hero: 1, Section: 1, Feature: 1, PricingPlan: 1, Testimonial: 1, CallToAction: 1, SidebarListItem: 1, SidebarEmptyState: 1, Table: 4, Badge: 4, Avatar: 4, Image: 4, EmptyState: 4, Progress: 4, Spinner: 4, Skeleton: 4, Copyable: 4, StatusDot: 4 };
 const CAT_OF_AGUI_ALIAS = { ResizableSplit: "Resizable", Badge: "Pills", Skeleton: "Skeleton & Presets", Toast: "Sooner", FileUpload: "UploadMedia" };
 const COVERED_BY = {};
 const slugify = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

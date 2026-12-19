@@ -595,7 +595,20 @@ impl<'a> Ctx<'a> {
             if let Some(s) = closest(&name, reg.components.keys().map(|k| k.as_str())) {
                 hint["didYouMean"] = json!(s);
             }
-            self.err_hint("UI2001", format!("Component '{name}' is not in registry '{}'", reg.id), format!("{ptr}/name"), hint);
+            // words people use for a component: every component that lists this word is offered, none is picked for you
+            let word = name.trim().to_ascii_lowercase();
+            let meant: Vec<&str> = reg
+                .components
+                .iter()
+                .filter(|(_, c)| c.deprecated.is_none() && c.synonyms.iter().any(|w| w.trim().to_ascii_lowercase() == word))
+                .map(|(k, _)| k.as_str())
+                .collect();
+            let mut msg = format!("Component '{name}' is not in registry '{}'", reg.id);
+            if !meant.is_empty() {
+                hint["synonymFor"] = json!(meant);
+                msg.push_str(&format!(". '{name}' is another word for: {}. Pick the one that fits", meant.join(", ")));
+            }
+            self.err_hint("UI2001", msg, format!("{ptr}/name"), hint);
             self.children(obj, ptr, parent, depth);
             return;
         };

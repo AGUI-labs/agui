@@ -153,6 +153,11 @@
               }
             }
           },
+          "synonyms": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Other words people use for this component (box, section, navbar). Several components may list the same word. A synonym may not be the name of a real component. The compiler offers every component that lists a word it does not know (UI2001), and the AI prompt shows the word list."
+          },
           "deprecated": {
             "type": "string",
             "description": "Marks the component as on its way out; the text says what to use instead. Old documents still compile with warning UI2017, and the AI prompt leaves the component out."

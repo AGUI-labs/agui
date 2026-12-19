@@ -66,6 +66,16 @@ pub fn lint(m: &Manifest) -> Vec<Finding> {
         if c.semantics.trim().is_empty() {
             warn(at.clone(), "no semantics: an agent chooses components by reading this sentence".into());
         }
+        for (i, w) in c.synonyms.iter().enumerate() {
+            let at_w = format!("{at}.synonyms[{i}]");
+            if w.trim().is_empty() {
+                err(at_w, "a synonym cannot be empty".into());
+            } else if let Some(real) = m.components.keys().find(|k| k.eq_ignore_ascii_case(w.trim())) {
+                err(at_w, format!("'{w}' is the name of the component {real}: a synonym must be a word that is not already a component, or it would hide the real one"));
+            } else if c.synonyms.iter().take(i).any(|o| o.eq_ignore_ascii_case(w)) {
+                warn(at_w, format!("'{w}' is listed twice"));
+            }
+        }
         for (p, s) in &c.props {
             let pat = format!("{at}.props.{p}");
             if !camel(p) {

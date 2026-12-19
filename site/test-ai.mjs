@@ -26,6 +26,14 @@ ok(reg.includes("columns*:array of {key*:string, label*:string, align:left|right
 ok(reg.includes("options*:array of string") && reg.includes("tabs*:array of string"), "compactRegistry: arrays of plain strings stay simple");
 ok(/- Checkbox:.*events: change\(checked:boolean\)/.test(reg) && /- Input:.*change\(value:string, ?valid:boolean\)/.test(reg), "compactRegistry lists each event with its payload fields (a Checkbox change carries checked, not value)");
 ok(reg.split("\n").length === Object.values(manifest.components).filter((c) => !c.deprecated).length, "compactRegistry: one line per component that is not deprecated");
+{
+  const { synonymList } = await import("./src/ai-llm.js");
+  const sl = synonymList({ components: { Card: { synonyms: ["box", "Section"] }, Column: { synonyms: ["section"] }, Old: { deprecated: "x", synonyms: ["box"] }, Text: {} } });
+  ok(/box = Card(;|$)/m.test(sl) && /section = Card or Column/.test(sl), "synonymList: one word may point at several components, case ignored");
+  ok(!/Old/.test(sl), "synonymList: a deprecated component is not offered");
+  ok(synonymList({ components: { Text: {} } }) === "", "synonymList: nothing is added when no component has synonyms");
+}
+ok(/- Footer:.*columns\*:array of \{title\*:string, links\*:array of \{label\*:string, href\*:string\}\}/.test(reg), "compactRegistry shows an array inside an array item (Footer columns have links of label and href)");
 ok(!/^- Stack:/m.test(reg) && /^- Column:/m.test(reg), "compactRegistry: the AI is offered Column, not the deprecated Stack");
 const sys = systemPrompt("# Skill text", manifest, "solidui");
 ok(sys.startsWith("# Skill text") && sys.includes('"registry": "solidui"') && sys.includes("- Card:"), "systemPrompt has the skill, the registry id and the components");

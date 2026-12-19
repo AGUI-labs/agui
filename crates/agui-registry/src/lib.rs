@@ -53,6 +53,10 @@ pub struct Component {
     /// and the AI prompt leaves the component out, so new documents use the replacement.
     #[serde(default)]
     pub deprecated: Option<String>,
+    /// Other words people use for this component ("box", "section", "navbar"). Several components may share a word: a word never picks
+    /// one. When a document names a component the registry does not have, the compiler offers every component that lists that word.
+    #[serde(default)]
+    pub synonyms: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -961,6 +961,89 @@
             "gap": "$class"
           },
           "note": "drawn by the AGUI kit itself (src/agui/components.tsx), no library component"
+        },
+        "Navbar": {
+          "slug": null,
+          "props": {
+            "brand": "$none",
+            "links": "$none",
+            "actionLabel": "$none",
+            "actionHref": "$none",
+            "sticky": "$none"
+          },
+          "note": "drawn by the AGUI kit itself (src/agui/components-landing.tsx), no library component"
+        },
+        "Hero": {
+          "slug": null,
+          "props": {
+            "title": "$none",
+            "subtitle": "$none",
+            "badge": "$none",
+            "primaryLabel": "$none",
+            "primaryHref": "$none",
+            "secondaryLabel": "$none",
+            "secondaryHref": "$none",
+            "image": "$none",
+            "imageAlt": "$none",
+            "align": "$none"
+          },
+          "note": "drawn by the AGUI kit itself (src/agui/components-landing.tsx), no library component"
+        },
+        "Section": {
+          "slug": null,
+          "props": {
+            "title": "$none",
+            "subtitle": "$none",
+            "tone": "$none",
+            "align": "$none"
+          },
+          "note": "drawn by the AGUI kit itself (src/agui/components-landing.tsx), no library component"
+        },
+        "Feature": {
+          "slug": null,
+          "props": {
+            "title": "$none",
+            "text": "$none",
+            "icon": "$none"
+          },
+          "note": "drawn by the AGUI kit itself (src/agui/components-landing.tsx), no library component"
+        },
+        "PricingPlan": {
+          "slug": null,
+          "props": {
+            "name": "$none",
+            "price": "$none",
+            "period": "$none",
+            "description": "$none",
+            "features": "$none",
+            "ctaLabel": "$none",
+            "ctaHref": "$none",
+            "highlighted": "$none",
+            "badge": "$none"
+          },
+          "note": "drawn by the AGUI kit itself (src/agui/components-landing.tsx), no library component"
+        },
+        "Testimonial": {
+          "slug": null,
+          "props": {
+            "quote": "$none",
+            "name": "$none",
+            "role": "$none",
+            "avatar": "$none"
+          },
+          "note": "drawn by the AGUI kit itself (src/agui/components-landing.tsx), no library component"
+        },
+        "CallToAction": {
+          "slug": null,
+          "props": {
+            "title": "$none",
+            "text": "$none",
+            "buttonLabel": "$none",
+            "buttonHref": "$none",
+            "secondaryLabel": "$none",
+            "secondaryHref": "$none"
+          },
+          "note": "drawn by the AGUI kit itself (src/agui/components-landing.tsx), no library component"
         }
       }
     }
@@ -982,7 +1065,15 @@
       },
       "children": {
         "allow": "any"
-      }
+      },
+      "synonyms": [
+        "container",
+        "wrapper",
+        "vstack",
+        "layout",
+        "group",
+        "content area"
+      ]
     },
     "Stack": {
       "semantics": "Lays out children vertically with even spacing. The default container.",
@@ -1019,7 +1110,16 @@
       },
       "children": {
         "allow": "any"
-      }
+      },
+      "synonyms": [
+        "hstack",
+        "inline group",
+        "toolbar",
+        "button row",
+        "container",
+        "wrapper",
+        "side by side"
+      ]
     },
     "Grid": {
       "semantics": "Places children in equal columns; collapses to one column on small screens. For rows of cards.",
@@ -1048,7 +1148,15 @@
       },
       "children": {
         "allow": "any"
-      }
+      },
+      "synonyms": [
+        "gallery",
+        "tiles",
+        "columns",
+        "masonry",
+        "card grid",
+        "layout grid"
+      ]
     },
     "Card": {
       "semantics": "Groups related content on a surface. One self-contained unit: a metric, a form section, a profile.",
@@ -1064,7 +1172,16 @@
       },
       "children": {
         "allow": "any"
-      }
+      },
+      "synonyms": [
+        "box",
+        "panel",
+        "tile",
+        "container",
+        "surface",
+        "widget",
+        "plain box"
+      ]
     },
     "Heading": {
       "semantics": "A title for a page or section.",
@@ -1087,7 +1204,16 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "title",
+        "headline",
+        "header text",
+        "h1",
+        "h2",
+        "h3",
+        "subtitle"
+      ]
     },
     "Text": {
       "semantics": "A short run of secondary text: a label, description or paragraph.",
@@ -1100,7 +1226,16 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "paragraph",
+        "label text",
+        "caption",
+        "body",
+        "copy",
+        "span",
+        "description"
+      ]
     },
     "Badge": {
       "semantics": "A small pill showing a status or category.",
@@ -1113,14 +1248,27 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "tag",
+        "chip",
+        "status label",
+        "counter badge",
+        "pill label"
+      ]
     },
     "Divider": {
       "semantics": "A thin line that separates sections.",
       "props": {},
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "separator",
+        "line",
+        "hr",
+        "rule"
+      ]
     },
     "Button": {
       "semantics": "Triggers an action when pressed. Use one primary button per view.",
@@ -1172,7 +1320,13 @@
         "press": {
           "description": "Fired when pressed."
         }
-      }
+      },
+      "synonyms": [
+        "cta",
+        "link button",
+        "submit",
+        "action"
+      ]
     },
     "Input": {
       "semantics": "A single-line text field with a label. For a chat or prompt box that sends a message to an AI, use PromptInput.",
@@ -1261,7 +1415,18 @@
             "valid": "boolean"
           }
         }
-      }
+      },
+      "synonyms": [
+        "text field",
+        "textbox",
+        "text box",
+        "search box",
+        "email field",
+        "password field",
+        "number field",
+        "form field",
+        "field"
+      ]
     },
     "Checkbox": {
       "semantics": "A single tick box with a label.",
@@ -1292,7 +1457,12 @@
             "checked": "boolean"
           }
         }
-      }
+      },
+      "synonyms": [
+        "tick box",
+        "check",
+        "terms box"
+      ]
     },
     "Switch": {
       "semantics": "An on/off toggle with a label.",
@@ -1323,7 +1493,12 @@
             "checked": "boolean"
           }
         }
-      }
+      },
+      "synonyms": [
+        "toggle",
+        "on off",
+        "slider switch"
+      ]
     },
     "Select": {
       "semantics": "A dropdown to pick one option from a list.",
@@ -1358,7 +1533,13 @@
             "value": "string"
           }
         }
-      }
+      },
+      "synonyms": [
+        "dropdown list",
+        "combo box",
+        "picker",
+        "choose one"
+      ]
     },
     "DatePicker": {
       "semantics": "A calendar to pick a date.",
@@ -1413,7 +1594,12 @@
             "valid": "boolean"
           }
         }
-      }
+      },
+      "synonyms": [
+        "calendar",
+        "date field",
+        "date input"
+      ]
     },
     "Progress": {
       "semantics": "A horizontal bar showing how far something has got, 0 to 100.",
@@ -1447,7 +1633,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "progress bar",
+        "loading bar",
+        "meter"
+      ]
     },
     "Spinner": {
       "semantics": "A small spinning loader for something in progress.",
@@ -1460,7 +1651,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "loader",
+        "loading",
+        "busy indicator"
+      ]
     },
     "Skeleton": {
       "semantics": "Grey placeholder lines shown while content loads.",
@@ -1473,7 +1669,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "placeholder",
+        "loading placeholder",
+        "shimmer"
+      ]
     },
     "Avatar": {
       "semantics": "A round picture of a person, falling back to their initials.",
@@ -1500,7 +1701,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "profile picture",
+        "user picture",
+        "user icon"
+      ]
     },
     "Image": {
       "semantics": "A picture with optional caption.",
@@ -1539,7 +1745,14 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "picture",
+        "photo",
+        "img",
+        "banner image",
+        "logo"
+      ]
     },
     "EmptyState": {
       "semantics": "A message shown where there is nothing to display yet.",
@@ -1556,7 +1769,13 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "no data",
+        "nothing here",
+        "blank slate",
+        "zero state"
+      ]
     },
     "Tooltip": {
       "semantics": "Shows a short hint when the user hovers or focuses the content.",
@@ -1580,7 +1799,12 @@
       },
       "children": {
         "allow": "any"
-      }
+      },
+      "synonyms": [
+        "hint",
+        "hover text",
+        "help bubble"
+      ]
     },
     "Modal": {
       "semantics": "A dialog over the page. Show it by binding open to a boolean state; its close event fires on Escape or backdrop click.",
@@ -1611,7 +1835,14 @@
         "close": {
           "description": "Fired when the user dismisses the dialog (Escape or backdrop). Set the state behind 'open' to false in the handler."
         }
-      }
+      },
+      "synonyms": [
+        "dialog",
+        "popup",
+        "lightbox",
+        "alert box",
+        "overlay"
+      ]
     },
     "Accordion": {
       "semantics": "One collapsible section with a title. For optional detail.",
@@ -1629,7 +1860,14 @@
       },
       "children": {
         "allow": "any"
-      }
+      },
+      "synonyms": [
+        "collapsible",
+        "faq",
+        "expandable",
+        "disclosure",
+        "fold"
+      ]
     },
     "Table": {
       "semantics": "A grid of rows and columns for comparing records. Columns say what to show, rows hold the values.",
@@ -1675,7 +1913,13 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "data grid",
+        "spreadsheet",
+        "list of rows",
+        "data table"
+      ]
     },
     "Copyable": {
       "semantics": "Text with a copy button that puts a value on the clipboard.",
@@ -1692,7 +1936,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "copy field",
+        "copy text",
+        "clipboard text"
+      ]
     },
     "MultiSelect": {
       "semantics": "Pick several options from a list, with search and removable tags.",
@@ -1742,7 +1991,12 @@
             "value": "string"
           }
         }
-      }
+      },
+      "synonyms": [
+        "multi dropdown",
+        "choose many",
+        "tags input"
+      ]
     },
     "StatusDot": {
       "semantics": "A small coloured dot for the state of something, with an optional label.",
@@ -1773,7 +2027,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "status light",
+        "online indicator",
+        "health dot"
+      ]
     },
     "Tabs": {
       "semantics": "A row of tabs. Bind value to state and show the matching content with visible.",
@@ -1799,7 +2058,13 @@
             "value": "string"
           }
         }
-      }
+      },
+      "synonyms": [
+        "tab bar",
+        "tabbed view",
+        "tab strip",
+        "segmented"
+      ]
     },
     "TimePicker": {
       "semantics": "Pick a time of day.",
@@ -1832,7 +2097,11 @@
             "value": "string"
           }
         }
-      }
+      },
+      "synonyms": [
+        "time field",
+        "clock input"
+      ]
     },
     "AIMessage": {
       "semantics": "One chat message from the user, the assistant or the system, with copy and regenerate actions.",
@@ -2438,7 +2707,13 @@
       },
       "children": {
         "allow": "any"
-      }
+      },
+      "synonyms": [
+        "side panel",
+        "slide over",
+        "off canvas",
+        "flyout"
+      ]
     },
     "Popover": {
       "semantics": "A small floating panel that opens when you press its button. Use it for extra details or a short form that should not take space on the page.",
@@ -2451,7 +2726,12 @@
       },
       "children": {
         "allow": "any"
-      }
+      },
+      "synonyms": [
+        "floating card",
+        "pop out",
+        "hover card"
+      ]
     },
     "Breadcrumb": {
       "semantics": "The path to the current page, like Home / Settings / Profile. The last item is the current page.",
@@ -2476,7 +2756,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "path",
+        "trail",
+        "you are here"
+      ]
     },
     "FileTree": {
       "semantics": "A tree of folders and files, like a project explorer. Give a flat list: each item names its parent folder. Fires select with the id of the item pressed.",
@@ -2524,7 +2809,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "folder tree",
+        "file explorer",
+        "directory"
+      ]
     },
     "Label": {
       "semantics": "The text label of a form field. Give for the id of the input it names, so pressing the label focuses the input.",
@@ -2588,7 +2878,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "menu",
+        "action menu",
+        "kebab menu"
+      ]
     },
     "ContextMenu": {
       "semantics": "A menu that opens on right-click (or a long press on touch) over whatever you put inside it. Fires select with the id of the item chosen.",
@@ -2679,7 +2974,13 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "wizard",
+        "steps",
+        "multi step",
+        "progress steps"
+      ]
     },
     "Footer": {
       "semantics": "A page footer with a name, a short line, columns of links and a copyright line.",
@@ -2734,7 +3035,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "page bottom",
+        "site footer",
+        "bottom links"
+      ]
     },
     "BottomActionBar": {
       "semantics": "A bar pinned to the bottom of the screen for actions on a selection or pending changes, such as Delete and Cancel. Show it with open and put the buttons inside. Fires dismiss when the person presses Escape.",
@@ -3033,7 +3339,13 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "slider",
+        "slideshow",
+        "image slider",
+        "testimonial slider"
+      ]
     },
     "BottomNavbar": {
       "semantics": "Give items as a literal array written in props, never as a state binding (arrays cannot be a prop's value from state). No children. A bottom navigation bar with a few destinations, the way a phone app has. Bind value to state to know which one is chosen, and show the matching content with visible. Fires change with value, the chosen item's id (the payload field is value, not id).",
@@ -3084,7 +3396,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "tab bar bottom",
+        "mobile nav",
+        "app bar bottom"
+      ]
     },
     "VirtualizedTable": {
       "semantics": "Give columns and rows as a literal array written in props, never as a state binding (arrays cannot be a prop's value from state). No children. Write a short sample of rows, not thousands. A table for very many rows (thousands): only the rows in view are drawn, so it stays fast. It can search, sort by column and select rows. Use Table for a short list.",
@@ -3252,7 +3569,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "board",
+        "task board",
+        "trello"
+      ]
     },
     "AIArtifact": {
       "semantics": "A panel for something an AI made: a piece of code or a document, with the title, the language and a copy button. Give the code or text as a string.",
@@ -3380,7 +3702,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "rich text",
+        "wysiwyg",
+        "editor"
+      ]
     },
     "Highlighter": {
       "semantics": "A passage of text the person can select to highlight in a colour, or send to an AI to ask about. Give the passage as text (plain text, not HTML). No children. Fires askAi with text, the words they selected. Pills is for tags, not for marking text.",
@@ -3457,7 +3784,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "chat box",
+        "message box",
+        "chat input"
+      ]
     },
     "Canvas": {
       "semantics": "Give nodes and edges as a literal array written in props, never as a state binding (arrays cannot be a prop's value from state). No children. A whiteboard of boxes joined by arrows, like a flowchart or a mind map, that the person can drag around and draw on. Fires export with the whole board as JSON text when they press Export.",
@@ -3598,7 +3930,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "snackbar",
+        "notification",
+        "flash message"
+      ]
     },
     "HorizontalSlider": {
       "semantics": "A row of items that scrolls sideways, with arrow buttons. Put the items inside, one child each (cards work well). Use Grid when everything should fit on screen at once.",
@@ -3631,7 +3968,12 @@
       },
       "children": {
         "allow": "any"
-      }
+      },
+      "synonyms": [
+        "range",
+        "range slider",
+        "slider input"
+      ]
     },
     "FileUpload": {
       "semantics": "Give files as a literal array written in props, never as a state binding (arrays cannot be a prop's value from state). No children. A drop area for choosing files, with a list of files and their upload progress under it. The document does not hold the files: it fires add with count and names (the payload fields are count and names), and the app that hosts it uploads them and keeps files up to date.",
@@ -3722,7 +4064,12 @@
       },
       "children": {
         "allow": "none"
-      }
+      },
+      "synonyms": [
+        "uploader",
+        "drop zone",
+        "attach files"
+      ]
     },
     "ResizableSplit": {
       "semantics": "Two or more panes side by side (or one above another) with a draggable divider between each, so the person can change how much room each gets. Each child is one pane, so give at least two children. For a list beside its detail, or code beside a preview. Needs a fixed height.",
@@ -3763,7 +4110,13 @@
       },
       "children": {
         "allow": "any"
-      }
+      },
+      "synonyms": [
+        "split pane",
+        "split view",
+        "two panes",
+        "divider panes"
+      ]
     },
     "Sidebar": {
       "semantics": "A navigation rail with a content panel beside it: a column of icon buttons on the left, and the children on the right. The rail's active item is highlighted; pressing one fires select with its id, and the document usually sets a state that decides which child panel is visible (give each panel a visible condition). Put SidebarPanel inside for lists. Gives a fixed height (px).",
@@ -3834,7 +4187,14 @@
       },
       "children": {
         "allow": "any"
-      }
+      },
+      "synonyms": [
+        "side nav",
+        "side menu",
+        "left menu",
+        "navigation rail",
+        "app nav"
+      ]
     },
     "SidebarPanel": {
       "semantics": "The list area of a sidebar: a header with a title, a small line under it and a count badge, then rows. Put SidebarListItem rows inside, or a SidebarEmptyState when there is nothing to list. Use inside Sidebar.",
@@ -3855,7 +4215,11 @@
       },
       "children": {
         "allow": "any"
-      }
+      },
+      "synonyms": [
+        "side panel list",
+        "list panel"
+      ]
     },
     "SidebarListItem": {
       "semantics": "One row of a SidebarPanel: an icon, a title and a small line under it. The active row is highlighted, a dimmed row is greyed out. Pressing the row fires press; an optional action icon at the right fires action (for example stop or play). Use inside SidebarPanel.",
@@ -3957,6 +4321,345 @@
       "children": {
         "allow": "none"
       }
+    },
+    "Navbar": {
+      "semantics": "A page's top bar: the brand on the left, links in the middle, one action button on the right. Put it first in a landing page.",
+      "props": {
+        "brand": {
+          "type": "string",
+          "description": "The name or logo text on the left.",
+          "required": true
+        },
+        "links": {
+          "type": "array",
+          "description": "The links in the bar: label and href.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "href": {
+                "type": "string",
+                "required": true
+              }
+            }
+          }
+        },
+        "actionLabel": {
+          "type": "string",
+          "description": "Text of the button on the right. Leave out for no button."
+        },
+        "actionHref": {
+          "type": "string",
+          "description": "Where the button goes (https, mailto, /path or #section). Leave empty to get the action event instead."
+        },
+        "sticky": {
+          "type": "boolean",
+          "description": "True keeps the bar at the top while scrolling.",
+          "default": false
+        }
+      },
+      "events": {
+        "action": {
+          "description": "Fired when the right button is pressed."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "synonyms": [
+        "nav bar",
+        "header",
+        "top bar",
+        "menu bar",
+        "site header",
+        "top nav"
+      ]
+    },
+    "Hero": {
+      "semantics": "The big opening of a landing page: a headline, a sentence under it, one or two buttons and an optional picture. Put it right after the Navbar.",
+      "props": {
+        "title": {
+          "type": "string",
+          "description": "The headline.",
+          "required": true
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "One or two sentences under the headline."
+        },
+        "badge": {
+          "type": "string",
+          "description": "A small label above the headline, like New or Version 2."
+        },
+        "primaryLabel": {
+          "type": "string",
+          "description": "Main button text."
+        },
+        "primaryHref": {
+          "type": "string",
+          "description": "Where the main button goes (https, mailto, /path or #section). Empty gives the primary event."
+        },
+        "secondaryLabel": {
+          "type": "string",
+          "description": "Second button text."
+        },
+        "secondaryHref": {
+          "type": "string",
+          "description": "Where the second button goes. Empty gives the secondary event."
+        },
+        "image": {
+          "type": "string",
+          "description": "An https picture shown under the buttons."
+        },
+        "imageAlt": {
+          "type": "string",
+          "description": "What the picture shows, for people who cannot see it."
+        },
+        "align": {
+          "type": "string",
+          "description": "Where the text sits.",
+          "enum": [
+            "center",
+            "start"
+          ],
+          "default": "center"
+        }
+      },
+      "events": {
+        "primary": {
+          "description": "Fired when the main button is pressed."
+        },
+        "secondary": {
+          "description": "Fired when the second button is pressed."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "synonyms": [
+        "hero section",
+        "banner",
+        "jumbotron",
+        "splash",
+        "above the fold",
+        "landing header"
+      ]
+    },
+    "Section": {
+      "semantics": "A full width band of a page with an optional centred title and sentence, and your content under it (a Grid of Feature, PricingPlan or Testimonial, a Row, text). Use one Section for each part of a landing page.",
+      "props": {
+        "title": {
+          "type": "string",
+          "description": "The section heading."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "A sentence under the heading."
+        },
+        "tone": {
+          "type": "string",
+          "description": "Background: default is the page, muted is a slightly different shade, brand is the accent colour.",
+          "enum": [
+            "default",
+            "muted",
+            "brand"
+          ],
+          "default": "default"
+        },
+        "align": {
+          "type": "string",
+          "description": "Where the heading sits.",
+          "enum": [
+            "center",
+            "start"
+          ],
+          "default": "center"
+        }
+      },
+      "children": {
+        "allow": "any"
+      },
+      "synonyms": [
+        "band",
+        "landing section",
+        "page section",
+        "block",
+        "strip"
+      ]
+    },
+    "Feature": {
+      "semantics": "One selling point: a small icon, a title and a short text. Put several inside a Grid with columns 3 inside a Section.",
+      "props": {
+        "title": {
+          "type": "string",
+          "description": "The point in a few words.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "One or two sentences."
+        },
+        "icon": {
+          "type": "string",
+          "description": "A small picture for the point: one emoji like 🚀, or an icon name: home, box, container, layers, folder, file, network, cpu, memory, tag, link, eye, info, plus, play, pencil, trash, stop."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "synonyms": [
+        "selling point",
+        "benefit",
+        "feature card",
+        "feature item",
+        "value prop"
+      ]
+    },
+    "PricingPlan": {
+      "semantics": "One price option: name, price, what is included and a button. Put two to four inside a Grid inside a Section. Mark the recommended one highlighted.",
+      "props": {
+        "name": {
+          "type": "string",
+          "description": "The plan name, like Pro.",
+          "required": true
+        },
+        "price": {
+          "type": "string",
+          "description": "The price text, like $19 or Free.",
+          "required": true
+        },
+        "period": {
+          "type": "string",
+          "description": "What the price covers, like /month."
+        },
+        "description": {
+          "type": "string",
+          "description": "One sentence about who it is for."
+        },
+        "features": {
+          "type": "array",
+          "description": "What is included, one short line each.",
+          "items": "string"
+        },
+        "ctaLabel": {
+          "type": "string",
+          "description": "Button text.",
+          "default": "Choose"
+        },
+        "ctaHref": {
+          "type": "string",
+          "description": "Where the button goes. Empty gives the choose event."
+        },
+        "highlighted": {
+          "type": "boolean",
+          "description": "True marks the recommended plan with an outline.",
+          "default": false
+        },
+        "badge": {
+          "type": "string",
+          "description": "The label on a highlighted plan, like Most popular."
+        }
+      },
+      "events": {
+        "choose": {
+          "description": "Fired when the button is pressed."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "synonyms": [
+        "plan",
+        "pricing card",
+        "price option",
+        "tier",
+        "subscription plan"
+      ]
+    },
+    "Testimonial": {
+      "semantics": "A customer quote with the person's name and role. Put two or three in a Grid inside a Section.",
+      "props": {
+        "quote": {
+          "type": "string",
+          "description": "What they said.",
+          "required": true
+        },
+        "name": {
+          "type": "string",
+          "description": "Who said it.",
+          "required": true
+        },
+        "role": {
+          "type": "string",
+          "description": "Their job and company."
+        },
+        "avatar": {
+          "type": "string",
+          "description": "An https picture of the person. Without it their initials are shown."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "synonyms": [
+        "quote",
+        "review",
+        "customer quote",
+        "social proof"
+      ]
+    },
+    "CallToAction": {
+      "semantics": "A coloured band near the bottom of a landing page that asks the visitor to do one thing: a headline, a sentence and a button. Put it before the Footer.",
+      "props": {
+        "title": {
+          "type": "string",
+          "description": "The ask.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "A supporting sentence."
+        },
+        "buttonLabel": {
+          "type": "string",
+          "description": "Main button text.",
+          "required": true
+        },
+        "buttonHref": {
+          "type": "string",
+          "description": "Where the main button goes. Empty gives the press event."
+        },
+        "secondaryLabel": {
+          "type": "string",
+          "description": "Second button text."
+        },
+        "secondaryHref": {
+          "type": "string",
+          "description": "Where the second button goes. Empty gives the secondary event."
+        }
+      },
+      "events": {
+        "press": {
+          "description": "Fired when the main button is pressed."
+        },
+        "secondary": {
+          "description": "Fired when the second button is pressed."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "synonyms": [
+        "cta band",
+        "signup band",
+        "banner cta",
+        "final cta",
+        "join band",
+        "cta"
+      ]
     }
   },
   "styles": {

@@ -35,7 +35,7 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI1012 | `props` / `state` / `on` has the wrong shape | |
 | UI1013 | `visible` on a fragment (it has no element of its own) | `fix` |
 | UI1014 | Unknown field on a node or the document (a misspelled key is never silently ignored) | `allowed`, `didYouMean` |
-| UI2001 | Component not in registry | `available`, `didYouMean` |
+| UI2001 | Component not in registry | `available`, `didYouMean`, `synonymFor` (every component that lists the word as a synonym) |
 | UI2002 | Element tag not allowed | `allowed`, `didYouMean` |
 | UI2004 | Prop not defined on component | `allowed`, `didYouMean` |
 | UI2005 | Required prop missing | `prop`, `type`, `description` |

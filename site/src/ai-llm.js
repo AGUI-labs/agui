@@ -9,7 +9,7 @@ export function compactRegistry(manifest) {
   const shape = (it) => {
     if (it == null) return "any";
     if (typeof it === "string") return it;
-    if (it.fields) return `{${Object.entries(it.fields).map(([k, f]) => `${k}${f.required ? "*" : ""}:${f.enum ? f.enum.join("|") : f.type}`).join(", ")}}`;
+    if (it.fields) return `{${Object.entries(it.fields).map(([k, f]) => `${k}${f.required ? "*" : ""}:${f.enum ? f.enum.join("|") : f.type === "array" ? `array of ${shape(f.items)}` : f.type}`).join(", ")}}`;
     if (it.type === "object") return it.values ? `{any key: ${it.values} value}` : "object";
     return it.type || "any";
   };
@@ -40,6 +40,19 @@ export function classVocabulary(manifest) {
   return `\n\n# Classes for an element's "class"\nAn element (not a component) may carry "class": a string of space separated names from this list, and nothing else (the page has CSS for exactly these; any other name is UI2016). Who decides the look: if the user states a choice (an exact colour such as red or #dc2626, a gradient, a size, a shadow, a radius), do exactly that, in an element's \"style\" (hex or rgb() colours, linear-gradient(...); it overrides the classes). If the user states no choice, use these classes so the page follows the theme. Classes for layout and spacing can be mixed with a style. Hover: only the hover: classes below exist; a hover colour the user names that none of them matches cannot be written, so use the nearest hover: class. A group such as bg-{danger,primary} means bg-danger and bg-primary.\n${lines.join("\n")}`;
 }
 
+/** Words people use for a component, from each component's `synonyms`: "box" and "section" may point at several, and the model picks the one that fits. */
+export function synonymList(manifest) {
+  const m = typeof manifest === "string" ? JSON.parse(manifest) : manifest;
+  const byWord = new Map();
+  for (const [name, c] of Object.entries(m.components)) {
+    if (c.deprecated) continue;
+    for (const w of c.synonyms || []) { const k = w.trim().toLowerCase(); if (!byWord.has(k)) byWord.set(k, []); byWord.get(k).push(name); }
+  }
+  if (!byWord.size) return "";
+  const lines = [...byWord].sort(([a], [b]) => a.localeCompare(b)).map(([w, names]) => `${w} = ${names.join(" or ")}`);
+  return `\n\n# Other words people use\nThe user may say one of these words instead of a component name. Several components for one word means: pick the one that fits what they describe.\n${lines.join("; ")}`;
+}
+
 export function systemPrompt(skill, manifest, registryId) {
   return `${skill}
 
@@ -47,7 +60,7 @@ export function systemPrompt(skill, manifest, registryId) {
 Write the UI the user describes as ONE AGUI JSON document for the registry "${registryId}". Set "meta": {"registry": "${registryId}"}.
 Reply with the JSON document only: no markdown fences, no commentary. Use only these components (* = required prop, then type or allowed values, =default):
 
-${compactRegistry(manifest)}${classVocabulary(manifest)}`;
+${compactRegistry(manifest)}${synonymList(manifest)}${classVocabulary(manifest)}`;
 }
 
 /** The JSON object in a model answer, even if it wrapped it in a fence or added a sentence around it. */
