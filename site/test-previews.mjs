@@ -21,7 +21,7 @@ const server = http.createServer((req, res) => {
 const base = `http://localhost:${server.address().port}/`;
 const names = Object.keys(JSON.parse(fs.readFileSync(path.join(here, "data/manifest.json"), "utf8")).components);
 // pages are named after solidUI's catalog; two registry names differ from their catalog page
-const PAGE = { Badge: "pills", Skeleton: "skeleton-presets", Toast: "sooner", FileUpload: "uploadmedia" };
+const PAGE = { ResizableSplit: "resizable", Badge: "pills", Skeleton: "skeleton-presets", Toast: "sooner", FileUpload: "uploadmedia" };
 const EMPTY_OK = new Set(["Spinner", "Skeleton"]); // draw shapes, no text
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 try {

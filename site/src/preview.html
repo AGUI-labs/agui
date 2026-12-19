@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{background:transparent!important;margin:0}body{padding:14px;min-height:0!important}#root{min-width:0}
-html.stage body{min-height:244px!important;box-sizing:border-box;display:flex;align-items:center;justify-content:center}html.stage #root{min-width:min(100%,340px);max-width:100%}html.stage #root>div{margin-inline:auto}</style>
+html.stage body{min-height:244px!important;box-sizing:border-box;display:flex;align-items:center;justify-content:center}html.stage #root{min-width:min(100%,340px);max-width:100%}html.stage #root:has(.agui-wide){width:100%}html.stage #root>div{margin-inline:auto}</style>
 </head><body><div id="root"></div>
 <script type="module">
 if (new URLSearchParams(location.search).get("stage")) document.documentElement.classList.add("stage");

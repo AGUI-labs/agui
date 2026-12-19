@@ -872,6 +872,75 @@
             "cancel": "onCancelFile"
           },
           "note": "the library hands over File objects, which a document cannot carry: add fires with their names"
+        },
+        "ResizableSplit": {
+          "slug": "resizable",
+          "import": "components/_common/resizable",
+          "export": "ResizablePanelGroup",
+          "adapter": "custom",
+          "props": {
+            "direction": "$none",
+            "sizes": "$none",
+            "minSize": "$none",
+            "height": "$none",
+            "align": "$none"
+          },
+          "note": "made of ResizablePanelGroup, ResizablePanel and ResizableHandle: each child becomes one panel with a handle between (src/agui/components-extra.tsx)"
+        },
+        "Sidebar": {
+          "slug": "sidebar",
+          "import": "components/_common/sidebar",
+          "export": "Sidebar",
+          "adapter": "custom",
+          "props": {
+            "items": "$none",
+            "active": "$none",
+            "brand": "$none",
+            "height": "$none"
+          },
+          "events": {
+            "select": "$none"
+          },
+          "note": "the library Sidebar needs a router and JSX icons, so the kit draws the same rail and panel from a list of items (src/agui/components-extra.tsx)"
+        },
+        "SidebarPanel": {
+          "slug": "sidebar-panel",
+          "import": "components/_common/sidebarPanel",
+          "export": "SidebarPanelHeader",
+          "adapter": "custom",
+          "props": {
+            "title": "$none",
+            "subtitle": "$none",
+            "badge": "$none"
+          }
+        },
+        "SidebarListItem": {
+          "slug": "sidebar-panel",
+          "import": "components/_common/sidebarPanel",
+          "export": "SidebarListItem",
+          "adapter": "custom",
+          "props": {
+            "title": "$none",
+            "subtitle": "$none",
+            "icon": "$none",
+            "active": "$none",
+            "dimmed": "$none",
+            "action": "$none",
+            "actionTitle": "$none"
+          },
+          "events": {
+            "press": "$none",
+            "action": "$none"
+          }
+        },
+        "SidebarEmptyState": {
+          "slug": "sidebar-panel",
+          "import": "components/_common/sidebarPanel",
+          "export": "SidebarEmptyState",
+          "adapter": "custom",
+          "props": {
+            "message": "$none"
+          }
         }
       }
     }
@@ -3545,6 +3614,240 @@
           "payload": {
             "id": "string"
           }
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "ResizableSplit": {
+      "semantics": "Two or more panes side by side (or one above another) with a draggable divider between each, so the person can change how much room each gets. Each child is one pane, so give at least two children. For a list beside its detail, or code beside a preview. Needs a fixed height.",
+      "props": {
+        "direction": {
+          "type": "string",
+          "description": "horizontal puts panes side by side, vertical stacks them.",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal"
+        },
+        "sizes": {
+          "type": "array",
+          "description": "Starting size of each pane in percent, one number per child, for example [30, 70]. Ignored unless there is one per child.",
+          "items": "number"
+        },
+        "minSize": {
+          "type": "number",
+          "description": "Smallest a pane can be dragged to, in percent.",
+          "default": 10
+        },
+        "height": {
+          "type": "number",
+          "description": "Height of the whole split in pixels, 120 to 1200.",
+          "default": 320
+        },
+        "align": {
+          "type": "string",
+          "description": "center puts each pane's content in the middle of the pane; start keeps it at the top left.",
+          "enum": [
+            "start",
+            "center"
+          ],
+          "default": "start"
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "Sidebar": {
+      "semantics": "A navigation rail with a content panel beside it: a column of icon buttons on the left, and the children on the right. The rail's active item is highlighted; pressing one fires select with its id, and the document usually sets a state that decides which child panel is visible (give each panel a visible condition). Put SidebarPanel inside for lists. Gives a fixed height (px).",
+      "props": {
+        "items": {
+          "type": "array",
+          "required": true,
+          "description": "The rail buttons. Each is {id, label, icon}: id is what select reports, label shows as a tooltip, icon is a name from the list.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "box",
+                  "container",
+                  "layers",
+                  "folder",
+                  "file",
+                  "network",
+                  "cpu",
+                  "memory",
+                  "tag",
+                  "link",
+                  "eye",
+                  "info",
+                  "plus",
+                  "play",
+                  "pencil",
+                  "trash",
+                  "stop"
+                ]
+              }
+            }
+          }
+        },
+        "active": {
+          "type": "string",
+          "description": "The id of the highlighted rail button. Usually bound to a state."
+        },
+        "brand": {
+          "type": "string",
+          "description": "One or two letters in a square at the top of the rail, like a logo. Empty shows none.",
+          "default": ""
+        },
+        "height": {
+          "type": "number",
+          "description": "Height of the whole sidebar in pixels, 160 to 1200.",
+          "default": 360
+        }
+      },
+      "events": {
+        "select": {
+          "description": "Fired when a rail button is pressed.",
+          "payload": {
+            "id": "string"
+          }
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "SidebarPanel": {
+      "semantics": "The list area of a sidebar: a header with a title, a small line under it and a count badge, then rows. Put SidebarListItem rows inside, or a SidebarEmptyState when there is nothing to list. Use inside Sidebar.",
+      "props": {
+        "title": {
+          "type": "string",
+          "required": true,
+          "description": "Header text."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Small monospace line under the title."
+        },
+        "badge": {
+          "type": "string",
+          "description": "Small count or tag at the right of the header, for example 2."
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
+    "SidebarListItem": {
+      "semantics": "One row of a SidebarPanel: an icon, a title and a small line under it. The active row is highlighted, a dimmed row is greyed out. Pressing the row fires press; an optional action icon at the right fires action (for example stop or play). Use inside SidebarPanel.",
+      "props": {
+        "title": {
+          "type": "string",
+          "required": true,
+          "description": "Main text."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Small line under the title."
+        },
+        "icon": {
+          "type": "string",
+          "description": "Icon at the left.",
+          "enum": [
+            "home",
+            "box",
+            "container",
+            "layers",
+            "folder",
+            "file",
+            "network",
+            "cpu",
+            "memory",
+            "tag",
+            "link",
+            "eye",
+            "info",
+            "plus",
+            "play",
+            "pencil",
+            "trash",
+            "stop"
+          ],
+          "default": "box"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "True highlights the row.",
+          "default": false
+        },
+        "dimmed": {
+          "type": "boolean",
+          "description": "True greys the row, for something inactive.",
+          "default": false
+        },
+        "action": {
+          "type": "string",
+          "description": "Adds a small icon button at the right. Leave out for none.",
+          "enum": [
+            "home",
+            "box",
+            "container",
+            "layers",
+            "folder",
+            "file",
+            "network",
+            "cpu",
+            "memory",
+            "tag",
+            "link",
+            "eye",
+            "info",
+            "plus",
+            "play",
+            "pencil",
+            "trash",
+            "stop"
+          ]
+        },
+        "actionTitle": {
+          "type": "string",
+          "description": "Tooltip of the action button."
+        }
+      },
+      "events": {
+        "press": {
+          "description": "Fired when the row is pressed."
+        },
+        "action": {
+          "description": "Fired when the action button is pressed."
+        }
+      },
+      "children": {
+        "allow": "none"
+      }
+    },
+    "SidebarEmptyState": {
+      "semantics": "A centred picture and a short message for a sidebar panel that has nothing to show. Use inside Sidebar or SidebarPanel.",
+      "props": {
+        "message": {
+          "type": "string",
+          "required": true,
+          "description": "What to tell the person, for example No images yet."
         }
       },
       "children": {

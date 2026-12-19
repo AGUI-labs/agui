@@ -454,6 +454,7 @@ const saved = (() => { try { return localStorage.getItem("agui-theme"); } catch 
 root.dataset.theme = saved || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); root.dataset.preset = "ink";
 $("#theme").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("agui-theme", root.dataset.theme); } catch {} frames.forEach((f) => f.theme()); };
 $("#toggle").onclick = () => $("#app").classList.toggle("collapsed");
+$("#reopen").onclick = () => $("#app").classList.remove("collapsed");
 $("#menu").onclick = () => $("#app").classList.toggle("open");
 $(".scrim").onclick = () => $("#app").classList.remove("open");
 document.addEventListener("click", (e) => { const ib = e.target.closest(".imp-copy"); if (ib) { navigator.clipboard?.writeText(ib.dataset.copy); ib.classList.add("done"); setTimeout(() => ib.classList.remove("done"), 1200); } });
