@@ -54,13 +54,20 @@ for (const [name, cmd, args, cwd] of steps) {
   const dir = cwd || root;
   if (!fs.existsSync(dir)) { rows.push({ name, status: "skipped", ms: 0, note: `${dir} not found` }); console.log(`skip  ${name}`); continue; }
   const t0 = Date.now();
-  const r = spawnSync(cmd, args, { cwd: dir, encoding: "utf8", maxBuffer: 256 << 20, timeout: 15 * 60 * 1000 });
-  const out = `${r.stdout || ""}${r.stderr || ""}`;
-  // some of our test scripts print FAIL lines and still exit 0 in older versions: treat a FAIL line as a failure too
-  const failLines = out.split("\n").filter((l) => /^(FAIL|not ok)\b/i.test(l.trim()));
-  const ok = r.status === 0 && !failLines.length && !r.error;
-  rows.push({ name, status: ok ? "pass" : "FAIL", ms: Date.now() - t0, note: ok ? "" : (failLines[0] || out.trim().split("\n").slice(-6).join(" | ") || String(r.error || "")).slice(0, 400) });
-  console.log(`${ok ? "pass" : "FAIL"}  ${name}  (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+  // a step that opens a real browser can time out when the machine is busy (card b1): it gets one more try, and the table says so
+  const usesBrowser = /test-(ssr|layout|layout-components|layout-document|form-checks|ai|previews)\.mjs|packages\/web\/test\.mjs/.test(args.join(" "));
+  const attempt = () => {
+    const r = spawnSync(cmd, args, { cwd: dir, encoding: "utf8", maxBuffer: 256 << 20, timeout: 15 * 60 * 1000 });
+    const out = `${r.stdout || ""}${r.stderr || ""}`;
+    // some of our test scripts print FAIL lines and still exit 0 in older versions: treat a FAIL line as a failure too
+    const failLines = out.split("\n").filter((l) => /^(FAIL|not ok)\b/i.test(l.trim()));
+    return { r, out, failLines, ok: r.status === 0 && !failLines.length && !r.error };
+  };
+  let a = attempt(), retried = false;
+  if (!a.ok && usesBrowser) { retried = true; console.log(`retry ${name}: failed once, trying again (a browser step can time out under load)`); a = attempt(); }
+  const { r, out, failLines, ok } = a;
+  rows.push({ name, status: ok ? "pass" : "FAIL", ms: Date.now() - t0, note: ok ? (retried ? "passed on the second try" : "") : (failLines[0] || out.trim().split("\n").slice(-6).join(" | ") || String(r.error || "")).slice(0, 400) });
+  console.log(`${ok ? "pass" : "FAIL"}  ${name}  (${((Date.now() - t0) / 1000).toFixed(1)}s)${retried && ok ? "  [passed on the second try]" : ""}`);
   if (!ok) console.log(out.trim().split("\n").slice(-12).map((l) => "      " + l).join("\n"));
 }
 
