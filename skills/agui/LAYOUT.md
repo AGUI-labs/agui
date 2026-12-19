@@ -28,7 +28,7 @@ Reply with the JSON object only: no commentary, no fences.
       "box": { "x": 0, "y": 0, "w": 100, "h": 20 },
       "style": { "background": "#rrggbb or none", "textColor": "#rrggbb", "radius": "none | small | medium | large | pill", "shadow": "none | soft | strong", "border": "none | thin #rrggbb" },
       "items": [
-        { "box": { "x": 0, "y": 0, "w": 30, "h": 5 }, "style": { "background": "#rrggbb or none", "textColor": "#rrggbb", "radius": "pill", "fontSize": 16, "fontWeight": 500, "lineHeight": "tight | normal | relaxed", "letterSpacing": "tight | normal | wide" }, "kind": "heading | text | button | link | input | select | checkbox | tabs | badge | avatar | icon | list item | card | table | message | metric | chart | picture | logo", "text": "the exact words", "state": "active | highlighted | selected | disabled | checked | empty", "count": 1 }
+        { "box": { "x": 0, "y": 0, "w": 30, "h": 5 }, "style": { "background": "#rrggbb or none", "textColor": "#rrggbb", "radius": "pill", "fontSize": 16, "fontWeight": 500, "lineHeight": "tight | normal | relaxed", "letterSpacing": "tight | normal | wide" }, "kind": "heading | text | button | link | input | select | checkbox | tabs | badge | avatar | icon | list item | card | table | message | metric | chart | picture | logo", "text": "the exact words", "state": "active | highlighted | selected | disabled | checked | empty", "count": 1, "component": { "name": "Select", "props": { "options": ["A", "B"] } } }
       ],
       "regions": []
     }
@@ -37,6 +37,10 @@ Reply with the JSON object only: no commentary, no fences.
   "notes": ["anything unclear or guessed"]
 }
 ```
+
+## Which registry component an item is
+
+When the prompt ends with a list of **registry components**, an item that is exactly one of them says so: `"component": { "name": "<Name from the list>", "props": { ... } }`. Use only names and props from that list, with the exact words from the picture as prop values (a Button's `label`, a Select's `options` as the visible choices, Tabs' `tabs` as the visible tab labels, an Input's `placeholder`). Write it for buttons, inputs, selects, tabs, checkboxes, switches, badges, avatars, headings, text and the like. Leave `component` out when nothing in the list fits (a photo, a decorative shape, a block of mixed content): the item is then drawn as a plain box. The `style` (colours, corners, type) is still what the picture shows: the component supplies the part, the picture decides the look.
 
 ## Where things are, and how they look
 

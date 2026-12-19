@@ -108,6 +108,18 @@ pub fn box_definition() -> Value {
         props.insert("aspect".into(), json!({"type": "string", "enum": ["1/1", "4/3", "3/2", "16/9", "21/9"], "description": "Fixed shape (width over height)."}));
         props.insert("placeholder".into(), json!({"type": "string", "enum": PLACEHOLDERS, "description": "Draw a quiet filled shape of this kind where a photo, chart, avatar, app screen or logo goes, so the layout keeps its space. Give it a size with width, height or aspect."}));
         props.insert("label".into(), json!({"type": "string", "description": "Text shown inside a placeholder."}));
+        // ---- placement by coordinates (the picture flow): numbers are percent of the parent, like the layout engine's fractions ----
+        props.insert("positioned".into(), json!({"type": "boolean", "description": "Make this Box the frame for children that use x, y, w, h: a single cell, every child is placed in it (children without coordinates sit at its top left). Give it a shape with width and ratio (or height). A placed Box that has placed children needs this too."}));
+        props.insert("ratio".into(), json!({"type": "number", "description": "Fixed shape as width divided by height, from 0.1 to 10 (a 1200 by 800 picture is 1.5). Use on a frame whose height should follow its width."}));
+        props.insert("x".into(), json!({"type": "number", "description": "Place this Box by coordinates: distance of its left edge from the left of its parent frame, in percent of the parent's width (0 to 100). Setting any of x, y, right, bottom, w, h, centerX, centerY or z takes it out of the flow."}));
+        props.insert("y".into(), json!({"type": "number", "description": "Distance of its top edge from the top of the parent frame, in percent of the parent's height."}));
+        props.insert("right".into(), json!({"type": "number", "description": "Distance of its right edge from the right of the parent frame, in percent of the parent's width. With x and w, x and w win."}));
+        props.insert("bottom".into(), json!({"type": "number", "description": "Distance of its bottom edge from the bottom of the parent frame, in percent of the parent's height. With y and h, y and h win."}));
+        props.insert("w".into(), json!({"type": "number", "description": "Width as percent of the parent frame's width (0 to 100). With x and right both set and no w, it stretches between them."}));
+        props.insert("h".into(), json!({"type": "number", "description": "Height as percent of the parent frame's height (0 to 100). The parent frame needs a definite height (ratio, height)."}));
+        props.insert("centerX".into(), json!({"type": "number", "description": "Centre this Box horizontally: 0 is exactly centred, a positive number moves it right by that percent of the parent's width, a negative one left (instead of x)."}));
+        props.insert("centerY".into(), json!({"type": "number", "description": "Centre this Box vertically: 0 is exactly centred, a positive number moves it down by that percent of the parent's height, a negative one up (instead of y)."}));
+        props.insert("z".into(), json!({"type": "number", "description": "Stacking order of placed Boxes: higher is in front (0 to 100)."}));
         let v = json!({
             "semantics": "Layout and look container. Stacks its children in a column (direction row for a row), or a grid with columns. Use it to arrange parts, set widths, backgrounds, rounded corners, shadows, borders and spacing. Wrap a component in a Box to style or place it. Every value is a token or a checked colour, written literally.",
             "props": Value::Object(props),
@@ -131,6 +143,10 @@ pub fn value_problem(name: &str, v: &Value) -> Option<String> {
         "columns" => within(v, 0.0, 12.0, true, "columns must be a whole number from 0 to 12"),
         "span" => within(v, 1.0, 12.0, true, "span must be a whole number from 1 to 12"),
         "rowSpan" => within(v, 1.0, 6.0, true, "rowSpan must be a whole number from 1 to 6"),
+        "x" | "y" | "right" | "bottom" | "centerX" | "centerY" => within(v, -100.0, 200.0, false, "this must be a number of percent from -100 to 200"),
+        "w" | "h" => within(v, 0.0, 100.0, false, "w and h must be a number of percent from 0 to 100"),
+        "z" => within(v, 0.0, 100.0, true, "z must be a whole number from 0 to 100"),
+        "ratio" => within(v, 0.1, 10.0, false, "ratio must be a number from 0.1 to 10 (width divided by height)"),
         "grow" | "shrink" => within(v, 0.0, 1.0, true, "this must be 0 or 1"),
         "opacity" => within(v, 0.0, 1.0, false, "opacity must be a number from 0 to 1"),
         "gradientAngle" => within(v, 0.0, 360.0, false, "gradientAngle must be a number from 0 to 360"),
@@ -213,7 +229,12 @@ pub fn expand_box(inst: &Map<String, Value>) -> Value {
     let image = s(p, "backgroundImage");
 
     // ---- how children are arranged ----
-    if let Some(c) = n(p, "columns") {
+    if p.get("positioned").and_then(|v| v.as_bool()) == Some(true) {
+        // a frame for placed children: one cell the size of the frame, every child sits in it
+        layout.push("display:grid".into());
+        layout.push("grid-template-columns:minmax(0,1fr)".into());
+        layout.push("grid-template-rows:minmax(0,1fr)".into());
+    } else if let Some(c) = n(p, "columns") {
         let cols = if c == 0.0 { "repeat(auto-fit,minmax(16rem,1fr))".to_string() } else { format!("repeat({},minmax(0,1fr))", c as i64) };
         layout.push("display:grid".into());
         layout.push(format!("grid-template-columns:{cols}"));
@@ -265,6 +286,69 @@ pub fn expand_box(inst: &Map<String, Value>) -> Value {
     }
     if let Some(v) = n(p, "rowSpan") {
         place.push(format!("grid-row:span {}", num(v)));
+    }
+    // placement by coordinates, percent of the parent frame. No `position:absolute` (the language forbids a node that can cover the page):
+    // a frame is a one-cell grid, every child sits in that cell and is moved with `position:relative` offsets, which stay inside the frame.
+    let coords = ["x", "y", "right", "bottom", "w", "h", "centerX", "centerY", "z"].iter().any(|k| n(p, k).is_some());
+    if coords {
+        let (x, y, r, b, w, h) = (n(p, "x"), n(p, "y"), n(p, "right"), n(p, "bottom"), n(p, "w"), n(p, "h"));
+        let (cx, cy) = (n(p, "centerX"), n(p, "centerY"));
+        place.push("grid-area:1 / 1".into());
+        place.push("position:relative".into());
+        // horizontal: x and w win over right (same rule as the layout engine); right alone anchors to the far edge; x and right stretch
+        let (mut left, mut width): (Option<f64>, Option<f64>) = (x, w);
+        let mut self_x = "start";
+        if let Some(c) = cx {
+            left = Some(50.0 + c);
+        } else if x.is_none() {
+            if let Some(rv) = r {
+                self_x = "end";
+                left = Some(-rv);
+            }
+        } else if w.is_none() {
+            if let Some(rv) = r {
+                width = Some(100.0 - x.unwrap_or(0.0) - rv);
+            }
+        }
+        let (mut top, mut height): (Option<f64>, Option<f64>) = (y, h);
+        let mut self_y = "start";
+        if let Some(c) = cy {
+            top = Some(50.0 + c);
+        } else if y.is_none() {
+            if let Some(bv) = b {
+                self_y = "end";
+                top = Some(-bv);
+            }
+        } else if h.is_none() {
+            if let Some(bv) = b {
+                height = Some(100.0 - y.unwrap_or(0.0) - bv);
+            }
+        }
+        place.push(format!("justify-self:{self_x}"));
+        place.push(format!("align-self:{self_y}"));
+        if let Some(v) = left {
+            place.push(format!("left:{}%", num(v)));
+        }
+        if let Some(v) = top {
+            place.push(format!("top:{}%", num(v)));
+        }
+        if let Some(v) = width {
+            place.push(format!("width:{}%", num(v)));
+        }
+        if let Some(v) = height {
+            place.push(format!("height:{}%", num(v)));
+        }
+        if cx.is_some() || cy.is_some() {
+            place.push(format!("transform:translate({},{})", if cx.is_some() { "-50%" } else { "0" }, if cy.is_some() { "-50%" } else { "0" }));
+        }
+        if let Some(v) = n(p, "z") {
+            place.push(format!("z-index:{}", num(v)));
+        }
+    } else if p.get("positioned").and_then(|v| v.as_bool()) == Some(true) {
+        place.push("position:relative".into());
+    }
+    if let Some(v) = n(p, "ratio") {
+        place.push(format!("aspect-ratio:{}", num(v)));
     }
     if let Some(v) = s(p, "aspect") {
         place.push(format!("aspect-ratio:{}", v.replace('/', " / ")));

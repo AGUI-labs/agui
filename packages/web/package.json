@@ -11,7 +11,9 @@
       "default": "./index.mjs"
     },
     "./early": "./early.js",
-    "./layout": "./layout.mjs"
+    "./layout": "./layout.mjs",
+    "./layout-registry": "./layout-registry.mjs",
+    "./layout-picture": "./layout-picture.mjs"
   },
   "files": [
     "early.js",
@@ -19,7 +21,9 @@
     "index.d.ts",
     "src",
     "pkg-esm",
-    "layout.mjs"
+    "layout.mjs",
+    "layout-registry.mjs",
+    "layout-picture.mjs"
   ],
   "scripts": {
     "build": "sh build.sh",

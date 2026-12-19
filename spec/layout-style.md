@@ -63,6 +63,14 @@ Registry components do not get these props. To style or place one, wrap it in a 
 
 A **colour** is `#rgb`, `#rrggbb`, `#rrggbbaa`, or a theme token. The user's exact colours are written as given. Nothing else (no `rgb()` strings, names, `var()`), so a colour is always checkable.
 
+## Placement by coordinates
+
+A picture is a set of places, not a flow. A `Box` with `positioned: true` is a **frame**: one cell, every child is placed in it. A child `Box` is placed with `x`, `y` (its left and top edge), `w`, `h` (size), or `right` / `bottom` (anchored to the far edge), or `centerX` / `centerY` (0 is exactly centred, a number moves it by that percent), and `z` (stacking). All numbers are percent of the parent frame, so the document scales with it. The frame needs a shape: `width` with `ratio` (width divided by height) or a `height`.
+
+Rules, the same as the layout engine's: `x` and `w` win over `right`; `x` and `right` without `w` stretch; `centerX` wins over `x`. The compiler writes plain CSS (the frame is a one-cell grid and a placed child uses `grid-area:1/1; position:relative` offsets), never `position:absolute`, so a node cannot cover the page. A browser test checks that the rectangles equal what the Rust layout engine computes for the same numbers.
+
+Not yet: sizes that follow the text (intrinsic), pixel lengths, `min`/`max`, clipping and z-order rules beyond `z`. Text inside a placed Box does not shrink to fit; a Box that is too small clips or overflows.
+
 ## Placeholders
 
 `Box` with `placeholder: "photo" | "chart" | "avatar" | "screen" | "logo"` draws a quiet filled shape of its size and `aspect`, with an optional `label`. A picture that holds a photo, a chart or a mock window keeps its place in the layout instead of the part being dropped. The compiler never loads anything for it.

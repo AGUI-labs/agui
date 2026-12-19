@@ -1,0 +1,54 @@
+// Picture analysis -> fills from pixels -> engine tree and AGUI document. No browser, no model: a synthetic picture and analysis.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+import { pixelFills, pictureTree, pictureDocument } from "./layout-picture.mjs";
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, "../..");
+let fails = 0;
+const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "vendor/solidui/manifest.json"), "utf8"));
+
+// a 200 x 100 picture: white page, left card solid #1d4ed8, right card a left-to-right gradient #ff0000 -> #0000ff, a noisy photo strip at the bottom
+const W = 200, H = 100;
+const pixel = (x, y) => {
+  if (y >= 80) return [(x * 37 + y * 11) % 256, (x * 53 + y * 7) % 256, (x * 29 + y * 91) % 256];
+  if (x >= 20 && x < 90 && y >= 10 && y < 70) return [0x1d, 0x4e, 0xd8];
+  if (x >= 110 && x < 180 && y >= 10 && y < 70) { const t = (x - 110) / 70; return [255 * (1 - t), 0, 255 * t]; }
+  return [255, 255, 255];
+};
+const analysis = () => ({ regions: [
+  { id: "left", box: { x: 10, y: 10, w: 35, h: 60 }, style: { radius: "medium" }, items: [
+    { kind: "heading", text: "Title", box: { x: 12, y: 14, w: 20, h: 8 }, style: { textColor: "#ffffff", fontSize: 30, fontWeight: 700 }, component: { name: "Heading", props: { text: "Title" } } },
+    { kind: "button", text: "Go", box: { x: 12, y: 50, w: 12, h: 8 }, style: { background: "#ffffff", textColor: "#1d4ed8", radius: "pill" }, component: { name: "Button", props: { label: "Go", variant: "nonsense" } } },
+  ] },
+  { id: "right", box: { x: 55, y: 10, w: 35, h: 60 }, items: [{ kind: "select", text: "Pick", box: { x: 57, y: 14, w: 20, h: 8 }, component: { name: "Select", props: { options: ["a", "b"] } } }] },
+  { id: "strip", box: { x: 0, y: 80, w: 100, h: 20 }, items: [] },
+] });
+
+const a = pixelFills(analysis(), (x, y) => pixel(x, y), W, H);
+ok(a.regions[0].fill.type === "solid" && a.regions[0].fill.color === "#1d4ed8", `solid card read as ${JSON.stringify(a.regions[0].fill)}`);
+ok(a.regions[1].fill.type === "gradient" && a.regions[1].fill.angle === 90 && a.regions[1].fill.from.startsWith("#f") && a.regions[1].fill.to.endsWith("ee"), `gradient card read as ${JSON.stringify(a.regions[1].fill)}`);
+ok(a.regions[2].fill.type === "photo", `noisy strip read as ${a.regions[2].fill.type}`);
+ok(a.pageFill && a.pageFill.type === "solid" && a.pageFill.color === "#ffffff", `page colour from the edges: ${JSON.stringify(a.pageFill)}`);
+
+const tree = pictureTree(a, { manifest });
+const left = tree.children.find((n) => n.style.background === "#1d4ed8");
+ok(left && Math.abs(left.layout.left - 0.1) < 1e-9 && Math.abs(left.layout.width - 0.35) < 1e-9, "engine tree: the card is placed in fractions of the page");
+const btn = left.children[1];
+ok(btn.component?.name === "Button" && Math.abs(btn.layout.left - (12 - 10) / 35) < 1e-9, "engine tree: the button is a registry component placed in fractions of its card");
+ok(btn.component.props.variant === undefined, "engine tree: a prop value the manifest does not allow is dropped");
+
+const doc = pictureDocument(a, { manifest, aspect: W / H });
+const dleft = doc.root.children.find((n) => n.props.background === "#1d4ed8");
+ok(doc.root.props.positioned === true && doc.root.props.ratio === 2 && dleft.props.x === 10 && dleft.props.w === 35, "document: a positioned frame with the picture's shape, cards placed in percent");
+ok(dleft.children[0].children[0].name === "Heading" && dleft.children[0].children[0].props.level === 2, "document: the heading component sits in a placed Box, its level from the font size");
+ok(doc.root.children[1].props.gradientFrom && doc.root.children[1].props.gradientAngle === 90, "document: the gradient is Box gradient props");
+const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "agui-picture-")), "doc.json");
+fs.writeFileSync(f, JSON.stringify(doc));
+const b = spawnSync(path.join(root, "target/release/agui"), ["build", f, "--registry", path.join(root, "vendor/solidui/manifest.json"), "--offline", "-o", f + ".art"], { encoding: "utf8" });
+ok(b.status === 0, "the compiler accepts the document with the solidUI registry" + (b.status ? ": " + b.stdout + b.stderr : ""));
+console.log(fails ? `${fails} failed` : "all passed");
+process.exit(fails ? 1 : 0);

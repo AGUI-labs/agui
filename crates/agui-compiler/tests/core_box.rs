@@ -118,3 +118,37 @@ fn a_placeholder_with_children_keeps_them() {
     assert!(art.nodes.iter().any(|n| n.text.as_ref().is_some_and(|t| t == "Talk with Jenifer")), "the children are drawn over the fill");
     assert!(!art.nodes.iter().any(|n| n.text.as_ref().is_some_and(|t| t.as_str().unwrap_or("").contains("ignored"))), "the label is only for an empty placeholder");
 }
+
+#[test]
+fn a_box_can_be_placed_by_coordinates_in_percent_of_its_frame() {
+    let frame = boxed(json!({"positioned": true, "width": "full", "ratio": 1.5}), json!([boxed(json!({"x": 10, "y": 5, "w": 30, "h": 20, "z": 2, "background": "#fff"}), json!([text("a")]))]));
+    let st = styles(frame);
+    assert!(st[0].contains("position:relative") && st[0].contains("aspect-ratio:1.5"), "{}", st[0]);
+    for want in ["grid-area:1 / 1", "position:relative", "left:10%", "top:5%", "width:30%", "height:20%", "z-index:2"] {
+        assert!(st[1].contains(want), "missing {want} in {}", st[1]);
+    }
+}
+
+#[test]
+fn placement_follows_the_engine_rules_for_far_edges_and_centres() {
+    // x and w win over right: the far edge is not written
+    let st = styles(boxed(json!({"x": 10, "w": 30, "right": 5, "y": 0, "bottom": 7, "h": 10}), json!([text("a")])));
+    assert!(st[0].contains("left:10%") && st[0].contains("width:30%") && st[0].contains("justify-self:start"), "{}", st[0]);
+    assert!(st[0].contains("top:0%") && st[0].contains("height:10%") && st[0].contains("align-self:start"), "{}", st[0]);
+    // right alone anchors to the far edge; x and right without w stretch
+    let st = styles(boxed(json!({"right": 4, "w": 20}), json!([text("a")])));
+    assert!(st[0].contains("justify-self:end") && st[0].contains("left:-4%") && st[0].contains("width:20%"), "{}", st[0]);
+    let st = styles(boxed(json!({"x": 5, "right": 5}), json!([text("a")])));
+    assert!(st[0].contains("left:5%") && st[0].contains("width:90%"), "{}", st[0]);
+    // a centre point
+    let st = styles(boxed(json!({"centerX": 0, "centerY": -10, "w": 20, "h": 10}), json!([text("a")])));
+    assert!(st[0].contains("left:50%") && st[0].contains("top:40%") && st[0].contains("transform:translate(-50%,-50%)"), "{}", st[0]);
+}
+
+#[test]
+fn placement_values_are_checked() {
+    for (k, v) in [("w", json!(120)), ("h", json!(-1)), ("x", json!(500)), ("z", json!(1.5)), ("ratio", json!(0)), ("w", json!("30%"))] {
+        let e = errors(boxed(json!({ k: v }), json!([text("a")])));
+        assert!(!e.is_empty(), "{k} should be refused");
+    }
+}

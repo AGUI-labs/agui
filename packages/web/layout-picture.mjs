@@ -1,0 +1,240 @@
+// Picture analysis -> layout tree for mountLayout. Pure functions (no DOM), so Node tests and the Playground share them.
+//   pixelFills(analysis, readPixel, width, height)   reads solid / gradient / photo fills off the picture's pixels into the analysis
+//   pictureTree(analysis, {aspect, manifest})        the tree: every box as fractions of its parent, registry components where named
+// What the picture shows decides the look; a registry component only supplies the part (see layout-registry.mjs).
+import { componentNode, leafComponents } from "./layout-registry.mjs";
+
+// ---------- colour from pixels ----------
+const N = 9;
+const hexc = (c) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+const inside = (px, py, b, pad = 0.8) => b.x - pad <= px && px <= b.x + b.w + pad && b.y - pad <= py && py <= b.y + b.h + pad;
+
+function sample(read, W, H, b, holes, ring, round) {
+  const pts = [];
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    if (ring && i >= 2 && i <= N - 3 && j >= 2 && j <= N - 3) continue;
+    const px = b.x + b.w * (0.06 + 0.88 * i / (N - 1)), py = b.y + b.h * (0.06 + 0.88 * j / (N - 1));
+    if (holes.some((h) => inside(px, py, h))) continue;
+    if (round && ((px - b.x - b.w / 2) / (b.w / 2)) ** 2 + ((py - b.y - b.h / 2) / (b.h / 2)) ** 2 > 0.95) continue; // pills and avatars: the corners show what is behind
+    const x = Math.min(W - 1, Math.max(0, Math.floor(px / 100 * W))), y = Math.min(H - 1, Math.max(0, Math.floor(py / 100 * H)));
+    const acc = [0, 0, 0]; let k = 0;
+    for (const dx of [-2, 0, 2]) for (const dy of [-2, 0, 2]) { const c = read(Math.min(W - 1, Math.max(0, x + dx)), Math.min(H - 1, Math.max(0, y + dy))); acc[0] += c[0]; acc[1] += c[1]; acc[2] += c[2]; k++; } // a 3x3 mean so thin text strokes do not decide
+    pts.push([i / (N - 1), j / (N - 1), acc.map((v) => v / k)]);
+  }
+  return pts;
+}
+const median = (cols) => [0, 1, 2].map((k) => cols.map((c) => c[k]).sort((a, b) => a - b)[Math.floor(cols.length / 2)]);
+
+function fit(pts) {
+  let best = null;
+  for (let ang = 0; ang < 360; ang += 45) {
+    const r = ang * Math.PI / 180, dx = Math.sin(r), dy = -Math.cos(r); // css angle: 0 = to top, 90 = to right
+    let ts = pts.map(([x, y]) => (x - 0.5) * dx + (y - 0.5) * dy);
+    const lo = Math.min(...ts), hi = Math.max(...ts), span = hi - lo || 1;
+    ts = ts.map((t) => (t - lo) / span);
+    let res = 0; const ends = [];
+    for (let k = 0; k < 3; k++) {
+      const vs = pts.map((p) => p[2][k]), n = vs.length, mt = ts.reduce((a, b) => a + b, 0) / n, mv = vs.reduce((a, b) => a + b, 0) / n;
+      const vr = ts.reduce((a, t) => a + (t - mt) ** 2, 0) || 1;
+      const slope = ts.reduce((a, t, i) => a + (t - mt) * (vs[i] - mv), 0) / vr, icp = mv - slope * mt;
+      res += ts.reduce((a, t, i) => a + (vs[i] - (icp + slope * t)) ** 2, 0) / n;
+      ends.push([icp, icp + slope]);
+    }
+    res = Math.sqrt(res / 3);
+    if (!best || res < best[0]) best = [res, ang, ends];
+  }
+  const [res, ang, ends] = best;
+  return { res, ang, c0: ends.map((e) => e[0]), c1: ends.map((e) => e[1]) };
+}
+
+function classify(read, W, H, b, holes, ring, round) {
+  let pts = sample(read, W, H, b, holes, ring, round);
+  if (pts.length < 4) pts = sample(read, W, H, b, [], ring, round); // everything is covered by children: look at all of it
+  if (pts.length < 4) return null;
+  const cols = pts.map((p) => p[2]), med = median(cols);
+  if (cols.filter((c) => dist(c, med) < 26).length / cols.length >= 0.7) return { type: "solid", color: hexc(med) };
+  const f = fit(pts);
+  if (f.res < 34 && dist(f.c0, f.c1) > 45) return { type: "gradient", from: hexc(f.c0), to: hexc(f.c1), angle: f.ang };
+  return { type: "photo", color: hexc([0, 1, 2].map((k) => cols.reduce((a, c) => a + c[k], 0) / cols.length)) };
+}
+
+const KIND_FILL = new Set(["button", "avatar", "badge", "card", "input", "select", "tabs", "message", "icon", "logo", "picture", "photo", "image", "chart", "screenshot", "mock", "illustration", "list item"]);
+const PICTURE_KINDS = new Set(["picture", "photo", "image", "chart", "screenshot", "mock", "illustration", "avatar"]);
+const kids = (n) => [...(n.items || []), ...(n.regions || [])].filter((c) => c.box).map((c) => c.box);
+
+/** Adds `fill` to regions and items and `pageFill` to the analysis. `readPixel(x, y)` returns [r, g, b] for a pixel of the picture. */
+export function pixelFills(a, readPixel, W, H) {
+  const walk = (n, isItem) => {
+    const kind = String(n.kind || "").toLowerCase();
+    if (n.box && (!isItem || KIND_FILL.has(kind))) {
+      const f = classify(readPixel, W, H, n.box, isItem ? [] : kids(n), !PICTURE_KINDS.has(kind), n.style?.radius === "pill" || kind === "avatar");
+      if (f) n.fill = f;
+    }
+    for (const c of n.items || []) walk(c, true);
+    for (const c of n.regions || []) walk(c, false);
+  };
+  for (const r of a.regions || []) walk(r, false);
+  const edge = classify(readPixel, W, H, { x: 0, y: 0, w: 100, h: 100 }, (a.regions || []).filter((r) => r.box).map((r) => r.box), true);
+  if (edge) a.pageFill = edge;
+  return a;
+}
+
+// ---------- tree ----------
+const hex = (c) => (typeof c === "string" && /^#[0-9a-f]{3,8}$/i.test(c.trim()) ? c.trim() : null);
+const lum = (h) => { const m = /^#([0-9a-f]{6})$/i.exec(h || ""); if (!m) return null; const v = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); if (x == null || y == null) return 21; const [hi, lo] = x > y ? [x, y] : [y, x]; return (hi + 0.05) / (lo + 0.05); };
+const fillCss = (f) => (!f ? null : f.type === "gradient" ? `linear-gradient(${f.angle}deg, ${f.from}, ${f.to})` : f.color);
+const fillBase = (f) => (!f ? null : f.type === "gradient" ? f.from : f.color);
+const RAD = { small: 4, medium: 8, large: 16, pill: 999 };
+const PIC = new Set(["picture", "photo", "image", "logo", "chart", "illustration", "screenshot", "mock", "icon", "avatar", "map", "video", "table"]);
+const TEXTY = new Set(["text", "heading", "link", "label"]);
+const rel = (b, p) => ({ left: (b.x - p.x) / p.w, top: (b.y - p.y) / p.h, width: b.w / p.w, height: b.h / p.h });
+
+export function pictureTree(a, { aspect = 1, manifest = null, fontFamily = "system-ui, sans-serif", baseWidth = 1200 } = {}) {
+  let id = 0;
+  const K = 1; // sizes are given as if the picture were baseWidth wide; the host scales its container to baseWidth
+  void aspect; void baseWidth;
+  function item(it, p, under) {
+    const b = it.box; if (!b) return null;
+    const st = it.style || {}, kind = String(it.kind || "text").toLowerCase();
+    const style = { overflow: "hidden", display: "flex", alignItems: "center", fontFamily };
+    // a photo average is only a guess: for a control that the model gave a colour, the model's colour wins; solid and gradient are measured
+    const measured = it.fill && (it.fill.type !== "photo" || PIC.has(kind) || !hex(st.background));
+    const f = measured ? fillCss(it.fill) : null;
+    if (f && !TEXTY.has(kind)) style.background = f; else if (hex(st.background)) style.background = hex(st.background);
+    if (RAD[st.radius]) style.borderRadius = RAD[st.radius] + "px";
+    if (st.shadow === "soft") style.boxShadow = "0 2px 8px rgba(0,0,0,.12)"; else if (st.shadow === "strong") style.boxShadow = "0 8px 24px rgba(0,0,0,.25)";
+    if (typeof st.border === "string" && st.border !== "none") style.border = "1px solid " + (st.border.match(/#[0-9a-f]{3,8}/i)?.[0] || "#ddd");
+    const behind = (style.background && !style.background.startsWith("linear") ? style.background : fillBase(measured && !TEXTY.has(kind) ? it.fill : null)) || under;
+    const readable = (c) => (contrast(c, behind) < 3 ? ((lum(behind) ?? 1) > 0.4 ? "#111111" : "#ffffff") : c);
+    if (hex(st.textColor)) style.color = readable(hex(st.textColor));
+    else if (behind) style.color = (lum(behind) ?? 1) > 0.4 ? "#111111" : "#ffffff";
+    if (st.fontSize) style.fontSize = st.fontSize * K + "px";
+    if (st.fontWeight) style.fontWeight = st.fontWeight;
+    style.lineHeight = st.lineHeight === "tight" ? "1.1" : st.lineHeight === "relaxed" ? "1.6" : "1.3";
+    if (st.letterSpacing === "tight") style.letterSpacing = "-0.03em";
+    if (kind === "button" || kind === "tabs" || kind === "select" || kind === "badge") style.justifyContent = "center";
+    if (st.textAlign === "center") style.justifyContent = "center"; else if (st.textAlign === "end") style.justifyContent = "flex-end";
+    let text = it.text;
+    const node = { id: "n" + id++, layout: rel(b, p), children: [] };
+    const comp = manifest ? componentNode(it, manifest) : null;
+    if (comp) {
+      if (kind === "avatar") style.borderRadius = "999px";
+      if ((kind === "button" || kind === "tabs" || kind === "badge") && !style.border) style.border = "none"; // the picture shows no border: the registry's theme border must not appear
+      node.component = comp; node.style = style; return node;
+    }
+    if (PIC.has(kind)) { style.background ||= "#e5e7eb"; if (kind === "avatar") style.borderRadius = "999px"; text = ""; }
+    node.style = style; node.text = text || undefined;
+    return node;
+  }
+  function region(r, p, under) {
+    const b = r.box, noKids = !(r.items || []).length && !(r.regions || []).length;
+    const me = b ? { id: "n" + id++, style: { background: fillCss(r.fill) || hex(r.style?.background) || (noKids ? "#e5e7eb" : "transparent"), borderRadius: (RAD[r.style?.radius] || 0) + "px", boxShadow: r.style?.shadow === "soft" ? "0 2px 8px rgba(0,0,0,.12)" : r.style?.shadow === "strong" ? "0 8px 24px rgba(0,0,0,.25)" : "none", ...(typeof r.style?.border === "string" && r.style.border !== "none" ? { border: "1px solid " + (r.style.border.match(/#[0-9a-f]{3,8}/i)?.[0] || "#ddd") } : {}) }, layout: rel(b, p), children: [] } : null;
+    const q = b || p, host = me || { children: [] }, here = fillBase(r.fill) || hex(r.style?.background) || under;
+    for (const it of r.items || []) { const x = item(it, q, here); if (x) host.children.push(x); }
+    for (const s of r.regions || []) { const x = region(s, q, here); if (x) host.children.push(x); }
+    return me || { id: "n" + id++, layout: rel(p, p), children: host.children };
+  }
+  const P = { x: 0, y: 0, w: 100, h: 100 };
+  const pf = a.pageFill;
+  const page = (pf && pf.type !== "gradient" && pf.color) || hex(a.page?.background) || null;
+  const root = { id: "page", layout: { left: 0, top: 0, width: 1, height: 1 }, style: { background: fillCss(pf) || page || "#ffffff" }, children: [] };
+  for (const r of a.regions || []) { const x = region(r, P, page || "#ffffff"); if (x) root.children.push(x); }
+  return root;
+}
+
+// ---------- document ----------
+// The same analysis as an AGUI document: nested Boxes placed by coordinates (x, y, w, h in percent of the parent frame) with the picture's
+// look written as Box tokens, and the registry's components inside the Boxes where the analysis names them. A compiler checks it like any document.
+const near = (list, v) => list.reduce((a, b) => (Math.abs(b[1] - v) < Math.abs(a[1] - v) ? b : a))[0];
+const SIZES = [["xs", 12], ["sm", 14], ["md", 16], ["lg", 18], ["xl", 20], ["2xl", 24], ["3xl", 30], ["4xl", 36], ["5xl", 48], ["6xl", 60], ["7xl", 72]];
+const WEIGHTS = [["light", 300], ["normal", 400], ["medium", 500], ["semibold", 600], ["bold", 700], ["extrabold", 800]];
+const RADII = { small: "sm", medium: "md", large: "xl", pill: "full" };
+const pct = (v) => Math.round(v * 100) / 100;
+
+export function pictureDocument(a, { aspect = 1.5, manifest = null } = {}) {
+  let key = 0;
+  const place = (b, p) => ({ x: pct((b.x - p.x) / p.w * 100), y: pct((b.y - p.y) / p.h * 100), w: pct(b.w / p.w * 100), h: pct(b.h / p.h * 100) });
+  const fillProps = (f, st, kind, own) => {
+    const out = {};
+    const measured = f && (f.type !== "photo" || PIC.has(kind) || !hex(st.background));
+    if (measured && !(own && TEXTY.has(kind))) {
+      if (f.type === "gradient") Object.assign(out, { gradientFrom: f.from, gradientTo: f.to, gradientAngle: f.angle });
+      else out.background = f.color;
+    } else if (hex(st.background)) out.background = hex(st.background).toLowerCase();
+    return out;
+  };
+  const look = (st, kind) => {
+    const o = {};
+    if (RADII[st.radius]) o.radius = RADII[st.radius];
+    if (st.shadow === "soft") o.shadow = "md"; else if (st.shadow === "strong") o.shadow = "lg";
+    if (typeof st.border === "string" && st.border !== "none") { o.border = "thin"; const c = st.border.match(/#[0-9a-f]{3,8}/i)?.[0]; if (c) o.borderColor = c.toLowerCase(); }
+    if (st.fontSize) o.textSize = near(SIZES, st.fontSize);
+    if (st.fontWeight) o.weight = near(WEIGHTS, st.fontWeight);
+    if (st.lineHeight) o.lineHeight = st.lineHeight === "relaxed" ? "relaxed" : st.lineHeight === "tight" ? "tight" : "normal";
+    if (st.letterSpacing) o.letterSpacing = st.letterSpacing === "tight" ? "tight" : st.letterSpacing === "wide" ? "wide" : "normal";
+    void kind;
+    return o;
+  };
+  const placeholderOf = (kind) => ({ avatar: "avatar", logo: "logo", chart: "chart", screenshot: "screen", mock: "screen" }[kind] || "photo");
+
+  function item(it, p, under) {
+    const b = it.box; if (!b) return null;
+    const st = it.style || {}, kind = String(it.kind || "text").toLowerCase();
+    const props = { ...place(b, p), ...look(st, kind) };
+    const f = fillProps(it.fill, st, kind, true);
+    Object.assign(props, f);
+    const behind = props.background && /^#/.test(props.background) ? props.background : (it.fill && it.fill.type !== "gradient" ? it.fill.color : null) || under;
+    const tc = hex(st.textColor) ? hex(st.textColor) : null;
+    const want = tc ? (contrast(tc, behind) < 3 ? ((lum(behind) ?? 1) > 0.4 ? "#111111" : "#ffffff") : tc) : behind ? ((lum(behind) ?? 1) > 0.4 ? "#111111" : "#ffffff") : null;
+    if (want) props.color = want.toLowerCase();
+    const centred = st.textAlign === "center" || kind === "button" || kind === "tabs" || kind === "select" || kind === "badge";
+    props.justify = "center";
+    props.align = centred ? "center" : st.textAlign === "end" ? "end" : "start";
+    if (st.textAlign) props.textAlign = st.textAlign;
+    const node = { kind: "component", name: "Box", key: "i" + key++, props };
+    const comp = manifest ? componentNode(it, manifest) : null;
+    if (comp) {
+      // The registry's component draws its own box, so the picture's fill, corners and border cannot be put on it from a document:
+      // the closest variant is chosen instead, and the Box only places it. Heading and Text have no box of their own and keep the picture's type.
+      const own = !["Heading", "Text", "Label"].includes(comp.name);
+      const def = leafComponents(manifest)[comp.name];
+      if (own) {
+        const fillHex = /^#[0-9a-f]{6}$/i.test(props.background || "") ? props.background : null, L = fillHex ? lum(fillHex) : null;
+        for (const k of ["background", "gradientFrom", "gradientTo", "gradientAngle", "radius", "border", "borderColor", "shadow", "textSize", "weight", "lineHeight", "letterSpacing"]) delete props[k];
+        const variants = def?.props?.variant?.enum;
+        if (variants && !comp.props.variant) {
+          const want = fillHex ? (L < 0.35 ? "primary" : L > 0.9 ? "secondary" : "default") : "ghost";
+          if (variants.includes(want)) comp.props.variant = want;
+        }
+      }
+      if (comp.name === "Heading" && st.fontSize && def?.props?.level && !comp.props.level) { const want = st.fontSize >= 40 ? 1 : st.fontSize >= 24 ? 2 : 3, allowed = def.props.level.enum; comp.props.level = allowed ? allowed.reduce((x, y) => (Math.abs(y - want) < Math.abs(x - want) ? y : x)) : want; }
+      node.children = [{ kind: "component", name: comp.name, ...(Object.keys(comp.props).length ? { props: comp.props } : {}) }];
+    } else if (PIC.has(kind)) {
+      props.placeholder = placeholderOf(kind);
+    } else if (it.text) node.children = [{ kind: "text", value: String(it.text) }];
+    return node;
+  }
+  function region(r, p, under) {
+    const b = r.box || p, st = r.style || {};
+    const kids = [];
+    const here = fillBase(r.fill) || hex(st.background) || under;
+    const q = b;
+    for (const it of r.items || []) { const x = item(it, q, here); if (x) kids.push(x); }
+    for (const s of r.regions || []) { const x = region(s, q, here); if (x) kids.push(x); }
+    if (!r.box) return kids;
+    const props = { ...place(b, p), positioned: true, ...look(st, "region") };
+    Object.assign(props, fillProps(r.fill, st, "region", false));
+    delete props.textSize; delete props.weight; delete props.lineHeight; delete props.letterSpacing;
+    if (!kids.length) props.placeholder = "photo";
+    return { kind: "component", name: "Box", key: "r" + key++, props, ...(kids.length ? { children: kids } : {}) };
+  }
+  const P = { x: 0, y: 0, w: 100, h: 100 };
+  const pf = a.pageFill;
+  const page = (pf && pf.type !== "gradient" && pf.color) || hex(a.page?.background) || "#ffffff";
+  const rootProps = { positioned: true, width: "full", ratio: Math.round(aspect * 1000) / 1000, ...(pf?.type === "gradient" ? { gradientFrom: pf.from, gradientTo: pf.to, gradientAngle: pf.angle } : { background: page.toLowerCase() }) };
+  const kids = [];
+  for (const r of a.regions || []) { const x = region(r, P, page); if (Array.isArray(x)) kids.push(...x); else if (x) kids.push(x); }
+  return { specVersion: "1", root: { kind: "component", name: "Box", key: "page", props: rootProps, children: kids } };
+}
