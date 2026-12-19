@@ -140,6 +140,26 @@ Read a prop's type in the registry literally. `array of {key*:string, label*:str
 }
 ```
 
+## Define a component once, use it many times
+
+When the same piece repeats with different values (inbox rows, cards, list items written out by hand), define it once under `components` and use it by name. A name starts with a capital letter and is not one the registry has (not `Box`).
+
+```json
+{ "specVersion": "1",
+  "components": {
+    "InboxRow": {
+      "props": { "name": { "type": "string" }, "time": { "type": "string", "default": "now" } },
+      "events": { "open": {} },
+      "template": { "kind": "component", "name": "Box", "props": { "direction": "row", "justify": "between", "padding": "sm", "radius": "full", "background": "#f4f1ea" },
+        "children": [ { "kind": "text", "value": { "bind": "props.name" } },
+                      { "kind": "component", "name": "Button", "props": { "label": "Open" }, "on": { "press": [ { "action": "emit", "event": "open" } ] } } ] } } },
+  "root": { "kind": "component", "name": "Box", "props": { "gap": "sm" }, "children": [
+    { "kind": "component", "name": "InboxRow", "props": { "name": "Selina" } },
+    { "kind": "component", "name": "InboxRow", "props": { "name": "Mark", "time": "2h" } } ] } }
+```
+
+In the template `{"bind":"props.x"}` reads a prop, `{"kind":"slot"}` is where the children of one use go, and `{"action":"emit","event":"e"}` runs the actions the use gave to `e`. Props are declared with `type` (and optional `default`). Rule: when three or more pieces have the same structure (rows, cards, list items, table-like lines) and the data is written out in the document, you MUST define the piece once under `components` and use it per item; never write the same Box tree out three times. (Data that comes from a state array uses `each` instead.) Prefer this to copying the same Box five times: the document stays short and one edit changes every row.
+
 ## Landing pages
 
 Only when the component list has Navbar, Hero, Section and friends. Build a landing page from those blocks, in this order, inside one Column (gap "sm"): `Navbar`, `Hero`, then one `Section` per part (features, pricing, testimonials), then `CallToAction`, then `Footer`.

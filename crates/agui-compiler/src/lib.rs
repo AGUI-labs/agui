@@ -197,11 +197,22 @@ pub fn compile(src: &str, registry: &dyn RegistryProvider) -> CompileResult {
 }
 
 pub fn compile_with(src: &str, registry: &dyn RegistryProvider, options: &CompileOptions) -> CompileResult {
-    let mut cx = Ctx::new(registry.manifest());
+    let parsed: Result<Value, serde_json::Error> = serde_json::from_str(src);
+    // A document may define components of its own (`components`): composites used only inside this document. They are added to a copy of
+    // the registry, so the rest of the compiler treats them like any composite. Problems with the definitions are reported below.
+    let mut local_problems: Vec<(String, String, String)> = vec![];
+    let merged: Option<Manifest> = match &parsed {
+        Ok(doc) => local_components(doc, registry.manifest(), &mut local_problems),
+        Err(_) => None,
+    };
+    let mut cx = Ctx::new(merged.as_ref().unwrap_or_else(|| registry.manifest()));
     cx.deny_external = options.deny_external;
     cx.allowed_hosts = options.allowed_hosts.iter().map(|h| h.trim().to_ascii_lowercase()).filter(|h| !h.is_empty()).collect();
+    for (code, msg, ptr) in local_problems {
+        cx.err(&code, msg, ptr);
+    }
 
-    let doc: Value = match serde_json::from_str(src) {
+    let doc: Value = match parsed {
         Ok(v) => v,
         Err(e) => {
             cx.err_hint("UI1001", format!("Invalid JSON: {e}"), "", json!({"line": e.line(), "column": e.column()}));
@@ -221,7 +232,7 @@ pub fn compile_with(src: &str, registry: &dyn RegistryProvider, options: &Compil
             json!({"allowed": [SPEC_VERSION]}),
         ),
     }
-    cx.check_fields(obj, "", &["specVersion", "state", "resources", "root", "meta", "$schema"]);
+    cx.check_fields(obj, "", &["specVersion", "state", "resources", "components", "root", "meta", "$schema"]);
     if let Some(state) = obj.get("state") {
         cx.declare_state(state);
     }
@@ -376,9 +387,13 @@ impl<'a> Ctx<'a> {
             "component" => self.component(obj, ptr, parent, depth),
             "fragment" => self.children(obj, ptr, parent, depth),
             "each" => self.each(obj, ptr, parent, depth),
-            "slot" => match self.slots.last().cloned() {
-                // where a composite's template puts the children the document gave the instance: validated at their own pointers
-                Some((inst, inst_ptr)) => self.children(&inst, &inst_ptr, parent, depth),
+            "slot" => match self.slots.pop() {
+                // where a composite's template puts the children the document gave the instance: validated at their own pointers.
+                // While they are walked this instance is off the stack, so a `slot` inside them belongs to the instance outside it.
+                Some((inst, inst_ptr)) => {
+                    self.children(&inst, &inst_ptr, parent, depth);
+                    self.slots.push((inst, inst_ptr));
+                }
                 None => self.err_hint("UI2012", "'slot' only exists inside a composite component's template", ptr, json!({"allowed": KINDS})),
             },
             other => {
@@ -2160,4 +2175,40 @@ fn levenshtein(a: &str, b: &str) -> usize {
         prev = cur;
     }
     prev[b.len()]
+}
+
+
+/// The registry plus the components a document defines for itself. `None` when the document defines none (the registry is used as it is).
+/// Each definition is a composite: `props`, optional `children` rule and `events`, and a `template` tree that may use `{"bind":"props.x"}`,
+/// `{"kind":"slot"}` and `{"action":"emit"}` exactly like a registry composite. A name already in the registry (or `Box`) is refused.
+fn local_components(doc: &Value, base: &Manifest, problems: &mut Vec<(String, String, String)>) -> Option<Manifest> {
+    let defs = doc.get("components")?;
+    let Some(map) = defs.as_object() else {
+        problems.push(("UI1012".into(), "'components' must be an object: each key is a component name, each value its definition".into(), "/components".into()));
+        return None;
+    };
+    let mut merged = base.clone();
+    for (name, def) in map {
+        let ptr = format!("/components/{}", name.replace('~', "~0").replace('/', "~1"));
+        let valid_name = name.chars().next().is_some_and(|c| c.is_ascii_uppercase()) && name.chars().all(|c| c.is_ascii_alphanumeric());
+        if !valid_name {
+            problems.push(("UI2019".into(), format!("'{name}' is not a usable component name: start with a capital letter, then letters and digits only"), ptr));
+            continue;
+        }
+        if base.components.contains_key(name) || name == "Box" {
+            problems.push(("UI2019".into(), format!("'{name}' already exists in the registry: choose another name"), ptr));
+            continue;
+        }
+        if def.get("template").is_none_or(|t| !t.is_object()) {
+            problems.push(("UI2020".into(), format!("'{name}' needs a 'template': the node tree that one use of it stands for"), format!("{ptr}/template")));
+            continue;
+        }
+        match serde_json::from_value::<Component>(def.clone()) {
+            Ok(c) => {
+                merged.components.insert(name.clone(), c);
+            }
+            Err(e) => problems.push(("UI2020".into(), format!("'{name}' is not a valid definition: {e}"), ptr)),
+        }
+    }
+    Some(merged)
 }

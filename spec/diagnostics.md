@@ -49,6 +49,8 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI2013 | Composite components nested too deep (16): a composite that uses itself | |
 | UI2017 | warning: the component is deprecated (the registry says what to use instead); old documents still compile | |
 | UI2018 | A core `Box` prop is not written literally (a binding or expression), is not a checked colour (theme name or `#rgb`, `#rrggbb`, `#rrggbbaa`), an `https` picture address, or a number in range, or `gradientFrom`/`gradientTo` are not given together | `use` |
+| UI2019 | A document-defined component (`components`) has an unusable name (capital letter, then letters and digits) or one the registry already has, or is `Box` | |
+| UI2020 | A document-defined component has no `template` object, or is not a valid definition | |
 | UI2014 | Attribute not allowed on an `element` (anything but the HTML attributes AGUI lists, `data-*` and `aria-*`; `on*` is UI4003) | `allowed`, `also`, `didYouMean` |
 | UI2015 | `style` on an `element` is not a literal string, or has `url()`, other resource-loading functions, `@`, a backslash, `expression`, `var()` without a fallback, `position` other than static/relative, or a viewport-height unit (`vh`, `dvh`, `svh`, `lvh`, `vmin`, `vmax`: a preview grows without end) | `use` |
 | UI2016 | `class` on an `element` is not a literal string, or names a class the registry does not list (the host has no CSS for it). Only when the registry lists classes (`styles.classes`) | `didYouMean`, `registryClasses` |

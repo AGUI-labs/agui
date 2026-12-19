@@ -76,6 +76,20 @@
     "root": {
       "$ref": "#/$defs/node"
     },
+    "components": {
+      "type": "object",
+      "description": "Components this document defines for itself: written once, used many times. Each is a composite: props, optional events and children rule, and a template node tree ({\"bind\":\"props.x\"}, {\"kind\":\"slot\"}, {\"action\":\"emit\",\"event\":\"e\"}). The name starts with a capital letter and is not one the registry has.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["template"],
+        "properties": {
+          "props": {"type": "object"},
+          "events": {"type": "object"},
+          "children": {"type": "object"},
+          "template": {"$ref": "#/$defs/node"}
+        }
+      }
+    },
     "resources": {
       "type": "object",
       "description": "Declared data resources: one HTTPS GET each, answer lands in a state. resource.refetch may only name these.",
