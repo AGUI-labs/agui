@@ -31,6 +31,11 @@ export class AguiRuntime {
     take_strings(): string;
 }
 
+/**
+ * The layout engine for hosts: tree JSON, viewport, measurements JSON in; resolved rectangles and diagnostics JSON out.
+ */
+export function layout_solve(tree: string, width: number, height: number, measures: string): string;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
@@ -43,6 +48,7 @@ export interface InitOutput {
     readonly aguiruntime_take_effects: (a: number, b: number) => void;
     readonly aguiruntime_take_reused: (a: number, b: number) => void;
     readonly aguiruntime_take_strings: (a: number, b: number) => void;
+    readonly layout_solve: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
     readonly __wbindgen_export: (a: number, b: number) => number;

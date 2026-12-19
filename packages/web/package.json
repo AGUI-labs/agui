@@ -5,7 +5,24 @@
   "description": "AGUI runtime for the browser: Rust core compiled to wasm plus a DOM host.",
   "main": "index.mjs",
   "types": "index.d.ts",
-  "exports": { ".": { "types": "./index.d.ts", "default": "./index.mjs" }, "./early": "./early.js" },
-  "files": ["early.js", "index.mjs", "index.d.ts", "src", "pkg-esm"],
-  "scripts": { "build": "sh build.sh", "test": "node test.mjs" }
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    },
+    "./early": "./early.js",
+    "./layout": "./layout.mjs"
+  },
+  "files": [
+    "early.js",
+    "index.mjs",
+    "index.d.ts",
+    "src",
+    "pkg-esm",
+    "layout.mjs"
+  ],
+  "scripts": {
+    "build": "sh build.sh",
+    "test": "node test.mjs"
+  }
 }

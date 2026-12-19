@@ -13,6 +13,7 @@ use std::collections::HashMap;
 #[cfg(feature = "wasm")]
 mod wasm;
 
+pub mod layout;
 pub mod ssr;
 
 /// Op codes of the command buffer. Layouts (u32 words after the code):

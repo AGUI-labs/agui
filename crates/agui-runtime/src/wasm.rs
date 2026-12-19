@@ -50,3 +50,9 @@ impl AguiRuntime {
         serde_json::to_string(&v).unwrap_or_else(|_| "[]".into())
     }
 }
+
+/// The layout engine for hosts: tree JSON, viewport, measurements JSON in; resolved rectangles and diagnostics JSON out.
+#[wasm_bindgen]
+pub fn layout_solve(tree: &str, width: f64, height: f64, measures: &str) -> String {
+    crate::layout::solve_json(tree, width, height, measures)
+}

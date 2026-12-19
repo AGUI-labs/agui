@@ -9,6 +9,7 @@ export const aguiruntime_resource_result: (a: number, b: number, c: number, d: n
 export const aguiruntime_take_effects: (a: number, b: number) => void;
 export const aguiruntime_take_reused: (a: number, b: number) => void;
 export const aguiruntime_take_strings: (a: number, b: number) => void;
+export const layout_solve: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
 export const __wbindgen_externrefs: WebAssembly.Table;
 export const __wbindgen_add_to_stack_pointer: (a: number) => number;
 export const __wbindgen_export: (a: number, b: number) => number;

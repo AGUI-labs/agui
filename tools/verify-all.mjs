@@ -24,6 +24,7 @@ const steps = [
   ["web: server render", ...node("packages/web/test-ssr.mjs")],
   ["web: component mapping", ...node("packages/web/test-mapping.mjs")],
   ["web: host and runtime", ...node("packages/web/test.mjs")],
+  ["web: layout engine in the browser", ...node("packages/web/test-layout.mjs")],
   ["web: wasm compiler = CLI", ...node("packages/web/test-compiler.mjs")],
   ["skill: examples compile", ...node("tools/check-skill.mjs")],
   ["picture skill: every component it names exists", ...node("tools/check-image-skill.mjs")],
