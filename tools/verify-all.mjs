@@ -28,6 +28,7 @@ const steps = [
   ["web: registry components in layout rectangles", ...node("packages/web/test-layout-components.mjs")],
   ["web: picture to engine tree and document", ...node("packages/web/test-layout-picture.mjs")],
   ["web: document placement = layout engine", ...node("packages/web/test-layout-document.mjs")],
+  ["web: form checks with a message per rule (compile, kit, browser)", ...node("packages/web/test-form-checks.mjs")],
   ["web: wasm compiler = CLI", ...node("packages/web/test-compiler.mjs")],
   ["skill: examples compile", ...node("tools/check-skill.mjs")],
   ["picture skill: every component it names exists", ...node("tools/check-image-skill.mjs")],

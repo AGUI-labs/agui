@@ -91,7 +91,8 @@
             "max": "$none",
             "pattern": "$none",
             "message": "$none",
-            "error": "$none"
+            "error": "$none",
+            "checks": "$none"
           },
           "note": "catalog documents only 'as'/'style'; real props come from Input.Field"
         },
@@ -1395,6 +1396,40 @@
         "error": {
           "type": "string",
           "description": "An error to show right now, for a rule that depends on other fields, for example Passwords do not match. Leave empty for none."
+        },
+        "checks": {
+          "type": "array",
+          "description": "Rules with a message each, checked in order; the first that fails shows its own message. Each is {rule, message, value, pattern}: rule is required, email, url, tel, number, min, max, minLength, maxLength or pattern; value is the number for min, max, minLength, maxLength; pattern is the expression for pattern. Use instead of one message for everything. The other rule props still apply after these.",
+          "items": {
+            "type": "object",
+            "fields": {
+              "rule": {
+                "type": "string",
+                "required": true,
+                "enum": [
+                  "required",
+                  "email",
+                  "url",
+                  "tel",
+                  "number",
+                  "min",
+                  "max",
+                  "minLength",
+                  "maxLength",
+                  "pattern"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              },
+              "pattern": {
+                "type": "string"
+              }
+            }
+          }
         }
       },
       "children": {
