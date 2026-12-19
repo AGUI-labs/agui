@@ -26,6 +26,7 @@ const steps = [
   ["web: host and runtime", ...node("packages/web/test.mjs")],
   ["web: wasm compiler = CLI", ...node("packages/web/test-compiler.mjs")],
   ["skill: examples compile", ...node("tools/check-skill.mjs")],
+  ["picture skill: every component it names exists", ...node("tools/check-image-skill.mjs")],
   ["skill: registry skill", ...node("tools/check-registry-skill.mjs")],
   ["schemas validate", ...node("tools/validate-schemas.mjs")],
   ["registry: solidui check", bin, ["registry", "check", "vendor/solidui/manifest.json"]],

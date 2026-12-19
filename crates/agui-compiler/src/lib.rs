@@ -3,6 +3,7 @@
 //! Pure and deterministic: no network, no clock, no AI. Same input + same registry manifest = same artifact.
 //! Pipeline (v0): parse -> resolve (registry) -> validate -> lower (flat node table, defaults inlined) -> emit.
 //! Every pass collects diagnostics and keeps going, so an agent sees all errors in one round.
+mod core_box;
 use agui_registry::{Allow, Component, Manifest, PropSchema, RegistryProvider};
 use agui_types::{ArtNode, Artifact, Diagnostic, Pins, ARTIFACT_VERSION, SPEC_VERSION};
 use serde_json::{json, Map, Value};
@@ -64,6 +65,11 @@ fn element_events() -> Vec<(String, Vec<String>)> {
 }
 const URL_PROPS: &[&str] = &["href", "src"];
 
+/// The components every registry gets from the language itself, as manifest JSON (`{"components": {...}}`). A prompt for an AI lists them
+/// next to the registry's own.
+pub fn core_components() -> Value {
+    json!({"components": {"Box": core_box::box_definition()}})
+}
 pub use agui_types::attrs::{is_data_or_aria, style_problem, ELEMENT_ATTRS};
 
 /// Static type of an operand in an expression.
@@ -590,7 +596,10 @@ impl<'a> Ctx<'a> {
             return;
         };
         let reg = self.reg;
-        let Some(comp) = reg.components.get(&name) else {
+        // `Box` is built into the language: used only when the registry has no Box of its own
+        let core_box = name == "Box" && !reg.components.contains_key("Box");
+        let found = if core_box { Some(core_box::box_component()) } else { reg.components.get(&name) };
+        let Some(comp) = found else {
             let mut hint = json!({"available": reg.components.keys().collect::<Vec<_>>()});
             if let Some(s) = closest(&name, reg.components.keys().map(|k| k.as_str())) {
                 hint["didYouMean"] = json!(s);
@@ -625,6 +634,34 @@ impl<'a> Ctx<'a> {
             .collect();
         let on = self.check_on(obj, ptr, events);
         self.check_children_rule(comp, &name, obj, ptr);
+        if core_box {
+            // a Box is a macro too: its props are tokens and checked colours, so they must be written literally
+            if let Some(m) = obj.get("props").and_then(|p| p.as_object()) {
+                for (k, v) in m {
+                    let pp = format!("{ptr}/props/{}", esc(k));
+                    if is_binding(v) || is_expr(v) {
+                        self.err_hint("UI2018", format!("Box prop '{k}' must be written literally: a Box becomes plain markup when the page is compiled, so it cannot follow state"), pp, json!({"use": "a literal value; to change the look with state, use `visible` on two Boxes"}));
+                    } else if let Some(why) = core_box::value_problem(k, v) {
+                        self.err("UI2018", why, pp);
+                    }
+                }
+                if m.contains_key("gradientFrom") != m.contains_key("gradientTo") {
+                    self.err("UI2018", "gradientFrom and gradientTo go together", format!("{ptr}/props"));
+                }
+            }
+            if self.diags.iter().filter(|d| d.is_error()).count() > errors_before {
+                return;
+            }
+            if self.slots.len() >= MAX_COMPOSITE_DEPTH {
+                self.err("UI2013", format!("Composite components are nested more than {MAX_COMPOSITE_DEPTH} deep"), ptr);
+                return;
+            }
+            let expanded = core_box::expand_box(obj);
+            self.slots.push((obj.clone(), ptr.to_string()));
+            self.walk(&expanded, &format!("{ptr}/~Box"), parent, depth + 1);
+            self.slots.pop();
+            return;
+        }
         if let Some(template) = &comp.template {
             // A composite is a macro: the instance was checked above like any component, and what lands in the artifact is its expansion.
             // Nothing is expanded from an instance that already has errors, so the diagnostics point at what the author wrote.

@@ -1,7 +1,7 @@
 // AGUI docs site: hash routes, live examples (real compiler + real runtime, both wasm), playground. No framework.
 import initCompiler, { check } from "./vendor/web/compiler-esm/agui_compiler_wasm.js";
 import { highlight } from "./hl.js";
-import { LEVELS, PROVIDERS, generate, hasEffort, makeAsk, systemPrompt } from "./ai-llm.js";
+import { withCore, IMAGE_TYPES, LEVELS, MAX_IMAGES, MAX_PDF, MAX_TEXT, PDF_TYPE, PROVIDERS, TEXT_EXT, canReadImages, canReadPdf, generate, hasEffort, makeAsk, systemPrompt } from "./ai-llm.js";
 
 const SITE = window.SITE; // { lives, samples, mocks, total }
 const $ = (s, r = document) => r.querySelector(s);
@@ -12,6 +12,8 @@ const ICON_COPY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" s
 // ---- compiler ----
 let compilerReady;
 const manifests = {};
+let coreJson;
+const coreText = async () => (coreJson ??= await (await fetch("core.json")).text());
 const MANIFEST_FILE = { solidui: "manifest.json", native: "manifest-native.json" };
 async function compile(doc, reg = "solidui") {
   compilerReady ??= initCompiler();
@@ -258,8 +260,9 @@ function buildAi() {
   lib.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
   eye.style.marginLeft = "0"; lib.style.marginLeft = "auto";
   head.append(chipModel, hint, lib, eye);
-  const ta = el("textarea"); ta.rows = 3; ta.placeholder = "Describe the screen you want…"; ta.setAttribute("aria-label", "Prompt");
-  const plus = el("button", "ai-sq ai-plus"); plus.type = "button"; plus.innerHTML = ICON_PLUS; plus.title = "Settings: API key and components"; plus.setAttribute("aria-label", "Settings"); plus.setAttribute("aria-expanded", "false");
+  const shotsBar = el("div", "ai-shots"); shotsBar.hidden = true; const shotNote = el("p", "ai-shotnote"); shotNote.hidden = true; const fileIn = el("input"); fileIn.type = "file"; fileIn.accept = [...IMAGE_TYPES, PDF_TYPE, ...TEXT_EXT.map((e) => "." + e)].join(","); fileIn.multiple = true; fileIn.hidden = true; fileIn.setAttribute("aria-label", "Attach pictures");
+  const ta = el("textarea"); ta.rows = 3; ta.placeholder = "Describe the screen you want, or attach a picture, PDF or file with +…"; ta.setAttribute("aria-label", "Prompt");
+  const plus = el("button", "ai-sq ai-plus"); plus.type = "button"; plus.innerHTML = ICON_PLUS; plus.title = "Attach a picture, screenshot, PDF or file (you can also paste or drop one)"; plus.setAttribute("aria-label", "Attach a picture, PDF or file");
   const sel = (cls, label) => { const s = el("select", "ai-sel " + cls); s.setAttribute("aria-label", label); return s; };
   const prov = sel("ai-prov", "Platform"), model = sel("ai-model", "Model"), level = sel("ai-level", "Level");
   level.title = "Level: how hard to try. Higher allows more automatic fixes, and more reasoning on GPT-5.";
@@ -278,9 +281,9 @@ function buildAi() {
   const rem = el("input"); rem.type = "checkbox"; const remL = el("label", "ai-rem"); remL.append(rem, " Remember on this device");
   const reg = "solidui"; // the AI Playground writes for the solidUI registry
   const customF = el("label", "ai-f"); const custom = el("input"); custom.placeholder = "model name"; custom.spellcheck = false; customF.append(el("span", "", "Custom model name"), custom); customF.hidden = true;
-  const note = el("p", "ai-note"); note.textContent = "Your key stays in this browser tab and is sent only to the platform you chose, in a request header. Nothing goes to AGUI or anyone else. Ollama needs no key.";
+  const note = el("p", "ai-note"); note.textContent = "Your key stays in this browser tab and is sent only to the platform you chose, in a request header. Nothing goes to AGUI or anyone else. Ollama needs no key. A picture, PDF or file you attach goes only to that same platform, with your prompt, and is not saved.";
   settings.append(keyF, remL, customF, note);
-  comp.append(head, ta, settings, foot);
+  comp.append(head, shotsBar, shotNote, ta, settings, foot, fileIn);
   const dock = el("div", "ai-dock"); dock.append(comp);
   // ---- state of the selectors
   const CUSTOM = "__custom";
@@ -291,7 +294,7 @@ function buildAi() {
     const saved = store("model." + prov.value); model.value = saved && [...model.options].some((o) => o.value === saved) ? saved : p.models[0].id;
     refreshUi();
   };
-  const refreshUi = () => { customF.hidden = model.value !== CUSTOM; chipModel.textContent = curModel() || "model"; };
+  const refreshUi = () => { customF.hidden = model.value !== CUSTOM; chipModel.textContent = curModel() || "model"; if (typeof shotWarn === "function") shotWarn(); };
   const syncProv = () => {
     const p = PROVIDERS[prov.value]; key.placeholder = p.keyHint || ""; keyF.hidden = remL.hidden = !p.needsKey; syncModel();
   };
@@ -302,9 +305,67 @@ function buildAi() {
   model.onchange = () => { if (model.value !== CUSTOM) store("model." + prov.value, model.value); refreshUi(); if (model.value === CUSTOM) { toggleSettings(true); custom.focus(); } };
   custom.oninput = refreshUi;
   rem.onchange = () => store("key." + prov.value, rem.checked ? key.value : null); key.oninput = () => { if (rem.checked) store("key." + prov.value, key.value); };
-  const toggleSettings = (open) => { settings.hidden = !open; for (const b of [plus, eye]) b.setAttribute("aria-expanded", String(open)); plus.classList.toggle("on", open); eye.classList.toggle("on", open); eye.innerHTML = open ? ICON_EYE_OFF : ICON_EYE; eye.setAttribute("aria-label", open ? "Hide settings" : "Show settings"); };
-  plus.onclick = eye.onclick = () => toggleSettings(settings.hidden);
+  const toggleSettings = (open) => { settings.hidden = !open; eye.setAttribute("aria-expanded", String(open)); eye.classList.toggle("on", open); eye.innerHTML = open ? ICON_EYE_OFF : ICON_EYE; eye.setAttribute("aria-label", open ? "Hide settings" : "Show settings"); };
+  eye.onclick = () => toggleSettings(settings.hidden);
   eye.innerHTML = ICON_EYE;
+  // ---- attachments: the + button, paste and drop. A picture is shrunk in the browser first, so a big screenshot does not become a huge request.
+  // A PDF is sent as a file (to the models that read PDFs); a text file (HTML, CSS, SVG, JSON, Markdown...) is read here and goes into the prompt as data.
+  const shots = []; // {kind: "image"|"pdf"|"text", name, mime, data (base64), text, url (thumbnail)}
+  const MAX_SIDE = 1568, MAX_RAW = 12 * 1024 * 1024;
+  const extOf = (n) => (String(n).split(".").pop() || "").toLowerCase();
+  const kindOf = (f) => (IMAGE_TYPES.includes(f.type) ? "image" : f.type === PDF_TYPE || extOf(f.name) === "pdf" ? "pdf" : TEXT_EXT.includes(extOf(f.name)) ? "text" : null);
+  const toBase64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+  async function prepare(file) {
+    const bmp = await createImageBitmap(file);
+    const big = Math.max(bmp.width, bmp.height) > MAX_SIDE || file.size > 3 * 1024 * 1024 || file.type === "image/gif";
+    let blob = file, mime = file.type === "image/gif" ? "image/png" : file.type;
+    if (big) {
+      const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height)), cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k)); cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+      mime = file.type === "image/png" || file.type === "image/gif" ? "image/png" : "image/jpeg";
+      blob = await new Promise((res) => cv.toBlob(res, mime, 0.88));
+    }
+    bmp.close?.();
+    return { kind: "image", name: file.name || "picture", mime, data: await toBase64(blob), url: URL.createObjectURL(blob) };
+  }
+  const shotWarn = () => {
+    const mid = curModel(); const need = (k) => shots.some((x) => x.kind === k);
+    let msg = "";
+    if (mid && need("image") && !canReadImages(prov.value, mid)) msg = `${mid} cannot read pictures. Pick another model${prov.value === "ollama" ? ", for example llava" : ""}, or remove the picture.`;
+    else if (mid && need("pdf") && !canReadPdf(prov.value, mid)) msg = `${mid} cannot read PDFs. Pick another model, or attach the pages as pictures.`;
+    shotNote.hidden = !msg; shotNote.textContent = msg;
+  };
+  const drawShots = () => {
+    shotsBar.replaceChildren(); shotsBar.hidden = !shots.length;
+    shots.forEach((sh, i) => {
+      const w = el("span", "ai-shot"), x = el("button", "ai-shotx", "×"); x.type = "button"; x.setAttribute("aria-label", `Remove ${sh.name}`);
+      x.onclick = () => { if (sh.url) URL.revokeObjectURL(sh.url); shots.splice(i, 1); drawShots(); };
+      if (sh.kind === "image") { const im = el("img"); im.src = sh.url; im.alt = `Attached picture ${i + 1}`; w.append(im); }
+      else { const c = el("span", "ai-file"); c.append(el("b", "", sh.kind === "pdf" ? "PDF" : extOf(sh.name).toUpperCase()), el("span", "", sh.name.length > 22 ? sh.name.slice(0, 20) + "…" : sh.name)); c.title = sh.name; w.append(c); }
+      w.append(x); shotsBar.append(w);
+    });
+    shotWarn();
+  };
+  async function addFiles(list) {
+    const all = [...list], files = all.filter(kindOf);
+    if (!files.length) { if (all.length) say("bad", "Attach a picture (PNG, JPEG, WebP, GIF), a PDF, or a text file (HTML, CSS, SVG, JSON, Markdown, TXT)."); return; }
+    for (const f of files) {
+      if (shots.length >= MAX_IMAGES) { say("bad", `You can attach up to ${MAX_IMAGES} files.`); break; }
+      const k = kindOf(f);
+      try {
+        if (k === "image") { if (f.size > MAX_RAW) { say("bad", `${f.name || "That picture"} is over 12 MB. Use a smaller one.`); continue; } shots.push(await prepare(f)); }
+        else if (k === "pdf") { if (f.size > MAX_PDF) { say("bad", `${f.name} is over 15 MB. Attach fewer pages.`); continue; } shots.push({ kind: "pdf", name: f.name, mime: PDF_TYPE, data: await toBase64(f) }); }
+        else { if (f.size > MAX_TEXT) { say("bad", `${f.name} is over 200 KB. Attach a smaller file.`); continue; } shots.push({ kind: "text", name: f.name, text: await f.text() }); }
+      } catch { say("bad", `${f.name || "That file"} could not be read.`); }
+    }
+    drawShots();
+  }
+  plus.onclick = () => fileIn.click();
+  fileIn.onchange = async () => { await addFiles(fileIn.files); fileIn.value = ""; };
+  comp.addEventListener("paste", (e) => { const fs = [...(e.clipboardData?.files || [])].filter(kindOf); if (fs.length) { e.preventDefault(); addFiles(fs); } });
+  comp.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); comp.classList.add("drag"); } });
+  comp.addEventListener("dragleave", (e) => { if (!comp.contains(e.relatedTarget)) comp.classList.remove("drag"); });
+  comp.addEventListener("drop", (e) => { comp.classList.remove("drag"); if (e.dataTransfer?.files?.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
   // ---- prompt pane
   const ex = el("div", "ai-chips"); for (const t of AI_EXAMPLES) { const b = el("button", "pgchip", t.length > 44 ? t.slice(0, 42) + "…" : t); b.title = t; b.type = "button"; b.onclick = () => { ta.value = t; ta.focus(); }; ex.append(b); }
   // the conversation: what you asked, how it went, and the attempts behind a "Details" fold
@@ -313,10 +374,10 @@ function buildAi() {
   let status = notice, log = null;
   const fresh = el("button", "pgchip ai-fresh", "Start over"); fresh.type = "button"; fresh.hidden = true;
   panes.prompt.append(fresh, ex, notice, chat);
-  const startTurn = (prompt) => {
+  const startTurn = (prompt, pics = []) => {
     ex.hidden = true; notice.textContent = ""; notice.className = "ai-status";
     const t = el("div", "ai-turn"), u = el("div", "ai-user"), bot = el("div", "ai-status"), det = el("details", "ai-log");
-    u.textContent = prompt; bot.setAttribute("role", "status"); bot.setAttribute("aria-live", "polite"); det.hidden = true; det.append(el("summary", "", "Details"));
+    u.textContent = prompt; if (pics.length) { const row = el("span", "ai-ushots"); for (const pc of pics) { if (pc.kind === "image") { const im = el("img"); im.src = pc.url; im.alt = "Attached picture"; row.append(im); } else row.append(el("span", "ai-chip-file", pc.name)); } u.prepend(row); } bot.setAttribute("role", "status"); bot.setAttribute("aria-live", "polite"); det.hidden = true; det.append(el("summary", "", "Details"));
     t.append(u, bot, det); chat.append(t); status = bot; log = det; t.scrollIntoView({ block: "nearest" });
   };
   // ---- JSON pane
@@ -344,7 +405,7 @@ function buildAi() {
   fitAi = () => { if (!card.isConnected || !aiHost.offsetParent) return; const top = card.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop; card.style.minHeight = Math.max(380, sc.clientHeight - top) + "px"; };
   new ResizeObserver(() => fitAi()).observe(sc); addEventListener("resize", () => fitAi()); fitAi(); syncProv(); showTab("prompt");
   // ---- run
-  let current = null, frame, frameReg, lastArtifact = null, busy = false, ctl;
+  let current = null, frame, frameReg, lastArtifact = null, busy = false, ctl, imageSkillText, layoutSkillText;
   const showDoc = (doc) => { const pretty = (() => { try { return JSON.stringify(JSON.parse(doc), null, 2); } catch { return doc; } })(); body.innerHTML = ""; const pre = el("pre"), code = el("code"); code.innerHTML = highlight(pretty); pre.append(code); body.append(pre); cbtn.onclick = () => copyText(cbtn, pretty); };
   function showPreview(artifact) { lastArtifact = artifact; slot.hidden = !artifact; empty.hidden = !!artifact; if (!artifact) return; if (!frame || frameReg !== reg) { slot.replaceChildren(); frame = makeFrame(ALL_MOCKS, true, reg); frameReg = reg; slot.append(frame.el); } frame.run(artifact); }
   const addStep = (s) => { log.hidden = false; log.querySelector("summary").textContent = `Details: ${s.attempt} attempt${s.attempt > 1 ? "s" : ""}`; const d = el("div", "ai-step " + (s.ok ? "ok" : "bad")); d.append(el("b", "", `Attempt ${s.attempt}`), el("span", "", s.ok ? " ✓ " + s.text : " ✗"));
@@ -354,17 +415,20 @@ function buildAi() {
   async function run() {
     if (busy) { ctl?.abort(); return; }
     status = notice;
-    const prompt = ta.value.trim(); if (!prompt) return say("bad", "Write a prompt first.");
+    const sentShots = shots.slice(); const prompt = ta.value.trim() || (sentShots.length ? "Build the UI shown in the attachment." : ""); if (!prompt) return say("bad", "Write a prompt first, or attach a picture.");
     const p = PROVIDERS[prov.value], mid = curModel();
-    if (!mid) { toggleSettings(true); custom.focus(); return say("bad", "Type the model name in Settings (+)."); }
-    if (p.needsKey && !key.value.trim()) { toggleSettings(true); key.focus(); return say("bad", `Paste your ${p.vendor} API key in Settings (+). It stays in this tab.`); }
-    setBusy(true); ctl = new AbortController(); startTurn(prompt); ta.value = ""; let sent = false; say("", "Asking " + mid + "…");
+    if (!mid) { toggleSettings(true); custom.focus(); return say("bad", "Type the model name in Settings (the eye icon)."); }
+    if (sentShots.some((x) => x.kind === "image") && !canReadImages(prov.value, mid)) return say("bad", `${mid} cannot read pictures. Pick another model, or remove the picture.`);
+    if (sentShots.some((x) => x.kind === "pdf") && !canReadPdf(prov.value, mid)) return say("bad", `${mid} cannot read PDFs. Pick another model, or attach the pages as pictures.`);
+    if (p.needsKey && !key.value.trim()) { toggleSettings(true); key.focus(); return say("bad", `Paste your ${p.vendor} API key in Settings (the eye icon). It stays in this tab.`); }
+    setBusy(true); ctl = new AbortController(); startTurn(prompt, sentShots); ta.value = ""; shots.length = 0; shotsBar.replaceChildren(); shotsBar.hidden = true; shotNote.hidden = true; let sent = false; say("", "Asking " + mid + "…");
     try {
       skillText ??= await (await fetch("SKILL.md")).text();
       manifests[reg] ??= await (await fetch(MANIFEST_FILE[reg])).text();
+      if (sentShots.length) { imageSkillText ??= await (await fetch("IMAGES.md")).text(); if (store("layoutFirst") === "1") layoutSkillText ??= await (await fetch("LAYOUT.md")).text(); }
       const registryId = reg === "native" ? "minimal-ui" : "solidui";
-      const ask = makeAsk({ provider: prov.value, model: mid, key: key.value.trim(), effort: level.value, system: systemPrompt(skillText, manifests[reg], registryId), signal: ctl.signal });
-      const r = await generate({ prompt, current, ask, maxFixes: LEVELS[level.value].fixes, compile: (d) => compile(d, reg), onStep: (s) => { addStep(s); say("", s.ok ? "Done." : `Attempt ${s.attempt} had errors. Asking the model to fix them…`); } });
+      const ask = makeAsk({ provider: prov.value, model: mid, key: key.value.trim(), effort: level.value, system: systemPrompt(skillText, withCore(manifests[reg], await coreText()), registryId, sentShots.length ? imageSkillText : ""), signal: ctl.signal });
+      const r = await generate({ prompt, current, images: sentShots.filter((x) => x.kind === "image").map(({ mime, data }) => ({ mime, data })), pdfs: sentShots.filter((x) => x.kind === "pdf").map(({ name, data }) => ({ name, data })), texts: sentShots.filter((x) => x.kind === "text").map(({ name, text }) => ({ name, text })), layoutSkill: sentShots.length && store("layoutFirst") === "1" ? layoutSkillText : "", onStage: (t) => say("", t), ask, maxFixes: LEVELS[level.value].fixes, compile: (d) => compile(d, reg), onStep: (s) => { addStep(s); say("", s.ok ? "Done." : `Attempt ${s.attempt} had errors. Asking the model to fix them…`); } });
       sent = true;
       if (r.doc) showDoc(r.doc);
       log.open = !r.ok;
@@ -374,11 +438,11 @@ function buildAi() {
       } else { showPreview(null); say("bad", `The model could not produce a valid document in ${r.attempts} attempts. The last one is on the JSON tab; the errors are below.`); }
     } catch (e) {
       say("bad", e.name === "AbortError" ? "Stopped." : "Could not reach the model: " + (e.message || e) + (prov.value === "ollama" ? " Is Ollama running, with OLLAMA_ORIGINS allowing this page?" : ""));
-    } finally { if (!sent && !ta.value) ta.value = prompt; setBusy(false); }
+    } finally { if (!sent) { if (!ta.value) ta.value = prompt === "Build the UI shown in the attachment." ? "" : prompt; if (!shots.length) { shots.push(...sentShots); drawShots(); } } setBusy(false); }
   }
   send.onclick = run;
   ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); run(); } });
-  fresh.onclick = () => { current = null; fresh.hidden = true; ex.hidden = false; chat.replaceChildren(); status = notice; say("", ""); ta.placeholder = "Describe the screen you want…"; body.innerHTML = noDoc; showPreview(null); showTab("prompt"); };
+  fresh.onclick = () => { current = null; fresh.hidden = true; ex.hidden = false; chat.replaceChildren(); status = notice; say("", ""); ta.placeholder = "Describe the screen you want, or attach a picture with +…"; body.innerHTML = noDoc; showPreview(null); showTab("prompt"); };
 }
 
 // ---- routing, crumbs, right rail ----

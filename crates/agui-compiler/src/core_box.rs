@@ -1,0 +1,368 @@
+//! The core `Box`: layout and look as typed props, built into the language so every registry gets it.
+//!
+//! `Box` is a macro, like a composite component: the compiler checks its props, then replaces it with a plain `element` tree (a `div` and
+//! a literal `style`). The runtime and the hosts never see a `Box`, so no host needs new code. Every value comes from a token list or is a
+//! checked colour, so what lands in `style` already passes `style_problem`.
+//! A registry that has its own `Box` keeps it: the core one is used only when the manifest has none.
+use agui_registry::Component;
+use serde_json::{json, Map, Value};
+use std::sync::OnceLock;
+
+const SPACING: &[(&str, &str)] = &[("none", "0"), ("xs", "0.25rem"), ("sm", "0.5rem"), ("md", "1rem"), ("lg", "1.5rem"), ("xl", "2rem")];
+const RADIUS: &[(&str, &str)] = &[("none", "0"), ("sm", "0.25rem"), ("md", "0.5rem"), ("lg", "0.75rem"), ("xl", "1.25rem"), ("full", "9999px")];
+const SHADOW: &[(&str, &str)] = &[
+    ("none", "none"),
+    ("sm", "0 1px 2px rgba(0,0,0,.08)"),
+    ("md", "0 4px 12px rgba(0,0,0,.10)"),
+    ("lg", "0 12px 32px rgba(0,0,0,.14)"),
+];
+const TEXT_SIZE: &[(&str, &str)] =
+    &[("xs", "0.75rem"), ("sm", "0.875rem"), ("md", "1rem"), ("lg", "1.125rem"), ("xl", "1.25rem"), ("2xl", "1.5rem"), ("3xl", "1.875rem"), ("4xl", "2.25rem"), ("5xl", "3rem"), ("6xl", "3.75rem"), ("7xl", "4.5rem")];
+const WIDTH: &[(&str, &str)] =
+    &[("auto", "auto"), ("full", "100%"), ("half", "50%"), ("third", "33.333%"), ("twoThirds", "66.667%"), ("quarter", "25%"), ("fit", "fit-content")];
+const LIMIT: &[(&str, &str)] =
+    &[("xs", "20rem"), ("sm", "24rem"), ("md", "32rem"), ("lg", "48rem"), ("xl", "64rem"), ("2xl", "80rem"), ("prose", "65ch"), ("full", "100%")];
+const HEIGHT: &[(&str, &str)] = &[("auto", "auto"), ("full", "100%"), ("xs", "4rem"), ("sm", "8rem"), ("md", "16rem"), ("lg", "24rem"), ("xl", "32rem"), ("2xl", "40rem")];
+const BORDER: &[(&str, &str)] = &[("none", "0"), ("thin", "1px solid"), ("medium", "2px solid")];
+/// Theme colours. A host maps each to its own theme with `--agui-<name>`; the fallback is used where it does not.
+const COLORS: &[(&str, &str)] = &[
+    ("base", "#fafafa"),
+    ("surface", "#ffffff"),
+    ("surface2", "#f4f4f5"),
+    ("surface3", "#e4e4e7"),
+    ("text", "#18181b"),
+    ("textMuted", "#52525b"),
+    ("border", "#e4e4e7"),
+    ("brand", "#4f46e5"),
+    ("brandSoft", "#eef2ff"),
+    ("onBrand", "#ffffff"),
+    ("danger", "#dc2626"),
+    ("success", "#16a34a"),
+    ("warning", "#d97706"),
+    ("info", "#2563eb"),
+    ("dark", "#18181b"),
+    ("onDark", "#fafafa"),
+    ("transparent", "transparent"),
+];
+const PLACEHOLDERS: &[&str] = &["photo", "chart", "avatar", "screen", "logo"];
+
+fn names(list: &[(&str, &str)]) -> Vec<Value> {
+    list.iter().map(|(k, _)| json!(k)).collect()
+}
+fn pick(list: &[(&str, &str)], key: &str) -> Option<String> {
+    list.iter().find(|(k, _)| *k == key).map(|(_, v)| (*v).to_string())
+}
+
+/// The component entry the compiler validates a core `Box` against, built from the token lists above so the two cannot drift.
+pub fn box_component() -> &'static Component {
+    static C: OnceLock<Component> = OnceLock::new();
+    C.get_or_init(|| serde_json::from_value(box_definition()).expect("core Box definition"))
+}
+
+/// The `Box` entry as manifest JSON: what the compiler checks against, and what a prompt for an AI lists next to the registry's components.
+pub fn box_definition() -> Value {
+    {
+        let en = |list: &[(&str, &str)], d: &str| json!({"type": "string", "enum": names(list), "description": d});
+        let mut spacing = names(SPACING);
+        spacing.push(json!("auto"));
+        let colors = "A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.";
+        let mut props = Map::new();
+        props.insert("direction".into(), json!({"type": "string", "enum": ["column", "row"], "description": "column (default) stacks children top to bottom; row puts them side by side."}));
+        props.insert("wrap".into(), json!({"type": "boolean", "description": "Let a row wrap to the next line. Off by default, so an avatar stays beside its text."}));
+        props.insert("gap".into(), en(SPACING, "Space between children."));
+        props.insert("align".into(), json!({"type": "string", "enum": ["start", "center", "end", "stretch", "baseline"], "description": "Cross axis: for a row, vertical alignment."}));
+        props.insert("justify".into(), json!({"type": "string", "enum": ["start", "center", "end", "between", "around"], "description": "Main axis: for a row, horizontal placement; between pushes the first and last to the edges."}));
+        props.insert("columns".into(), json!({"type": "number", "description": "Make this a grid with this many equal columns (1 to 12). 0 means as many as fit (cards of about 16rem)."}));
+        props.insert("span".into(), json!({"type": "number", "description": "Inside a grid Box: how many columns this one takes (1 to 12)."}));
+        props.insert("rowSpan".into(), json!({"type": "number", "description": "Inside a grid Box: how many rows this one takes (1 to 6)."}));
+        props.insert("grow".into(), json!({"type": "number", "description": "Inside a row or column Box: 1 lets it take the spare space, 0 does not."}));
+        props.insert("shrink".into(), json!({"type": "number", "description": "Inside a row or column Box: 0 keeps its size, 1 lets it shrink."}));
+        props.insert("padding".into(), json!({"type": "string", "enum": names(SPACING), "description": "Space inside, all sides."}));
+        props.insert("paddingX".into(), json!({"type": "string", "enum": names(SPACING), "description": "Space inside, left and right."}));
+        props.insert("paddingY".into(), json!({"type": "string", "enum": names(SPACING), "description": "Space inside, top and bottom."}));
+        props.insert("margin".into(), json!({"type": "string", "enum": spacing.clone(), "description": "Space outside, all sides."}));
+        props.insert("marginX".into(), json!({"type": "string", "enum": spacing.clone(), "description": "Space outside, left and right; auto centres."}));
+        props.insert("marginY".into(), json!({"type": "string", "enum": spacing, "description": "Space outside, top and bottom."}));
+        props.insert("width".into(), en(WIDTH, "Share of the parent's width."));
+        props.insert("minWidth".into(), en(LIMIT, "Smallest width."));
+        props.insert("maxWidth".into(), en(LIMIT, "Largest width (xs 20rem, sm 24rem, md 32rem, lg 48rem, xl 64rem, 2xl 80rem, prose 65 characters)."));
+        props.insert("height".into(), en(HEIGHT, "Fixed height in rem steps (xs 4rem to 2xl 40rem), or full or auto. Never vh."));
+        props.insert("minHeight".into(), en(HEIGHT, "Smallest height, same steps as height."));
+        props.insert("overflow".into(), json!({"type": "string", "enum": ["visible", "hidden", "scroll", "auto"]}));
+        props.insert("background".into(), json!({"type": "string", "description": format!("Fill. {colors}")}));
+        props.insert("gradientFrom".into(), json!({"type": "string", "description": format!("Start colour of a gradient fill (needs gradientTo). {colors}")}));
+        props.insert("gradientTo".into(), json!({"type": "string", "description": "End colour of a gradient fill. Same values as gradientFrom."}));
+        props.insert("gradientAngle".into(), json!({"type": "number", "description": "Gradient direction in degrees, 0 to 360 (180 is top to bottom, 90 is left to right). Default 180."}));
+        props.insert("backgroundImage".into(), json!({"type": "string", "description": "An https address of a picture drawn behind the children, covering the Box. Use only when the user gave an address."}));
+        props.insert("color".into(), json!({"type": "string", "description": format!("Text colour. {colors}")}));
+        props.insert("radius".into(), en(RADIUS, "Corner rounding."));
+        props.insert("border".into(), en(BORDER, "Outline: none, thin (1px), medium (2px)."));
+        props.insert("borderColor".into(), json!({"type": "string", "description": format!("Outline colour, default border. {colors}")}));
+        props.insert("shadow".into(), en(SHADOW, "Drop shadow."));
+        props.insert("opacity".into(), json!({"type": "number", "description": "0 to 1."}));
+        props.insert("textSize".into(), en(TEXT_SIZE, "Text size for everything inside (children may set their own)."));
+        props.insert("weight".into(), json!({"type": "string", "enum": ["light", "normal", "medium", "semibold", "bold", "extrabold"], "description": "Text weight for everything inside: light 300, normal 400, medium 500, semibold 600, bold 700, extrabold 800."}));
+        props.insert("lineHeight".into(), json!({"type": "string", "enum": ["tight", "normal", "relaxed"], "description": "Line spacing for text inside: tight 1.1 (big headlines), normal 1.5, relaxed 1.75."}));
+        props.insert("letterSpacing".into(), json!({"type": "string", "enum": ["tight", "normal", "wide"], "description": "Letter spacing for text inside: tight -0.03em (big headlines), wide 0.05em (small caps labels)."}));
+        props.insert("textAlign".into(), json!({"type": "string", "enum": ["start", "center", "end"], "description": "Text alignment for everything inside."}));
+        props.insert("aspect".into(), json!({"type": "string", "enum": ["1/1", "4/3", "3/2", "16/9", "21/9"], "description": "Fixed shape (width over height)."}));
+        props.insert("placeholder".into(), json!({"type": "string", "enum": PLACEHOLDERS, "description": "Draw a quiet filled shape of this kind where a photo, chart, avatar, app screen or logo goes, so the layout keeps its space. Give it a size with width, height or aspect."}));
+        props.insert("label".into(), json!({"type": "string", "description": "Text shown inside a placeholder."}));
+        let v = json!({
+            "semantics": "Layout and look container. Stacks its children in a column (direction row for a row), or a grid with columns. Use it to arrange parts, set widths, backgrounds, rounded corners, shadows, borders and spacing. Wrap a component in a Box to style or place it. Every value is a token or a checked colour, written literally.",
+            "props": Value::Object(props),
+            "children": {"allow": "any"}
+        });
+        v
+    }
+}
+
+/// One problem with the value of a prop, as (prop name, message), or None.
+pub fn value_problem(name: &str, v: &Value) -> Option<String> {
+    match name {
+        "background" | "gradientFrom" | "gradientTo" | "color" | "borderColor" => match v.as_str() {
+            Some(s) if color_css(s).is_some() => None,
+            _ => Some(format!("'{}' is not a colour. Use a theme name ({}) or #rgb, #rrggbb, #rrggbbaa", show(v), COLORS.iter().map(|(k, _)| *k).collect::<Vec<_>>().join(", "))),
+        },
+        "backgroundImage" => match v.as_str() {
+            Some(s) if s.starts_with("https://") && s.len() <= 2000 && !s.chars().any(|c| c.is_whitespace() || "\"'()<>\\".contains(c)) => None,
+            _ => Some("backgroundImage must be an https address without spaces, quotes or brackets".into()),
+        },
+        "columns" => within(v, 0.0, 12.0, true, "columns must be a whole number from 0 to 12"),
+        "span" => within(v, 1.0, 12.0, true, "span must be a whole number from 1 to 12"),
+        "rowSpan" => within(v, 1.0, 6.0, true, "rowSpan must be a whole number from 1 to 6"),
+        "grow" | "shrink" => within(v, 0.0, 1.0, true, "this must be 0 or 1"),
+        "opacity" => within(v, 0.0, 1.0, false, "opacity must be a number from 0 to 1"),
+        "gradientAngle" => within(v, 0.0, 360.0, false, "gradientAngle must be a number from 0 to 360"),
+        _ => None,
+    }
+}
+fn show(v: &Value) -> String {
+    v.as_str().map(String::from).unwrap_or_else(|| v.to_string())
+}
+fn within(v: &Value, lo: f64, hi: f64, whole: bool, msg: &str) -> Option<String> {
+    match v.as_f64() {
+        Some(n) if n >= lo && n <= hi && (!whole || n.fract() == 0.0) => None,
+        _ => Some(msg.into()),
+    }
+}
+
+/// `#rgb`, `#rrggbb`, `#rrggbbaa` or a theme name, as the CSS value to write.
+pub fn color_css(s: &str) -> Option<String> {
+    if let Some(hex) = s.strip_prefix('#') {
+        return (matches!(hex.len(), 3 | 6 | 8) && hex.chars().all(|c| c.is_ascii_hexdigit())).then(|| s.to_ascii_lowercase());
+    }
+    let fb = pick(COLORS, s)?;
+    Some(if fb == "transparent" { fb } else { format!("var(--agui-{s}, {fb})") })
+}
+
+/// Relative lightness 0 to 1 of a `#rgb`, `#rrggbb` or `#rrggbbaa` colour (alpha ignored), or None for anything else.
+fn lightness(c: &str) -> Option<f64> {
+    let hex = c.strip_prefix('#')?;
+    let (r, g, b) = match hex.len() {
+        3 => {
+            let d = |i: usize| u8::from_str_radix(&hex[i..i + 1].repeat(2), 16).ok();
+            (d(0)?, d(1)?, d(2)?)
+        }
+        6 | 8 => (u8::from_str_radix(&hex[0..2], 16).ok()?, u8::from_str_radix(&hex[2..4], 16).ok()?, u8::from_str_radix(&hex[4..6], 16).ok()?),
+        _ => return None,
+    };
+    Some((0.299 * r as f64 + 0.587 * g as f64 + 0.114 * b as f64) / 255.0)
+}
+/// Which text a Box needs, when its colours make it clear: `onLight` (dark text) on a light fill, `onDark` (light text) on a dark one.
+/// `theme` puts text back to the theme on a theme-coloured fill. A host maps these to its own text colours with `[data-agui-tone]`, so components inside stay readable. Theme-named fills follow the theme.
+fn tone(p: &Map<String, Value>) -> Option<&'static str> {
+    if let Some(c) = s(p, "color") {
+        return lightness(c).map(|l| if l < 0.5 { "onLight" } else { "onDark" });
+    }
+    // a fill that is the theme's own surface: text goes back to the theme's colours, whatever Box it sits in
+    if s(p, "gradientFrom").is_none() && matches!(s(p, "background"), Some("base" | "surface" | "surface2" | "surface3")) {
+        return Some("theme");
+    }
+    let ends: Vec<&str> = if s(p, "gradientFrom").is_some() { vec![s(p, "gradientFrom")?, s(p, "gradientTo")?] } else { vec![s(p, "background")?] };
+    let mut total = 0.0;
+    for c in &ends {
+        total += match *c {
+            "brand" | "danger" | "success" | "info" | "dark" => 0.0,
+            "brandSoft" | "warning" => 1.0,
+            other => lightness(other)?,
+        };
+    }
+    Some(if total / (ends.len() as f64) < 0.5 { "onDark" } else { "onLight" })
+}
+
+fn s<'a>(p: &'a Map<String, Value>, k: &str) -> Option<&'a str> {
+    p.get(k).and_then(|v| v.as_str())
+}
+fn n(p: &Map<String, Value>, k: &str) -> Option<f64> {
+    p.get(k).and_then(|v| v.as_f64())
+}
+fn num(x: f64) -> String {
+    if x.fract() == 0.0 { format!("{}", x as i64) } else { format!("{x}") }
+}
+
+/// The element tree a `Box` stands for. `slot` is where the Box's own children go. Props were already checked.
+pub fn expand_box(inst: &Map<String, Value>) -> Value {
+    let empty = Map::new();
+    let p = inst.get("props").and_then(|v| v.as_object()).unwrap_or(&empty);
+    let mut layout: Vec<String> = vec!["box-sizing:border-box".into(), "min-width:0".into()];
+    let mut look: Vec<String> = Vec::new();
+    let placeholder = s(p, "placeholder");
+    // a placeholder that was given children keeps them: they are drawn over the quiet fill (a photo card with its title and button on it)
+    let has_kids = inst.get("children").and_then(|c| c.as_array()).is_some_and(|c| !c.is_empty());
+    let image = s(p, "backgroundImage");
+
+    // ---- how children are arranged ----
+    if let Some(c) = n(p, "columns") {
+        let cols = if c == 0.0 { "repeat(auto-fit,minmax(16rem,1fr))".to_string() } else { format!("repeat({},minmax(0,1fr))", c as i64) };
+        layout.push("display:grid".into());
+        layout.push(format!("grid-template-columns:{cols}"));
+    } else {
+        layout.push("display:flex".into());
+        layout.push(format!("flex-direction:{}", if s(p, "direction") == Some("row") { "row" } else { "column" }));
+        if p.get("wrap").and_then(|v| v.as_bool()) == Some(true) {
+            layout.push("flex-wrap:wrap".into());
+        }
+    }
+    if let Some(v) = s(p, "gap").and_then(|k| pick(SPACING, k)) {
+        layout.push(format!("gap:{v}"));
+    }
+    if let Some(v) = s(p, "align") {
+        layout.push(format!("align-items:{}", match v { "start" => "flex-start", "end" => "flex-end", o => o }));
+    }
+    if let Some(v) = s(p, "justify") {
+        layout.push(format!("justify-content:{}", match v { "start" => "flex-start", "end" => "flex-end", "between" => "space-between", "around" => "space-around", o => o }));
+    }
+    for (k, css) in [("padding", "padding"), ("margin", "margin")] {
+        let get = |name: &str| s(p, name).and_then(|t| if t == "auto" { Some("auto".to_string()) } else { pick(SPACING, t) });
+        if let Some(v) = get(k) {
+            layout.push(format!("{css}:{v}"));
+        }
+        if let Some(v) = get(&format!("{k}Y")) {
+            layout.push(format!("{css}-top:{v}"));
+            layout.push(format!("{css}-bottom:{v}"));
+        }
+        if let Some(v) = get(&format!("{k}X")) {
+            layout.push(format!("{css}-left:{v}"));
+            layout.push(format!("{css}-right:{v}"));
+        }
+    }
+    // ---- size and place in the parent ----
+    let mut place: Vec<String> = Vec::new();
+    for (k, css, list) in [("width", "width", WIDTH), ("minWidth", "min-width", LIMIT), ("maxWidth", "max-width", LIMIT), ("height", "height", HEIGHT), ("minHeight", "min-height", HEIGHT)] {
+        if let Some(v) = s(p, k).and_then(|t| pick(list, t)) {
+            place.push(format!("{css}:{v}"));
+        }
+    }
+    if let Some(v) = n(p, "grow") {
+        place.push(format!("flex-grow:{}", num(v)));
+    }
+    if let Some(v) = n(p, "shrink") {
+        place.push(format!("flex-shrink:{}", num(v)));
+    }
+    if let Some(v) = n(p, "span") {
+        place.push(format!("grid-column:span {}", num(v)));
+    }
+    if let Some(v) = n(p, "rowSpan") {
+        place.push(format!("grid-row:span {}", num(v)));
+    }
+    if let Some(v) = s(p, "aspect") {
+        place.push(format!("aspect-ratio:{}", v.replace('/', " / ")));
+    }
+    if let Some(v) = s(p, "overflow") {
+        look.push(format!("overflow:{v}"));
+    }
+
+    // ---- look ----
+    let angle = n(p, "gradientAngle").unwrap_or(180.0);
+    if let (Some(a), Some(b)) = (s(p, "gradientFrom").and_then(color_css), s(p, "gradientTo").and_then(color_css)) {
+        look.push(format!("background:linear-gradient({}deg,{a},{b})", num(angle)));
+    } else if let Some(c) = s(p, "background").and_then(color_css) {
+        look.push(format!("background:{c}"));
+    } else if placeholder.is_some() {
+        look.push("background:var(--agui-surface3, #e4e4e7)".into());
+    }
+    if let Some(c) = s(p, "color").and_then(color_css) {
+        look.push(format!("color:{c}"));
+    }
+    let radius = s(p, "radius").and_then(|k| pick(RADIUS, k)).or_else(|| (placeholder == Some("avatar")).then(|| "9999px".to_string()));
+    if let Some(v) = radius {
+        look.push(format!("border-radius:{v}"));
+    }
+    if let Some(b) = s(p, "border").and_then(|k| pick(BORDER, k)) {
+        look.push(format!("border:{b}"));
+        if b != "0" {
+            let c = s(p, "borderColor").and_then(color_css).unwrap_or_else(|| "var(--agui-border, #e4e4e7)".into());
+            look.push(format!("border-color:{c}"));
+        }
+    }
+    if let Some(v) = s(p, "shadow").and_then(|k| pick(SHADOW, k)) {
+        look.push(format!("box-shadow:{v}"));
+    }
+    if let Some(v) = n(p, "opacity") {
+        look.push(format!("opacity:{}", num(v)));
+    }
+    if let Some(v) = s(p, "textSize").and_then(|k| pick(TEXT_SIZE, k)) {
+        look.push(format!("font-size:{v}"));
+    }
+    if let Some(v) = s(p, "weight") {
+        look.push(format!("font-weight:{}", match v { "light" => 300, "medium" => 500, "semibold" => 600, "bold" => 700, "extrabold" => 800, _ => 400 }));
+    }
+    if let Some(v) = s(p, "lineHeight") {
+        look.push(format!("line-height:{}", match v { "tight" => "1.1", "relaxed" => "1.75", _ => "1.5" }));
+    }
+    if let Some(v) = s(p, "letterSpacing") {
+        look.push(format!("letter-spacing:{}", match v { "tight" => "-0.03em", "wide" => "0.05em", _ => "0" }));
+    }
+    if let Some(v) = s(p, "textAlign") {
+        look.push(format!("text-align:{v}"));
+    }
+    if placeholder.is_some() {
+        if !has_kids {
+            layout.push("align-items:center".into());
+            layout.push("justify-content:center".into());
+        }
+        look.push("color:var(--agui-textMuted, #52525b)".into());
+        look.push("overflow:hidden".into());
+        if place.iter().all(|d| !d.starts_with("aspect-ratio") && !d.starts_with("height") && !d.starts_with("min-height")) {
+            place.push(match placeholder { Some("avatar") => "aspect-ratio:1 / 1".to_string(), Some("logo") => "min-height:2rem".to_string(), _ => "aspect-ratio:16 / 9".to_string() });
+        }
+    }
+
+    let label = s(p, "label").map(String::from);
+    let body: Vec<Value> = if placeholder.is_some() && !has_kids {
+        label.map(|t| vec![json!({"kind": "text", "value": t})]).unwrap_or_default()
+    } else {
+        vec![json!({"kind": "slot"})]
+    };
+
+    let tone = tone(p);
+    let el = |style: Vec<String>, children: Vec<Value>| {
+        let mut props = Map::new();
+        props.insert("style".into(), json!(style.join(";")));
+        if let Some(t) = tone {
+            props.insert("data-agui-tone".into(), json!(t));
+        }
+        json!({"kind": "element", "tag": "div", "props": props, "children": children})
+    };
+    match image {
+        // a picture behind the children: a grid of one cell, the picture and the content share it (no absolute positioning needed)
+        Some(url) => {
+            let mut outer = vec!["display:grid".to_string(), "box-sizing:border-box".into(), "min-width:0".into(), "position:relative".into(), "overflow:hidden".into()];
+            outer.extend(place);
+            outer.extend(look.into_iter().filter(|d| !d.starts_with("overflow")));
+            let img = json!({"kind": "element", "tag": "img", "props": {"src": url, "alt": "", "style": "grid-area:1 / 1;width:100%;height:100%;object-fit:cover;border-radius:inherit;min-width:0"}});
+            let mut inner = vec!["grid-area:1 / 1".to_string(), "position:relative".into()];
+            inner.extend(layout);
+            let mut kids = vec![img];
+            kids.push(el(inner, body));
+            el(outer, kids)
+        }
+        None => {
+            let mut all = layout;
+            all.extend(place);
+            all.extend(look);
+            el(all, body)
+        }
+    }
+}

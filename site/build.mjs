@@ -333,6 +333,9 @@ const SITE_URL = (process.env.SITE_URL || "").replace(/\/$/, "");
 fs.mkdirSync(path.join(dist, "docs"), { recursive: true });
 for (const p of pages) fs.writeFileSync(path.join(dist, "docs", `${p.slug}.md`), `# ${p.title}\n\n${p.desc ? `> ${p.desc}\n\n` : ""}${p.body.replace(/^\s*# .*\n+/, "")}`);
 fs.copyFileSync(path.join(root, "skills/agui/SKILL.md"), path.join(dist, "SKILL.md"));
+fs.copyFileSync(path.join(root, "skills/agui/IMAGES.md"), path.join(dist, "IMAGES.md"));
+fs.copyFileSync(path.join(root, "skills/agui/LAYOUT.md"), path.join(dist, "LAYOUT.md"));
+fs.copyFileSync(path.join(root, "registry/core/components.json"), path.join(dist, "core.json"));
 const abs = (u) => SITE_URL + u;
 const llms = `# AGUI
 

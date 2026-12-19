@@ -39,7 +39,7 @@ fn urls_in_href_and_src_are_still_checked() {
 
 #[test]
 fn style_is_checked_as_text() {
-    for ok in ["color: red", "color:var(--c, red)", "width: calc(100% - 8px); margin: 0 auto", "background: linear-gradient(red, blue)", "position: relative", "COLOR: Red;", "/* note */ color: red", "transition: all .2s cubic-bezier(0,0,.2,1)"] {
+    for ok in ["color: red", "color:var(--c, red)", "width: calc(100% - 8px); margin: 0 auto", "background: linear-gradient(red, blue)", "position: relative", "COLOR: Red;", "/* note */ color: red", "transition: all .2s cubic-bezier(0,0,.2,1)", "width: 50vw", "min-height: 100%", "font-family: Inter, sans-serif; height: 12rem", "content: 'vhs'"] {
         assert_eq!(style_problem(ok), None, "{ok}");
     }
     for (bad, why) in [
@@ -52,6 +52,11 @@ fn style_is_checked_as_text() {
         ("-moz-binding: url(x)", "-moz-binding"),
         ("position: fixed; inset: 0", "position"),
         ("position: absolute", "position"),
+        ("height: 100vh", "window"),
+        ("min-height: 100dvh", "window"),
+        ("height: calc(100vh - 80px)", "window"),
+        ("height: 50.5svh", "window"),
+        ("width: 80vmin", "window"),
         ("position: sticky", "position"),
         ("color: red; background: u\\72l(x)", "backslash"),
         ("color", "not a declaration"),

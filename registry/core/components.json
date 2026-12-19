@@ -1,0 +1,376 @@
+{
+  "components": {
+    "Box": {
+      "children": {
+        "allow": "any"
+      },
+      "props": {
+        "align": {
+          "description": "Cross axis: for a row, vertical alignment.",
+          "enum": [
+            "start",
+            "center",
+            "end",
+            "stretch",
+            "baseline"
+          ],
+          "type": "string"
+        },
+        "aspect": {
+          "description": "Fixed shape (width over height).",
+          "enum": [
+            "1/1",
+            "4/3",
+            "3/2",
+            "16/9",
+            "21/9"
+          ],
+          "type": "string"
+        },
+        "background": {
+          "description": "Fill. A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
+          "type": "string"
+        },
+        "backgroundImage": {
+          "description": "An https address of a picture drawn behind the children, covering the Box. Use only when the user gave an address.",
+          "type": "string"
+        },
+        "border": {
+          "description": "Outline: none, thin (1px), medium (2px).",
+          "enum": [
+            "none",
+            "thin",
+            "medium"
+          ],
+          "type": "string"
+        },
+        "borderColor": {
+          "description": "Outline colour, default border. A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
+          "type": "string"
+        },
+        "color": {
+          "description": "Text colour. A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
+          "type": "string"
+        },
+        "columns": {
+          "description": "Make this a grid with this many equal columns (1 to 12). 0 means as many as fit (cards of about 16rem).",
+          "type": "number"
+        },
+        "direction": {
+          "description": "column (default) stacks children top to bottom; row puts them side by side.",
+          "enum": [
+            "column",
+            "row"
+          ],
+          "type": "string"
+        },
+        "gap": {
+          "description": "Space between children.",
+          "enum": [
+            "none",
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ],
+          "type": "string"
+        },
+        "gradientAngle": {
+          "description": "Gradient direction in degrees, 0 to 360 (180 is top to bottom, 90 is left to right). Default 180.",
+          "type": "number"
+        },
+        "gradientFrom": {
+          "description": "Start colour of a gradient fill (needs gradientTo). A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
+          "type": "string"
+        },
+        "gradientTo": {
+          "description": "End colour of a gradient fill. Same values as gradientFrom.",
+          "type": "string"
+        },
+        "grow": {
+          "description": "Inside a row or column Box: 1 lets it take the spare space, 0 does not.",
+          "type": "number"
+        },
+        "height": {
+          "description": "Fixed height in rem steps (xs 4rem to 2xl 40rem), or full or auto. Never vh.",
+          "enum": [
+            "auto",
+            "full",
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
+          "type": "string"
+        },
+        "justify": {
+          "description": "Main axis: for a row, horizontal placement; between pushes the first and last to the edges.",
+          "enum": [
+            "start",
+            "center",
+            "end",
+            "between",
+            "around"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "description": "Text shown inside a placeholder.",
+          "type": "string"
+        },
+        "letterSpacing": {
+          "description": "Letter spacing for text inside: tight -0.03em (big headlines), wide 0.05em (small caps labels).",
+          "enum": [
+            "tight",
+            "normal",
+            "wide"
+          ],
+          "type": "string"
+        },
+        "lineHeight": {
+          "description": "Line spacing for text inside: tight 1.1 (big headlines), normal 1.5, relaxed 1.75.",
+          "enum": [
+            "tight",
+            "normal",
+            "relaxed"
+          ],
+          "type": "string"
+        },
+        "margin": {
+          "description": "Space outside, all sides.",
+          "enum": [
+            "none",
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "auto"
+          ],
+          "type": "string"
+        },
+        "marginX": {
+          "description": "Space outside, left and right; auto centres.",
+          "enum": [
+            "none",
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "auto"
+          ],
+          "type": "string"
+        },
+        "marginY": {
+          "description": "Space outside, top and bottom.",
+          "enum": [
+            "none",
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "auto"
+          ],
+          "type": "string"
+        },
+        "maxWidth": {
+          "description": "Largest width (xs 20rem, sm 24rem, md 32rem, lg 48rem, xl 64rem, 2xl 80rem, prose 65 characters).",
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl",
+            "prose",
+            "full"
+          ],
+          "type": "string"
+        },
+        "minHeight": {
+          "description": "Smallest height, same steps as height.",
+          "enum": [
+            "auto",
+            "full",
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
+          "type": "string"
+        },
+        "minWidth": {
+          "description": "Smallest width.",
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl",
+            "prose",
+            "full"
+          ],
+          "type": "string"
+        },
+        "opacity": {
+          "description": "0 to 1.",
+          "type": "number"
+        },
+        "overflow": {
+          "enum": [
+            "visible",
+            "hidden",
+            "scroll",
+            "auto"
+          ],
+          "type": "string"
+        },
+        "padding": {
+          "description": "Space inside, all sides.",
+          "enum": [
+            "none",
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ],
+          "type": "string"
+        },
+        "paddingX": {
+          "description": "Space inside, left and right.",
+          "enum": [
+            "none",
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ],
+          "type": "string"
+        },
+        "paddingY": {
+          "description": "Space inside, top and bottom.",
+          "enum": [
+            "none",
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ],
+          "type": "string"
+        },
+        "placeholder": {
+          "description": "Draw a quiet filled shape of this kind where a photo, chart, avatar, app screen or logo goes, so the layout keeps its space. Give it a size with width, height or aspect.",
+          "enum": [
+            "photo",
+            "chart",
+            "avatar",
+            "screen",
+            "logo"
+          ],
+          "type": "string"
+        },
+        "radius": {
+          "description": "Corner rounding.",
+          "enum": [
+            "none",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "full"
+          ],
+          "type": "string"
+        },
+        "rowSpan": {
+          "description": "Inside a grid Box: how many rows this one takes (1 to 6).",
+          "type": "number"
+        },
+        "shadow": {
+          "description": "Drop shadow.",
+          "enum": [
+            "none",
+            "sm",
+            "md",
+            "lg"
+          ],
+          "type": "string"
+        },
+        "shrink": {
+          "description": "Inside a row or column Box: 0 keeps its size, 1 lets it shrink.",
+          "type": "number"
+        },
+        "span": {
+          "description": "Inside a grid Box: how many columns this one takes (1 to 12).",
+          "type": "number"
+        },
+        "textAlign": {
+          "description": "Text alignment for everything inside.",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ],
+          "type": "string"
+        },
+        "textSize": {
+          "description": "Text size for everything inside (children may set their own).",
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl",
+            "3xl",
+            "4xl",
+            "5xl",
+            "6xl",
+            "7xl"
+          ],
+          "type": "string"
+        },
+        "weight": {
+          "description": "Text weight for everything inside: light 300, normal 400, medium 500, semibold 600, bold 700, extrabold 800.",
+          "enum": [
+            "light",
+            "normal",
+            "medium",
+            "semibold",
+            "bold",
+            "extrabold"
+          ],
+          "type": "string"
+        },
+        "width": {
+          "description": "Share of the parent's width.",
+          "enum": [
+            "auto",
+            "full",
+            "half",
+            "third",
+            "twoThirds",
+            "quarter",
+            "fit"
+          ],
+          "type": "string"
+        },
+        "wrap": {
+          "description": "Let a row wrap to the next line. Off by default, so an avatar stays beside its text.",
+          "type": "boolean"
+        }
+      },
+      "semantics": "Layout and look container. Stacks its children in a column (direction row for a row), or a grid with columns. Use it to arrange parts, set widths, backgrounds, rounded corners, shadows, borders and spacing. Wrap a component in a Box to style or place it. Every value is a token or a checked colour, written literally."
+    }
+  }
+}

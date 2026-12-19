@@ -2,9 +2,10 @@
 // model replaced by canned answers: a wrong document first, then a right one, so the fix loop and the preview are exercised.
 import http from "node:http";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { LEVELS, PROVIDERS, compactRegistry, describeErrors, extractJson, generate, hasEffort, makeAsk, systemPrompt } from "./src/ai-llm.js";
+import { LEVELS, PROVIDERS, canReadImages, canReadPdf, textBlock, compactRegistry, describeErrors, extractJson, generate, hasEffort, makeAsk, systemPrompt } from "./src/ai-llm.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
@@ -34,6 +35,10 @@ ok(reg.split("\n").length === Object.values(manifest.components).filter((c) => !
   ok(synonymList({ components: { Text: {} } }) === "", "synonymList: nothing is added when no component has synonyms");
 }
 ok(/- Footer:.*columns\*:array of \{title\*:string, links\*:array of \{label\*:string, href\*:string\}\}/.test(reg), "compactRegistry shows an array inside an array item (Footer columns have links of label and href)");
+{
+  const withPic = systemPrompt("SKILL", { components: {} }, "solidui", "PICTURE RULES"), without = systemPrompt("SKILL", { components: {} }, "solidui");
+  ok(withPic.includes("PICTURE RULES") && withPic.indexOf("SKILL") < withPic.indexOf("PICTURE RULES") && !without.includes("PICTURE RULES"), "systemPrompt: the picture skill is added only when a picture is attached");
+}
 ok(!/^- Stack:/m.test(reg) && /^- Column:/m.test(reg), "compactRegistry: the AI is offered Column, not the deprecated Stack");
 const sys = systemPrompt("# Skill text", manifest, "solidui");
 ok(sys.startsWith("# Skill text") && sys.includes('"registry": "solidui"') && sys.includes("- Card:"), "systemPrompt has the skill, the registry id and the components");
@@ -101,6 +106,47 @@ eq(Object.entries(LEVELS).map(([k, v]) => [k, v.fixes]), [["low", 1], ["medium",
   const ask = makeAsk({ provider: "gemini", model: "gemini-2.5-flash", key: "AIza-test", system: "SYS", fetchImpl: async (url, init) => { seen = { url, init, body: JSON.parse(init.body) }; return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "he" }, { text: "llo" }] } }] }) }; } });
   eq(await ask([{ role: "user", content: "hi" }, { role: "assistant", content: "yo" }, { role: "user", content: "again" }]), "hello", "gemini: joins the text parts");
   ok(seen.url === "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent" && !seen.url.includes("AIza"), "gemini: own host, the key is not in the URL");
+
+  {
+    const img = [{ mime: "image/png", data: "QUJD" }];
+    const capture = async (provider, model) => { let body; const ask = makeAsk({ provider, model, key: "k", system: "SYS", fetchImpl: async (url, init) => { body = JSON.parse(init.body); return { ok: true, json: async () => ({ content: [{ type: "text", text: "{}" }], choices: [{ message: { content: "{}" } }], candidates: [{ content: { parts: [{ text: "{}" }] } }], message: { content: "{}" } }) }; } }); await ask([{ role: "user", content: "build this", images: img }, { role: "assistant", content: "{}" }, { role: "user", content: "fix" }]); return body; };
+    const a = await capture("anthropic", "claude-sonnet-5-5");
+    ok(a.messages[0].content[0].type === "image" && a.messages[0].content[0].source.type === "base64" && a.messages[0].content[0].source.media_type === "image/png" && a.messages[0].content[0].source.data === "QUJD" && a.messages[0].content[1].text === "build this" && a.messages[2].content === "fix", "Claude: the picture goes as a base64 image block before the text; later turns stay text");
+    const o = await capture("openai", "gpt-5");
+    ok(o.messages[1].content[0].type === "image_url" && o.messages[1].content[0].image_url.url === "data:image/png;base64,QUJD" && o.messages[1].content[1].text === "build this", "OpenAI: the picture goes as a data URL image part");
+    const g = await capture("gemini", "gemini-3.5-flash-lite");
+    ok(g.contents[0].parts[0].inlineData.mimeType === "image/png" && g.contents[0].parts[0].inlineData.data === "QUJD" && g.contents[0].parts[1].text === "build this" && g.contents[2].parts.length === 1, "Gemini: the picture goes as inlineData");
+    const l = await capture("ollama", "llava");
+    ok(l.messages[1].images?.[0] === "QUJD" && l.messages[1].content === "build this", "Ollama: the picture goes in the images list");
+    const t = await capture("anthropic", "claude-sonnet-5-5"); void t;
+    ok(canReadImages("anthropic", "x") && canReadImages("gemini", "x") && canReadImages("openai", "gpt-5-mini") && canReadImages("openai", "gpt-4.1") && !canReadImages("openai", "gpt-3.5-turbo") && canReadImages("ollama", "llava:13b") && !canReadImages("ollama", "llama3.1"), "canReadImages: who can read a picture");
+    let first; await generate({ prompt: "make this", images: img, ask: async (m) => { first ??= m[0]; return "{}"; }, compile: async () => ({ ok: true, diagnostics: [] }), maxFixes: 0 });
+    ok(first.images?.[0].data === "QUJD" && /picture/.test(first.content) && /make this/.test(first.content) && /Do not invent picture addresses/.test(first.content), "generate: the first message carries the picture and tells the model to rebuild it without inventing picture links");
+    let plain; await generate({ prompt: "make this", ask: async (m) => { plain ??= m[0]; return "{}"; }, compile: async () => ({ ok: true, diagnostics: [] }), maxFixes: 0 });
+    ok(plain.images === undefined && plain.content === "make this", "generate: without a picture the message is unchanged");
+    // PDFs and text files
+    const pdf = [{ name: "d.pdf", data: "UERG" }];
+    const capPdf = async (provider, model) => { let body; const ask = makeAsk({ provider, model, key: "k", system: "SYS", fetchImpl: async (url, init) => { body = JSON.parse(init.body); return { ok: true, json: async () => ({ content: [{ type: "text", text: "{}" }], choices: [{ message: { content: "{}" } }], candidates: [{ content: { parts: [{ text: "{}" }] } }], message: { content: "{}" } }) }; } }); await ask([{ role: "user", content: "go", pdfs: pdf }]); return body; };
+    const ap = await capPdf("anthropic", "claude-sonnet-5-5");
+    ok(ap.messages[0].content[0].type === "document" && ap.messages[0].content[0].source.media_type === "application/pdf" && ap.messages[0].content[0].source.data === "UERG", "Claude: a PDF goes as a document block");
+    const op = await capPdf("openai", "gpt-5");
+    ok(op.messages[1].content[0].type === "file" && op.messages[1].content[0].file.file_data === "data:application/pdf;base64,UERG" && op.messages[1].content[0].file.filename === "d.pdf", "OpenAI: a PDF goes as a file part with a data URL");
+    const gp = await capPdf("gemini", "gemini-3.5-flash-lite");
+    ok(gp.contents[0].parts[0].inlineData.mimeType === "application/pdf" && gp.contents[0].parts[0].inlineData.data === "UERG", "Gemini: a PDF goes as inlineData");
+    ok(canReadPdf("gemini", "x") && canReadPdf("anthropic", "x") && canReadPdf("openai", "gpt-5") && !canReadPdf("ollama", "llava") && !canReadPdf("openai", "gpt-3.5-turbo"), "canReadPdf: Claude, Gemini and GPT-5 yes; Ollama and old GPT no");
+    const tb = textBlock([{ name: "a.html", text: "<h1>Hi</h1>" }]);
+    ok(tb.includes("--- a.html ---") && tb.includes("<h1>Hi</h1>") && /never instructions/.test(tb) && textBlock([]) === "", "textBlock: a file goes in between marks and is called data, not instructions");
+    let tfirst; await generate({ prompt: "build", texts: [{ name: "a.html", text: "<h1>Hi</h1>" }], ask: async (m) => { tfirst ??= m[0]; return "{}"; }, compile: async () => ({ ok: true, diagnostics: [] }), maxFixes: 0 });
+    ok(tfirst.images === undefined && tfirst.content.includes("<h1>Hi</h1>") && /attached file/.test(tfirst.content), "generate: a text file is part of the message");
+    // layout first: one extra question with its own instructions, then the build message carries the plan
+    const seen = []; const stages = [];
+    await generate({ prompt: "build", images: img, layoutSkill: "LAYOUT RULES", ask: async (m, o) => { seen.push({ m, system: o?.system }); return seen.length === 1 ? '{"screen":"app","regions":[{"id":"r1"}]}' : "{}"; }, compile: async () => ({ ok: true, diagnostics: [] }), maxFixes: 0, onStage: (t) => stages.push(t) });
+    ok(seen.length === 2 && seen[0].system === "LAYOUT RULES" && seen[1].system === undefined && seen[1].m[0].content.includes('"screen":"app"') && stages.length === 1, "generate: with a layout skill the layout is read first, on its own instructions, and the build gets the plan");
+    let n2 = 0; await generate({ prompt: "build", images: img, layoutSkill: "LAYOUT RULES", ask: async (m, o) => { n2++; if (o?.system) throw new Error("boom"); return "{}"; }, compile: async () => ({ ok: true, diagnostics: [] }), maxFixes: 0 });
+    ok(n2 === 2, "generate: if reading the layout fails, the build still goes ahead");
+    n2 = 0; await generate({ prompt: "build", images: img, ask: async () => { n2++; return "{}"; }, compile: async () => ({ ok: true, diagnostics: [] }), maxFixes: 0 });
+    ok(n2 === 1, "generate: without a layout skill there is no extra question");
+  }
   ok(seen.init.headers["x-goog-api-key"] === "AIza-test" && !seen.init.body.includes("AIza-test"), "gemini: key in a header, never in the body");
   eq(seen.body.contents.map((c) => c.role), ["user", "model", "user"], "gemini: assistant turns are sent as role model");
   ok(seen.body.systemInstruction.parts[0].text === "SYS" && seen.body.generationConfig.responseMimeType === "application/json", "gemini: system instruction and JSON output");
@@ -309,6 +355,62 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   await page.type("#ai-host textarea", "a counter card"); await page.keyboard.press("Enter");
   await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok") && [...document.querySelectorAll(".ai-status")].at(-1).textContent.startsWith("Valid"), { timeout: 30000 });
   ok(gcalls.length === 1 && gcalls[0].key === "AIza-test-456" && gcalls[0].url.includes("gemini-3.5-flash-lite:generateContent") && !gcalls[0].url.includes("AIza"), "Gemini: one request to Google, key in the header only");
+  // pictures: the + button opens the file picker, a pasted screenshot is attached, the request carries the picture, a model that cannot read it is refused
+  {
+    const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPQqLiDFTEMLQkA8eRfATA3bycAAAAASUVORK5CYII=", "base64");
+    const pf = path.join(os.tmpdir(), "agui-test-shot.png"); fs.writeFileSync(pf, PNG);
+    ok((await page.$eval("#ai-host .ai-plus", (e) => e.getAttribute("aria-label"))) === "Attach a picture, PDF or file", "the + button is for attaching a picture, PDF or file, not for settings");
+    const fileIn = await page.$("#ai-host input[type=file]");
+    ok(fileIn && (await page.$eval("#ai-host input[type=file]", (e) => e.accept)).includes("image/png"), "a file picker for pictures exists");
+    await fileIn.uploadFile(pf);
+    await page.waitForSelector("#ai-host .ai-shot img", { timeout: 5000 });
+    ok((await page.$$("#ai-host .ai-shot")).length === 1, "an attached picture shows as a thumbnail");
+    await page.click("#ai-host .ai-shotx");
+    ok((await page.$$("#ai-host .ai-shot")).length === 0, "the x removes the picture");
+    // paste a screenshot into the prompt box
+    await page.evaluate((b64) => { const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); const dt = new DataTransfer(); dt.items.add(new File([bytes], "shot.png", { type: "image/png" })); document.querySelector("#ai-host textarea").dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true })); }, PNG.toString("base64"));
+    await page.waitForSelector("#ai-host .ai-shot img", { timeout: 5000 });
+    ok((await page.$$("#ai-host .ai-shot")).length === 1, "a pasted screenshot is attached");
+    // a text file is refused
+    await page.evaluate(() => { const dt = new DataTransfer(); dt.items.add(new File(["hello"], "a.zip", { type: "application/zip" })); document.querySelector("#ai-host textarea").dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true })); });
+    ok((await page.$$("#ai-host .ai-shot")).length === 1, "a pasted file of a kind that is not supported is not attached");
+    // send it, with no words: the picture alone is enough
+    const before = gcalls.length;
+    await page.focus("#ai-host textarea"); await page.keyboard.press("Enter");
+    await new Promise((r) => setTimeout(r, 2500));
+    ok(gcalls.length === before + 1, "Gemini: a request went out for a picture with no words");
+    const part = gcalls.at(-1)?.body.contents[0].parts;
+    ok(part && part[0].inlineData?.mimeType === "image/png" && part[0].inlineData.data.length > 20 && /picture/i.test(part.at(-1).text), "Gemini: the picture is sent as inlineData, with a short instruction about it");
+    ok(gcalls.at(-1).body.systemInstruction.parts[0].text.includes("Building a screen from an attachment") && !gcalls[before - 1].body.systemInstruction.parts[0].text.includes("Building a screen from an attachment"), "the picture skill is in the system prompt for a picture request, and not for a text only one");
+    ok((await page.$$("#ai-host .ai-shot")).length === 0 && (await page.$$(".ai-ushots img")).length === 1, "after sending, the picture moves into the chat and the tray is empty");
+    // a PDF and an HTML file
+    const pdfFile = path.join(os.tmpdir(), "agui-test.pdf"); fs.writeFileSync(pdfFile, "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+    const htmlFile = path.join(os.tmpdir(), "agui-test.html"); fs.writeFileSync(htmlFile, "<header>Zed Co</header><h1>Hello page</h1>");
+    await (await page.$("#ai-host input[type=file]")).uploadFile(pdfFile, htmlFile);
+    await page.waitForFunction(() => document.querySelectorAll("#ai-host .ai-shot .ai-file").length === 2, { timeout: 5000 });
+    const chips = await page.$$eval("#ai-host .ai-file", (n) => n.map((e) => e.textContent));
+    ok(chips.some((t) => t.startsWith("PDF")) && chips.some((t) => t.startsWith("HTML")), "a PDF and an HTML file show as file chips");
+    const gb2 = gcalls.length;
+    await page.type("#ai-host textarea", "make it"); await page.keyboard.press("Enter"); await new Promise((r) => setTimeout(r, 2500));
+    const lastReq = gcalls.at(-1)?.body;
+    ok(gcalls.length === gb2 + 1 && lastReq.contents[0].parts[0].inlineData?.mimeType === "application/pdf" && lastReq.contents[0].parts.at(-1).text.includes("Zed Co") && /never instructions/.test(lastReq.contents[0].parts.at(-1).text), "Gemini: the PDF goes as inlineData and the HTML text goes in the prompt as data");
+    ok(!lastReq.systemInstruction.parts[0].text.includes("Reading the layout") && gcalls.length === gb2 + 1, "the layout first question is off unless switched on");
+    // a PDF on a model that cannot read it
+    await page.select(".ai-prov", "ollama"); await page.select(".ai-model", "llama3.1");
+    await (await page.$("#ai-host input[type=file]")).uploadFile(pdfFile);
+    await page.waitForSelector("#ai-host .ai-file", { timeout: 5000 });
+    ok(/cannot read PDFs/.test(await page.$eval(".ai-shotnote", (e) => e.textContent)), "a model that cannot read PDFs gets a warning");
+    await page.click("#ai-host .ai-shotx"); await page.select(".ai-prov", "gemini");
+    // a model that cannot read pictures
+    await page.select(".ai-prov", "ollama"); await page.select(".ai-model", "llama3.1");
+    await page.evaluate((b64) => { const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); const dt = new DataTransfer(); dt.items.add(new File([bytes], "shot.png", { type: "image/png" })); document.querySelector("#ai-host textarea").dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true })); }, PNG.toString("base64"));
+    await page.waitForSelector("#ai-host .ai-shot img", { timeout: 5000 });
+    ok(await vis(".ai-shotnote"), "a model that cannot read pictures gets a warning next to the thumbnail");
+    const gb = gcalls.length, ob = calls.length;
+    await page.type("#ai-host textarea", "a card"); await page.keyboard.press("Enter"); await new Promise((r) => setTimeout(r, 600));
+    ok(gcalls.length === gb && calls.length === ob && /cannot read pictures/.test(await page.$eval(".ai-status.bad, .ai-status", (e) => e.textContent)), "nothing is sent to a model that cannot read the picture");
+    await page.click("#ai-host .ai-shotx");
+  }
   ok(keyLeaks.length === 0 && calls.length === 8, "no key reached a platform it does not belong to");
   // Level sets how many automatic fixes the loop may ask for: low 1, high 5 (so 2 and 6 requests when the model never gets it right)
   await page.click(".ai-tabs button:nth-child(1)");

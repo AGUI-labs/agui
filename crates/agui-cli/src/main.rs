@@ -66,6 +66,10 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
     if cmd == "registry" {
         return registry_check(&args[1..]);
     }
+    if cmd == "core" {
+        println!("{}", serde_json::to_string_pretty(&agui_compiler::core_components()).map_err(|e| e.to_string())?);
+        return Ok(ExitCode::SUCCESS);
+    }
     if cmd == "ssr" {
         return ssr(&args[1..]);
     }

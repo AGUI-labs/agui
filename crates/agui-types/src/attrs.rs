@@ -75,8 +75,32 @@ pub fn style_problem(style: &str) -> Option<String> {
         if prop.is_empty() || !prop.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
             return Some(format!("'{prop}' is not a CSS property name"));
         }
+        // Viewport-height units size a node by the window that shows it. Inside a preview, a card or an iframe that window grows with the
+        // content, so `height: 100vh` never settles and the page stretches without end. Use %, rem, px or auto instead.
+        if let Some(unit) = viewport_height_unit(value) {
+            return Some(format!("the unit '{unit}' sizes a node by the window, which makes a preview grow without end: use %, rem, px or auto (a viewport width such as vw is fine)"));
+        }
         if prop == "position" && !["static", "relative"].contains(&value.trim().trim_end_matches("!important").trim()) {
             return Some("position can only be static or relative: fixed, absolute and sticky let a node cover the page".into());
+        }
+    }
+    None
+}
+
+/// The first viewport-height unit (`vh`, `dvh`, `svh`, `lvh`, `vmin`, `vmax`) written after a number in a declaration value, if any.
+fn viewport_height_unit(value: &str) -> Option<&'static str> {
+    let b = value.as_bytes();
+    for unit in ["dvh", "svh", "lvh", "vmin", "vmax", "vh"] {
+        let mut from = 0;
+        while let Some(k) = value[from..].find(unit) {
+            let at = from + k;
+            let after = at + unit.len();
+            let number_before = at > 0 && (b[at - 1].is_ascii_digit() || b[at - 1] == b'.');
+            let word_after = after < b.len() && (b[after].is_ascii_alphanumeric() || b[after] == b'-');
+            if number_before && !word_after {
+                return Some(unit);
+            }
+            from = after;
         }
     }
     None

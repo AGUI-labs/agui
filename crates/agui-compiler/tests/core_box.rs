@@ -1,0 +1,120 @@
+//! The core `Box`: typed layout and style props that compile to a plain element, so no host needs new code.
+use agui_compiler::{compile, style_problem};
+use agui_registry::{InMemory, Manifest};
+use serde_json::{json, Value};
+
+fn reg() -> InMemory {
+    InMemory(Manifest::load(&std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../registry/minimal-ui/manifest.json")).unwrap())
+}
+fn doc(root: Value) -> String {
+    json!({"specVersion": "1", "root": root}).to_string()
+}
+fn boxed(props: Value, children: Value) -> Value {
+    json!({"kind": "component", "name": "Box", "props": props, "children": children})
+}
+fn errors(root: Value) -> Vec<(String, String)> {
+    compile(&doc(root), &reg()).diagnostics.iter().filter(|d| d.is_error()).map(|d| (d.code.clone(), d.message.clone())).collect()
+}
+fn styles(root: Value) -> Vec<String> {
+    let r = compile(&doc(root), &reg());
+    assert!(r.diagnostics.iter().all(|d| !d.is_error()), "{:?}", r.diagnostics);
+    r.artifact.unwrap().nodes.iter().filter(|n| n.kind == "element").filter_map(|n| n.props.get("style").and_then(|s| s.as_str()).map(String::from)).collect()
+}
+fn text(s: &str) -> Value {
+    json!({"kind": "text", "value": s})
+}
+
+#[test]
+fn a_box_becomes_a_plain_element_with_a_checked_style() {
+    let root = boxed(
+        json!({"direction": "row", "gap": "md", "align": "center", "justify": "between", "padding": "lg", "background": "#f4f1ff", "radius": "xl", "shadow": "md", "width": "full", "maxWidth": "xl"}),
+        json!([text("hi")]),
+    );
+    let r = compile(&doc(root), &reg());
+    assert!(r.diagnostics.iter().all(|d| !d.is_error()), "{:?}", r.diagnostics);
+    let art = r.artifact.unwrap();
+    assert!(art.nodes.iter().all(|n| n.name.as_deref() != Some("Box")), "the artifact holds no Box");
+    let div = art.nodes.iter().find(|n| n.kind == "element").unwrap();
+    assert_eq!(div.name.as_deref(), Some("div"));
+    let st = div.props["style"].as_str().unwrap();
+    for want in ["display:flex", "flex-direction:row", "gap:1rem", "align-items:center", "justify-content:space-between", "padding:1.5rem", "background:#f4f1ff", "border-radius:1.25rem", "width:100%", "max-width:64rem"] {
+        assert!(st.contains(want), "{want} in {st}");
+    }
+    assert_eq!(style_problem(st), None, "what a Box writes always passes the style check");
+    assert!(art.nodes.iter().any(|n| n.text.as_ref().is_some_and(|t| t == "hi")), "the children are kept");
+}
+
+#[test]
+fn grid_span_gradient_and_theme_colours() {
+    let s = styles(boxed(json!({"columns": 3, "gap": "sm"}), json!([
+        boxed(json!({"span": 2, "gradientFrom": "brand", "gradientTo": "#0ea5e9", "gradientAngle": 135, "color": "onBrand"}), json!([text("big")])),
+        boxed(json!({"border": "thin", "borderColor": "danger", "rowSpan": 2}), json!([text("small")])),
+    ])));
+    let all = s.join("|");
+    for want in ["display:grid", "grid-template-columns:repeat(3,minmax(0,1fr))", "grid-column:span 2", "linear-gradient(135deg,var(--agui-brand, #4f46e5),#0ea5e9)", "color:var(--agui-onBrand, #ffffff)", "border:1px solid", "border-color:var(--agui-danger, #dc2626)", "grid-row:span 2"] {
+        assert!(all.contains(want), "{want} in {all}");
+    }
+    assert!(styles(boxed(json!({"columns": 0}), json!([text("a")]))).join("").contains("repeat(auto-fit,minmax(16rem,1fr))"));
+}
+
+#[test]
+fn a_picture_behind_children_and_placeholders() {
+    let s = styles(boxed(json!({"backgroundImage": "https://example.com/sky.jpg", "radius": "xl", "padding": "xl"}), json!([text("Welcome")])));
+    assert_eq!(s.len(), 3, "outer grid, the picture, the content: {s:?}");
+    assert!(s[1].contains("object-fit:cover"));
+    let p = styles(boxed(json!({"placeholder": "screen", "radius": "lg", "label": "App screenshot"}), json!([])));
+    assert!(p[0].contains("aspect-ratio:16 / 9") && p[0].contains("var(--agui-surface3"), "{p:?}");
+    let a = styles(boxed(json!({"placeholder": "avatar", "width": "quarter"}), json!([])));
+    assert!(a[0].contains("border-radius:9999px") && a[0].contains("aspect-ratio:1 / 1"));
+}
+
+#[test]
+fn bad_values_are_refused_with_the_allowed_list() {
+    let code = |props: Value| errors(boxed(props, json!([]))).into_iter().map(|e| e.0).collect::<Vec<_>>();
+    assert_eq!(code(json!({"gap": "huge"})), ["UI2006"], "a value outside the token list");
+    assert_eq!(code(json!({"gapp": "md"})), ["UI2004"], "a misspelt prop");
+    assert_eq!(code(json!({"background": "salmon"})), ["UI2018"], "a colour name that is not a theme name");
+    assert_eq!(code(json!({"background": "rgb(1,2,3)"})), ["UI2018"], "colour functions are not colours here");
+    assert_eq!(code(json!({"backgroundImage": "http://x.com/a.png"})), ["UI2018"], "pictures must be https");
+    assert_eq!(code(json!({"backgroundImage": "https://x.com/a.png) ;x:(url("})), ["UI2018"]);
+    assert_eq!(code(json!({"columns": 13})), ["UI2018"]);
+    assert_eq!(code(json!({"opacity": 2})), ["UI2018"]);
+    assert_eq!(code(json!({"gradientFrom": "brand"})), ["UI2018"], "a gradient needs both ends");
+    assert_eq!(code(json!({"height": "100vh"})), ["UI2006"], "there is no viewport height token");
+    let b = errors(boxed(json!({"background": {"bind": "state.c"}}), json!([])));
+    assert!(b.iter().any(|e| e.0 == "UI2018" && e.1.contains("literally")), "{b:?}");
+    let d = compile(&doc(boxed(json!({"gapp": "md"}), json!([]))), &reg()).diagnostics.into_iter().find(|d| d.code == "UI2004").unwrap();
+    assert_eq!(d.hint.unwrap()["didYouMean"], "gap");
+}
+
+#[test]
+fn no_error_inside_a_box_loses_its_pointer() {
+    let e = compile(&doc(boxed(json!({}), json!([{"kind": "component", "name": "Nope"}]))), &reg()).diagnostics;
+    let d = e.iter().find(|d| d.code == "UI2001").expect("unknown child still reported");
+    assert!(d.pointer.starts_with("/root/children/0"), "points at what the author wrote: {}", d.pointer);
+}
+
+#[test]
+fn text_tone_follows_the_fill_so_components_inside_stay_readable() {
+    let tone = |props: Value| {
+        let r = compile(&doc(boxed(props, json!([text("x")]))), &reg());
+        assert!(r.diagnostics.iter().all(|d| !d.is_error()), "{:?}", r.diagnostics);
+        r.artifact.unwrap().nodes.iter().find(|n| n.kind == "element").and_then(|n| n.props.get("data-agui-tone").and_then(|v| v.as_str()).map(String::from))
+    };
+    assert_eq!(tone(json!({"background": "#eef2ff"})).as_deref(), Some("onLight"));
+    assert_eq!(tone(json!({"background": "#111827"})).as_deref(), Some("onDark"));
+    assert_eq!(tone(json!({"gradientFrom": "#6d28d9", "gradientTo": "#ec4899"})).as_deref(), Some("onDark"));
+    assert_eq!(tone(json!({"background": "brand"})).as_deref(), Some("onDark"));
+    assert_eq!(tone(json!({"background": "surface"})).as_deref(), Some("theme"), "back to the theme's own text");
+    assert_eq!(tone(json!({"gap": "md"})), None);
+    assert_eq!(tone(json!({"background": "#000000", "color": "#ffffff"})).as_deref(), Some("onDark"), "an explicit light colour means light text");
+}
+
+#[test]
+fn a_placeholder_with_children_keeps_them() {
+    let r = compile(&doc(boxed(json!({"placeholder": "photo", "label": "ignored when there are children", "padding": "lg"}), json!([text("Talk with Jenifer")]))), &reg());
+    assert!(r.diagnostics.iter().all(|d| !d.is_error()), "{:?}", r.diagnostics);
+    let art = r.artifact.unwrap();
+    assert!(art.nodes.iter().any(|n| n.text.as_ref().is_some_and(|t| t == "Talk with Jenifer")), "the children are drawn over the fill");
+    assert!(!art.nodes.iter().any(|n| n.text.as_ref().is_some_and(|t| t.as_str().unwrap_or("").contains("ignored"))), "the label is only for an empty placeholder");
+}
