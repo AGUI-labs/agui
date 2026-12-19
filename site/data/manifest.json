@@ -954,11 +954,36 @@
           "props": {
             "message": "$none"
           }
+        },
+        "Column": {
+          "slug": null,
+          "props": {
+            "gap": "$class"
+          },
+          "note": "drawn by the AGUI kit itself (src/agui/components.tsx), no library component"
         }
       }
     }
   },
   "components": {
+    "Column": {
+      "semantics": "Lays out children vertically, one under another, with even spacing. The default container. Row is the horizontal one.",
+      "props": {
+        "gap": {
+          "type": "string",
+          "description": "Space between children.",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md"
+        }
+      },
+      "children": {
+        "allow": "any"
+      }
+    },
     "Stack": {
       "semantics": "Lays out children vertically with even spacing. The default container.",
       "props": {
@@ -975,7 +1000,8 @@
       },
       "children": {
         "allow": "any"
-      }
+      },
+      "deprecated": "use Column for a vertical layout. Stack is going to mean layers on top of each other later"
     },
     "Row": {
       "semantics": "Lays out children horizontally; wraps on small screens. For buttons, badges and short groups.",

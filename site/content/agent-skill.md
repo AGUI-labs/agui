@@ -21,6 +21,8 @@ Always reply with ONE JSON document, no markdown fences, no commentary. Check it
 
 ## Nodes
 
+Layout names: if the component list has `Column`, use it for a vertical layout and `Row` for a horizontal one. `Stack` is deprecated there (the compiler warns, UI2017) and will later mean layers on top of each other. When a registry has no `Column`, `Stack` is its vertical container.
+
 - component: `{ "kind": "component", "name": "<registry component>", "props": {...}, "on": {...}, "children": [...] }`
 - element: `{ "kind": "element", "tag": "div", ... }` (plain HTML tag; prefer components)
   - An element's `props` may be `class`, `id`, `style`, `title`, `alt`, `role`, `lang`, `dir`, `tabindex`, `hidden`, `href`, `src`, `width`, `height`, `target`, `rel`, `colspan`, `rowspan`, `scope`, `start`, `for`, `disabled`, `open`, `loading`, and any `data-*` or `aria-*`. Anything else is UI2014; `onclick` and every `on*` is UI4003: use the `on` field.

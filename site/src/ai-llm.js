@@ -15,7 +15,7 @@ export function compactRegistry(manifest) {
   };
   const type = (p) => (p.enum ? p.enum.join("|") : p.type === "array" ? `array of ${shape(p.items)}` : p.type);
   const prop = ([n, p]) => `${n}${p.required ? "*" : ""}:${type(p)}${p.default !== undefined ? `=${JSON.stringify(p.default)}` : ""}`;
-  return Object.entries(m.components).map(([name, c]) => {
+  return Object.entries(m.components).filter(([, c]) => !c.deprecated).map(([name, c]) => {
     const props = Object.entries(c.props || {}).map(prop).join(", ");
     // an event's payload says which fields an action may read from it: a Checkbox's change carries checked, not value
     const events = Object.entries(c.events || {}).map(([n, e]) => `${n}(${Object.entries(e.payload || {}).map(([k, t]) => `${k}:${typeof t === "string" ? t : t?.type ?? "any"}`).join(", ")})`).join(", ");

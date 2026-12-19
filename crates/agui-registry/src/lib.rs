@@ -49,6 +49,10 @@ pub struct Component {
     /// runs the handlers the instance gave to event e. The runtime and the hosts never see it: the artifact holds only the expansion.
     #[serde(default)]
     pub template: Option<Value>,
+    /// Set when the component is on its way out: the text says what to use instead. Old documents still compile; the compiler warns (UI2017)
+    /// and the AI prompt leaves the component out, so new documents use the replacement.
+    #[serde(default)]
+    pub deprecated: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

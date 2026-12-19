@@ -600,6 +600,9 @@ impl<'a> Ctx<'a> {
             return;
         };
 
+        if let Some(why) = &comp.deprecated {
+            self.diags.push(Diagnostic::warning("UI2017", format!("Component '{name}' is deprecated: {why}"), format!("{ptr}/name")));
+        }
         let errors_before = self.diags.iter().filter(|d| d.is_error()).count();
         let props = self.check_component_props(comp, &name, obj, ptr);
         let events: Vec<(String, Vec<String>)> = comp

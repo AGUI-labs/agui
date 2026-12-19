@@ -25,7 +25,8 @@ ok(/label\*:string/.test(reg), "compactRegistry marks required props with *");
 ok(reg.includes("columns*:array of {key*:string, label*:string, align:left|right}") && reg.includes("rows*:array of {any key: scalar value}"), "compactRegistry shows what an array item looks like (Table columns are {key,label} objects, not strings)");
 ok(reg.includes("options*:array of string") && reg.includes("tabs*:array of string"), "compactRegistry: arrays of plain strings stay simple");
 ok(/- Checkbox:.*events: change\(checked:boolean\)/.test(reg) && /- Input:.*change\(value:string, ?valid:boolean\)/.test(reg), "compactRegistry lists each event with its payload fields (a Checkbox change carries checked, not value)");
-ok(reg.split("\n").length === Object.keys(manifest.components).length, "compactRegistry: one line per component");
+ok(reg.split("\n").length === Object.values(manifest.components).filter((c) => !c.deprecated).length, "compactRegistry: one line per component that is not deprecated");
+ok(!/^- Stack:/m.test(reg) && /^- Column:/m.test(reg), "compactRegistry: the AI is offered Column, not the deprecated Stack");
 const sys = systemPrompt("# Skill text", manifest, "solidui");
 ok(sys.startsWith("# Skill text") && sys.includes('"registry": "solidui"') && sys.includes("- Card:"), "systemPrompt has the skill, the registry id and the components");
 

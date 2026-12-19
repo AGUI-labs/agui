@@ -153,6 +153,10 @@
               }
             }
           },
+          "deprecated": {
+            "type": "string",
+            "description": "Marks the component as on its way out; the text says what to use instead. Old documents still compile with warning UI2017, and the AI prompt leaves the component out."
+          },
           "template": {
             "type": "object",
             "description": "Makes this a composite component: a node tree of this registry's other components, expanded by the compiler wherever a document uses it. {\"bind\":\"props.x\"} reads a prop, {\"kind\":\"slot\"} is where the instance's children go, {\"action\":\"emit\",\"event\":\"e\"} runs the handlers the instance gave event e. It cannot read document state or repeat (each)."

@@ -10,7 +10,7 @@
   const box = (cls) => ({ props }) => { const e = h("div", cls); return make(e, { gap: (v) => (e.dataset.gap = v), columns: (v) => (e.style.gridTemplateColumns = `repeat(${v}, minmax(0, 1fr))`) }, props, { mount: e }); };
   const field = (props, label, control) => { const w = h("label", "field"); const l = w.appendChild(h("span", "field-label")); w.appendChild(control); return [w, l]; };
   const impl = {
-    Stack: box("stack"), Row: box("row"), Grid: box("grid"),
+    Column: box("stack"), Stack: box("stack"), Row: box("row"), Grid: box("grid"),
     Card: ({ props }) => {
       const e = h("section", "card"), title = e.appendChild(h("h3", "card-title")), sub = e.appendChild(h("p", "text")), body = e.appendChild(h("div", "card-body"));
       return make(e, { title: (v) => (title.textContent = str(v)), subtitle: (v) => (sub.textContent = str(v)) }, props, { mount: body });
