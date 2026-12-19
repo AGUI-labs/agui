@@ -164,9 +164,16 @@ enum Action {
     Nav(String),
     Refetch(String),
     Append { target: usize, value: ListVal },
-    Remove { target: usize, index: Expr },
-    SetItem { target: usize, index: Expr, field: Option<String>, value: Expr },
+    Remove { target: usize, at: At },
+    SetItem { target: usize, at: At, field: Option<String>, value: Expr },
     Clear { target: usize },
+}
+
+/// Which item a list action means: a position, or the first item whose fields all equal the given values.
+#[derive(Debug, Clone)]
+enum At {
+    Index(Expr),
+    Where(Vec<(String, Expr)>),
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -1106,17 +1113,17 @@ impl Runtime {
                 list.push(item);
                 self.write(*target, Val::List(list));
             }
-            Action::Remove { target, index } => {
+            Action::Remove { target, at } => {
                 let mut list = self.list(*target);
-                if let Some(i) = self.index(index, payload, scope, list.len()) {
+                if let Some(i) = self.locate(at, payload, scope, &list) {
                     list.remove(i);
                     self.write(*target, Val::List(list));
                 }
             }
-            Action::SetItem { target, index, field, value } => {
+            Action::SetItem { target, at, field, value } => {
                 let Some(it) = self.state_items[*target].clone() else { return };
                 let mut list = self.list(*target);
-                let Some(i) = self.index(index, payload, scope, list.len()) else { return };
+                let Some(i) = self.locate(at, payload, scope, &list) else { return };
                 let v = self.eval(value, payload, scope);
                 match (&it, field) {
                     (ItemTy::Scalar(t), _) => list[i] = coerce(t, &v),
@@ -1138,6 +1145,17 @@ impl Runtime {
         match &self.state[state] {
             Val::List(l) => l.clone(),
             _ => vec![],
+        }
+    }
+
+    /// The position an action means. An index that is not a whole number inside the list, or a `where` nothing matches, is ignored.
+    fn locate(&self, at: &At, payload: &Value, scope: Option<usize>, list: &[Value]) -> Option<usize> {
+        match at {
+            At::Index(e) => self.index(e, payload, scope, list.len()),
+            At::Where(conds) => {
+                let want: Vec<(&String, Val)> = conds.iter().map(|(k, e)| (k, self.eval(e, payload, scope))).collect();
+                list.iter().position(|item| want.iter().all(|(k, v)| item.get(k.as_str()).map(Val::from_json).as_ref() == Some(v)))
+            }
         }
     }
 
@@ -1269,6 +1287,15 @@ fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items:
         st.get(t).copied().ok_or_else(|| format!("unknown state '{t}'"))
     };
     let expr = |k: &str| -> Result<Expr, String> { compile(a.get(k).ok_or_else(|| format!("{name} without {k}"))?, st, scope) };
+    let at = || -> Result<At, String> {
+        match a.get("where") {
+            Some(w) => {
+                let m = w.as_object().ok_or("where must be an object")?;
+                Ok(At::Where(m.iter().map(|(k, v)| Ok((k.clone(), compile(v, st, scope)?))).collect::<Result<_, String>>()?))
+            }
+            None => Ok(At::Index(expr("index")?)),
+        }
+    };
     Ok(match name {
         "state.set" => Action::Set { target: target()?, value: expr("value")? },
         "state.update" => Action::Update {
@@ -1290,8 +1317,8 @@ fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items:
             let _ = tys;
             Action::Append { target: t, value }
         }
-        "list.remove" => Action::Remove { target: target()?, index: expr("index")? },
-        "list.set" => Action::SetItem { target: target()?, index: expr("index")?, field: a.get("field").and_then(|f| f.as_str()).map(String::from), value: expr("value")? },
+        "list.remove" => Action::Remove { target: target()?, at: at()? },
+        "list.set" => Action::SetItem { target: target()?, at: at()?, field: a.get("field").and_then(|f| f.as_str()).map(String::from), value: expr("value")? },
         "list.clear" => Action::Clear { target: target()? },
         other => return Err(format!("unknown action '{other}'")),
     })

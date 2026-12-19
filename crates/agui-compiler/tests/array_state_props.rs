@@ -91,3 +91,58 @@ fn a_bad_binding_gets_one_diagnostic_per_prop() {
         assert!(!c.is_empty() && !c.contains(&"UI2006".to_string()) && c.len() <= 2, "{bad}: {c:?}");
     }
 }
+
+// ---- list.set / list.remove with `where` ----
+
+fn action_codes(state: Value, action: Value) -> Vec<String> {
+    let doc = json!({"specVersion": "1", "meta": {"registry": "solidui"}, "state": state,
+        "root": {"kind": "component", "name": "Button", "props": {"label": "x"}, "on": {"press": [action]}}});
+    compile(&doc.to_string(), &reg()).diagnostics.iter().filter(|d| d.is_error()).map(|d| d.code.clone()).collect()
+}
+fn cards() -> Value {
+    json!({"cards": {"type": "array", "items": {"fields": {"id": "string", "column": "string", "n": "number"}}, "initial": []}, "pick": {"type": "string", "initial": ""}})
+}
+
+#[test]
+fn where_finds_an_item_by_field_values() {
+    let set = json!({"action": "list.set", "target": "cards", "where": {"id": {"bind": "state.pick"}}, "field": "column", "value": "done"});
+    assert!(action_codes(cards(), set).is_empty());
+    let rm = json!({"action": "list.remove", "target": "cards", "where": {"id": "c1", "column": "todo"}});
+    assert!(action_codes(cards(), rm).is_empty(), "several fields are allowed");
+}
+
+#[test]
+fn index_or_where_exactly_one() {
+    let none = json!({"action": "list.remove", "target": "cards"});
+    assert_eq!(action_codes(cards(), none), ["UI3005"]);
+    let both = json!({"action": "list.remove", "target": "cards", "index": 0, "where": {"id": "a"}});
+    assert_eq!(action_codes(cards(), both), ["UI3005"]);
+    let set_none = json!({"action": "list.set", "target": "cards", "field": "n", "value": 1});
+    assert_eq!(action_codes(cards(), set_none), ["UI3005"]);
+}
+
+#[test]
+fn where_is_checked_against_the_items() {
+    let unknown = json!({"action": "list.remove", "target": "cards", "where": {"idd": "a"}});
+    assert_eq!(action_codes(cards(), unknown), ["UI3018"], "unknown field, with a hint");
+    let wrong_type = json!({"action": "list.remove", "target": "cards", "where": {"n": "seven"}});
+    assert_eq!(action_codes(cards(), wrong_type), ["UI3006"]);
+    let empty = json!({"action": "list.remove", "target": "cards", "where": {}});
+    assert_eq!(action_codes(cards(), empty), ["UI3005"]);
+    let not_object = json!({"action": "list.remove", "target": "cards", "where": "id"});
+    assert_eq!(action_codes(cards(), not_object), ["UI3005"]);
+    let plain = json!({"tags": {"type": "array", "items": "string", "initial": []}});
+    assert_eq!(action_codes(plain, json!({"action": "list.remove", "target": "tags", "where": {"x": "a"}})), ["UI3005"], "plain items use index");
+}
+
+#[test]
+fn event_fields_in_where_must_exist_on_the_event() {
+    // Kanban `move` carries id, column, from: `cardId` is not one of them
+    let doc = |field: &str| json!({"specVersion": "1", "meta": {"registry": "solidui"}, "state": cards(),
+        "root": {"kind": "component", "name": "Kanban", "props": {"columns": [{"id": "todo", "title": "To do"}], "cards": [{"id": "a", "title": "A", "column": "todo"}]},
+        "on": {"move": [{"action": "list.set", "target": "cards", "where": {"id": {"bind": format!("event.{field}")}}, "field": "column", "value": {"bind": "event.column"}}]}}});
+    let ok = compile(&doc("id").to_string(), &reg());
+    assert!(ok.diagnostics.iter().all(|d| !d.is_error()), "{:?}", ok.diagnostics);
+    let bad = compile(&doc("cardId").to_string(), &reg());
+    assert!(bad.diagnostics.iter().any(|d| d.code == "UI3007"), "{:?}", bad.diagnostics);
+}

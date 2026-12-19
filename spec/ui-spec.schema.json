@@ -506,8 +506,7 @@
           "type": "object",
           "required": [
             "action",
-            "target",
-            "index"
+            "target"
           ],
           "additionalProperties": false,
           "properties": {
@@ -535,15 +534,50 @@
                   "$ref": "#/$defs/expr"
                 }
               ]
+            },
+            "where": {
+              "type": "object",
+              "minProperties": 1,
+              "description": "Which item: the first whose fields all equal these values. Use instead of index.",
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "$ref": "#/$defs/valueBinding"
+                  },
+                  {
+                    "$ref": "#/$defs/expr"
+                  }
+                ]
+              }
             }
-          }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "index"
+              ]
+            },
+            {
+              "required": [
+                "where"
+              ]
+            }
+          ]
         },
         {
           "type": "object",
           "required": [
             "action",
             "target",
-            "index",
             "value"
           ],
           "additionalProperties": false,
@@ -594,8 +628,44 @@
                   "$ref": "#/$defs/expr"
                 }
               ]
+            },
+            "where": {
+              "type": "object",
+              "minProperties": 1,
+              "description": "Which item: the first whose fields all equal these values. Use instead of index.",
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "$ref": "#/$defs/valueBinding"
+                  },
+                  {
+                    "$ref": "#/$defs/expr"
+                  }
+                ]
+              }
             }
-          }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "index"
+              ]
+            },
+            {
+              "required": [
+                "where"
+              ]
+            }
+          ]
         },
         {
           "type": "object",

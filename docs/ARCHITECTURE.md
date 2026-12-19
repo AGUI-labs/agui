@@ -328,7 +328,7 @@ Any node can say `"visible": <true | false | binding | expression>`. A node that
 | `nav.go` | Go to a URL (`#anchor`, relative link, `mailto:` or allowed https) |
 | `resource.refetch` | Run a declared resource request again |
 | `list.append` | Add an item to the end of an array state |
-| `list.remove` | Remove the item at an index |
+| `list.remove` | Remove the item at an index, or the first item whose fields match `where` |
 | `list.set` | Change one field of one item |
 | `list.clear` | Empty the array |
 

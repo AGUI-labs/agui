@@ -76,7 +76,7 @@ Inside, `{ "bind": "todo.title" }` reads a field of the current item (for plain-
 }
 ```
 
-The four list actions: `list.append` (add to the end), `list.remove` (by `index`), `list.set` (change one item, or one `field` of it) and `list.clear`.
+The four list actions: `list.append` (add to the end), `list.remove` (by `index`, or by `where` when the event has no position), `list.set` (change one item, or one `field` of it) and `list.clear`.
 
 ## Rules to remember
 

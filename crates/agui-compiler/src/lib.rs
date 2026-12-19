@@ -21,8 +21,8 @@ const ELEMENT_TAGS: &[&str] = &[
 const ACTIONS: &[&str] = &["state.set", "state.update", "nav.go", "resource.refetch", "list.append", "list.remove", "list.set", "list.clear"];
 const LIST_ACTIONS: &[(&str, &[&str])] = &[
     ("list.append", &["target", "value"]),
-    ("list.remove", &["target", "index"]),
-    ("list.set", &["target", "index", "field", "value"]),
+    ("list.remove", &["target", "index", "where"]),
+    ("list.set", &["target", "index", "where", "field", "value"]),
     ("list.clear", &["target"]),
 ];
 const UPDATE_OPS: &[&str] = &["inc", "dec", "toggle"];
@@ -1357,7 +1357,7 @@ impl<'a> Ctx<'a> {
                 }
             }
             "list.set" => {
-                need(self, "index");
+                self.check_item_address(name, obj, ap, items.as_ref(), ev);
                 need(self, "value");
                 let field = obj.get("field").and_then(|f| f.as_str());
                 if let Some(ItemTy::Object(fields)) = &items {
@@ -1385,7 +1385,7 @@ impl<'a> Ctx<'a> {
                     self.check_list_value(v, &format!("{ap}/value"), None, ev, want);
                 }
             }
-            "list.remove" => need(self, "index"),
+            "list.remove" => self.check_item_address(name, obj, ap, items.as_ref(), ev),
             _ => {}
         }
         if let Some(i) = obj.get("index") {
@@ -1400,6 +1400,52 @@ impl<'a> Ctx<'a> {
             };
             if !Ty::Num.fits(t) {
                 self.err_hint("UI3011", format!("'index' needs a number but this produces a {}", t.name()), ip, json!({"expected": "number"}));
+            }
+        }
+    }
+
+    /// `list.set` / `list.remove` say which item they mean with exactly one of `index` (a position) or `where` (an object of field values: the first item whose fields all equal them).
+    fn check_item_address(&mut self, name: &str, obj: &Map<String, Value>, ap: &str, items: Option<&ItemTy>, ev: Ev) {
+        match (obj.get("index").is_some(), obj.get("where")) {
+            (false, None) => self.err_hint("UI3005", format!("Action '{name}' needs 'index' or 'where' to say which item"), ap, json!({"missing": "index or where", "example": {"where": {"id": {"bind": "event.id"}}}})),
+            (true, Some(_)) => self.err_hint("UI3005", format!("Action '{name}' takes 'index' or 'where', not both"), format!("{ap}/where"), json!({})),
+            (_, None) => {}
+            (false, Some(w)) => {
+                let wp = format!("{ap}/where");
+                let Some(m) = w.as_object().filter(|m| !m.is_empty() && !is_binding(w) && !is_expr(w)) else {
+                    self.err_hint("UI3005", "'where' must be an object with one entry per field to match", wp, json!({"example": {"id": {"bind": "event.id"}}}));
+                    return;
+                };
+                let Some(ItemTy::Object(fields)) = items else {
+                    if items.is_some() {
+                        self.err("UI3005", "'where' needs items that are objects; for plain values use 'index'", wp);
+                    }
+                    return;
+                };
+                for (k, v) in m {
+                    let kp = format!("{wp}/{}", esc(k));
+                    let Some(want) = fields.get(k).copied() else {
+                        let mut hint = json!({"allowed": fields.keys().collect::<Vec<_>>()});
+                        if let Some(sug) = closest(k, fields.keys().map(|k| k.as_str())) {
+                            hint["didYouMean"] = json!(sug);
+                        }
+                        self.err_hint("UI3018", format!("Items have no field '{k}'"), kp, hint);
+                        continue;
+                    };
+                    let t = match v {
+                        v if is_binding(v) || is_expr(v) => self.check_operand(v, &kp, ev, 0),
+                        Value::String(_) => Ty::Str,
+                        Value::Number(_) => Ty::Num,
+                        Value::Bool(_) => Ty::Bool,
+                        _ => {
+                            self.err("UI3006", "A 'where' value must be a string, number, boolean, {\"bind\": ...} or an expression", kp);
+                            continue;
+                        }
+                    };
+                    if !want.fits(t) {
+                        self.err_hint("UI3006", format!("Field '{k}' is a {} but this value is a {}", want.name(), t.name()), kp, json!({"expected": want.name()}));
+                    }
+                }
             }
         }
     }

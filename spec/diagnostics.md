@@ -87,8 +87,10 @@ Actions are allowlisted and their parameters are part of the spec.
 | `state.set` | `target` (declared state), `value` (literal, `{"bind":"state.x"}` or `{"bind":"event.<field>"}`). A literal must match the state's type. |
 | `state.update` | `target` (declared state), `op` (`inc`, `dec` need a number state; `toggle` needs a boolean), optional `by` (number) |
 | `list.append` | `target` (array state), `value`: a plain value, or for object items an object with every field (each an operand) |
-| `list.remove` | `target`, `index` (operand, usually `{"bind":"index"}`) |
-| `list.set` | `target`, `index`, `value`, and `field` for object items |
+| `list.remove` | `target`, and which item: `index` (operand, usually `{"bind":"index"}`) **or** `where` (see below) |
+| `list.set` | `target`, which item (`index` or `where`), `value`, and `field` for object items |
+
+`where` is an object of field values, `{"id": {"bind":"event.id"}}`: the action takes the first item whose listed fields all equal them (several fields mean AND). Use it when the event does not come from inside an `each` (a Kanban `move`) and so has no position. Exactly one of `index` and `where` is required (UI3005 for none or both); `where` needs object items, every key must be a field of the items (UI3018) and every value must fit that field's type (UI3006). If nothing matches, nothing changes.
 | `list.clear` | `target` |
 | `nav.go` | `to` (`https:`, `mailto:`, `/relative` or `#anchor`) |
 | `resource.refetch` | `resource` (declared in the document's `resources`): starts a new request, an older one still in flight is ignored |
@@ -176,7 +178,7 @@ Runtime rules (every implementation must follow them; the Rust runtime does):
 - **Inside the template:** `{"bind":"<as>"}` for plain-value items, `{"bind":"<as>.<field>"}` for object items, `{"bind":"index"}` for the 0-based position. They work in props, text, `visible`, expressions and action values. Template nodes can also read ordinary state.
 - **One level:** an `each` inside an `each` is UI3017.
 - **Arrays are not values:** only `each.of`, `length` and a whole-array prop binding (`"rows": {"bind": "state.users"}` on a prop of type array) accept an array state (UI3016). `{"fn":"length","args":[{"bind":"state.todos"}]}` counts items. `state.set` and `state.update` on an array state are UI3006.
-- **List actions** are in the action table. An `index` that is not a whole number inside the list is ignored (no error). Values are converted to the declared item types, so an array never holds a wrong type, even when the value came from loosely typed event data (`event.value` into a number field gives `0` if it is not numeric).
+- **List actions** are in the action table. An `index` that is not a whole number inside the list, or a `where` that matches no item, is ignored (no error). A `where` cannot match an item field named `bind` or `fn` (use `index`). Values are converted to the declared item types, so an array never holds a wrong type, even when the value came from loosely typed event data (`event.value` into a number field gives `0` if it is not numeric).
 - **Resources** may fill an array state: `path` must reach an array, each item is checked strictly (numbers must be numbers, a missing field is an error, extra fields are dropped). On any error nothing is written and `error` is set (`item 3: 'n': expected a number, got a string`).
 
 Runtime rules:

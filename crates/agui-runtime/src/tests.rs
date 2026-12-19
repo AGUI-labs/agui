@@ -626,3 +626,49 @@ fn a_bound_array_does_not_pile_up_in_memory_over_many_changes() {
     let ops = h.press(add);
     assert!(ops.iter().any(|l| l.contains(" rows = ") && l.matches(r#""name":"x""#).count() == 102), "{}", ops.len());
 }
+
+// ---- list.set / list.remove by `where` ----
+
+fn board() -> H {
+    let doc = r#"{"specVersion":"1","meta":{"registry":"solidui"},
+      "state":{"cards":{"type":"array","items":{"fields":{"id":"string","column":"string","n":"number"}},"initial":[
+          {"id":"a","column":"todo","n":1},{"id":"b","column":"todo","n":2},{"id":"b","column":"todo","n":3}]},
+        "pick":{"type":"string","initial":"b"}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Table","props":{"columns":[{"key":"id","label":"Id"},{"key":"column","label":"Column"}],"rows":{"bind":"state.cards"}}},
+        {"kind":"component","name":"Button","props":{"label":"Move"},"on":{"press":[{"action":"list.set","target":"cards","where":{"id":{"bind":"state.pick"}},"field":"column","value":"done"}]}},
+        {"kind":"component","name":"Button","props":{"label":"Remove"},"on":{"press":[{"action":"list.remove","target":"cards","where":{"id":{"bind":"state.pick"},"n":3}}]}},
+        {"kind":"component","name":"Button","props":{"label":"Nothing"},"on":{"press":[{"action":"list.remove","target":"cards","where":{"id":"zzz"}}]}}]}}"#;
+    H::new(runtime(doc, "solidui"))
+}
+fn rows_op(ops: &[String]) -> String {
+    ops.iter().find(|l| l.contains(" rows = ")).cloned().unwrap_or_default()
+}
+
+#[test]
+fn where_changes_the_first_match_only() {
+    let mut h = board();
+    h.mount();
+    let ops = h.press(find(&h, "Button", 0));
+    let r = rows_op(&ops);
+    assert!(r.contains(r#"{"column":"todo","id":"a","n":1},{"column":"done","id":"b","n":2},{"column":"todo","id":"b","n":3}"#) || r.contains(r#""id":"b","n":2"#), "{r}");
+    // the first b moved, the second b did not
+    assert_eq!(r.matches(r#""column":"done""#).count(), 1, "{r}");
+    assert_eq!(r.matches(r#""column":"todo""#).count(), 2, "{r}");
+}
+
+#[test]
+fn where_with_several_fields_removes_the_item_that_matches_all() {
+    let mut h = board();
+    h.mount();
+    let r = rows_op(&h.press(find(&h, "Button", 1)));
+    assert_eq!(r.matches(r#""id":"b""#).count(), 1, "only b with n=3 left: {r}");
+    assert!(r.contains(r#""n":2"#) && !r.contains(r#""n":3"#), "{r}");
+}
+
+#[test]
+fn where_that_matches_nothing_changes_nothing() {
+    let mut h = board();
+    h.mount();
+    assert!(h.press(find(&h, "Button", 2)).is_empty());
+}
