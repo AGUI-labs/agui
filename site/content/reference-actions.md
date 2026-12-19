@@ -25,15 +25,18 @@ An event handler is a list of actions, run in order. Each sees the writes of the
 | `list.append` | `target` (array state), `value` (a plain value, or an object with every field) |
 | `list.remove` | `target`, and `index` (usually `{ "bind": "index" }`) or `where` |
 | `list.set` | `target`, `index` or `where`, `value`, and `field` for object items |
-
-`where` picks the item by its fields instead of its position: `"where": { "id": { "bind": "event.id" } }` takes the first item whose `id` equals the event's `id`. Use it for events that do not come from inside an `each` (a Kanban `move`). Give `index` or `where`, not both.
 | `list.clear` | `target` |
+| `set.add`, `set.remove`, `set.toggle` | `target` (a set state), `value` (one string or number, like the set's items) |
+| `set.clear` | `target` |
 | `nav.go` | `to`: an `https:` URL, `mailto:`, a `/relative` path or an `#anchor` |
 | `resource.refetch` | `resource` (declared in `resources`): starts a new request; an older one still in flight is ignored |
 
+`where` picks the item by its fields instead of its position: `"where": { "id": { "bind": "event.id" } }` takes the first item whose `id` equals the event's `id`. Use it for events that do not come from inside an `each` (a Kanban `move`). Give `index` or `where`, not both.
+
 ## Notes
 
-- `state.set` and `state.update` on an array state are errors (UI3006): use the `list.*` actions.
+- `state.set` and `state.update` on an array state are errors (UI3006): use the `list.*` actions. On a set state use `set.*`.
+- A set (`"type": "set"`, `"items": "string"` or `"number"`) holds each value once. `set.toggle` adds a value that is missing and removes one that is there. Read it with `has(set, value)` and `length(set)`.
 - An `index` outside the list, or a `where` that matches nothing, is ignored, not an error.
 - Values are converted to the declared item types, so a list never holds a wrong type.
 - Unknown actions are UI3002 (with `didYouMean`), missing or unknown parameters UI3005.

@@ -83,6 +83,7 @@ todos.map((todo, index) => <Row>{todo.title}</Row>)
 - **The template is UI only.** There is no `break`, no `continue`, no filtering, no sorting, no computing a new list. To show only some rows, put `visible` on a child of the template (`"visible": { "bind": "todo.done" }`).
 - **No `each` inside an `each`.** Flatten the data (one array of objects with every field you need).
 - **Array state is not a value.** You cannot show it, compare it or put it in `concat`; only `each.of` and `length` accept it, plus one case: an array **prop** (Table `rows`, Select `options`, Carousel `slides`, Kanban `cards`) can take the whole state, `"rows": {"bind": "state.users"}`, so a fetched or edited list fills a table. Never `state.users.name`, never inside an expression; the state's items must fit the prop's items (UI3021). Props with nested lists (Footer `columns`) must stay literal; enum values of item fields are not checked for a bound state. `state.set` and `state.update` on an array are errors: use `list.*`.
+- **Sets.** For "which ones are picked" (selected rows, chosen tags) declare `{ "type": "set", "items": "string", "initial": [] }` (items `string` or `number`, no duplicates). Change it with `set.add`, `set.remove`, `set.toggle` (all take `target` and `value`) and `set.clear`; ask with `{ "fn": "has", "args": [{ "bind": "state.picked" }, value] }` and count with `length`. A set cannot be shown, repeated with `each` or filled by a resource; use an array state for those.
 - **The `each` has no element of its own.** It is like a fragment. To get a row, put a `Stack` (or any container) as the template child. Several template children are repeated one after the other.
 - **Item fields are read-only in the template.** Change them with `list.set`, which needs the position `{ "bind": "index" }` inside an `each`, or `where` anywhere else: `"where": { "id": { "bind": "event.id" } }` picks the first item whose `id` equals the event's `id` (use it for events like a Kanban `move`, which have no position). Give `index` or `where`, never both.
 - **`list.append` needs every field** of an object item, each an operand: `"value": { "title": { "bind": "state.draft" }, "done": false }`. For plain-value items it is just the value.
@@ -426,6 +427,7 @@ Prices loaded from a server, with loading and retry.
 | `{ "bind": "todo" }` for object items | UI3018 | bind a field: `todo.title` |
 | `list.append` value missing a field | UI3006 | give every field of the item |
 | `list.remove` / `list.set` with neither `index` nor `where`, or both | UI3005 | name the item by `index` (inside `each`) or by `where` |
+| `list.*` on a set, `set.*` on an array, or `state.set` on a set | UI3006 | sets use `set.*`, arrays use `list.*` |
 | `state.set` on an array | UI3006 | use `list.append` / `list.set` / `list.clear` |
 | resource `url` starting `http://` | UI4004 | https only |
 | resource `into` not declared | UI3015 | declare the state first |

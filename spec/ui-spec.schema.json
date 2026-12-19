@@ -29,7 +29,8 @@
               "string",
               "number",
               "boolean",
-              "array"
+              "array",
+              "set"
             ]
           },
           "initial": {},
@@ -682,6 +683,130 @@
               "type": "string"
             }
           }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "target",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "set.add"
+            },
+            "target": {
+              "type": "string"
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/valueBinding"
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "target",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "set.remove"
+            },
+            "target": {
+              "type": "string"
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/valueBinding"
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "target",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "set.toggle"
+            },
+            "target": {
+              "type": "string"
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/valueBinding"
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "set.clear"
+            },
+            "target": {
+              "type": "string"
+            }
+          }
         }
       ]
     },
@@ -732,7 +857,8 @@
             "max",
             "concat",
             "length",
-            "if"
+            "if",
+            "has"
           ]
         },
         "args": {

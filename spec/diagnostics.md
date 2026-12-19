@@ -57,7 +57,7 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI3005 | Action parameter missing or unknown | `allowed`, `didYouMean`, `missing`, `parameters` |
 | UI3006 | Action parameter value invalid (undeclared target, bad op, type mismatch, undeclared resource) | `declared`, `allowed`, `expected`, `didYouMean` |
 | UI3007 | `event.<field>` not carried by this event | `available` |
-| UI3008 | State declaration invalid (missing `type`, or `initial` does not match it) | `allowed`, `expected` |
+| UI3008 | State declaration invalid (missing `type`, or `initial` does not match it; a set without `items` of `string`/`number`, or with duplicate `initial` values) | `allowed`, `expected` |
 | UI3009 | warning: state declared but never shown (changing it has no visible effect) | `fix` |
 | UI3010 | warning: state shown but no action ever changes it | `fix` |
 | UI3011 | Expression or `visible` type error (wrong argument type, `visible` not boolean, `if` branches differ, bound prop of the wrong type) | `expected`, `got` |
@@ -67,8 +67,8 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI4002 | Too many nodes (max 100,000) | |
 | UI3014 | Resource declaration invalid (not an object, missing `url` or `into`, `path`/`auto` of the wrong type) | `fix` |
 | UI3015 | Resource names a state that is not declared, or `loading`/`error` has the wrong state type | `declared`, `expected`, `didYouMean` |
-| UI3016 | An array state used where a value is needed (shown, compared); only `each.of`, `length` and a whole-array prop binding accept it | `use` |
-| UI3017 | `each` is wrong: no/invalid `of`, bad `as`, no children, or nested inside another `each` | `example`, `fix` |
+| UI3016 | An array or set state used where a value is needed (shown, compared); only `each.of` (arrays), `length`, `has` (sets) and a whole-array prop binding accept it | `use` |
+| UI3017 | `each` is wrong: no/invalid `of`, bad `as`, no children, `of` naming a set, or nested inside another `each` | `example`, `fix` |
 | UI3019 | Resource url template wrong: a placeholder in the host, `{` or `}` unmatched, not a state name, or an array state | `example` |
 | UI3021 | An array state bound to an array prop does not fit the prop's `items`: scalar vs object, a wrong field type, or a required field the state lacks | `state`, `stateItems`, `propItems` |
 | UI3020 | A resource url sends a secret: the placeholder state is bound to a password field (an enum prop of the component with value `password`), or its name contains password, passwd, secret, token, cookie, cvv or ssn. The name rule is a net with holes; the bind rule is the one to rely on | `fix` |
@@ -89,11 +89,13 @@ Actions are allowlisted and their parameters are part of the spec.
 | `list.append` | `target` (array state), `value`: a plain value, or for object items an object with every field (each an operand) |
 | `list.remove` | `target`, and which item: `index` (operand, usually `{"bind":"index"}`) **or** `where` (see below) |
 | `list.set` | `target`, which item (`index` or `where`), `value`, and `field` for object items |
-
-`where` is an object of field values, `{"id": {"bind":"event.id"}}`: the action takes the first item whose listed fields all equal them (several fields mean AND). Use it when the event does not come from inside an `each` (a Kanban `move`) and so has no position. Exactly one of `index` and `where` is required (UI3005 for none or both); `where` needs object items, every key must be a field of the items (UI3018) and every value must fit that field's type (UI3006). If nothing matches, nothing changes.
 | `list.clear` | `target` |
+| `set.add` / `set.remove` / `set.toggle` | `target` (set state), `value` (one scalar of the set's item type) |
+| `set.clear` | `target` |
 | `nav.go` | `to` (`https:`, `mailto:`, `/relative` or `#anchor`) |
 | `resource.refetch` | `resource` (declared in the document's `resources`): starts a new request, an older one still in flight is ignored |
+
+`where` is an object of field values, `{"id": {"bind":"event.id"}}`: the action takes the first item whose listed fields all equal them (several fields mean AND). Use it when the event does not come from inside an `each` (a Kanban `move`) and so has no position. Exactly one of `index` and `where` is required (UI3005 for none or both); `where` needs object items, every key must be a field of the items (UI3018) and every value must fit that field's type (UI3006). If nothing matches, nothing changes.
 
 `event.<field>` reads the payload of the event the handler is attached to. The registry manifest declares each component event's payload, for example `Input.change` carries `value`. Plain elements: `change` carries `value`; `press` and `submit` carry nothing.
 
@@ -112,7 +114,8 @@ An expression is `{"fn": name, "args": [operand, ...]}`. An operand is a string,
 | `add`, `mul`, `min`, `max` | 2+ numbers | number |
 | `sub` | 2 numbers | number |
 | `concat` | 2+ of any type | string |
-| `length` | 1 string | number |
+| `length` | 1 string, array or set | number |
+| `has` | 2: a set state, a value of its item type | boolean |
 | `if` | boolean, then, else (same type) | that type |
 
 Typing: state bindings take the declared state type; `event.<field>` is untyped (accepted anywhere a type is expected). A string prop accepts any scalar; a number or boolean prop needs that type. Event bindings are allowed only in action values.
@@ -177,6 +180,7 @@ Runtime rules (every implementation must follow them; the Rust runtime does):
 - **`each`:** `of` is a binding to one array state, `as` names the item (default `item`; not `state`, `event`, `index`). Its `children` are a template, repeated once per item, in place (the `each` has no element of its own, like a fragment). `visible` on the `each` itself is not allowed; put it on a child.
 - **Inside the template:** `{"bind":"<as>"}` for plain-value items, `{"bind":"<as>.<field>"}` for object items, `{"bind":"index"}` for the 0-based position. They work in props, text, `visible`, expressions and action values. Template nodes can also read ordinary state.
 - **One level:** an `each` inside an `each` is UI3017.
+- **Sets (1.7):** `"type": "set"` with `items` `"string"` or `"number"` and an optional `initial` without duplicates (UI3008): a list that holds each value once, in insertion order. Change it with `set.add`, `set.remove`, `set.toggle`, `set.clear`; read it with `has(set, value)` and `length(set)`. `list.*` and `state.set` on a set are UI3006, `set.*` on anything else too. A set cannot be shown, repeated with `each` (UI3017) or filled by a resource (UI3015); an array prop may take it like an array state (`"options": {"bind": "state.picked"}`).
 - **Arrays are not values:** only `each.of`, `length` and a whole-array prop binding (`"rows": {"bind": "state.users"}` on a prop of type array) accept an array state (UI3016). `{"fn":"length","args":[{"bind":"state.todos"}]}` counts items. `state.set` and `state.update` on an array state are UI3006.
 - **List actions** are in the action table. An `index` that is not a whole number inside the list, or a `where` that matches no item, is ignored (no error). A `where` cannot match an item field named `bind` or `fn` (use `index`). Values are converted to the declared item types, so an array never holds a wrong type, even when the value came from loosely typed event data (`event.value` into a number field gives `0` if it is not numeric).
 - **Resources** may fill an array state: `path` must reach an array, each item is checked strictly (numbers must be numbers, a missing field is an error, extra fields are dropped). On any error nothing is written and `error` is set (`item 3: 'n': expected a number, got a string`).

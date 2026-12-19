@@ -101,14 +101,14 @@ fn fmt_num(n: f64) -> String {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Func {
-    Eq, Neq, Gt, Gte, Lt, Lte, Not, And, Or, Add, Sub, Mul, Min, Max, Concat, Length, If,
+    Eq, Neq, Gt, Gte, Lt, Lte, Not, And, Or, Add, Sub, Mul, Min, Max, Concat, Length, Has, If,
 }
 
 fn func(name: &str) -> Option<Func> {
     Some(match name {
         "eq" => Func::Eq, "neq" => Func::Neq, "gt" => Func::Gt, "gte" => Func::Gte, "lt" => Func::Lt, "lte" => Func::Lte,
         "not" => Func::Not, "and" => Func::And, "or" => Func::Or, "add" => Func::Add, "sub" => Func::Sub, "mul" => Func::Mul,
-        "min" => Func::Min, "max" => Func::Max, "concat" => Func::Concat, "length" => Func::Length, "if" => Func::If,
+        "min" => Func::Min, "max" => Func::Max, "concat" => Func::Concat, "length" => Func::Length, "has" => Func::Has, "if" => Func::If,
         _ => return None,
     })
 }
@@ -167,6 +167,15 @@ enum Action {
     Remove { target: usize, at: At },
     SetItem { target: usize, at: At, field: Option<String>, value: Expr },
     Clear { target: usize },
+    /// set.add / set.remove / set.toggle: `value` is one scalar of the set's item type
+    SetOp { target: usize, op: SetOpKind, value: Expr },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum SetOpKind {
+    Add,
+    Remove,
+    Toggle,
 }
 
 /// Which item a list action means: a position, or the first item whose fields all equal the given values.
@@ -347,14 +356,14 @@ impl Runtime {
         for (name, d) in &art.state {
             let ty = d.get("type").and_then(|t| t.as_str()).unwrap_or("string").to_string();
             let init = match (d.get("initial"), ty.as_str()) {
-                (Some(Value::Array(a)), "array") => Val::List(a.clone()),
-                (None, "array") => Val::List(vec![]),
+                (Some(Value::Array(a)), "array" | "set") => Val::List(a.clone()),
+                (None, "array" | "set") => Val::List(vec![]),
                 (Some(v), _) => Val::from_json(v),
                 (None, "number") => Val::Num(0.0),
                 (None, "boolean") => Val::Bool(false),
                 (None, _) => Val::Str(String::new()),
             };
-            state_items.push(if ty == "array" { Some(item_ty(d.get("items"))?) } else { None });
+            state_items.push(if ty == "array" || ty == "set" { Some(item_ty(d.get("items"))?) } else { None });
             state_idx.insert(name.clone(), state.len());
             state.push(init);
             state_ty.push(ty);
@@ -525,6 +534,10 @@ impl Runtime {
                     Func::Length => match &v[0] {
                         Val::List(l) => Val::Num(l.len() as f64),
                         other => Val::Num(other.text().chars().count() as f64),
+                    },
+                    Func::Has => match &v[0] {
+                        Val::List(l) => Val::Bool(l.iter().any(|x| Val::from_json(x) == v[1])),
+                        _ => Val::Bool(false),
                     },
                     Func::If => unreachable!(),
                 }
@@ -1138,6 +1151,21 @@ impl Runtime {
                 self.write(*target, Val::List(list));
             }
             Action::Clear { target } => self.write(*target, Val::List(vec![])),
+            Action::SetOp { target, op, value } => {
+                let Some(ItemTy::Scalar(t)) = self.state_items[*target].clone() else { return };
+                let v = self.eval(value, payload, scope);
+                let item = coerce(&t, &v);
+                let mut list = self.list(*target);
+                let pos = list.iter().position(|x| Val::from_json(x) == Val::from_json(&item));
+                match (op, pos) {
+                    (SetOpKind::Add, None) | (SetOpKind::Toggle, None) => list.push(item),
+                    (SetOpKind::Remove, Some(i)) | (SetOpKind::Toggle, Some(i)) => {
+                        list.remove(i);
+                    }
+                    _ => return,
+                }
+                self.write(*target, Val::List(list));
+            }
         }
     }
 
@@ -1219,7 +1247,8 @@ fn item_ty(v: Option<&Value>) -> Result<ItemTy, String> {
 /// Converts a value to the declared type for storing in an array (never fails: events carry loosely typed payloads).
 fn coerce(ty: &str, v: &Val) -> Value {
     match ty {
-        "number" => num_json(if v.num().is_nan() { 0.0 } else { v.num() }),
+        // NaN and infinity (from text like "abc" or "1e400") become 0: a number list never holds null
+        "number" => num_json(if v.num().is_finite() { v.num() } else { 0.0 }),
         "boolean" => Value::Bool(v.truthy()),
         _ => Value::String(v.text()),
     }
@@ -1319,7 +1348,12 @@ fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items:
         }
         "list.remove" => Action::Remove { target: target()?, at: at()? },
         "list.set" => Action::SetItem { target: target()?, at: at()?, field: a.get("field").and_then(|f| f.as_str()).map(String::from), value: expr("value")? },
-        "list.clear" => Action::Clear { target: target()? },
+        "list.clear" | "set.clear" => Action::Clear { target: target()? },
+        "set.add" | "set.remove" | "set.toggle" => Action::SetOp {
+            target: target()?,
+            op: match name { "set.add" => SetOpKind::Add, "set.remove" => SetOpKind::Remove, _ => SetOpKind::Toggle },
+            value: expr("value")?,
+        },
         other => return Err(format!("unknown action '{other}'")),
     })
 }

@@ -672,3 +672,69 @@ fn where_that_matches_nothing_changes_nothing() {
     h.mount();
     assert!(h.press(find(&h, "Button", 2)).is_empty());
 }
+
+// ---- set state ----
+
+fn selection() -> H {
+    let doc = r#"{"specVersion":"1","meta":{"registry":"solidui"},
+      "state":{"picked":{"type":"set","items":"string","initial":["a"]},"id":{"type":"string","initial":"b"},"count":{"type":"number","initial":0}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"text":{"fn":"if","args":[{"fn":"has","args":[{"bind":"state.picked"},"b"]},"b picked","b not picked"]}}},
+        {"kind":"component","name":"Text","props":{"text":{"fn":"concat","args":[{"fn":"length","args":[{"bind":"state.picked"}]}," picked"]}}},
+        {"kind":"component","name":"Button","props":{"label":"Toggle"},"on":{"press":[{"action":"set.toggle","target":"picked","value":{"bind":"state.id"}}]}},
+        {"kind":"component","name":"Button","props":{"label":"Add"},"on":{"press":[{"action":"set.add","target":"picked","value":{"bind":"state.id"}}]}},
+        {"kind":"component","name":"Button","props":{"label":"Remove"},"on":{"press":[{"action":"set.remove","target":"picked","value":{"bind":"state.id"}}]}},
+        {"kind":"component","name":"Button","props":{"label":"Clear"},"on":{"press":[{"action":"set.clear","target":"picked"}]}}]}}"#;
+    H::new(runtime(doc, "solidui"))
+}
+fn texts(ops: &[String]) -> Vec<String> {
+    ops.iter().filter(|l| l.starts_with("SET_TEXT") || (l.starts_with("SET_PROP") && l.contains(" text = "))).cloned().collect()
+}
+
+#[test]
+fn a_set_holds_each_value_once_and_has_and_length_follow_it() {
+    let mut h = selection();
+    let first = h.mount();
+    let all = texts(&first).join("|");
+    assert!(all.contains("b not picked") && all.contains("1 picked"), "{all}");
+    let add = find(&h, "Button", 1);
+    let ops = h.press(add);
+    let t = texts(&ops).join("|");
+    assert!(t.contains("b picked") && t.contains("2 picked"), "{t}");
+    assert!(h.press(add).is_empty(), "adding what is already there changes nothing");
+    let toggle = find(&h, "Button", 0);
+    let t = texts(&h.press(toggle)).join("|");
+    assert!(t.contains("b not picked") && t.contains("1 picked"), "toggle took it out: {t}");
+    let t = texts(&h.press(toggle)).join("|");
+    assert!(t.contains("b picked") && t.contains("2 picked"), "toggle put it back: {t}");
+}
+
+#[test]
+fn remove_of_a_missing_value_and_clear_behave() {
+    let mut h = selection();
+    h.mount();
+    let (remove, clear) = (find(&h, "Button", 2), find(&h, "Button", 3));
+    assert!(h.press(remove).is_empty(), "b is not in the set: nothing changes");
+    let t = texts(&h.press(clear)).join("|");
+    assert!(t.contains("0 picked"), "{t}");
+    assert!(h.press(clear).is_empty(), "clearing an empty set changes nothing");
+}
+
+#[test]
+fn a_number_set_never_holds_null_or_nan() {
+    let doc = r#"{"specVersion":"1","meta":{"registry":"solidui"},
+      "state":{"nums":{"type":"set","items":"number","initial":[1]},"shown":{"type":"number","initial":0}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"text":{"fn":"concat","args":[{"bind":"state.shown"},{"fn":"length","args":[{"bind":"state.nums"}]}]}}},
+        {"kind":"component","name":"Input","props":{"label":"n"},"on":{"change":[{"action":"set.add","target":"nums","value":{"bind":"event.value"}},{"action":"state.set","target":"shown","value":{"fn":"length","args":[{"bind":"state.nums"}]}}]}}]}}"#;
+    let mut h = H::new(runtime(doc, "solidui"));
+    h.mount();
+    let input = find(&h, "Input", 0);
+    for v in ["1e400", "abc", "inf", "NaN", "0", "-0", "1.0"] {
+        h.rt.dispatch(input, "change", &format!(r#"{{"value":"{v}"}}"#));
+        h.ops();
+    }
+    // 1, then 0 once (infinity, junk, NaN, 0 and -0 are all 0); 1.0 is the 1 already there
+    let Some(Val::List(items)) = h.rt.state_value("nums") else { panic!("not a list") };
+    assert_eq!(items, vec![serde_json::json!(1), serde_json::json!(0)], "{items:?}");
+}

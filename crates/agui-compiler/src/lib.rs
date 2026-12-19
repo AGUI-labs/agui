@@ -18,7 +18,13 @@ const ELEMENT_TAGS: &[&str] = &[
     "div", "section", "article", "header", "footer", "main", "nav", "aside", "span", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "a",
     "img", "button", "label", "table", "thead", "tbody", "tr", "th", "td", "strong", "em", "code", "pre", "hr", "br",
 ];
-const ACTIONS: &[&str] = &["state.set", "state.update", "nav.go", "resource.refetch", "list.append", "list.remove", "list.set", "list.clear"];
+const ACTIONS: &[&str] = &["state.set", "state.update", "nav.go", "resource.refetch", "list.append", "list.remove", "list.set", "list.clear", "set.add", "set.remove", "set.toggle", "set.clear"];
+const SET_ACTIONS: &[(&str, &[&str])] = &[
+    ("set.add", &["target", "value"]),
+    ("set.remove", &["target", "value"]),
+    ("set.toggle", &["target", "value"]),
+    ("set.clear", &["target"]),
+];
 const LIST_ACTIONS: &[(&str, &[&str])] = &[
     ("list.append", &["target", "value"]),
     ("list.remove", &["target", "index", "where"]),
@@ -137,6 +143,7 @@ const FUNCS: &[(&str, usize, Option<usize>, Option<Ty>, Ty)] = &[
     ("max", 2, None, Some(Ty::Num), Ty::Num),
     ("concat", 2, None, None, Ty::Str),
     ("length", 1, Some(1), None, Ty::Num),
+    ("has", 2, Some(2), None, Ty::Bool),
     ("if", 3, Some(3), None, Ty::Any),
 ];
 
@@ -250,6 +257,8 @@ struct Ctx<'a> {
     resource_decl: BTreeMap<String, Value>,
     limit_reported: bool,
     state_items: HashMap<String, ItemTy>,
+    /// array states that were declared as `set` (same storage, no duplicates, changed by set.* actions)
+    set_states: HashSet<String>,
     scope: Option<Scope>,
     /// set right before the one operand that may be an array state (`each.of`, the argument of `length`)
     allow_list: bool,
@@ -277,6 +286,7 @@ impl<'a> Ctx<'a> {
             resource_decl: BTreeMap::new(),
             limit_reported: false,
             state_items: HashMap::new(),
+            set_states: HashSet::new(),
             scope: None,
             allow_list: false,
             value_ty: Ty::Any,
@@ -398,6 +408,9 @@ impl<'a> Ctx<'a> {
                 self.allow_list = false;
                 if t == Ty::List {
                     let head = v["bind"].as_str().unwrap_or("").trim_start_matches("state.").split('.').next().unwrap_or("");
+                    if self.set_states.contains(head) {
+                        self.err_hint("UI3017", format!("'{head}' is a set: 'each' repeats an array state"), format!("{ptr}/of"), json!({"use": "has(set, value) to test membership, length(set) to count"}));
+                    }
                     if let Some(item) = self.state_items.get(head) {
                         scope = Some(Scope { name: name.clone(), item: item.clone() });
                     }
@@ -1011,7 +1024,7 @@ impl<'a> Ctx<'a> {
             .iter()
             .enumerate()
             .map(|(i, a)| {
-                self.allow_list = is_length && is_binding(a);
+                self.allow_list = (is_length || (name == "has" && i == 0)) && is_binding(a);
                 let t = self.check_operand(a, &format!("{ptr}/args/{i}"), ev, depth);
                 self.allow_list = false;
                 t
@@ -1042,6 +1055,16 @@ impl<'a> Ctx<'a> {
             }
         }
         match name {
+            "has" if tys.len() == 2 => {
+                let head = args[0].get("bind").and_then(|b| b.as_str()).and_then(|b| b.strip_prefix("state.")).unwrap_or("");
+                if !self.set_states.contains(head) {
+                    self.err_hint("UI3011", "'has' needs a set state as its first argument", format!("{ptr}/args/0"), json!({"example": {"fn": "has", "args": [{"bind": "state.picked"}, "a"]}}));
+                } else if let Some(ItemTy::Scalar(it)) = self.state_items.get(head).cloned() {
+                    if !it.fits(tys[1]) {
+                        self.err_hint("UI3011", format!("Set '{head}' holds {} values but this is a {}", it.name(), tys[1].name()), format!("{ptr}/args/1"), json!({"expected": it.name()}));
+                    }
+                }
+            }
             "length" if tys.len() == 1 && !(Ty::Str.fits(tys[0]) || tys[0] == Ty::List) => {
                 self.err_hint("UI3011", format!("'length' counts a string or an array, got a {}", tys[0].name()), format!("{ptr}/args/0"), json!({"expected": "string or array"}));
             }
@@ -1217,6 +1240,28 @@ impl<'a> Ctx<'a> {
                     self.state_types.insert(name.clone(), "array".to_string());
                     self.declare_array(name, decl, &dp);
                 }
+                Some("set") => {
+                    self.state_types.insert(name.clone(), "array".to_string());
+                    self.set_states.insert(name.clone());
+                    match decl.get("items").and_then(|i| i.as_str()) {
+                        Some("string" | "number") => {
+                            self.declare_array(name, decl, &dp);
+                            if let Some(list) = decl.get("initial").and_then(|i| i.as_array()) {
+                                for (i, it) in list.iter().enumerate() {
+                                    // numbers compare by value: 1 and 1.0, 0 and -0 are the same member
+                                    let same = |a: &Value, b: &Value| match (a.as_f64(), b.as_f64()) {
+                                        (Some(x), Some(y)) => x == y,
+                                        _ => a == b,
+                                    };
+                                    if list[..i].iter().any(|p| same(p, it)) {
+                                        self.err_hint("UI3008", format!("Set '{name}' lists {it} twice"), format!("{dp}/initial/{i}"), json!({"note": "a set holds each value once"}));
+                                    }
+                                }
+                            }
+                        }
+                        _ => self.err_hint("UI3008", format!("Set state '{name}' needs 'items': \"string\" or \"number\""), format!("{dp}/items"), json!({"example": {"type": "set", "items": "string", "initial": []}})),
+                    }
+                }
                 Some(t @ ("string" | "number" | "boolean")) => {
                     self.state_types.insert(name.clone(), t.to_string());
                     if let Some(init) = decl.get("initial") {
@@ -1225,7 +1270,7 @@ impl<'a> Ctx<'a> {
                         }
                     }
                 }
-                _ => self.err_hint("UI3008", format!("State '{name}' needs a 'type'"), dp, json!({"allowed": ["string", "number", "boolean", "array"]})),
+                _ => self.err_hint("UI3008", format!("State '{name}' needs a 'type'"), dp, json!({"allowed": ["string", "number", "boolean", "array", "set"]})),
             }
         }
     }
@@ -1331,6 +1376,10 @@ impl<'a> Ctx<'a> {
                 self.err_hint("UI3006", format!("'{t}' is not declared in 'state'"), format!("{ap}/target"), hint);
                 None
             }
+            Some(t) if self.set_states.contains(t) => {
+                self.err_hint("UI3006", format!("'{t}' is a set state: use set.add, set.remove, set.toggle or set.clear"), format!("{ap}/target"), json!({"allowed": ["set.add", "set.remove", "set.toggle", "set.clear"]}));
+                None
+            }
             Some(t) => {
                 self.state_written.insert(t.to_string());
                 match self.state_items.get(t).cloned() {
@@ -1400,6 +1449,67 @@ impl<'a> Ctx<'a> {
             };
             if !Ty::Num.fits(t) {
                 self.err_hint("UI3011", format!("'index' needs a number but this produces a {}", t.name()), ip, json!({"expected": "number"}));
+            }
+        }
+    }
+
+    /// `set.add|remove|toggle|clear`: edits a set state. The value is one scalar of the set's item type.
+    fn check_set_action(&mut self, name: &str, obj: &Map<String, Value>, ap: &str, payload: Option<&[String]>) {
+        let allowed: Vec<&str> = SET_ACTIONS.iter().find(|a| a.0 == name).map(|a| a.1.to_vec()).unwrap_or_default();
+        for k in obj.keys() {
+            if k != "action" && !allowed.contains(&k.as_str()) {
+                let mut hint = json!({"allowed": allowed});
+                if let Some(s) = closest(k, allowed.iter().copied()) {
+                    hint["didYouMean"] = json!(s);
+                }
+                self.err_hint("UI3005", format!("Action '{name}' has no parameter '{k}'"), format!("{ap}/{}", esc(k)), hint);
+            }
+        }
+        let ev = match payload {
+            Some(p) => Ev::Fields(p),
+            None => Ev::Unknown,
+        };
+        let mut item_ty = None;
+        match obj.get("target").and_then(|t| t.as_str()) {
+            None => self.err_hint("UI3005", format!("Action '{name}' is missing required parameter 'target'"), ap, json!({"missing": "target"})),
+            Some(t) if !self.state.contains(t) => {
+                let mut declared: Vec<&String> = self.set_states.iter().collect();
+                declared.sort();
+                self.err_hint("UI3006", format!("'{t}' is not declared in 'state'"), format!("{ap}/target"), json!({"declaredSets": declared}));
+            }
+            Some(t) if !self.set_states.contains(t) => {
+                let mut declared: Vec<&String> = self.set_states.iter().collect();
+                declared.sort();
+                self.err_hint("UI3006", format!("'{name}' needs a set state, but '{t}' is not one"), format!("{ap}/target"), json!({"declaredSets": declared, "use": "list.* for array states, state.set for the rest"}));
+            }
+            Some(t) => {
+                self.state_written.insert(t.to_string());
+                if let Some(ItemTy::Scalar(it)) = self.state_items.get(t) {
+                    item_ty = Some(*it);
+                }
+            }
+        }
+        if name != "set.clear" {
+            match obj.get("value") {
+                None => self.err_hint("UI3005", format!("Action '{name}' is missing required parameter 'value'"), ap, json!({"missing": "value"})),
+                Some(v) => {
+                    let vp = format!("{ap}/value");
+                    let t = match v {
+                        v if is_binding(v) || is_expr(v) => self.check_operand(v, &vp, ev, 0),
+                        Value::String(_) => Ty::Str,
+                        Value::Number(_) => Ty::Num,
+                        Value::Bool(_) => Ty::Bool,
+                        _ => {
+                            self.err("UI3006", "A set value must be a string, number, {\"bind\": ...} or an expression", vp);
+                            return;
+                        }
+                    };
+                    if let Some(w) = item_ty {
+                        if !w.fits(t) {
+                            self.err_hint("UI3006", format!("This value is a {} but the set holds {}", t.name(), w.name()), vp, json!({"expected": w.name()}));
+                        }
+                    }
+                }
             }
         }
     }
@@ -1568,6 +1678,9 @@ impl<'a> Ctx<'a> {
                     }
                     self.err_hint("UI3015", format!("Resource '{name}' {field} names state '{target}', which is not declared"), format!("{rp}/{field}"), hint);
                 }
+                Some(_) if field == "into" && self.set_states.contains(target) => {
+                    self.err_hint("UI3015", format!("Resource '{name}' cannot fill the set '{target}'"), format!("{rp}/{field}"), json!({"use": "an array state, then set.add for what the user picks"}));
+                }
                 Some(t) => {
                     if let Some(want) = ty {
                         if t != want {
@@ -1631,6 +1744,9 @@ impl<'a> Ctx<'a> {
     fn check_resource_target(&mut self, name: &str, field: &str, target: &str, ptr: &str) {
         if self.state_types.contains_key(target) {
             self.state_written.insert(target.to_string());
+            if self.set_states.contains(target) {
+                self.err_hint("UI3015", format!("Resource '{name}' cannot fill the set '{target}'"), ptr, json!({"use": "an array state, then set.add for what the user picks"}));
+            }
             return;
         }
         let mut declared: Vec<&String> = self.state.iter().collect();
@@ -1690,6 +1806,10 @@ impl<'a> Ctx<'a> {
             self.check_list_action(name, obj, ap, payload);
             return;
         }
+        if SET_ACTIONS.iter().any(|a| a.0 == name) {
+            self.check_set_action(name, obj, ap, payload);
+            return;
+        }
         let Some(def) = ACTION_DEFS.iter().find(|d| d.name == name) else {
             let mut hint = json!({"allowed": ACTIONS});
             if let Some(s) = closest(name, ACTIONS.iter().copied()) {
@@ -1725,7 +1845,11 @@ impl<'a> Ctx<'a> {
             self.state_written.insert(target.to_string());
             if let Some(ty) = self.state_types.get(target).cloned() {
                 if ty == "array" && name.starts_with("state.") {
-                    self.err_hint("UI3006", format!("'{target}' is an array state: use list.append, list.remove, list.set or list.clear"), format!("{ap}/target"), json!({"allowed": ["list.append", "list.remove", "list.set", "list.clear"]}));
+                    if self.set_states.contains(target) {
+                        self.err_hint("UI3006", format!("'{target}' is a set state: use set.add, set.remove, set.toggle or set.clear"), format!("{ap}/target"), json!({"allowed": ["set.add", "set.remove", "set.toggle", "set.clear"]}));
+                    } else {
+                        self.err_hint("UI3006", format!("'{target}' is an array state: use list.append, list.remove, list.set or list.clear"), format!("{ap}/target"), json!({"allowed": ["list.append", "list.remove", "list.set", "list.clear"]}));
+                    }
                     return;
                 }
                 match name {
