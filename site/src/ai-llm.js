@@ -113,7 +113,7 @@ export const PROVIDERS = {
   openai: { label: "OpenAI", vendor: "OpenAI", needsKey: true, host: "https://api.openai.com", keyHint: "sk-...",
     models: [m("gpt-5", "GPT-5"), m("gpt-5-mini", "GPT-5 mini"), m("gpt-4.1", "GPT-4.1")] },
   gemini: { label: "Gemini", vendor: "Google", needsKey: true, host: "https://generativelanguage.googleapis.com", keyHint: "AIza...",
-    models: [m("gemini-2.5-flash", "Gemini 2.5 Flash"), m("gemini-2.5-pro", "Gemini 2.5 Pro")] },
+    models: [m("gemini-3.5-flash-lite", "Gemini 3.5 Flash Lite"), m("gemini-2.5-flash", "Gemini 2.5 Flash"), m("gemini-2.5-pro", "Gemini 2.5 Pro")] },
   ollama: { label: "Ollama (local)", vendor: "your machine", needsKey: false, host: "http://localhost:11434",
     models: [m("llama3.1", "Llama 3.1"), m("qwen2.5-coder", "Qwen 2.5 Coder")] },
 };

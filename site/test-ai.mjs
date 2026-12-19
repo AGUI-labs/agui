@@ -295,11 +295,11 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   // Gemini: placeholder and default model, request to Google with the key in a header
   await page.click(".ai-tabs button:nth-child(1)");
   await page.select(".ai-prov", "gemini");
-  ok((await page.$eval('.ai-settings input[type=password]', (e) => e.placeholder)) === "AIza..." && (await page.$eval(".ai-mchip", (e) => e.textContent)) === "gemini-2.5-flash", "Gemini: placeholder and default model switch with the platform");
+  ok((await page.$eval('.ai-settings input[type=password]', (e) => e.placeholder)) === "AIza..." && (await page.$eval(".ai-mchip", (e) => e.textContent)) === "gemini-3.5-flash-lite", "Gemini: placeholder and default model switch with the platform");
   await page.type('.ai-settings input[type=password]', "AIza-test-456");
   await page.type("#ai-host textarea", "a counter card"); await page.keyboard.press("Enter");
   await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.classList.contains("ok") && [...document.querySelectorAll(".ai-status")].at(-1).textContent.startsWith("Valid"), { timeout: 30000 });
-  ok(gcalls.length === 1 && gcalls[0].key === "AIza-test-456" && gcalls[0].url.includes("gemini-2.5-flash:generateContent") && !gcalls[0].url.includes("AIza"), "Gemini: one request to Google, key in the header only");
+  ok(gcalls.length === 1 && gcalls[0].key === "AIza-test-456" && gcalls[0].url.includes("gemini-3.5-flash-lite:generateContent") && !gcalls[0].url.includes("AIza"), "Gemini: one request to Google, key in the header only");
   ok(keyLeaks.length === 0 && calls.length === 8, "no key reached a platform it does not belong to");
   // Level sets how many automatic fixes the loop may ask for: low 1, high 5 (so 2 and 6 requests when the model never gets it right)
   await page.click(".ai-tabs button:nth-child(1)");
