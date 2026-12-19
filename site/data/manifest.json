@@ -83,7 +83,15 @@
             "placeholder": "placeholder",
             "value": "value",
             "inputType": "type",
-            "disabled": "disabled"
+            "disabled": "disabled",
+            "required": "$none",
+            "minLength": "$none",
+            "maxLength": "$none",
+            "min": "$none",
+            "max": "$none",
+            "pattern": "$none",
+            "message": "$none",
+            "error": "$none"
           },
           "note": "catalog documents only 'as'/'style'; real props come from Input.Field"
         },
@@ -117,7 +125,12 @@
           "props": {
             "label": "$none",
             "value": "$none",
-            "mode": "mode"
+            "mode": "mode",
+            "required": "$none",
+            "min": "$none",
+            "max": "$none",
+            "message": "$none",
+            "error": "$none"
           }
         },
         "Progress": {
@@ -1159,7 +1172,9 @@
             "email",
             "password",
             "number",
-            "search"
+            "search",
+            "tel",
+            "url"
           ],
           "default": "text"
         },
@@ -1167,6 +1182,39 @@
           "type": "boolean",
           "description": "Blocks typing.",
           "default": false
+        },
+        "required": {
+          "type": "boolean",
+          "description": "True means the field must be filled in. Shows a star by the label.",
+          "default": false
+        },
+        "minLength": {
+          "type": "number",
+          "description": "Fewest characters allowed."
+        },
+        "maxLength": {
+          "type": "number",
+          "description": "Most characters allowed."
+        },
+        "min": {
+          "type": "number",
+          "description": "Smallest value, for inputType number."
+        },
+        "max": {
+          "type": "number",
+          "description": "Largest value, for inputType number."
+        },
+        "pattern": {
+          "type": "string",
+          "description": "A regular expression the whole text must match, for example [A-Z]{2}[0-9]{4}. Up to 200 characters."
+        },
+        "message": {
+          "type": "string",
+          "description": "The error text to show instead of the built-in one."
+        },
+        "error": {
+          "type": "string",
+          "description": "An error to show right now, for a rule that depends on other fields, for example Passwords do not match. Leave empty for none."
         }
       },
       "children": {
@@ -1174,9 +1222,17 @@
       },
       "events": {
         "change": {
-          "description": "Fired as the user types.",
+          "description": "Fired as the user types. valid is true when the text passes the field's own rules (required, length, range, pattern, type).",
           "payload": {
-            "value": "string"
+            "value": "string",
+            "valid": "boolean"
+          }
+        },
+        "blur": {
+          "description": "Fired when the person leaves the field. The field shows its error from this point on.",
+          "payload": {
+            "value": "string",
+            "valid": "boolean"
           }
         }
       }
@@ -1297,6 +1353,27 @@
             "month"
           ],
           "default": "single"
+        },
+        "required": {
+          "type": "boolean",
+          "description": "True means a date must be picked. Shows a star by the label.",
+          "default": false
+        },
+        "min": {
+          "type": "string",
+          "description": "Earliest date allowed, as YYYY-MM-DD. Can be bound to another date state, for example an end date that cannot come before the start date."
+        },
+        "max": {
+          "type": "string",
+          "description": "Latest date allowed, as YYYY-MM-DD."
+        },
+        "message": {
+          "type": "string",
+          "description": "The error text to show instead of the built-in one."
+        },
+        "error": {
+          "type": "string",
+          "description": "An error to show right now. Leave empty for none."
         }
       },
       "children": {
@@ -1304,9 +1381,10 @@
       },
       "events": {
         "change": {
-          "description": "Fired when a date is picked.",
+          "description": "Fired when a date is picked. valid is true when it passes required, min and max.",
           "payload": {
-            "value": "string"
+            "value": "string",
+            "valid": "boolean"
           }
         }
       }
