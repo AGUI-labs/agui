@@ -197,12 +197,14 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
     } else if (hex(st.background)) out.background = hex(st.background).toLowerCase();
     return out;
   };
-  const look = (st, kind) => {
+  // Text scales with the frame: the analysis gives sizes as if the picture were 1200 wide, so a size is fontSize/12 percent of the picture width;
+  // inside a nested frame the same text is a bigger percent of that frame (fw = the frame's width as a fraction of the picture's).
+  const look = (st, kind, fw = 1) => {
     const o = {};
     if (RADII[st.radius]) o.radius = RADII[st.radius];
     if (st.shadow === "soft") o.shadow = "md"; else if (st.shadow === "strong") o.shadow = "lg";
     if (typeof st.border === "string" && st.border !== "none") { o.border = "thin"; const c = st.border.match(/#[0-9a-f]{3,8}/i)?.[0]; if (c) o.borderColor = c.toLowerCase(); }
-    if (st.fontSize) o.textSize = near(SIZES, st.fontSize);
+    if (st.fontSize) o.textScale = Math.min(30, Math.max(0.2, Math.round((st.fontSize / 12 / Math.max(fw, 0.05)) * 100) / 100));
     if (st.fontWeight) o.weight = near(WEIGHTS, st.fontWeight);
     if (st.lineHeight) o.lineHeight = st.lineHeight === "relaxed" ? "relaxed" : st.lineHeight === "tight" ? "tight" : "normal";
     if (st.letterSpacing) o.letterSpacing = st.letterSpacing === "tight" ? "tight" : st.letterSpacing === "wide" ? "wide" : "normal";
@@ -211,10 +213,10 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
   };
   const placeholderOf = (kind) => ({ avatar: "avatar", logo: "logo", chart: "chart", screenshot: "screen", mock: "screen" }[kind] || "photo");
 
-  function item(it, p, under) {
+  function item(it, p, under, fw) {
     const b = it.box; if (!b) return null;
     const st = it.style || {}, kind = String(it.kind || "text").toLowerCase();
-    const props = { ...place(b, p), ...look(st, kind) };
+    const props = { ...place(b, p), ...look(st, kind, fw) };
     const f = fillProps(it.fill, st, kind, true);
     Object.assign(props, f);
     const behind = props.background && /^#/.test(props.background) ? props.background : (it.fill && it.fill.type !== "gradient" ? it.fill.color : null) || under;
@@ -234,7 +236,7 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
       const def = leafComponents(manifest)[comp.name];
       if (own) {
         const fillHex = /^#[0-9a-f]{6}$/i.test(props.background || "") ? props.background : null, L = fillHex ? lum(fillHex) : null;
-        for (const k of ["background", "gradientFrom", "gradientTo", "gradientAngle", "radius", "border", "borderColor", "shadow", "textSize", "weight", "lineHeight", "letterSpacing"]) delete props[k];
+        for (const k of ["background", "gradientFrom", "gradientTo", "gradientAngle", "radius", "border", "borderColor", "shadow", "textSize", "textScale", "weight", "lineHeight", "letterSpacing", "color"]) delete props[k]; // the colour too: a Box colour is inherited by the control and would turn white-on-dark into dark-on-dark
         const variants = def?.props?.variant?.enum;
         if (variants && !comp.props.variant) {
           const want = fillHex ? (L < 0.35 ? "primary" : L > 0.9 ? "secondary" : "default") : "ghost";
@@ -248,17 +250,17 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
     } else if (it.text) node.children = [{ kind: "text", value: String(it.text) }];
     return node;
   }
-  function region(r, p, under) {
+  function region(r, p, under, fw = 1) {
     const b = r.box || p, st = r.style || {};
     const kids = [];
     const here = fillBase(r.fill) || hex(st.background) || under;
-    const q = b;
-    for (const it of r.items || []) { const x = item(it, q, here); if (x) kids.push(x); }
-    for (const s of r.regions || []) { const x = region(s, q, here); if (Array.isArray(x)) kids.push(...x); else if (x) kids.push(x); }
+    const q = b, inner = r.box ? fw * (b.w / p.w) : fw; // a region with no box of its own makes no frame
+    for (const it of r.items || []) { const x = item(it, q, here, inner); if (x) kids.push(x); }
+    for (const s of r.regions || []) { const x = region(s, q, here, inner); if (Array.isArray(x)) kids.push(...x); else if (x) kids.push(x); }
     if (!r.box) return kids;
     const props = { ...place(b, p), positioned: true, ...look(st, "region") };
     Object.assign(props, fillProps(r.fill, st, "region", false));
-    delete props.textSize; delete props.weight; delete props.lineHeight; delete props.letterSpacing;
+    delete props.textSize; delete props.textScale; delete props.weight; delete props.lineHeight; delete props.letterSpacing;
     if (!kids.length) props.placeholder = "photo";
     return { kind: "component", name: "Box", key: "r" + key++, props, ...(kids.length ? { children: kids } : {}) };
   }

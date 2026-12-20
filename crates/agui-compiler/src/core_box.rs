@@ -110,6 +110,7 @@ pub fn box_definition() -> Value {
         props.insert("label".into(), json!({"type": "string", "description": "Text shown inside a placeholder."}));
         // ---- placement by coordinates (the picture flow): numbers are percent of the parent, like the layout engine's fractions ----
         props.insert("positioned".into(), json!({"type": "boolean", "description": "Make this Box the frame for children that use x, y, w, h: a single cell, every child is placed in it (children without coordinates sit at its top left). Give it a shape with width and ratio (or height). A placed Box that has placed children needs this too."}));
+        props.insert("textScale".into(), json!({"type": "number", "description": "Text size that grows and shrinks with the nearest frame (a Box with positioned): the size in percent of that frame's width, from 0.2 to 30 (a 24px line in a 1200px wide picture is 2). Use it for text inside a picture frame so the text keeps its place when the frame is narrow. Without a frame around it, use textSize."}));
         props.insert("ratio".into(), json!({"type": "number", "description": "Fixed shape as width divided by height, from 0.1 to 10 (a 1200 by 800 picture is 1.5). Use on a frame whose height should follow its width."}));
         props.insert("x".into(), json!({"type": "number", "description": "Place this Box by coordinates: distance of its left edge from the left of its parent frame, in percent of the parent's width (0 to 100). Setting any of x, y, right, bottom, w, h, centerX, centerY or z takes it out of the flow."}));
         props.insert("y".into(), json!({"type": "number", "description": "Distance of its top edge from the top of the parent frame, in percent of the parent's height."}));
@@ -146,6 +147,7 @@ pub fn value_problem(name: &str, v: &Value) -> Option<String> {
         "x" | "y" | "right" | "bottom" | "centerX" | "centerY" => within(v, -100.0, 200.0, false, "this must be a number of percent from -100 to 200"),
         "w" | "h" => within(v, 0.0, 100.0, false, "w and h must be a number of percent from 0 to 100"),
         "z" => within(v, 0.0, 100.0, true, "z must be a whole number from 0 to 100"),
+        "textScale" => within(v, 0.2, 30.0, false, "textScale must be a number from 0.2 to 30 (percent of the frame's width)"),
         "ratio" => within(v, 0.1, 10.0, false, "ratio must be a number from 0.1 to 10 (width divided by height)"),
         "grow" | "shrink" => within(v, 0.0, 1.0, true, "this must be 0 or 1"),
         "opacity" => within(v, 0.0, 1.0, false, "opacity must be a number from 0 to 1"),
@@ -234,6 +236,8 @@ pub fn expand_box(inst: &Map<String, Value>) -> Value {
         layout.push("display:grid".into());
         layout.push("grid-template-columns:minmax(0,1fr)".into());
         layout.push("grid-template-rows:minmax(0,1fr)".into());
+        // the frame is a size container: textScale in it is a percent of its width (cqw)
+        layout.push("container-type:inline-size".into());
     } else if let Some(c) = n(p, "columns") {
         let cols = if c == 0.0 { "repeat(auto-fit,minmax(16rem,1fr))".to_string() } else { format!("repeat({},minmax(0,1fr))", c as i64) };
         layout.push("display:grid".into());
@@ -388,6 +392,9 @@ pub fn expand_box(inst: &Map<String, Value>) -> Value {
     }
     if let Some(v) = s(p, "textSize").and_then(|k| pick(TEXT_SIZE, k)) {
         look.push(format!("font-size:{v}"));
+    }
+    if let Some(v) = n(p, "textScale") {
+        look.push(format!("font-size:{}cqw", num(v)));
     }
     if let Some(v) = s(p, "weight") {
         look.push(format!("font-weight:{}", match v { "light" => 300, "medium" => 500, "semibold" => 600, "bold" => 700, "extrabold" => 800, _ => 400 }));

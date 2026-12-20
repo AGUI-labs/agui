@@ -22,6 +22,8 @@ const MOCKS = {
 const lists = JSON.parse(read("data/lists.json"));
 const { NATIVE } = await import("./data/native-gallery.mjs");
 MOCKS.lists = lists.mocks ?? {};
+// requests that send data are keyed "METHOD url" (the preview answers the demo; a real host talks to a real server)
+MOCKS.send = { "POST https://api.example.com/login": { delayMs: 600, body: { data: { token: "demo-token-123" } } }, "POST https://api.example.com/subscribe": { delayMs: 500, body: { ok: true } } };
 
 const link = (l, h) => {
   const comp = h.match(/^\/agui-docs\/components\/(\w+)$/), page = h.match(/^\/agui-docs\/([\w-]+)$/);

@@ -238,7 +238,19 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   const modalOpen = () => page.$eval(".ai-modal", (e) => !e.hidden);
   ok(!(await modalOpen()), "the example prompts modal starts closed");
   await page.click(".ai-lib"); ok(await modalOpen(), "the list icon next to the eye opens the example prompts");
-  eq((await page.$$(".ai-mitem")).length, 10, "there are 10 example prompts");
+  eq((await page.$$(".ai-mitem")).length, 10, "Basic tab (the first) has 10 example prompts");
+  eq(await page.$$eval(".ai-mtabs button", (b) => b.map((x) => x.textContent).join(",")), "Basic,Medium,Advanced", "the modal has three tabs: Basic, Medium, Advanced");
+  eq(await page.$eval(".ai-mtabs button.on", (b) => b.textContent), "Basic", "Basic is selected first");
+  for (const [name, n] of [["Medium", 8], ["Advanced", 8]]) {
+    await page.evaluate((nm) => { const b = [...document.querySelectorAll(".ai-mtabs button")].find((x) => x.textContent === nm); b.focus(); b.click(); }, name);
+    eq((await page.$$(".ai-mitem")).length, n, `${name} tab has ${n} example prompts`);
+    eq(await page.$eval(".ai-mtabs button.on", (b) => b.textContent), name, `${name} tab is marked selected`);
+  }
+  const adv = await page.$$eval(".ai-mitem", (n) => n.map((x) => x.textContent));
+  ok(adv.some((t) => t.includes("POST")) && adv.some((t) => t.includes("https://api.example.com/prices")), "Advanced prompts use POST and resources, and only addresses the preview can answer");
+  const sent = await page.evaluate(() => Object.keys(SITE.mocks.send || {}));
+  ok(sent.includes("POST https://api.example.com/login") && sent.includes("POST https://api.example.com/subscribe"), "the preview has demo answers for the POST prompts");
+  await page.evaluate(() => { const b = [...document.querySelectorAll(".ai-mtabs button")].find((x) => x.textContent === "Basic"); b.focus(); b.click(); });
   const third = await page.$$eval(".ai-mitem", (n) => n[2].textContent);
   await page.keyboard.press("Escape"); ok(!(await modalOpen()), "Escape closes the modal");
   await page.click(".ai-lib"); await page.evaluate(() => document.querySelectorAll(".ai-mitem")[2].click());

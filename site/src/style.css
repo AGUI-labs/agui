@@ -348,7 +348,8 @@ svg.logo{display:block;width:28px;height:28px;border-radius:7px;background:none!
 .ai-comp{position:relative}.ai-modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:20px}.ai-modal[hidden]{display:none}
 .ai-mbox{width:min(640px,100%);max-height:min(80vh,640px);display:flex;flex-direction:column;background:var(--color-bg-surface);border:1px solid var(--color-border);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .ai-mhead{display:flex;align-items:center;padding:12px 14px 12px 18px;border-bottom:1px solid var(--color-border-subtle)}.ai-mlist{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:2px}
-.ai-mitem{text-align:left;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:var(--color-text-primary);font:inherit;font-size:14px;cursor:pointer}.ai-mitem:hover,.ai-mitem:focus-visible{background:var(--color-bg-surface-2);outline:none}
+.ai-mtabs{display:inline-flex;align-self:flex-start;padding:3px;gap:2px;margin:10px 18px 4px;border:1px solid var(--color-border);border-radius:var(--radius-lg);background:var(--color-bg-surface)}
+.ai-mtabs button{font:500 13px var(--font-sans);padding:6px 16px;border:0;border-radius:6px;background:transparent;color:var(--color-text-secondary);cursor:pointer}.ai-mtabs button:hover{color:var(--color-text-primary)}.ai-mtabs button.on{background:var(--color-bg-surface-2);color:var(--color-text-primary)}.ai-mitem{text-align:left;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:var(--color-text-primary);font:inherit;font-size:14px;cursor:pointer}.ai-mitem:hover,.ai-mitem:focus-visible{background:var(--color-bg-surface-2);outline:none}
 .ai-mclose{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--color-text-secondary);font-size:20px;cursor:pointer}.ai-mclose:hover{background:var(--color-bg-surface-2)}
 
 

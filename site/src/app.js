@@ -235,7 +235,10 @@ function buildPlayground() {
 // ---- AI playground: prompt -> model -> AGUI JSON -> compiler (fix loop) -> preview + code ----
 const aiHost = $("#ai-host");
 let aiStarted = false, fitAi = () => {};
-const AI_PROMPTS = ["A login form with email, password and a Remember me switch", "A pricing card with three plans and a Choose button on each", "A todo list where I can add and remove items", "A dashboard with three metric cards and a table of recent orders", "A counter with plus, minus and reset buttons", "A signup form with name, email, a country dropdown and a terms checkbox", "A settings page with switches for notifications, dark mode and email updates", "A profile card with an avatar, name, role and a Follow button", "A product page with an image, price, description and an Add to cart button", "A FAQ with four questions, each opening to show its answer"];
+const AI_BASIC = ["A login form with email, password and a Remember me switch", "A pricing card with three plans and a Choose button on each", "A todo list where I can add and remove items", "A dashboard with three metric cards and a table of recent orders", "A counter with plus, minus and reset buttons", "A signup form with name, email, a country dropdown and a terms checkbox", "A settings page with switches for notifications, dark mode and email updates", "A profile card with an avatar, name, role and a Follow button", "A product page with an image, price, description and an Add to cart button", "A FAQ with four questions, each opening to show its answer"];
+const AI_MEDIUM = ["A signup form with an error under each field: name required, a valid email, a password of at least 8 characters, and a Create account button that stays disabled until all are valid", "A shopping cart with three items, plus and minus buttons for each quantity, and the total price", "A tag picker where I can choose several tags and see how many are selected", "A page with Overview, Billing and Team tabs, each showing different content", "A newsletter box that shows Thanks, you are subscribed after I press Subscribe", "A pricing section with a Monthly and Yearly switch that changes the prices shown", "A todo list that shows how many items are left, with a Clear all button", "A three step form with Back and Next buttons and the step number shown"];
+const AI_ADVANCED = ["A login form that sends the email and password to https://api.example.com/login with POST, disables the button while waiting and shows the server's error message", "A newsletter form that sends the email to https://api.example.com/subscribe with POST, clears the box and shows Subscribed after success, or the server's message if it fails", "A prices table loaded from https://api.example.com/prices with a Reload button and loading and error messages", "A weather card that loads https://api.example.com/weather?city=Pune with buttons to switch between Pune and Delhi", "A users page with Admin and Guest buttons that load https://api.example.com/users?role=admin or ?role=guest into a list and show Loading while it fetches", "A checkout form with card number, expiry and CVV checks (digits only, right length), an order summary card and a Pay button that stays disabled until everything is valid", "An admin table of users with checkboxes to select rows, a count of selected rows and a Delete selected button", "A dashboard laid out with a top navbar, a left sidebar menu, four metric cards in a grid and a table of recent orders"];
+const AI_PROMPT_TABS = [["Basic", AI_BASIC], ["Medium", AI_MEDIUM], ["Advanced", AI_ADVANCED]];
 const AI_EXAMPLES = ["A login form with email, password and a Remember me switch", "A pricing card with three plans and a Choose button on each", "A todo list where I can add and remove items", "A dashboard with three metric cards and a table of recent orders"];
 const ICON_UP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
 const ICON_STOP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
@@ -395,10 +398,17 @@ function buildAi() {
   const modal = el("div", "ai-modal"); modal.hidden = true; modal.setAttribute("role", "dialog"); modal.setAttribute("aria-modal", "true"); modal.setAttribute("aria-label", "Example prompts");
   const mbox = el("div", "ai-mbox"), mhead = el("div", "ai-mhead"), mclose = el("button", "ai-mclose", "×"); mclose.type = "button"; mclose.setAttribute("aria-label", "Close"); mclose.style.marginLeft = "auto";
   mhead.append(el("b", "", "Example prompts"), mclose);
+  const mtabs = el("div", "ai-mtabs"); mtabs.setAttribute("role", "tablist");
   const mlist = el("div", "ai-mlist");
   const closeModal = () => { modal.hidden = true; lib.focus(); };
-  for (const t of AI_PROMPTS) { const b = el("button", "ai-mitem", t); b.type = "button"; b.onclick = () => { ta.value = t; modal.hidden = true; showTab("prompt"); ta.focus(); }; mlist.append(b); }
-  mbox.append(mhead, mlist); modal.append(mbox); card.append(modal);
+  const showPrompts = (idx) => {
+    [...mtabs.children].forEach((b, k) => { b.classList.toggle("on", k === idx); b.setAttribute("aria-selected", k === idx ? "true" : "false"); });
+    mlist.replaceChildren();
+    for (const t of AI_PROMPT_TABS[idx][1]) { const b = el("button", "ai-mitem", t); b.type = "button"; b.onclick = () => { ta.value = t; modal.hidden = true; showTab("prompt"); ta.focus(); }; mlist.append(b); }
+  };
+  AI_PROMPT_TABS.forEach(([name], k) => { const b = el("button", "", name); b.type = "button"; b.setAttribute("role", "tab"); b.onclick = () => showPrompts(k); mtabs.append(b); });
+  showPrompts(0);
+  mbox.append(mhead, mtabs, mlist); modal.append(mbox); card.append(modal);
   lib.onclick = () => { modal.hidden = false; mlist.firstChild.focus(); };
   mclose.onclick = closeModal; modal.onclick = (e) => { if (e.target === modal) closeModal(); };
   modal.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeModal(); } });

@@ -61,5 +61,15 @@ const bf = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "agui-picture-bad-"))
 fs.writeFileSync(bf, JSON.stringify(pictureDocument(bad, { manifest, aspect: 1.5 })));
 const bb = spawnSync(path.join(root, "target/release/agui"), ["build", bf, "--registry", path.join(root, "vendor/solidui/manifest.json"), "--offline", "-o", bf + ".art"], { encoding: "utf8" });
 ok(bb.status === 0, "boxes that are off the picture, too small or outside their region still give a valid document" + (bb.status ? ": " + bb.stdout.slice(0, 600) : ""));
+// a registry control draws its own box and its own text colour: a Box colour around it would be inherited and can turn white-on-dark into dark-on-dark
+{
+  const dark = pixelFills({ regions: [{ id: "r", box: { x: 0, y: 0, w: 100, h: 100 }, items: [{ kind: "button", text: "Continue", box: { x: 10, y: 10, w: 30, h: 10 }, style: { background: "#2f4a3c", textColor: "#ffffff" }, component: { name: "Button", props: { label: "Continue" } } }] }] }, (x, y) => [47, 74, 60, 255], W, H);
+  const d = pictureDocument(dark, { manifest, aspect: 1.5 });
+  const wrap = JSON.stringify(d).match(/"name":"Box"[^{}]*"props":\{[^{}]*\},"children":\[\{"kind":"component","name":"Button"/);
+  const boxes = []; (function walk(n) { if (n?.children?.some((c) => c.name === "Button")) boxes.push(n); for (const c of n?.children || []) walk(c); })(d.root);
+  ok(boxes.length === 1 && boxes[0].props.color === undefined && boxes[0].props.background === undefined, "the Box around a Button carries no colour and no fill (the variant decides): " + JSON.stringify(boxes[0]?.props));
+  void wrap;
+}
+
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);

@@ -130,6 +130,18 @@ fn a_box_can_be_placed_by_coordinates_in_percent_of_its_frame() {
 }
 
 #[test]
+fn text_scale_is_a_percent_of_the_frame_width_and_the_frame_is_a_size_container() {
+    let frame = boxed(json!({"positioned": true, "width": "full", "ratio": 1.5}), json!([boxed(json!({"x": 10, "y": 5, "textScale": 2.5}), json!([text("a")]))]));
+    let st = styles(frame);
+    assert!(st[0].contains("container-type:inline-size"), "the frame measures itself: {}", st[0]);
+    assert!(st[1].contains("font-size:2.5cqw"), "{}", st[1]);
+    for v in [json!(0), json!(31), json!("big")] {
+        let r = compile(&doc(boxed(json!({"textScale": v}), json!([text("a")]))), &reg());
+        assert!(r.diagnostics.iter().any(|d| d.code == "UI2018"), "textScale {v} should be refused");
+    }
+}
+
+#[test]
 fn placement_follows_the_engine_rules_for_far_edges_and_centres() {
     // x and w win over right: the far edge is not written
     let st = styles(boxed(json!({"x": 10, "w": 30, "right": 5, "y": 0, "bottom": 7, "h": 10}), json!([text("a")])));
