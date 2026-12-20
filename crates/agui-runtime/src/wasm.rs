@@ -36,7 +36,12 @@ impl AguiRuntime {
         self.rt.resource_result(resource, id, ok, body);
         self.rt.take_ops()
     }
-    /// Things the host must do, as JSON: [["nav", "/x"], ["fetch", "name", "https://...", "3"]].
+    /// The host's answer to a mutate effect. `ok` false: the request failed or the status was not 2xx; `text` is the error text or the body.
+    pub fn mutation_result(&mut self, mutation: &str, id: u32, ok: bool, text: &str) -> Vec<u32> {
+        self.rt.mutation_result(mutation, id, ok, text);
+        self.rt.take_ops()
+    }
+    /// Things the host must do, as JSON: [["nav", "/x"], ["fetch", "name", "https://...", "3"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
     pub fn take_effects(&mut self) -> String {
         let v: Vec<Vec<String>> = self
             .rt
@@ -45,6 +50,7 @@ impl AguiRuntime {
             .map(|e| match e {
                 Effect::Navigate(t) => vec!["nav".to_string(), t],
                 Effect::Fetch { resource, url, id } => vec!["fetch".to_string(), resource, url, id.to_string()],
+                Effect::Mutate { mutation, method, url, body, id } => vec!["mutate".to_string(), mutation, method, url, body, id.to_string()],
             })
             .collect();
         serde_json::to_string(&v).unwrap_or_else(|_| "[]".into())

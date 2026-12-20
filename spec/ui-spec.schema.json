@@ -81,12 +81,22 @@
       "description": "Components this document defines for itself: written once, used many times. Each is a composite: props, optional events and children rule, and a template node tree ({\"bind\":\"props.x\"}, {\"kind\":\"slot\"}, {\"action\":\"emit\",\"event\":\"e\"}). The name starts with a capital letter and is not one the registry has.",
       "additionalProperties": {
         "type": "object",
-        "required": ["template"],
+        "required": [
+          "template"
+        ],
         "properties": {
-          "props": {"type": "object"},
-          "events": {"type": "object"},
-          "children": {"type": "object"},
-          "template": {"$ref": "#/$defs/node"}
+          "props": {
+            "type": "object"
+          },
+          "events": {
+            "type": "object"
+          },
+          "children": {
+            "type": "object"
+          },
+          "template": {
+            "$ref": "#/$defs/node"
+          }
         }
       }
     },
@@ -159,6 +169,86 @@
             }
           }
         ]
+      }
+    },
+    "mutations": {
+      "type": "object",
+      "description": "Declared mutations: one HTTPS POST, PUT, PATCH or DELETE each, started only by mutation.run from an event. 'then' lists actions that run after a success.",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "method",
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "enum": [
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "body": {
+            "type": "object",
+            "description": "JSON key -> state name, or {\"literal\": value}",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "literal"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "literal": {}
+                  }
+                }
+              ]
+            }
+          },
+          "into": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "loading": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "then": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "action"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -451,6 +541,22 @@
               "const": "resource.refetch"
             },
             "resource": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "mutation"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "mutation.run"
+            },
+            "mutation": {
               "type": "string"
             }
           }

@@ -52,6 +52,17 @@ impl Val {
             other => Val::Json(other.to_string()),
         }
     }
+    /// The value as JSON, for a request body.
+    fn to_json(&self) -> Value {
+        match self {
+            Val::Null => Value::Null,
+            Val::Bool(b) => Value::Bool(*b),
+            Val::Num(n) => serde_json::Number::from_f64(*n).map(Value::Number).unwrap_or(Value::Null),
+            Val::Str(s) => Value::String(s.clone()),
+            Val::Json(j) => serde_json::from_str(j).unwrap_or(Value::Null),
+            Val::List(l) => Value::Array(l.clone()),
+        }
+    }
     fn truthy(&self) -> bool {
         match self {
             Val::Null => false,
@@ -164,6 +175,8 @@ enum Action {
     Update { target: usize, op: String, by: f64 },
     Nav(String),
     Refetch(String),
+    /// start the named mutation (index into `muts`)
+    Run(String),
     Append { target: usize, value: ListVal },
     Remove { target: usize, at: At },
     SetItem { target: usize, at: At, field: Option<String>, value: Expr },
@@ -262,6 +275,8 @@ pub enum Effect {
     Navigate(String),
     /// GET `url`, then call `resource_result(resource, id, ok, body)`. A newer request for the same resource makes older answers stale.
     Fetch { resource: String, url: String, id: u32 },
+    /// Send `method` `url` with the JSON text `body`, then call `mutation_result(mutation, id, ok, text)`. Only one request per mutation is in flight.
+    Mutate { mutation: String, method: String, url: String, body: String, id: u32 },
 }
 
 /// A resource url is literal text and `{state}` placeholders (spec 1.5), filled in when the request starts.
@@ -313,8 +328,29 @@ struct Res {
     req: u32,
 }
 
+/// A mutation: a resource that a user event starts, with a method and a JSON body, and actions that run after a success.
+struct Mutation {
+    name: String,
+    method: String,
+    url: Vec<UrlPart>,
+    /// JSON key to where its value comes from
+    body: Vec<(String, BodySrc)>,
+    targets: Vec<(usize, Vec<String>)>,
+    loading: Option<usize>,
+    error: Option<usize>,
+    then: Vec<Action>,
+    /// id of the request in flight; a second run is ignored while it is set
+    inflight: Option<u32>,
+    req: u32,
+}
+enum BodySrc {
+    State(usize),
+    Lit(Value),
+}
+
 pub struct Runtime {
     art: Artifact,
+    muts: Vec<Mutation>,
     stat: Vec<Stat>,
     roots: Vec<usize>,
     state: Vec<Val>,
@@ -426,7 +462,7 @@ impl Runtime {
         let mut rt = Runtime {
             by_state: vec![vec![]; state.len()], state, state_ty, state_items, sites: vec![], free_sites: vec![], dead_sites: 0,
             nodes: vec![], free_nodes: vec![], scopes: vec![], free_scopes: vec![], dirty: vec![], ops: vec![],
-            strings: vec![], string_ids: HashMap::new(), sent_strings: 0, json_live: vec![], json_prev: vec![], json_free: vec![], reused: vec![], effects: vec![], res: vec![], ops_total: 0, roots, stat, art,
+            strings: vec![], string_ids: HashMap::new(), sent_strings: 0, json_live: vec![], json_prev: vec![], json_free: vec![], reused: vec![], effects: vec![], res: vec![], muts: vec![], ops_total: 0, roots, stat, art,
         };
         for (name, d) in &rt.art.resources {
             let st = |f: &str| -> Result<Option<usize>, String> {
@@ -453,6 +489,50 @@ impl Runtime {
                 loading: st("loading")?,
                 error: st("error")?,
                 auto: d.get("auto").and_then(|v| v.as_bool()).unwrap_or(true),
+                req: 0,
+            });
+        }
+        for (name, d) in &rt.art.mutations.clone() {
+            let st = |f: &str| -> Result<Option<usize>, String> {
+                match d.get(f).and_then(|v| v.as_str()) {
+                    None => Ok(None),
+                    Some(t) => state_idx.get(t).copied().map(Some).ok_or_else(|| format!("mutation '{name}': unknown state '{t}'")),
+                }
+            };
+            let split = |p: &str| -> Vec<String> { p.split('.').filter(|x| !x.is_empty()).map(String::from).collect() };
+            let mut targets = vec![];
+            if let Some(m) = d.get("fields").and_then(|f| f.as_object()) {
+                for (state, path) in m {
+                    let i = state_idx.get(state).copied().ok_or_else(|| format!("mutation '{name}': unknown state '{state}'"))?;
+                    targets.push((i, split(path.as_str().unwrap_or(""))));
+                }
+            } else if let Some(into) = st("into")? {
+                targets.push((into, d.get("path").and_then(|v| v.as_str()).map(split).unwrap_or_default()));
+            }
+            let mut body = vec![];
+            if let Some(m) = d.get("body").and_then(|b| b.as_object()) {
+                for (k, v) in m {
+                    let src = match v {
+                        Value::String(t) => BodySrc::State(state_idx.get(t).copied().ok_or_else(|| format!("mutation '{name}': unknown state '{t}'"))?),
+                        other => BodySrc::Lit(other.get("literal").cloned().unwrap_or(Value::Null)),
+                    };
+                    body.push((k.clone(), src));
+                }
+            }
+            let mut then = vec![];
+            for a in d.get("then").and_then(|t| t.as_array()).map(|v| v.as_slice()).unwrap_or(&[]) {
+                then.push(compile_action(a, &state_idx, &rt.state_ty, &rt.state_items, None)?);
+            }
+            rt.muts.push(Mutation {
+                name: name.clone(),
+                method: d.get("method").and_then(|v| v.as_str()).unwrap_or("POST").to_string(),
+                url: parse_url(d.get("url").and_then(|v| v.as_str()).ok_or_else(|| format!("mutation '{name}' has no 'url'"))?, &state_idx, name)?,
+                body,
+                targets,
+                loading: st("loading")?,
+                error: st("error")?,
+                then,
+                inflight: None,
                 req: 0,
             });
         }
@@ -1003,6 +1083,84 @@ impl Runtime {
         self.effects.push(Effect::Fetch { resource, url, id });
     }
 
+    /// Starts a mutation unless one is already in flight (a double click sends one request).
+    fn start_mutation(&mut self, m: usize) {
+        if self.muts[m].inflight.is_some() {
+            return;
+        }
+        self.muts[m].req += 1;
+        let id = self.muts[m].req;
+        self.muts[m].inflight = Some(id);
+        if let Some(l) = self.muts[m].loading {
+            self.write(l, Val::Bool(true));
+        }
+        if let Some(e) = self.muts[m].error {
+            self.write(e, Val::Str(String::new()));
+        }
+        let url: String = self.muts[m]
+            .url
+            .iter()
+            .map(|p| match p {
+                UrlPart::Lit(s) => s.clone(),
+                UrlPart::State(i) => encode_component(&self.state[*i].text()),
+            })
+            .collect();
+        let mut body = serde_json::Map::new();
+        for (k, src) in &self.muts[m].body {
+            let v = match src {
+                BodySrc::State(i) => self.state[*i].to_json(),
+                BodySrc::Lit(v) => v.clone(),
+            };
+            body.insert(k.clone(), v);
+        }
+        let body = if body.is_empty() { String::new() } else { Value::Object(body).to_string() };
+        let (mutation, method) = (self.muts[m].name.clone(), self.muts[m].method.clone());
+        self.effects.push(Effect::Mutate { mutation, method, url, body, id });
+    }
+
+    /// The host's answer to a `Mutate`. `ok` false means the request failed or the status was not 2xx; `text` is then the error message or the
+    /// response body (a JSON `message` or `error` field is shown, otherwise the text). On success the answer is stored and `then` runs.
+    pub fn mutation_result(&mut self, mutation: &str, id: u32, ok: bool, text: &str) {
+        let Some(m) = self.muts.iter().position(|m| m.name == mutation) else { return };
+        if self.muts[m].inflight != Some(id) {
+            return;
+        }
+        self.muts[m].inflight = None;
+        let targets = self.muts[m].targets.clone();
+        let outcome: Result<Vec<(usize, Val)>, String> = if !ok {
+            Err(server_message(text))
+        } else if targets.is_empty() {
+            Ok(vec![])
+        } else {
+            self.extract_targets(&targets, text)
+        };
+        if let Some(l) = self.muts[m].loading {
+            self.write(l, Val::Bool(false));
+        }
+        let error = self.muts[m].error;
+        match outcome {
+            Ok(values) => {
+                for (state, v) in values {
+                    self.write(state, v);
+                }
+                if let Some(e) = error {
+                    self.write(e, Val::Str(String::new()));
+                }
+                let then = std::mem::take(&mut self.muts[m].then);
+                for a in &then {
+                    self.run_action(a, &Value::Null, None);
+                }
+                self.muts[m].then = then;
+            }
+            Err(msg) => {
+                if let Some(e) = error {
+                    self.write(e, Val::Str(msg));
+                }
+            }
+        }
+        self.flush();
+    }
+
     /// The host's answer to a `Fetch`. `ok` false means the request failed; `body` is then the error message to show.
     /// On success `body` is the JSON text: the value at `path` is converted to the target state's type and written.
     pub fn resource_result(&mut self, resource: &str, id: u32, ok: bool, body: &str) {
@@ -1036,10 +1194,14 @@ impl Runtime {
 
     /// Reads every target out of the answer. Nothing is written unless all of them convert.
     fn extract(&self, r: usize, body: &str) -> Result<Vec<(usize, Val)>, String> {
+        self.extract_targets(&self.res[r].targets, body)
+    }
+
+    fn extract_targets(&self, targets: &[(usize, Vec<String>)], body: &str) -> Result<Vec<(usize, Val)>, String> {
         let whole: Value = serde_json::from_str(body).map_err(|_| "response is not JSON".to_string())?;
-        let many = self.res[r].targets.len() > 1;
+        let many = targets.len() > 1;
         let mut out = vec![];
-        for (into, path) in &self.res[r].targets {
+        for (into, path) in targets {
             let v = self.extract_one(*into, path, &whole).map_err(|e| if many { format!("{}: {e}", self.art.state.keys().nth(*into).cloned().unwrap_or_default()) } else { e })?;
             out.push((*into, v));
         }
@@ -1104,6 +1266,11 @@ impl Runtime {
                 self.write(*target, next);
             }
             Action::Nav(to) => self.effects.push(Effect::Navigate(to.clone())),
+            Action::Run(name) => {
+                if let Some(m) = self.muts.iter().position(|m| &m.name == name) {
+                    self.start_mutation(m);
+                }
+            }
             Action::Refetch(name) => {
                 if let Some(r) = self.res.iter().position(|r| &r.name == name) {
                     self.start(r);
@@ -1310,6 +1477,19 @@ fn compile(v: &Value, st: &HashMap<String, usize>, scope: Option<&str>) -> Resul
     Ok(Expr::Lit(Val::from_json(v)))
 }
 
+/// The text to show for a failed request: a JSON `message` or `error` field of the answer, else the text itself (cut to 200 characters).
+fn server_message(text: &str) -> String {
+    if let Ok(Value::Object(m)) = serde_json::from_str::<Value>(text) {
+        for k in ["message", "error"] {
+            if let Some(Value::String(s)) = m.get(k) {
+                return s.chars().take(200).collect();
+            }
+        }
+    }
+    let t = text.trim();
+    if t.is_empty() { "request failed".to_string() } else { t.chars().take(200).collect() }
+}
+
 fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items: &[Option<ItemTy>], scope: Option<&str>) -> Result<Action, String> {
     let name = a.get("action").and_then(|x| x.as_str()).ok_or("action without a name")?;
     let target = || -> Result<usize, String> {
@@ -1334,6 +1514,7 @@ fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items:
             by: a.get("by").and_then(|x| x.as_f64()).unwrap_or(1.0),
         },
         "nav.go" => Action::Nav(a.get("to").and_then(|x| x.as_str()).unwrap_or("").to_string()),
+        "mutation.run" => Action::Run(a.get("mutation").and_then(|x| x.as_str()).unwrap_or("").to_string()),
         "resource.refetch" => Action::Refetch(a.get("resource").and_then(|x| x.as_str()).unwrap_or("").to_string()),
         "list.append" => {
             let t = target()?;

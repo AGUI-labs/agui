@@ -75,6 +75,9 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI3017 | `each` is wrong: no/invalid `of`, bad `as`, no children, `of` naming a set, or nested inside another `each` | `example`, `fix` |
 | UI3019 | Resource url template wrong: a placeholder in the host, `{` or `}` unmatched, not a state name, or an array state | `example` |
 | UI3021 | An array state bound to an array prop does not fit the prop's `items`: scalar vs object, a wrong field type, or a required field the state lacks | `state`, `stateItems`, `propItems` |
+| UI3030 | A mutation has no valid `method` (POST, PUT, PATCH or DELETE; a GET is a resource) | `allowed`, `didYouMean` |
+| UI3031 | A mutation `body` is not an object of JSON key to state name or `{"literal": value}`, or names a state that is not declared | `declared`, `didYouMean`, `example` |
+| UI3032 | A mutation `then` is not a list, or starts another mutation (no chains in v1) | `fix` |
 | UI3020 | A resource url sends a secret: the placeholder state is bound to a password field (an enum prop of the component with value `password`), or its name contains password, passwd, secret, token, cookie, cvv or ssn. The name rule is a net with holes; the bind rule is the one to rely on | `fix` |
 | UI3018 | Item binding or list field wrong: unknown field (`didYouMean`), object bound without a field, plain value bound with a field | `allowed`, `didYouMean` |
 | UI4003 | Inline event-handler prop (`onclick`...) | `use` |

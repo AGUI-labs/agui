@@ -122,10 +122,31 @@ Use `into` with an array state. `path` must reach an array, and every item is ch
 }
 ```
 
+## Sending data (POST, PUT, PATCH, DELETE)
+
+A resource only reads. To send something, declare a **mutation** and start it from a button. It never runs by itself.
+
+```json
+"mutations": {
+  "signIn": {
+    "method": "POST", "url": "https://api.example.com/login",
+    "body": { "email": "email", "password": "password" },
+    "into": "token", "path": "data.token", "loading": "busy", "error": "err",
+    "then": [ { "action": "nav.go", "to": "/home" } ]
+  }
+}
+```
+
+The button: `"on": { "press": [ { "action": "mutation.run", "mutation": "signIn" } ] }`.
+
+- `body` maps a JSON key to a state name (or `{ "literal": "web" }`). The values keep their types. A password may go in the body, never in the url.
+- `loading`, `error` and `into` work as on a resource. After a failure the server's `message` is shown in `error` and `then` does not run.
+- `then` runs only after a success: set states, change lists, `resource.refetch` (the usual way to refresh a list after adding a row), `nav.go`. No chains.
+- A double click sends one request. The document cannot set headers; the host decides cookies (`credentials`) and can ask first (`confirm`, for example before every DELETE).
+
 ## Limits (on purpose)
 
-- GET only, `https://` only, no cookies, no custom headers, 15 seconds then it gives up. A failed request keeps the previous value and sets `error`.
-- You cannot send data to a server (no POST). AGUI is for showing and navigating, not yet for submitting.
+- `https://` only, no custom headers, 15 seconds then it gives up. A resource is GET only and sends no cookies. A failed request keeps the previous value and sets `error`.
 - A URL placeholder can never carry a password-like value (UI3020), and you can restrict which servers a document may contact (UI4006). See [Safety](/agui-docs/safety).
 - Browsers enforce CORS: the server must allow your page to read its answer.
 

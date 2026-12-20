@@ -47,7 +47,7 @@ pub fn render_html(artifact_json: &str) -> Result<Ssr, String> {
         .into_iter()
         .filter_map(|e| match e {
             Effect::Fetch { resource, url, .. } => Some((resource, url)),
-            Effect::Navigate(_) => None,
+            Effect::Navigate(_) | Effect::Mutate { .. } => None,
         })
         .collect();
 

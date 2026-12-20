@@ -19,7 +19,7 @@ const ELEMENT_TAGS: &[&str] = &[
     "div", "section", "article", "header", "footer", "main", "nav", "aside", "span", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "a",
     "img", "button", "label", "table", "thead", "tbody", "tr", "th", "td", "strong", "em", "code", "pre", "hr", "br",
 ];
-const ACTIONS: &[&str] = &["state.set", "state.update", "nav.go", "resource.refetch", "list.append", "list.remove", "list.set", "list.clear", "set.add", "set.remove", "set.toggle", "set.clear"];
+const ACTIONS: &[&str] = &["state.set", "state.update", "nav.go", "resource.refetch", "mutation.run", "list.append", "list.remove", "list.set", "list.clear", "set.add", "set.remove", "set.toggle", "set.clear"];
 const SET_ACTIONS: &[(&str, &[&str])] = &[
     ("set.add", &["target", "value"]),
     ("set.remove", &["target", "value"]),
@@ -47,6 +47,8 @@ enum P {
     Url,
     /// name of a declared resource
     Resource,
+    /// name of a declared mutation
+    Mutation,
 }
 struct ActionDef {
     name: &'static str,
@@ -57,6 +59,7 @@ const ACTION_DEFS: &[ActionDef] = &[
     ActionDef { name: "state.update", params: &[("target", P::Target, true), ("op", P::Op, true), ("by", P::Number, false)] },
     ActionDef { name: "nav.go", params: &[("to", P::Url, true)] },
     ActionDef { name: "resource.refetch", params: &[("resource", P::Resource, true)] },
+    ActionDef { name: "mutation.run", params: &[("mutation", P::Mutation, true)] },
 ];
 
 /// Events on plain elements and the payload fields they carry.
@@ -232,7 +235,7 @@ pub fn compile_with(src: &str, registry: &dyn RegistryProvider, options: &Compil
             json!({"allowed": [SPEC_VERSION]}),
         ),
     }
-    cx.check_fields(obj, "", &["specVersion", "state", "resources", "components", "root", "meta", "$schema"]);
+    cx.check_fields(obj, "", &["specVersion", "state", "resources", "mutations", "components", "root", "meta", "$schema"]);
     if let Some(state) = obj.get("state") {
         cx.declare_state(state);
     }
@@ -248,6 +251,20 @@ pub fn compile_with(src: &str, registry: &dyn RegistryProvider, options: &Compil
                 }
             }
             None => cx.err("UI1012", "'resources' must be an object of declarations", "/resources"),
+        }
+    }
+    if let Some(res) = obj.get("mutations") {
+        match res.as_object() {
+            Some(m) => {
+                for (k, v) in m {
+                    cx.mutations.insert(k.clone());
+                    cx.mutation_decl.insert(k.clone(), v.clone());
+                }
+                for (k, v) in m {
+                    cx.check_mutation(k, v);
+                }
+            }
+            None => cx.err("UI1012", "'mutations' must be an object of declarations", "/mutations"),
         }
     }
     match obj.get("root") {
@@ -272,6 +289,10 @@ struct Ctx<'a> {
     state_decl: BTreeMap<String, Value>,
     resources: HashSet<String>,
     resource_decl: BTreeMap<String, Value>,
+    mutations: HashSet<String>,
+    mutation_decl: BTreeMap<String, Value>,
+    /// "Resource" or "Mutation": names what a url or target message is about
+    owner: &'static str,
     limit_reported: bool,
     state_items: HashMap<String, ItemTy>,
     /// array states that were declared as `set` (same storage, no duplicates, changed by set.* actions)
@@ -301,6 +322,9 @@ impl<'a> Ctx<'a> {
             state_decl: BTreeMap::new(),
             resources: HashSet::new(),
             resource_decl: BTreeMap::new(),
+            mutations: HashSet::new(),
+            mutation_decl: BTreeMap::new(),
+            owner: "Resource",
             limit_reported: false,
             state_items: HashMap::new(),
             set_states: HashSet::new(),
@@ -331,12 +355,15 @@ impl<'a> Ctx<'a> {
             registry.insert(self.reg.id.clone(), self.reg.pin());
             let pins = Pins { spec: SPEC_VERSION.into(), compiler: COMPILER_VERSION.into(), registry };
             let body = serde_json::to_vec(&json!({"pins": &pins, "state": &self.state_decl, "resources": &self.resource_decl, "nodes": &self.nodes})).unwrap();
+            // a document without mutations keeps the hash it always had
+            let body = if self.mutation_decl.is_empty() { body } else { serde_json::to_vec(&json!({"pins": &pins, "state": &self.state_decl, "resources": &self.resource_decl, "mutations": &self.mutation_decl, "nodes": &self.nodes})).unwrap() };
             let content_hash = format!("sha256:{:x}", Sha256::digest(&body));
             Some(Artifact {
                 artifact_version: ARTIFACT_VERSION.into(),
                 pins,
                 state: self.state_decl,
                 resources: self.resource_decl,
+                mutations: self.mutation_decl,
                 nodes: self.nodes,
                 content_hash,
             })
@@ -1263,7 +1290,7 @@ impl<'a> Ctx<'a> {
                     "UI3020",
                     format!("Resource '{res}' url sends state '{state}', which {why}: a url is logged and can be seen by anyone on the way"),
                     ptr,
-                    json!({"fix": "do not put secrets in a url; use a host that takes them in a request body (AGUI resources are GET only), or leave this state out"}),
+                    json!({"fix": "do not put secrets in a url; send them in the body of a mutation (POST) instead, or leave this state out"}),
                 );
             }
         }
@@ -1677,15 +1704,17 @@ impl<'a> Ctx<'a> {
     /// A resource is one https GET whose JSON answer lands in a declared state. It needs no code: the runtime fetches,
     /// reads `path`, converts to the state's type, and drives the optional `loading` and `error` states.
     fn check_resource(&mut self, name: &str, decl: &Value) {
-        let rp = format!("/resources/{}", esc(name));
+        let owner = self.owner;
+        let rp = format!("/{}/{}", if self.owner == "Mutation" { "mutations" } else { "resources" }, esc(name));
         let Some(obj) = decl.as_object() else {
-            self.err("UI3014", format!("Resource '{name}' must be an object"), rp);
+            self.err("UI3014", format!("{owner} '{name}' must be an object"), rp);
             return;
         };
-        self.check_fields(obj, &rp, &["url", "into", "path", "fields", "loading", "error", "auto"]);
+        let mutation = self.owner == "Mutation";
+        self.check_fields(obj, &rp, if mutation { &["method", "url", "body", "into", "path", "fields", "loading", "error", "then"] } else { &["url", "into", "path", "fields", "loading", "error", "auto"] });
         match obj.get("url").and_then(|u| u.as_str()) {
-            None => self.err_hint("UI3014", format!("Resource '{name}' needs a 'url' (string)"), format!("{rp}/url"), json!({"fix": "\"url\": \"https://...\""})),
-            Some(u) if !u.starts_with("https://") => self.err_hint("UI4004", format!("Resource '{name}' url must start with https://"), format!("{rp}/url"), json!({"allowedSchemes": ["https:"]})),
+            None => self.err_hint("UI3014", format!("{owner} '{name}' needs a 'url' (string)"), format!("{rp}/url"), json!({"fix": "\"url\": \"https://...\""})),
+            Some(u) if !u.starts_with("https://") => self.err_hint("UI4004", format!("{owner} '{name}' url must start with https://"), format!("{rp}/url"), json!({"allowedSchemes": ["https:"]})),
             Some(u) => {
                 self.check_host(&format!("resource '{name}'"), u, &format!("{rp}/url"));
                 self.check_url_template(name, u, &format!("{rp}/url"));
@@ -1693,47 +1722,47 @@ impl<'a> Ctx<'a> {
         }
         if let Some(p) = obj.get("path") {
             if !p.is_string() {
-                self.err("UI3014", format!("Resource '{name}' path must be a string like \"user.name\" or \"items.0.title\""), format!("{rp}/path"));
+                self.err("UI3014", format!("{owner} '{name}' path must be a string like \"user.name\" or \"items.0.title\""), format!("{rp}/path"));
             }
         }
         if let Some(a) = obj.get("auto") {
             if !a.is_boolean() {
-                self.err("UI3014", format!("Resource '{name}' auto must be true or false"), format!("{rp}/auto"));
+                self.err("UI3014", format!("{owner} '{name}' auto must be true or false"), format!("{rp}/auto"));
             }
         }
         // one target (`into` + optional `path`) or several (`fields`: state -> path in the same answer)
         match (obj.contains_key("into"), obj.get("fields")) {
-            (true, Some(_)) => self.err_hint("UI3014", format!("Resource '{name}' has both 'into' and 'fields': use one"), format!("{rp}/fields"), json!({"fix": "'into' (+ 'path') for one value, 'fields' for several"})),
-            (false, None) => self.err_hint("UI3014", format!("Resource '{name}' needs 'into' (one state) or 'fields' (several): the states that receive the data"), format!("{rp}/into"), json!({"example": ["\"into\": \"city\"", "\"fields\": {\"city\": \"city\", \"temp\": \"main.tempC\"}"]})),
+            (true, Some(_)) => self.err_hint("UI3014", format!("{owner} '{name}' has both 'into' and 'fields': use one"), format!("{rp}/fields"), json!({"fix": "'into' (+ 'path') for one value, 'fields' for several"})),
+            (false, None) if !mutation => self.err_hint("UI3014", format!("{owner} '{name}' needs 'into' (one state) or 'fields' (several): the states that receive the data"), format!("{rp}/into"), json!({"example": ["\"into\": \"city\"", "\"fields\": {\"city\": \"city\", \"temp\": \"main.tempC\"}"]})),
             _ => {}
         }
         if let Some(f) = obj.get("fields") {
             match f.as_object() {
                 Some(m) if !m.is_empty() => {
                     if obj.contains_key("path") {
-                        self.err("UI3014", format!("Resource '{name}': 'path' goes with 'into'; with 'fields' each state has its own path"), format!("{rp}/path"));
+                        self.err("UI3014", format!("{owner} '{name}': 'path' goes with 'into'; with 'fields' each state has its own path"), format!("{rp}/path"));
                     }
                     for (st, path) in m {
                         let fp = format!("{rp}/fields/{}", esc(st));
                         if !path.is_string() {
-                            self.err("UI3014", format!("Resource '{name}': the path for '{st}' must be a string like \"main.tempC\" (empty for the whole answer)"), fp.clone());
+                            self.err("UI3014", format!("{owner} '{name}': the path for '{st}' must be a string like \"main.tempC\" (empty for the whole answer)"), fp.clone());
                         }
                         self.check_resource_target(name, "fields", st, &fp);
                     }
                 }
-                _ => self.err("UI3014", format!("Resource '{name}' fields must be an object of state -> path"), format!("{rp}/fields")),
+                _ => self.err("UI3014", format!("{owner} '{name}' fields must be an object of state -> path"), format!("{rp}/fields")),
             }
         }
         // (field, required, state type it must have; None = scalar of any type)
         for (field, required, ty) in [("into", false, None), ("loading", false, Some("boolean")), ("error", false, Some("string"))] {
             let Some(v) = obj.get(field) else {
                 if required {
-                    self.err("UI3014", format!("Resource '{name}' needs '{field}': the state that receives the data"), format!("{rp}/{field}"));
+                    self.err("UI3014", format!("{owner} '{name}' needs '{field}': the state that receives the data"), format!("{rp}/{field}"));
                 }
                 continue;
             };
             let Some(target) = v.as_str() else {
-                self.err("UI3014", format!("Resource '{name}' {field} must be the name of a declared state"), format!("{rp}/{field}"));
+                self.err("UI3014", format!("{owner} '{name}' {field} must be the name of a declared state"), format!("{rp}/{field}"));
                 continue;
             };
             match self.state_types.get(target).cloned() {
@@ -1744,18 +1773,82 @@ impl<'a> Ctx<'a> {
                     if let Some(sug) = closest(target, self.state.iter().map(|x| x.as_str())) {
                         hint["didYouMean"] = json!(sug);
                     }
-                    self.err_hint("UI3015", format!("Resource '{name}' {field} names state '{target}', which is not declared"), format!("{rp}/{field}"), hint);
+                    self.err_hint("UI3015", format!("{owner} '{name}' {field} names state '{target}', which is not declared"), format!("{rp}/{field}"), hint);
                 }
                 Some(_) if field == "into" && self.set_states.contains(target) => {
-                    self.err_hint("UI3015", format!("Resource '{name}' cannot fill the set '{target}'"), format!("{rp}/{field}"), json!({"use": "an array state, then set.add for what the user picks"}));
+                    self.err_hint("UI3015", format!("{owner} '{name}' cannot fill the set '{target}'"), format!("{rp}/{field}"), json!({"use": "an array state, then set.add for what the user picks"}));
                 }
                 Some(t) => {
                     if let Some(want) = ty {
                         if t != want {
-                            self.err_hint("UI3015", format!("Resource '{name}' {field} must be a {want} state, but '{target}' is a {t}"), format!("{rp}/{field}"), json!({"expected": want}));
+                            self.err_hint("UI3015", format!("{owner} '{name}' {field} must be a {want} state, but '{target}' is a {t}"), format!("{rp}/{field}"), json!({"expected": want}));
                         }
                     }
                     self.state_written.insert(target.to_string());
+                }
+            }
+        }
+    }
+
+    /// A mutation is one https POST, PUT, PATCH or DELETE that a user event starts. It sends the current values of some states as a JSON
+    /// body, and its answer is stored like a resource's. `then` lists what runs after a success.
+    fn check_mutation(&mut self, name: &str, decl: &Value) {
+        self.owner = "Mutation";
+        self.check_resource(name, decl);
+        self.owner = "Resource";
+        let Some(obj) = decl.as_object() else { return };
+        let mp = format!("/mutations/{}", esc(name));
+        match obj.get("method").and_then(|m| m.as_str()) {
+            Some(m) if ["POST", "PUT", "PATCH", "DELETE"].contains(&m) => {}
+            other => {
+                let mut hint = json!({"allowed": ["POST", "PUT", "PATCH", "DELETE"], "note": "a GET is a resource"});
+                if let Some(s) = other.and_then(|o| closest(o, ["POST", "PUT", "PATCH", "DELETE"].into_iter())) {
+                    hint["didYouMean"] = json!(s);
+                }
+                self.err_hint("UI3030", format!("Mutation '{name}' needs a method: POST, PUT, PATCH or DELETE"), format!("{mp}/method"), hint);
+            }
+        }
+        if let Some(b) = obj.get("body") {
+            match b.as_object() {
+                None => self.err_hint("UI3031", format!("Mutation '{name}' body must be an object of JSON key to state name"), format!("{mp}/body"), json!({"example": {"email": "email", "source": {"literal": "web"}}})),
+                Some(m) => {
+                    for (k, v) in m {
+                        let bp = format!("{mp}/body/{}", esc(k));
+                        match v {
+                            Value::String(st) => match self.state_types.get(st.as_str()).cloned() {
+                                Some(_) => {
+                                    self.state_read.insert(st.clone());
+                                }
+                                None => {
+                                    let mut declared: Vec<&String> = self.state.iter().collect();
+                                    declared.sort();
+                                    let mut hint = json!({"declared": declared});
+                                    if let Some(sug) = closest(st, self.state.iter().map(|x| x.as_str())) {
+                                        hint["didYouMean"] = json!(sug);
+                                    }
+                                    self.err_hint("UI3031", format!("Mutation '{name}' body '{k}' names state '{st}', which is not declared"), bp, hint);
+                                }
+                            },
+                            Value::Object(o) if o.len() == 1 && o.contains_key("literal") && !matches!(o["literal"], Value::Null) => {}
+                            _ => self.err_hint("UI3031", format!("Mutation '{name}' body '{k}' must be a state name or {{\"literal\": value}}"), bp, json!({"example": {"email": "email", "source": {"literal": "web"}}})),
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(t) = obj.get("then") {
+            match t.as_array() {
+                None => self.err("UI3032", format!("Mutation '{name}' then must be a list of actions"), format!("{mp}/then")),
+                Some(list) => {
+                    for (i, a) in list.iter().enumerate() {
+                        let ap = format!("{mp}/then/{i}");
+                        let an = a.get("action").and_then(|x| x.as_str()).unwrap_or("");
+                        if an == "mutation.run" {
+                            self.err_hint("UI3032", format!("Mutation '{name}' then cannot start another mutation (no chains)"), format!("{ap}/action"), json!({"fix": "start the second one from its own button, or after a refetch"}));
+                        } else {
+                            self.check_action(a, &ap, Some(&[]));
+                        }
+                    }
                 }
             }
         }
@@ -1765,20 +1858,21 @@ impl<'a> Ctx<'a> {
     /// `{state}` placeholders in a resource url (spec 1.5): the value of that state, percent-encoded, at the time of the request.
     /// Allowed in the path, query and fragment only (the host stays fixed, so a document cannot be steered to another server by state).
     fn check_url_template(&mut self, name: &str, url: &str, ptr: &str) {
+        let owner = self.owner;
         let rest = &url["https://".len()..];
         let host_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
         let example = json!({"example": "https://api.example.com/search?q={query}"});
         if rest[..host_end].contains(['{', '}']) {
-            self.err_hint("UI3019", format!("Resource '{name}' url: placeholders cannot be in the host, only after it"), ptr, example.clone());
+            self.err_hint("UI3019", format!("{owner} '{name}' url: placeholders cannot be in the host, only after it"), ptr, example.clone());
             return;
         }
         let mut chars = rest.char_indices().peekable();
         while let Some((i, c)) = chars.next() {
             match c {
-                '}' => self.err_hint("UI3019", format!("Resource '{name}' url has a '}}' without a '{{'"), ptr, example.clone()),
+                '}' => self.err_hint("UI3019", format!("{owner} '{name}' url has a '}}' without a '{{'"), ptr, example.clone()),
                 '{' => {
                     let Some(len) = rest[i + 1..].find('}') else {
-                        self.err_hint("UI3019", format!("Resource '{name}' url has a '{{' that is never closed"), ptr, example.clone());
+                        self.err_hint("UI3019", format!("{owner} '{name}' url has a '{{' that is never closed"), ptr, example.clone());
                         return;
                     };
                     let state = &rest[i + 1..i + 1 + len];
@@ -1786,10 +1880,10 @@ impl<'a> Ctx<'a> {
                         chars.next();
                     }
                     if !is_ident(state) {
-                        self.err_hint("UI3019", format!("Resource '{name}' url: '{{{state}}}' is not a state name"), ptr, example.clone());
+                        self.err_hint("UI3019", format!("{owner} '{name}' url: '{{{state}}}' is not a state name"), ptr, example.clone());
                     } else if let Some(ty) = self.state_types.get(state).cloned() {
                         if ty == "array" {
-                            self.err("UI3019", format!("Resource '{name}' url: '{state}' is an array state, a placeholder needs a string, number or boolean"), ptr);
+                            self.err("UI3019", format!("{owner} '{name}' url: '{state}' is an array state, a placeholder needs a string, number or boolean"), ptr);
                         } else {
                             self.state_read.insert(state.to_string());
                             self.url_uses.push((name.to_string(), state.to_string(), ptr.to_string()));
@@ -1801,7 +1895,7 @@ impl<'a> Ctx<'a> {
                         if let Some(sug) = closest(state, self.state.iter().map(|x| x.as_str())) {
                             hint["didYouMean"] = json!(sug);
                         }
-                        self.err_hint("UI3015", format!("Resource '{name}' url names state '{state}', which is not declared"), ptr, hint);
+                        self.err_hint("UI3015", format!("{owner} '{name}' url names state '{state}', which is not declared"), ptr, hint);
                     }
                 }
                 _ => {}
@@ -1810,10 +1904,11 @@ impl<'a> Ctx<'a> {
     }
 
     fn check_resource_target(&mut self, name: &str, field: &str, target: &str, ptr: &str) {
+        let owner = self.owner;
         if self.state_types.contains_key(target) {
             self.state_written.insert(target.to_string());
             if self.set_states.contains(target) {
-                self.err_hint("UI3015", format!("Resource '{name}' cannot fill the set '{target}'"), ptr, json!({"use": "an array state, then set.add for what the user picks"}));
+                self.err_hint("UI3015", format!("{owner} '{name}' cannot fill the set '{target}'"), ptr, json!({"use": "an array state, then set.add for what the user picks"}));
             }
             return;
         }
@@ -1823,7 +1918,7 @@ impl<'a> Ctx<'a> {
         if let Some(sug) = closest(target, self.state.iter().map(|x| x.as_str())) {
             hint["didYouMean"] = json!(sug);
         }
-        self.err_hint("UI3015", format!("Resource '{name}' {field} names state '{target}', which is not declared"), ptr, hint);
+        self.err_hint("UI3015", format!("{owner} '{name}' {field} names state '{target}', which is not declared"), ptr, hint);
     }
 
     /// `events`: the events this node can emit and the payload fields each carries.
@@ -1996,6 +2091,15 @@ impl<'a> Ctx<'a> {
                 Some(s) if url_ok(s) => self.check_host(pname, s, pp),
                 Some(_) => self.err_hint("UI4004", format!("URL in '{pname}' is not allowed"), pp, json!({"allowedSchemes": ["https:", "mailto:", "/relative", "#anchor"]})),
                 None => self.err("UI3006", format!("'{pname}' must be a URL string"), pp),
+            },
+            P::Mutation => match v.as_str() {
+                Some(r) if self.mutations.contains(r) => {}
+                Some(r) => {
+                    let mut declared: Vec<&String> = self.mutations.iter().collect();
+                    declared.sort();
+                    self.err_hint("UI3006", format!("Mutation '{r}' is not declared in 'mutations'"), pp, json!({"declared": declared}));
+                }
+                None => self.err("UI3006", format!("'{pname}' must be the name of a declared mutation"), pp),
             },
             P::Resource => match v.as_str() {
                 Some(r) if self.resources.contains(r) => {}

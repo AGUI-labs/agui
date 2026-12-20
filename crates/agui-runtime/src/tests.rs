@@ -738,3 +738,92 @@ fn a_number_set_never_holds_null_or_nan() {
     let Some(Val::List(items)) = h.rt.state_value("nums") else { panic!("not a list") };
     assert_eq!(items, vec![serde_json::json!(1), serde_json::json!(0)], "{items:?}");
 }
+
+// ---- mutations ----
+fn login() -> H {
+    let mut h = H::new(runtime(r#"{"specVersion":"1","state":{"email":{"type":"string","initial":"a@b.co"},"n":{"type":"number","initial":3},"on":{"type":"boolean","initial":true},
+        "token":{"type":"string","initial":""},"busy":{"type":"boolean","initial":false},"err":{"type":"string","initial":""},"done":{"type":"number","initial":0}},
+      "mutations":{"signIn":{"method":"POST","url":"https://api.example.com/login/{n}","body":{"email":"email","n":"n","on":"on","source":{"literal":"web"}},
+        "into":"token","path":"data.token","loading":"busy","error":"err","then":[{"action":"state.update","target":"done","op":"inc"}]}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.token"}}},
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.err"}}},
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.busy"}}},
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.done"}}},
+        {"kind":"component","name":"Button","props":{"label":"Go"},"on":{"press":[{"action":"mutation.run","mutation":"signIn"}]}}]}}"#, "minimal-ui"));
+    h.mount();
+    h
+}
+fn mutations(h: &mut H) -> Vec<(String, String, String, String, u32)> {
+    h.rt.take_effects().into_iter().filter_map(|e| match e { Effect::Mutate { mutation, method, url, body, id } => Some((mutation, method, url, body, id)), _ => None }).collect()
+}
+
+#[test]
+fn a_mutation_never_runs_on_its_own_and_a_press_sends_the_body() {
+    let mut h = login();
+    assert!(mutations(&mut h).is_empty(), "nothing is sent on load");
+    h.press(find(&h, "Button", 0));
+    let m = mutations(&mut h);
+    assert_eq!(m.len(), 1);
+    let (name, method, url, body, _) = &m[0];
+    assert_eq!((name.as_str(), method.as_str(), url.as_str()), ("signIn", "POST", "https://api.example.com/login/3"));
+    let b: Value = serde_json::from_str(body).unwrap();
+    assert_eq!(b, serde_json::json!({"email": "a@b.co", "n": 3.0, "on": true, "source": "web"}), "state values keep their types, a literal is sent as written");
+    assert_eq!(h.rt.state_value("busy"), Some(Val::Bool(true)));
+}
+
+#[test]
+fn a_second_press_while_one_is_in_flight_sends_nothing() {
+    let mut h = login();
+    h.press(find(&h, "Button", 0));
+    h.press(find(&h, "Button", 0));
+    assert_eq!(mutations(&mut h).len(), 1, "double click = one request");
+}
+
+#[test]
+fn success_stores_the_answer_clears_loading_and_runs_then() {
+    let mut h = login();
+    h.press(find(&h, "Button", 0));
+    let id = mutations(&mut h)[0].4;
+    h.rt.mutation_result("signIn", id, true, r#"{"data":{"token":"abc"}}"#);
+    assert_eq!(h.rt.state_value("token"), Some(Val::Str("abc".into())));
+    assert_eq!(h.rt.state_value("busy"), Some(Val::Bool(false)));
+    assert_eq!(h.rt.state_value("err"), Some(Val::Str(String::new())));
+    assert_eq!(h.rt.state_value("done"), Some(Val::Num(1.0)));
+    h.press(find(&h, "Button", 0));
+    assert_eq!(mutations(&mut h).len(), 1, "after it ended, a new press starts a new request");
+}
+
+#[test]
+fn failure_shows_the_server_message_and_skips_then() {
+    let mut h = login();
+    for (text, shown) in [(r#"{"message":"Wrong password"}"#, "Wrong password"), (r#"{"error":"Locked"}"#, "Locked"), ("HTTP 500", "HTTP 500"), ("", "request failed")] {
+        h.press(find(&h, "Button", 0));
+        let id = mutations(&mut h)[0].4;
+        h.rt.mutation_result("signIn", id, false, text);
+        assert_eq!(h.rt.state_value("err"), Some(Val::Str(shown.into())), "{text}");
+        assert_eq!(h.rt.state_value("busy"), Some(Val::Bool(false)));
+        assert_eq!(h.rt.state_value("token"), Some(Val::Str(String::new())), "old value stays on failure");
+        assert_eq!(h.rt.state_value("done"), Some(Val::Num(0.0)), "then does not run");
+    }
+}
+
+#[test]
+fn a_success_that_is_not_the_expected_json_is_an_error_and_then_does_not_run() {
+    let mut h = login();
+    h.press(find(&h, "Button", 0));
+    let id = mutations(&mut h)[0].4;
+    h.rt.mutation_result("signIn", id, true, "<html>");
+    assert_eq!(h.rt.state_value("err"), Some(Val::Str("response is not JSON".into())));
+    assert_eq!(h.rt.state_value("done"), Some(Val::Num(0.0)));
+}
+
+#[test]
+fn an_answer_with_an_old_id_is_ignored() {
+    let mut h = login();
+    h.press(find(&h, "Button", 0));
+    let id = mutations(&mut h)[0].4;
+    h.rt.mutation_result("signIn", id + 7, true, r#"{"data":{"token":"x"}}"#);
+    assert_eq!(h.rt.state_value("token"), Some(Val::Str(String::new())));
+    assert_eq!(h.rt.state_value("busy"), Some(Val::Bool(true)), "still waiting for the real answer");
+}

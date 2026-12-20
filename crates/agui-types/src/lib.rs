@@ -98,6 +98,8 @@ pub struct Artifact {
     pub state: BTreeMap<String, Value>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub resources: BTreeMap<String, Value>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub mutations: BTreeMap<String, Value>,
     pub nodes: Vec<ArtNode>,
     pub content_hash: String,
 }

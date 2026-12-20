@@ -104,13 +104,33 @@ useEffect(() => { fetch(url).then(r => r.json()).then(d => setCity(d.data.city))
 "resources": { "weather": { "url": "https://api.example.com/w", "into": "city", "path": "data.city", "loading": "busy", "error": "err" } }
 ```
 
-- `url`: `https://` only. It may contain `{state}` placeholders after the host: `"https://api.example.com/search?q={query}"` is filled with the current value of the `query` state (string, number or boolean; the value is URL-encoded for you) each time a request starts. A placeholder in the host, or for an array state, is an error (UI3019). Never put a secret in a url: a password field's state (or a state named password, token, secret) is an error (UI3020); a login cannot be built with GET resources, say so in a Text instead of working around it. The host may also limit which servers a document may call: UI4006 lists the allowed hosts, use one of them. `into`: the state that receives the value. `path`: dot path into the JSON (`data.city`, `items.0.name`); omit it to take the whole answer.
+- `url`: `https://` only. It may contain `{state}` placeholders after the host: `"https://api.example.com/search?q={query}"` is filled with the current value of the `query` state (string, number or boolean; the value is URL-encoded for you) each time a request starts. A placeholder in the host, or for an array state, is an error (UI3019). Never put a secret in a url: a password field's state (or a state named password, token, secret) is an error (UI3020); a login is a mutation (POST) that sends the password in its `body`, see "Sending data" below. The host may also limit which servers a document may call: UI4006 lists the allowed hosts, use one of them. `into`: the state that receives the value. `path`: dot path into the JSON (`data.city`, `items.0.name`); omit it to take the whole answer.
 - **One answer, several states: use `fields`** instead of `into`/`path`: `"fields": { "city": "city", "temp": "main.tempC" }` (state name to path). It is one request. Do NOT declare two resources for the same URL: they would be two requests that can disagree.
 - `into` can be a string, number or boolean state (the value must match; text accepts numbers), or an **array** state (the path must reach an array; each item needs every declared field; other fields are dropped).
 - `loading` (boolean state) is `true` from the request until it ends, already true in the first frame. `error` (string state) is empty or a message. On failure the old value stays.
 - A change to a placeholder state does **not** fetch by itself. To search or load the selected item, set the state and refetch in the same handler: `[{ "action": "state.set", "target": "query", "value": { "bind": "event.value" } }, { "action": "resource.refetch", "resource": "search" }]` (the refetch sees the new value). On a page that opens with `auto` the first request uses the initial values.
 - It fetches when the page opens. `"auto": false` waits for `{ "action": "resource.refetch", "resource": "weather" }` (your Reload / Retry button).
 - Show the loading and error states with `visible` on bindings to the `loading` / `error` states.
+
+## Sending data: mutations (POST, PUT, PATCH, DELETE)
+
+A resource only reads. To send a login, a new row or a delete, declare a **mutation** and start it from a button. It never runs by itself.
+
+```json
+"mutations": {
+  "signIn": { "method": "POST", "url": "https://api.example.com/login",
+    "body": { "email": "email", "password": "password", "client": { "literal": "web" } },
+    "into": "token", "path": "data.token", "loading": "busy", "error": "err",
+    "then": [ { "action": "nav.go", "to": "/home" } ] } }
+```
+Button: `"on": { "press": [ { "action": "mutation.run", "mutation": "signIn" } ] }`
+
+- `method` is POST, PUT, PATCH or DELETE (a GET is a resource). `url` is https only and may hold `{state}` placeholders after the host, like a resource (`.../todos/{pick}`); a password or token state is not allowed in a url (UI3020) but may be sent in the `body`.
+- `body` is an object: JSON key to a state name (the value keeps its type: text, number, true/false, list) or `{ "literal": value }`. Without `body` nothing is sent as the body (a DELETE).
+- `into` + `path` (or `fields`), `loading` (boolean state) and `error` (string state) work as on a resource, and none is required. On failure the server's `message` or `error` text is put in the `error` state and the old values stay.
+- `then` is a list of actions that run only after a success: `state.set`, `state.update`, `list.*`, `set.*`, `resource.refetch`, `nav.go`. To refresh a list after adding a row, use `resource.refetch` so the server stays the truth. `mutation.run` inside `then` is an error (UI3032, no chains). `event.*` is not available in `then`.
+- A second press while a request is in flight sends nothing, so a double click is one request. Disable the button with `"disabled": { "bind": "state.busy" }` to show it.
+- The document cannot set headers. The host decides cookies (`credentials`) and may ask before sending (`confirm`, e.g. before every DELETE).
 
 ## Props that take lists or objects, and what events carry
 
@@ -477,7 +497,7 @@ Prices loaded from a server, with loading and retry.
 | resource `into` not declared | UI3015 | declare the state first |
 | `{state}` in a url names a state that is not declared | UI3015 | declare it, or fix the name (`didYouMean`) |
 | placeholder in the host (`https://{x}.site.com`) or for an array state | UI3019 | placeholders go after the host and need a string, number or boolean state |
-| a password (or token, secret) state in a resource url | UI3020 | urls are logged and visible; leave it out, resources are GET only and cannot carry a login |
+| a password (or token, secret) state in a resource url | UI3020 | urls are logged and visible; send it in a mutation `body` instead |
 | url or `nav.go` host not in the allowed list | UI4006 | use one of `allowedHosts` from the hint, or no external url |
 | two resources with the same `url` to read two fields | works but is two requests | one resource with `fields` |
 | `"if": ...` or `"hidden": ...` on a node | UI1014 | use `visible` with an expression |

@@ -151,6 +151,23 @@
         .then((t) => answer(true, t), (e) => answer(false, e.name === "AbortError" ? "request timed out" : String(e.message || e)))
         .finally(() => clearTimeout(timer));
     }
+    // A mutation sends a JSON body with POST, PUT, PATCH or DELETE after a user event. No cookies unless opts.credentials is true.
+    // opts.confirm(method, url) may refuse a request (return false, or a promise of false): a host can ask before every DELETE.
+    // The answer is passed on as text; a status outside 2xx is a failure and the body is kept so the runtime can show its message.
+    function doMutate(mutation, method, url, body, id) {
+      const answer = (ok, text) => { if (alive) run(rt.mutation_result(mutation, id, ok, text)); };
+      if (!url.startsWith("https://")) return answer(false, "only https URLs are fetched");
+      const go = () => {
+        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+        const init = { method, credentials: opts.credentials ? "include" : "omit", signal: ctl.signal };
+        if (body) { init.body = body; init.headers = { "content-type": "application/json" }; }
+        (opts.fetch || fetch)(url, init)
+          .then((r) => r.text().then((t) => answer(r.ok, r.ok ? t : (t || "HTTP " + r.status))))
+          .catch((e) => answer(false, e.name === "AbortError" ? "request timed out" : String(e.message || e)))
+          .finally(() => clearTimeout(timer));
+      };
+      Promise.resolve(opts.confirm ? opts.confirm(method, url) : true).then((yes) => (yes === false ? answer(false, "cancelled") : go()), () => answer(false, "cancelled"));
+    }
     // a removed subtree is gone for good (the runtime builds it again from scratch if it comes back): drop its entries
     function forget(id) {
       const n = nodes.get(id);
@@ -163,9 +180,10 @@
       const raw = JSON.parse(rt.take_strings()); for (const s of raw) strings.push(s);
       for (const [i, s] of JSON.parse(rt.take_reused())) strings[i] = s;
       if (lap) lap("strings");
-      for (const [kind, a, b, c] of JSON.parse(rt.take_effects())) {
+      for (const [kind, a, b, c, d, e] of JSON.parse(rt.take_effects())) {
         if (kind === "nav") (opts.onNavigate || navigate)(a);
         else if (kind === "fetch") doFetch(a, b, Number(c));
+        else if (kind === "mutate") doMutate(a, b, c, d, Number(e));
       }
       for (let i = 0; i < ops.length; ) {
         switch (ops[i]) {

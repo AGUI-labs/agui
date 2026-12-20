@@ -61,6 +61,40 @@ export class AguiRuntime {
         }
     }
     /**
+     * The host's answer to a mutate effect. `ok` false: the request failed or the status was not 2xx; `text` is the error text or the body.
+     * @param {string} mutation
+     * @param {number} id
+     * @param {boolean} ok
+     * @param {string} text
+     * @returns {Uint32Array}
+     */
+    mutation_result(mutation, id, ok, text) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            const val3 = +id;
+            const val4 = +ok;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passStringToWasm0(mutation, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passStringToWasm0(text, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.aguiruntime_mutation_result(retptr, this.__wbg_ptr, ptr0, len0, val3, val4, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v5 = getArrayU32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export3(r0, r1 * 4, 4);
+            return v5;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * @param {string} artifact_json
      */
     constructor(artifact_json) {
@@ -117,7 +151,7 @@ export class AguiRuntime {
         }
     }
     /**
-     * Things the host must do, as JSON: [["nav", "/x"], ["fetch", "name", "https://...", "3"]].
+     * Things the host must do, as JSON: [["nav", "/x"], ["fetch", "name", "https://...", "3"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
      * @returns {string}
      */
     take_effects() {

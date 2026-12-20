@@ -12,13 +12,17 @@ export class AguiRuntime {
      * Ops that build the initial UI.
      */
     mount(): Uint32Array;
+    /**
+     * The host's answer to a mutate effect. `ok` false: the request failed or the status was not 2xx; `text` is the error text or the body.
+     */
+    mutation_result(mutation: string, id: number, ok: boolean, text: string): Uint32Array;
     constructor(artifact_json: string);
     /**
      * The host's answer to a fetch effect. Returns the ops for what changed.
      */
     resource_result(resource: string, id: number, ok: boolean, body: string): Uint32Array;
     /**
-     * Things the host must do, as JSON: [["nav", "/x"], ["fetch", "name", "https://...", "3"]].
+     * Things the host must do, as JSON: [["nav", "/x"], ["fetch", "name", "https://...", "3"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
      */
     take_effects(): string;
     /**
@@ -43,6 +47,7 @@ export interface InitOutput {
     readonly __wbg_aguiruntime_free: (a: number, b: number) => void;
     readonly aguiruntime_dispatch: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly aguiruntime_mount: (a: number, b: number) => void;
+    readonly aguiruntime_mutation_result: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly aguiruntime_new: (a: number, b: number, c: number) => void;
     readonly aguiruntime_resource_result: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly aguiruntime_take_effects: (a: number, b: number) => void;

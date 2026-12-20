@@ -1,7 +1,7 @@
 export type Ctx = { props: Record<string, unknown>; emit(event: string, payload?: Record<string, unknown>): void };
 export type Component = { el: Node; mount?: Node; set?(name: string, value: unknown): void; dispose?(): void };
 export type Implementation = Record<string, (ctx: Ctx) => Component>;
-export interface MountOptions { wasm?: BufferSource | URL | Response; onNavigate?(to: string): void; fetch?: typeof fetch; /** the root holds HTML from `agui ssr`: replace it with the live UI */ replace?: boolean; /** like replace, but keeps what the user typed or toggled and replays clicks recorded by early.js */ hydrate?: boolean }
+export interface MountOptions { wasm?: BufferSource | URL | Response; onNavigate?(to: string): void; fetch?: typeof fetch; /** send cookies with mutations (default: no) */ credentials?: boolean; /** ask before a mutation is sent; return false to cancel (e.g. confirm every DELETE) */ confirm?(method: string, url: string): boolean | Promise<boolean>; /** the root holds HTML from `agui ssr`: replace it with the live UI */ replace?: boolean; /** like replace, but keeps what the user typed or toggled and replays clicks recorded by early.js */ hydrate?: boolean }
 export const minimalUi: Implementation;
 export const solidUi: Implementation;
 export function mount(root: Element, artifact: object | string, implementation: Implementation, opts?: MountOptions): Promise<{ dispose(): void }>;

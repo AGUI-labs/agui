@@ -370,7 +370,7 @@ In plain words: "make a GET request to this address; take `data.temperature` out
 Rules (all enforced by the compiler and the host):
 
 - **https only.** Other schemes are UI4004.
-- **GET only.** A resource never sends a body, so it cannot "submit a form".
+- **GET only.** A resource never sends a body. Sending (POST, PUT, PATCH, DELETE) is a separate `mutations` block started by `mutation.run` from an event; see `spec/mutations.md`.
 - `{city}` in the URL is filled with the current value of the state `city`, percent-encoded, at the moment each request starts. Placeholders are allowed **after** the host only, never inside it, so a state value can never choose which server is contacted.
 - **A secret cannot go into a URL** (UI3020): not a state bound to a password field, and not a state named like a secret.
 - A resource can fill several states from one answer with `fields`, all or nothing.
