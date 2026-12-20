@@ -75,5 +75,17 @@ ok(bb.status === 0, "boxes that are off the picture, too small or outside their 
   ok(without[0].props.accent === undefined && without[0].props.color === undefined, "a registry without hooks gets no accent, and still no Box colour");
 }
 
+// border and shadow only when the picture shows them. A Card always draws its own border, so a panel the picture shows flat is a Box.
+{
+  const mk = (style) => pixelFills({ regions: [{ id: "r", box: { x: 0, y: 0, w: 100, h: 100 }, items: [{ kind: "card", text: "Plan", box: { x: 10, y: 10, w: 40, h: 30 }, style, component: { name: "Card", props: { title: "Plan" } } }] }] }, (x, y) => [240, 240, 240, 255], W, H);
+  const names = (d) => { const out = []; (function walk(n) { if (n?.name) out.push(n.name); for (const c of n?.children || []) walk(c); })(d.root); return out; };
+  const flat = pictureDocument(mk({ background: "#f0f0f0" }), { manifest, aspect: 1.5 });
+  ok(!names(flat).includes("Card") && !JSON.stringify(flat).includes('"border"') && !JSON.stringify(flat).includes('"shadow"'), "a flat panel in the picture: no Card, no border, no shadow in the document");
+  const edged = pictureDocument(mk({ background: "#f0f0f0", border: "1px solid #cccccc" }), { manifest, aspect: 1.5 });
+  ok(names(edged).includes("Card"), "a panel with a visible border may be a Card");
+  const shadowed = JSON.stringify(pictureDocument(mk({ background: "#f0f0f0", shadow: "soft" }), { manifest, aspect: 1.5 }));
+  ok(/"shadow":"md"/.test(shadowed), "a visible shadow is kept");
+}
+
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);

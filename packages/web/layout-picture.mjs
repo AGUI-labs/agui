@@ -148,7 +148,9 @@ export function pictureTree(a0, { aspect = 1, manifest = null, fontFamily = "sys
     if (st.textAlign === "center") style.justifyContent = "center"; else if (st.textAlign === "end") style.justifyContent = "flex-end";
     let text = it.text;
     const node = { id: "n" + id++, layout: rel(b, p), children: [] };
-    const comp = manifest ? componentNode(it, manifest) : null;
+    let comp = manifest ? componentNode(it, manifest) : null;
+    // a Card always draws its own border: the picture shows this panel without one, so a plain Box (with the picture's fill) is used
+    if (comp?.name === "Card" && !(typeof st.border === "string" && st.border !== "none")) comp = null;
     if (comp) {
       if (kind === "avatar") style.borderRadius = "999px";
       if ((kind === "button" || kind === "tabs" || kind === "badge") && !style.border) style.border = "none"; // the picture shows no border: the registry's theme border must not appear
@@ -228,7 +230,8 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
     props.align = centred ? "center" : st.textAlign === "end" ? "end" : "start";
     if (st.textAlign) props.textAlign = st.textAlign;
     const node = { kind: "component", name: "Box", key: "i" + key++, props };
-    const comp = manifest ? componentNode(it, manifest) : null;
+    let comp = manifest ? componentNode(it, manifest) : null;
+    if (comp?.name === "Card" && !(typeof st.border === "string" && st.border !== "none")) comp = null; // see above
     if (comp) {
       // The registry's component draws its own box, so the picture's fill, corners and border cannot be put on it from a document:
       // the closest variant is chosen instead, and the Box only places it. Heading and Text have no box of their own and keep the picture's type.
