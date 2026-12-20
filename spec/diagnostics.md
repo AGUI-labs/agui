@@ -75,6 +75,7 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI3017 | `each` is wrong: no/invalid `of`, bad `as`, no children, `of` naming a set, or nested inside another `each` | `example`, `fix` |
 | UI3019 | Resource url template wrong: a placeholder in the host, `{` or `}` unmatched, not a state name, or an array state | `example` |
 | UI3021 | An array state bound to an array prop does not fit the prop's `items`: scalar vs object, a wrong field type, or a required field the state lacks | `state`, `stateItems`, `propItems` |
+| UI2021 | Warning: a Box `accent` or `onAccent` has no effect because the registry has no `hooks` | `fix` |
 | UI3030 | A mutation has no valid `method` (POST, PUT, PATCH or DELETE; a GET is a resource) | `allowed`, `didYouMean` |
 | UI3031 | A mutation `body` is not an object of JSON key to state name or `{"literal": value}`, or names a state that is not declared | `declared`, `didYouMean`, `example` |
 | UI3032 | A mutation `then` is not a list, or starts another mutation (no chains in v1) | `fix` |

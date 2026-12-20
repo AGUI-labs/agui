@@ -32,6 +32,7 @@ const steps = [
   ["web: POST and mutations end to end (compile, kit, mock server, browser)", ...node("packages/web/test-mutations.mjs")],
   ["web: text scales with its frame (textScale, browser)", ...node("packages/web/test-layout-textscale.mjs")],
   ["site: preview answers POST from the demo mocks (browser)", ...node("site/test-preview-send.mjs")],
+  ["web: a Button is readable in any Box, theme and preset; accent recolours it (browser)", ...node("packages/web/test-button-contrast.mjs")],
   ["web: wasm compiler = CLI", ...node("packages/web/test-compiler.mjs")],
   ["skill: examples compile", ...node("tools/check-skill.mjs")],
   ["picture skill: every component it names exists", ...node("tools/check-image-skill.mjs")],
@@ -58,7 +59,7 @@ for (const [name, cmd, args, cwd] of steps) {
   if (!fs.existsSync(dir)) { rows.push({ name, status: "skipped", ms: 0, note: `${dir} not found` }); console.log(`skip  ${name}`); continue; }
   const t0 = Date.now();
   // a step that opens a real browser can time out when the machine is busy (card b1): it gets one more try, and the table says so
-  const usesBrowser = /test-(ssr|layout|layout-components|layout-document|form-checks|mutations|layout-textscale|preview-send|ai|previews)\.mjs|packages\/web\/test\.mjs/.test(args.join(" "));
+  const usesBrowser = /test-(ssr|layout|layout-components|layout-document|form-checks|mutations|layout-textscale|button-contrast|preview-send|ai|previews)\.mjs|packages\/web\/test\.mjs/.test(args.join(" "));
   const attempt = () => {
     const r = spawnSync(cmd, args, { cwd: dir, encoding: "utf8", maxBuffer: 256 << 20, timeout: 15 * 60 * 1000 });
     const out = `${r.stdout || ""}${r.stderr || ""}`;

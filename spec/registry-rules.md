@@ -82,3 +82,8 @@ node tools/validate-schemas.mjs              # the schema itself, and what it mu
 ```
 
 `skills/agui-registry/SKILL.md` is the same rules written for a model to follow, with examples that `tools/check-registry-skill.mjs` runs through the checker.
+
+
+## Hooks: letting a document recolour components
+
+A registry may list `hooks` so a `Box` can recolour its components without knowing their markup. Roles: `accent` (the main-action colour) and `onAccent` (the text on it). Each role maps CSS variable names (`--name`) to a value template: `{c}` is the colour, and `color-mix(in srgb, {c} 86%, white)` style text may shade it. The components must read those variables (solidUI: `bg-primary-600` is `var(--color-primary-600)`, the primary Button text is `var(--color-on-primary)`). `agui registry check` refuses a role other than these two, a name that is not `--lowercase-dashes`, and a template that is not `{c}` or color-mix.

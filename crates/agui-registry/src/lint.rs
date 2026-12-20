@@ -55,6 +55,23 @@ pub fn lint(m: &Manifest) -> Vec<Finding> {
             err(format!("styles.classes[{i}]"), format!("class '{c}' has a character that is not a letter, digit or - _ : / . (arbitrary values such as w-[13px] cannot be listed)"));
         }
     }
+    for (role, vars) in &m.hooks {
+        if !["accent", "onAccent"].contains(&role.as_str()) {
+            err(format!("hooks.{role}"), format!("unknown hook role '{role}': use accent or onAccent"));
+        }
+        for (var, tpl) in vars {
+            let at = format!("hooks.{role}.{var}");
+            if !(var.starts_with("--") && var.len() > 2 && var.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')) {
+                err(at.clone(), format!("'{var}' is not a CSS variable name (--name, lowercase letters, digits and dashes)"));
+            }
+            // the template becomes part of a style: colour words, percentages, {c} and color-mix only
+            let plain = tpl.replace("{c}", "");
+            let fine = tpl.contains("{c}") && plain.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || " ,%().-".contains(c)) && (!plain.contains('(') || plain.trim_start().starts_with("color-mix("));
+            if !fine {
+                err(at, format!("template '{tpl}' must contain {{c}} and may only add color-mix(in srgb, {{c}} 80%, white) style text"));
+            }
+        }
+    }
     if m.components.is_empty() {
         err("components".into(), "a registry needs at least one component".into());
     }

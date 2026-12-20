@@ -94,6 +94,8 @@ pub fn box_definition() -> Value {
         props.insert("gradientTo".into(), json!({"type": "string", "description": "End colour of a gradient fill. Same values as gradientFrom."}));
         props.insert("gradientAngle".into(), json!({"type": "number", "description": "Gradient direction in degrees, 0 to 360 (180 is top to bottom, 90 is left to right). Default 180."}));
         props.insert("backgroundImage".into(), json!({"type": "string", "description": "An https address of a picture drawn behind the children, covering the Box. Use only when the user gave an address."}));
+        props.insert("accent".into(), json!({"type": "string", "description": format!("Recolour the registry components inside this Box (buttons, switches...) to this main-action colour, keeping their behaviour. Use it when a picture or the user shows a button in its own colour. {colors}")}));
+        props.insert("onAccent".into(), json!({"type": "string", "description": format!("The text colour on the accent colour (for example the label of a primary button). {colors}")}));
         props.insert("color".into(), json!({"type": "string", "description": format!("Text colour. {colors}")}));
         props.insert("radius".into(), en(RADIUS, "Corner rounding."));
         props.insert("border".into(), en(BORDER, "Outline: none, thin (1px), medium (2px)."));
@@ -133,7 +135,7 @@ pub fn box_definition() -> Value {
 /// One problem with the value of a prop, as (prop name, message), or None.
 pub fn value_problem(name: &str, v: &Value) -> Option<String> {
     match name {
-        "background" | "gradientFrom" | "gradientTo" | "color" | "borderColor" => match v.as_str() {
+        "background" | "gradientFrom" | "gradientTo" | "color" | "borderColor" | "accent" | "onAccent" => match v.as_str() {
             Some(s) if color_css(s).is_some() => None,
             _ => Some(format!("'{}' is not a colour. Use a theme name ({}) or #rgb, #rrggbb, #rrggbbaa", show(v), COLORS.iter().map(|(k, _)| *k).collect::<Vec<_>>().join(", "))),
         },
@@ -220,7 +222,7 @@ fn num(x: f64) -> String {
 }
 
 /// The element tree a `Box` stands for. `slot` is where the Box's own children go. Props were already checked.
-pub fn expand_box(inst: &Map<String, Value>) -> Value {
+pub fn expand_box(inst: &Map<String, Value>, hooks: &std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>) -> Value {
     let empty = Map::new();
     let p = inst.get("props").and_then(|v| v.as_object()).unwrap_or(&empty);
     let mut layout: Vec<String> = vec!["box-sizing:border-box".into(), "min-width:0".into()];
@@ -372,6 +374,14 @@ pub fn expand_box(inst: &Map<String, Value>) -> Value {
     }
     if let Some(c) = s(p, "color").and_then(color_css) {
         look.push(format!("color:{c}"));
+    }
+    // the registry says which CSS variables its components read for these roles; the colour is already checked, the template is the registry's
+    for (role, key) in [("accent", "accent"), ("onAccent", "onAccent")] {
+        if let (Some(c), Some(vars)) = (s(p, key).and_then(color_css), hooks.get(role)) {
+            for (var, tpl) in vars {
+                look.push(format!("{var}:{}", tpl.replace("{c}", &c)));
+            }
+        }
     }
     let radius = s(p, "radius").and_then(|k| pick(RADIUS, k)).or_else(|| (placeholder == Some("avatar")).then(|| "9999px".to_string()));
     if let Some(v) = radius {

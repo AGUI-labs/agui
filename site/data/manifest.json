@@ -5129,5 +5129,15 @@
       "w-screen",
       "whitespace-nowrap"
     ]
+  },
+  "hooks": {
+    "accent": {
+      "--color-primary-600": "{c}",
+      "--color-primary-500": "color-mix(in srgb, {c} 86%, white)",
+      "--color-primary-700": "color-mix(in srgb, {c} 80%, black)"
+    },
+    "onAccent": {
+      "--color-on-primary": "{c}"
+    }
   }
 }

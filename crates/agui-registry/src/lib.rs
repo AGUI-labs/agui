@@ -16,6 +16,11 @@ pub struct Manifest {
     pub components: BTreeMap<String, Component>,
     #[serde(default)]
     pub tokens: BTreeMap<String, String>,
+    /// How a document can recolour this registry's components without knowing their markup: role (`accent` = the colour of the main action,
+    /// `onAccent` = the text on it) to the CSS variables the components read, each with a value template (`{c}` is the colour, written in
+    /// `color-mix(...)` if a shade is wanted). A `Box` with `accent`/`onAccent` sets them for everything inside it.
+    #[serde(default)]
+    pub hooks: BTreeMap<String, BTreeMap<String, String>>,
     /// Styling vocabulary. `classes` is the list of class names an `element`'s `class` may use (for example Tailwind utilities the host
     /// ships CSS for). When the manifest lists none, `class` is not checked.
     #[serde(default)]

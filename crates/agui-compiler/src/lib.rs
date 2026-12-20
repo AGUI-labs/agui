@@ -687,6 +687,11 @@ impl<'a> Ctx<'a> {
                         self.err("UI2018", why, pp);
                     }
                 }
+                for (k, role) in [("accent", "accent"), ("onAccent", "onAccent")] {
+                    if m.contains_key(k) && !self.reg.hooks.contains_key(role) {
+                        self.diags.push(Diagnostic::warning("UI2021", format!("Box '{k}' has no effect: the registry '{}' does not say how its components are recoloured", self.reg.id), format!("{ptr}/props/{k}")).with_hint(json!({"fix": "use background and color on plain Boxes, or a registry with hooks"})));
+                    }
+                }
                 if m.contains_key("gradientFrom") != m.contains_key("gradientTo") {
                     self.err("UI2018", "gradientFrom and gradientTo go together", format!("{ptr}/props"));
                 }
@@ -698,7 +703,7 @@ impl<'a> Ctx<'a> {
                 self.err("UI2013", format!("Composite components are nested more than {MAX_COMPOSITE_DEPTH} deep"), ptr);
                 return;
             }
-            let expanded = core_box::expand_box(obj);
+            let expanded = core_box::expand_box(obj, &self.reg.hooks);
             self.slots.push((obj.clone(), ptr.to_string()));
             self.walk(&expanded, &format!("{ptr}/~Box"), parent, depth + 1);
             self.slots.pop();

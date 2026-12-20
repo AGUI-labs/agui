@@ -235,10 +235,18 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
       const own = !["Heading", "Text", "Label"].includes(comp.name);
       const def = leafComponents(manifest)[comp.name];
       if (own) {
-        const fillHex = /^#[0-9a-f]{6}$/i.test(props.background || "") ? props.background : null, L = fillHex ? lum(fillHex) : null;
-        for (const k of ["background", "gradientFrom", "gradientTo", "gradientAngle", "radius", "border", "borderColor", "shadow", "textSize", "textScale", "weight", "lineHeight", "letterSpacing", "color"]) delete props[k]; // the colour too: a Box colour is inherited by the control and would turn white-on-dark into dark-on-dark
+        const fillHex = /^#[0-9a-f]{6}$/i.test(props.background || props.gradientFrom || "") ? (props.background || props.gradientFrom) : null, L = fillHex ? lum(fillHex) : null;
+        const onText = props.color;
+        for (const k of ["background", "gradientFrom", "gradientTo", "gradientAngle", "radius", "border", "borderColor", "shadow", "textSize", "textScale", "weight", "lineHeight", "letterSpacing", "color"]) delete props[k]; // a Box colour is inherited by the control and would turn white-on-dark into dark-on-dark
         const variants = def?.props?.variant?.enum;
-        if (variants && !comp.props.variant) {
+        const hooks = manifest?.hooks;
+        if (fillHex && hooks?.accent && variants?.includes("primary")) {
+          // the picture's colours win: the registry's primary variant, recoloured through the registry's own hooks, keeps the component's behaviour
+          comp.props.variant = "primary";
+          props.accent = fillHex.toLowerCase();
+          if (onText) props.onAccent = onText;
+        } else if (variants && !comp.props.variant) {
+          // no hooks: the closest variant (the picture's colour cannot be copied onto this component)
           const want = fillHex ? (L < 0.35 ? "primary" : L > 0.9 ? "secondary" : "default") : "ghost";
           if (variants.includes(want)) comp.props.variant = want;
         }

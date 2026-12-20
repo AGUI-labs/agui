@@ -56,6 +56,7 @@ Registry components do not get these props. To style or place one, wrap it in a 
 | `shadow` | `none`, `sm`, `md`, `lg` | |
 | `opacity` | `0` to `1` | |
 | `blur` | `none`, `sm`, `md` | backdrop blur (glass panels) |
+| `accent`, `onAccent` | a colour each | Recolour the registry's components inside the Box (a Button, a Switch) to a main-action colour and the text on it, through the CSS variables the registry names in its manifest `hooks` (solidUI: `--color-primary-*`, `--color-on-primary`). The component keeps its behaviour. A registry without hooks gives UI2021 |
 | `textScale` | a number, 0.2 to 30: text size in percent of the nearest frame's width (`positioned` Box), so text shrinks with the picture | `font-size` in `cqw`; the frame is a size container |
 | `textSize` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl` | |
 | `weight` | `normal`, `medium`, `semibold`, `bold` | |

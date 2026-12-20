@@ -164,3 +164,29 @@ fn placement_values_are_checked() {
         assert!(!e.is_empty(), "{k} should be refused");
     }
 }
+
+fn reg_with_hooks() -> InMemory {
+    let mut m = std::fs::read_to_string(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../registry/minimal-ui/manifest.json")).unwrap();
+    let hooks = r#""hooks":{"accent":{"--color-primary-600":"{c}","--color-primary-500":"color-mix(in srgb, {c} 86%, white)"},"onAccent":{"--color-on-primary":"{c}"}},"#;
+    m = m.replacen("{", &format!("{{{hooks}"), 1);
+    InMemory(Manifest::from_str(&m).unwrap())
+}
+
+#[test]
+fn accent_and_on_accent_set_the_registry_variables_for_everything_inside() {
+    let root = boxed(json!({"accent": "#2f4a3c", "onAccent": "#ffffff"}), json!([text("a")]));
+    let r = compile(&doc(root), &reg_with_hooks());
+    assert!(r.diagnostics.iter().all(|d| !d.is_error() && d.code != "UI2021"), "{:?}", r.diagnostics);
+    let st = r.artifact.unwrap().nodes.iter().find(|n| n.kind == "element").unwrap().props["style"].as_str().unwrap().to_string();
+    for want in ["--color-primary-600:#2f4a3c", "--color-primary-500:color-mix(in srgb, #2f4a3c 86%, white)", "--color-on-primary:#ffffff"] {
+        assert!(st.contains(want), "missing {want} in {st}");
+    }
+}
+
+#[test]
+fn accent_with_a_registry_that_has_no_hooks_warns_instead_of_doing_nothing_silently() {
+    let r = compile(&doc(boxed(json!({"accent": "#2f4a3c"}), json!([text("a")]))), &reg());
+    assert!(r.diagnostics.iter().any(|d| d.code == "UI2021" && !d.is_error()), "{:?}", r.diagnostics);
+    let bad = compile(&doc(boxed(json!({"accent": "red-ish"}), json!([text("a")]))), &reg_with_hooks());
+    assert!(bad.diagnostics.iter().any(|d| d.code == "UI2018"), "a colour that is not one is refused");
+}
