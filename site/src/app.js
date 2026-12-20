@@ -1,7 +1,7 @@
 // AGUI docs site: hash routes, live examples (real compiler + real runtime, both wasm), playground. No framework.
 import initCompiler, { check } from "./vendor/web/compiler-esm/agui_compiler_wasm.js";
 import { highlight } from "./hl.js";
-import { generateByPlacement, withCore, IMAGE_TYPES, LEVELS, MAX_IMAGES, MAX_PDF, MAX_TEXT, PDF_TYPE, PROVIDERS, TEXT_EXT, canReadImages, canReadPdf, generate, hasEffort, makeAsk, systemPrompt } from "./ai-llm.js";
+import { generateByPlacement, withCore, IMAGE_TYPES, LEVELS, MAX_IMAGES, MAX_PDF, MAX_TEXT, PDF_TYPE, PROVIDERS, TEXT_EXT, canReadImages, canReadPdf, expandRegistry, generate, listOpenAIModels, hasEffort, makeAsk, pickComponents, systemPrompt } from "./ai-llm.js";
 
 const SITE = window.SITE; // { lives, samples, mocks, total }
 const $ = (s, r = document) => r.querySelector(s);
@@ -287,16 +287,18 @@ function buildAi() {
   const note = el("p", "ai-note"); note.textContent = "Your key stays in this browser tab and is sent only to the platform you chose, in a request header. Nothing goes to AGUI or anyone else. Ollama needs no key. A picture, PDF or file you attach goes only to that same platform, with your prompt, and is not saved.";
   const place = el("input"); place.type = "checkbox"; place.checked = store("place") !== "0"; place.onchange = () => store("place", place.checked ? "1" : "0");
   const placeL = el("label", "ai-rem ai-place"); placeL.append(place, " Place a picture by its coordinates (the model reads where things are; works best with Gemini 3.5 Flash or a larger model)");
-  settings.append(keyF, remL, placeL, customF, note);
+  const modelNote = el("p", "ai-note"); modelNote.setAttribute("aria-live", "polite");
+  settings.append(keyF, remL, placeL, customF, modelNote, note);
   comp.append(head, shotsBar, shotNote, ta, settings, foot, fileIn);
   const dock = el("div", "ai-dock"); dock.append(comp);
   // ---- state of the selectors
   const CUSTOM = "__custom";
   const curModel = () => (model.value === CUSTOM ? custom.value.trim() : model.value);
   const keys = {}; let keyFor;
+  const live = {}; // models the account can really use, read from the platform once a key is typed (OpenAI)
   const syncModel = () => {
-    const p = PROVIDERS[prov.value]; model.replaceChildren(...p.models.map((x) => new Option(x.label, x.id)), new Option("Custom…", CUSTOM));
-    const saved = store("model." + prov.value); model.value = saved && [...model.options].some((o) => o.value === saved) ? saved : p.models[0].id;
+    const p = PROVIDERS[prov.value], list = live[prov.value] || p.models; model.replaceChildren(...list.map((x) => new Option(x.label, x.id)), new Option("Custom…", CUSTOM));
+    const saved = store("model." + prov.value); model.value = saved && [...model.options].some((o) => o.value === saved) ? saved : list[0].id;
     refreshUi();
   };
   const refreshUi = () => { customF.hidden = model.value !== CUSTOM; chipModel.textContent = curModel() || "model"; if (typeof shotWarn === "function") shotWarn(); };
@@ -306,10 +308,24 @@ function buildAi() {
   prov.value = store("provider") && PROVIDERS[store("provider")] ? store("provider") : "anthropic"; keyFor = prov.value;
   const savedKey = store("key." + prov.value); if (savedKey) { key.value = savedKey; rem.checked = true; }
   // one key per platform, so a key is never sent to a platform it does not belong to
-  prov.onchange = () => { keys[keyFor] = key.value; keyFor = prov.value; const sk = store("key." + keyFor); key.value = keys[keyFor] || sk || ""; rem.checked = !!sk; store("provider", prov.value); syncProv(); };
+  prov.onchange = () => { keys[keyFor] = key.value; keyFor = prov.value; const sk = store("key." + keyFor); key.value = keys[keyFor] || sk || ""; rem.checked = !!sk; store("provider", prov.value); syncProv(); loadModels(); };
   model.onchange = () => { if (model.value !== CUSTOM) store("model." + prov.value, model.value); refreshUi(); if (model.value === CUSTOM) { toggleSettings(true); custom.focus(); } };
   custom.oninput = refreshUi;
-  rem.onchange = () => store("key." + prov.value, rem.checked ? key.value : null); key.oninput = () => { if (rem.checked) store("key." + prov.value, key.value); };
+  rem.onchange = () => store("key." + prov.value, rem.checked ? key.value : null); key.oninput = () => { if (rem.checked) store("key." + prov.value, key.value); loadModels(); };
+  let listTimer;
+  function loadModels() {
+    clearTimeout(listTimer); modelNote.textContent = "";
+    if (prov.value !== "openai" || key.value.trim().length < 20) return;
+    const forKey = key.value.trim();
+    listTimer = setTimeout(async () => {
+      try {
+        const list = await listOpenAIModels({ key: forKey });
+        if (prov.value !== "openai" || key.value.trim() !== forKey || !list.length) return;
+        live.openai = list; const cur = curModel(); syncModel(); if (cur && [...model.options].some((o) => o.value === cur)) { model.value = cur; refreshUi(); }
+        modelNote.textContent = `${list.length} OpenAI models available to this key.`;
+      } catch (e) { modelNote.textContent = "Could not read the model list (" + (e.message || e) + "). The built-in list is shown; use Custom… for any other model name."; }
+    }, 600);
+  }
   const toggleSettings = (open) => { settings.hidden = !open; eye.setAttribute("aria-expanded", String(open)); eye.classList.toggle("on", open); eye.innerHTML = open ? ICON_EYE_OFF : ICON_EYE; eye.setAttribute("aria-label", open ? "Hide settings" : "Show settings"); };
   eye.onclick = () => toggleSettings(settings.hidden);
   eye.innerHTML = ICON_EYE;
@@ -415,7 +431,7 @@ function buildAi() {
   // the card fills the scroll area exactly: from where it starts to the bottom edge, so no empty strip is left under the prompt box
   const sc = $("#scroll");
   fitAi = () => { if (!card.isConnected || !aiHost.offsetParent) return; const top = card.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop; card.style.minHeight = Math.max(380, sc.clientHeight - top) + "px"; };
-  new ResizeObserver(() => fitAi()).observe(sc); addEventListener("resize", () => fitAi()); fitAi(); syncProv(); showTab("prompt");
+  new ResizeObserver(() => fitAi()).observe(sc); addEventListener("resize", () => fitAi()); fitAi(); syncProv(); loadModels(); showTab("prompt");
   // ---- run
   let current = null, frame, frameReg, lastArtifact = null, busy = false, ctl, imageSkillText, layoutSkillText;
   const showDoc = (doc) => { const pretty = (() => { try { return JSON.stringify(JSON.parse(doc), null, 2); } catch { return doc; } })(); body.innerHTML = ""; const pre = el("pre"), code = el("code"); code.innerHTML = highlight(pretty); pre.append(code); body.append(pre); cbtn.onclick = () => copyText(cbtn, pretty); };
@@ -439,7 +455,10 @@ function buildAi() {
       manifests[reg] ??= await (await fetch(MANIFEST_FILE[reg])).text();
       if (sentShots.length) { imageSkillText ??= await (await fetch("IMAGES.md")).text(); if (store("layoutFirst") === "1") layoutSkillText ??= await (await fetch("LAYOUT.md")).text(); }
       const registryId = reg === "native" ? "minimal-ui" : "solidui";
-      const ask = makeAsk({ provider: prov.value, model: mid, key: key.value.trim(), effort: level.value, system: systemPrompt(skillText, withCore(manifests[reg], await coreText()), registryId, sentShots.length ? imageSkillText : ""), signal: ctl.signal });
+      // components the request does not seem to need are listed in one line, not with every prop (about half the prompt); store("fullRegistry")="1" turns this off
+      const fullManifest = withCore(manifests[reg], await coreText());
+      const focus = store("fullRegistry") === "1" ? null : pickComponents(fullManifest, prompt, current || "");
+      const ask = makeAsk({ provider: prov.value, model: mid, key: key.value.trim(), effort: level.value, system: systemPrompt(skillText, fullManifest, registryId, sentShots.length ? imageSkillText : "", focus), signal: ctl.signal });
       const pictures = sentShots.filter((x) => x.kind === "image");
       const byPlace = place.checked && pictures.length && !current && !sentShots.some((x) => x.kind === "pdf");
       let r;
@@ -453,7 +472,7 @@ function buildAi() {
           readFills: (a) => { const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height; const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(bmp, 0, 0); const px = cx.getImageData(0, 0, cv.width, cv.height).data; lp.pixelFills(a, (x, y) => { const i = (y * cv.width + x) * 4; return [px[i], px[i + 1], px[i + 2]]; }, cv.width, cv.height); },
           toDocument: (a) => JSON.stringify(lp.pictureDocument(a, { manifest: man, aspect: bmp.width / bmp.height })), onStage: (t) => say("", t), onStep: (st) => { addStep(st); } });
         r.placed = true;
-      } else r = await generate({ prompt, current, images: sentShots.filter((x) => x.kind === "image").map(({ mime, data }) => ({ mime, data })), pdfs: sentShots.filter((x) => x.kind === "pdf").map(({ name, data }) => ({ name, data })), texts: sentShots.filter((x) => x.kind === "text").map(({ name, text }) => ({ name, text })), layoutSkill: sentShots.length && store("layoutFirst") === "1" ? layoutSkillText : "", onStage: (t) => say("", t), ask, maxFixes: LEVELS[level.value].fixes, compile: (d) => compile(d, reg), onStep: (s) => { addStep(s); say("", s.ok ? "Done." : `Attempt ${s.attempt} had errors. Asking the model to fix them…`); } });
+      } else r = await generate({ expand: focus ? (d) => expandRegistry(fullManifest, focus, d) : null, prompt, current, images: sentShots.filter((x) => x.kind === "image").map(({ mime, data }) => ({ mime, data })), pdfs: sentShots.filter((x) => x.kind === "pdf").map(({ name, data }) => ({ name, data })), texts: sentShots.filter((x) => x.kind === "text").map(({ name, text }) => ({ name, text })), layoutSkill: sentShots.length && store("layoutFirst") === "1" ? layoutSkillText : "", onStage: (t) => say("", t), ask, maxFixes: LEVELS[level.value].fixes, compile: (d) => compile(d, reg), onStep: (s) => { addStep(s); say("", s.ok ? "Done." : `Attempt ${s.attempt} had errors. Asking the model to fix them…`); } });
       sent = true;
       if (r.doc) showDoc(r.doc);
       log.open = !r.ok;
