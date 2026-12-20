@@ -35,12 +35,8 @@ try {
     const behind = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] ?? 1) > 0.5) return c; } return [255, 255, 255]; };
     return [...document.querySelectorAll("button")].map((x, i) => { const fg = rgb(getComputedStyle(x).color), bg = behind(x), L1 = lum(fg), L2 = lum(bg); return { box: Math.floor(i / 5), variant: x.textContent, fg: fg.slice(0, 3).join(","), bg: bg.slice(0, 3).join(","), ratio: (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05) }; });
   });
-  // buttons with a solid fill must always be readable; ghost and danger are see-through (the page's colour shows through), and the kit's default theme
-  // is dark, so on a light Box they borrow dark-theme text: reported, not enforced (a known gap, see card f33)
-  for (const r of rows) {
-    const line = `${boxes[r.box].name} / ${r.variant}: text rgb(${r.fg}) on rgb(${r.bg}) contrast ${r.ratio.toFixed(1)}`;
-    if (["default", "primary", "secondary"].includes(r.variant)) ok(r.ratio >= 3, `[${theme}/${preset || "default"}] ` + line); else console.log("info [" + theme + "/" + (preset || "default") + "] " + line + (r.ratio < 3 ? "  (low)" : ""));
-  }
+  // every variant, including the see-through ghost and the tinted danger, must stay readable on the Box's own fill
+  for (const r of rows) ok(r.ratio >= 3, `[${theme}/${preset || "default"}] ${boxes[r.box].name} / ${r.variant}: text rgb(${r.fg}) on rgb(${r.bg}) contrast ${r.ratio.toFixed(1)}`);
   const acc = rows.find((r) => r.box === 5 && r.variant === "primary");
   ok(acc.bg === "47,74,60" && acc.fg === "255,255,255", `[${theme}/${preset || "default"}] accent: the primary Button takes the Box's accent and onAccent (${acc.bg} / ${acc.fg})`);
   }

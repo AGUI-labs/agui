@@ -9965,6 +9965,9 @@ var Jne = /* @__PURE__ */ t({
 		get "aria-busy"() {
 			return e.loading ? "true" : void 0;
 		},
+		get "data-variant"() {
+			return e.variant ?? "default";
+		},
 		get class() {
 			return q(e.variant === "unstyled" ? "" : "inline-flex items-center justify-center outline-none cursor-pointer transition-[background-color,color,border-color,opacity] duration-[160ms] ease-[var(--ease-out)] disabled:opacity-45 disabled:pointer-events-none", r(), i(), e?.class);
 		}
