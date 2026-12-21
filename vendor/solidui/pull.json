@@ -6,6 +6,6 @@
   "kitSha256": "8cac6e2cc4634aae1b164fca6bb273fc6912b2d5f7d9d8f68bcb768dc81f7b62",
   "solidUI": {
     "commit": "c310a64e197e6137aff7e107f2fe44cc6e5ad05e",
-    "uncommittedChanges": false
+    "uncommittedChanges": true
   }
 }

@@ -67,14 +67,14 @@ try {
           for (const e of [...layers, ...lay, el]) { const c = rgb(getComputedStyle(e).backgroundColor), a = c[3]; if (a > 0) base = base.map((v, k) => c[k] * a + v * (1 - a)); }
           return base;
         };
-        const disabledInk = rgb(getComputedStyle(document.documentElement).getPropertyValue("--color-text-disabled").trim() || "#000").join();
+        const inkOf = (e) => rgb(getComputedStyle(e).getPropertyValue("--color-text-disabled").trim() || "#000").join(); // the element's own, so inside an island it is the island's
         const out = [];
         for (const x of document.querySelectorAll("#root *")) {
           const own = [...x.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).map((n) => n.textContent.trim()).join(" ");
           if (!own || /^[\d\s.,:%$+\-–/]*$/.test(own) && own.length < 2) continue;
           const cs = getComputedStyle(x);
           let eff = 1; for (let e = x; e; e = e.parentElement) eff *= parseFloat(getComputedStyle(e).opacity); // a dimmed or disabled-looking state is exempt, like disabled controls in WCAG
-          if (rgb(cs.color).join() === disabledInk) continue; // the theme's disabled ink is exempt on purpose
+          if (rgb(cs.color).join() === inkOf(x)) continue; // the theme's disabled ink is exempt on purpose
           if (cs.backgroundClip === "text" || cs.webkitBackgroundClip === "text") continue; // gradient-filled text: the colour is the gradient, not "color"
           if (cs.visibility === "hidden" || cs.display === "none" || eff < 0.7 || x.closest("[aria-hidden=true], [disabled], [aria-disabled=true], script, style")) continue;
           const r = x.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
@@ -90,13 +90,12 @@ try {
     await page.close();
   }
 } finally { await browser.close(); server.close(); }
-// Plain context must be clean. Inside a light or dark Box many components still fail: the Box tone changes text colours only, not the surface tokens
-// those components use (designed separately, "Box as an island"). Those are listed as a known gap, and fail the test only with STRICT_BOX=1.
-const strict = !!process.env.STRICT_BOX;
+// Plain context and inside a light or dark Box must both be clean. A Box with a light or dark fill is an island (data-agui-tone): the surface,
+// border and text tokens switch to that side's own, whatever mode the page is in, so a component inside stays readable.
 const plainBad = Object.keys(found).filter((c) => [...found[c]].some((l) => l.startsWith("[plain"))).sort();
 const boxBad = Object.keys(found).filter((c) => [...found[c]].some((l) => !l.startsWith("[plain"))).sort();
 for (const c of plainBad) { console.log(`FAIL ${c}`); for (const l of [...found[c]].filter((x) => x.startsWith("[plain")).slice(0, 4)) console.log("       " + l); }
 ok(plainBad.length === 0, `plain: every component's text is readable (3:1) in 4 themes${plainBad.length ? `; low contrast in ${plainBad.join(", ")}` : ""}`);
-if (strict) { for (const c of boxBad) { console.log(`FAIL ${c}`); for (const l of [...found[c]].slice(0, 3)) console.log("       " + l); } ok(boxBad.length === 0, `inside Boxes: every component readable${boxBad.length ? `; low contrast in ${boxBad.length}: ${boxBad.join(", ")}` : ""}`); }
-else console.log(`note ${boxBad.length} components still low-contrast inside a light or dark Box (known gap; STRICT_BOX=1 makes it fail): ${boxBad.join(", ")}`);
+for (const c of boxBad) { console.log(`FAIL ${c}`); for (const l of [...found[c]].slice(0, 3)) console.log("       " + l); }
+ok(boxBad.length === 0, `inside light and dark Boxes: every component readable${boxBad.length ? `; low contrast in ${boxBad.length}: ${boxBad.join(", ")}` : ""}`);
 console.log(fails ? `${fails} failed` : "all passed"); process.exit(fails ? 1 : 0);
