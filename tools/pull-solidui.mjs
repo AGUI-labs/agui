@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // node tools/pull-solidui.mjs [--from ../solidUI]     pull solidUI's registry and components into this repo, then check they agree
 // node tools/pull-solidui.mjs --check                 only check (no solidUI checkout needed); verify-all runs this
+// node tools/pull-solidui.mjs --watch                 pull once, then pull again whenever solidUI's built manifest changes (run `bun run agui:watch` in solidUI so it is rebuilt on save)
 //
 // A registry has two halves that must move together:
 //   metadata        vendor/solidui/manifest.json   what each component is, its props and events (compiler and AI read this)
@@ -17,6 +18,22 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const check = process.argv.includes("--check");
 const from = path.resolve(process.argv.includes("--from") ? process.argv[process.argv.indexOf("--from") + 1] : path.join(root, "../solidUI"));
 const sha = (f) => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+if (process.argv.includes("--watch")) {
+  // each pull is a fresh run of this script; a rebuilt manifest with the same content (the pull itself rebuilds it) is not a change
+  const me = fileURLToPath(import.meta.url), args = process.argv.slice(2).filter((a) => a !== "--watch");
+  const manifest = path.join(from, "public/agui/manifest.json");
+  const pull = () => { const r = spawnSync("node", [me, ...args], { stdio: "inherit" }); console.log(r.status ? `[${new Date().toLocaleTimeString()}] pull FAILED (exit ${r.status}); waiting for the next change` : `[${new Date().toLocaleTimeString()}] pulled`); };
+  const pulled = () => { try { return JSON.parse(fs.readFileSync(path.join(root, "vendor/solidui/pull.json"), "utf8")).manifestSha256; } catch { return ""; } };
+  pull();
+  console.log(`watching ${manifest}; Ctrl-C stops`);
+  let timer = null;
+  fs.watch(path.dirname(manifest), (_e, file) => {
+    if (file !== "manifest.json") return;
+    clearTimeout(timer);
+    timer = setTimeout(() => { try { if (sha(manifest) !== pulled()) pull(); } catch { /* being rewritten: the next event comes */ } }, 1500);
+  });
+  await new Promise(() => {});
+}
 const git = (...a) => { const r = spawnSync("git", a, { cwd: from, encoding: "utf8" }); return r.status === 0 ? r.stdout.trim() : null; };
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };

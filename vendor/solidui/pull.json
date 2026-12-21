@@ -5,7 +5,7 @@
   "manifestSha256": "3f647f93fdd8a8b134d9a029793acda55ab3392f3b04243eae1d301305105fdb",
   "kitSha256": "8cac6e2cc4634aae1b164fca6bb273fc6912b2d5f7d9d8f68bcb768dc81f7b62",
   "solidUI": {
-    "commit": "c310a64e197e6137aff7e107f2fe44cc6e5ad05e",
-    "uncommittedChanges": true
+    "commit": "8e4105f34780049c3b4dad3179bbdde8ef064e3f",
+    "uncommittedChanges": false
   }
 }

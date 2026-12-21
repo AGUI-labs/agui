@@ -46,6 +46,7 @@ const steps = [
   ["registry: solidui check", bin, ["registry", "check", "vendor/solidui/manifest.json"]],
   ["registry: minimal-ui check", bin, ["registry", "check", "registry/minimal-ui/manifest.json"]],
   ["mcp: server tools", ...node("tools/mcp/test.mjs")],
+  ["mcp: the solidui registry read live from solidUI's manifest (path, https link, fallback)", ...node("tools/mcp/test-live.mjs")],
   ["tools: model benchmark (stub model)", ...node("tools/test-bench.mjs")],
   ["tools: theme tokens", ...node("tools/test-theme-tokens.mjs")],
   ["tools: registry import", ...node("tools/test-registry-import.mjs")],
