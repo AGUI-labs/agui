@@ -13,7 +13,7 @@ pub fn is_data_or_aria(name: &str) -> bool {
 }
 const STYLE_FNS: &[&str] = &[
     "var", "calc", "rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "color-mix", "min", "max", "clamp", "repeat", "minmax", "fit-content", "translate",
-    "translatex", "translatey", "scale", "rotate", "linear-gradient", "radial-gradient", "conic-gradient", "cubic-bezier", "steps",
+    "translatex", "translatey", "scale", "rotate", "skew", "skewx", "skewy", "blur", "polygon", "linear-gradient", "radial-gradient", "conic-gradient", "cubic-bezier", "steps",
 ];
 /// Why a literal `style` value is refused, if it is: anything that fetches a resource (`url()`, `image-set()`, `@import`), runs script,
 /// or lets a node leave its place in the page (`position: fixed | absolute | sticky`, which is how a fake overlay is made).

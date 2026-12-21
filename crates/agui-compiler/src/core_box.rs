@@ -10,11 +10,16 @@ use std::sync::OnceLock;
 
 const SPACING: &[(&str, &str)] = &[("none", "0"), ("xs", "0.25rem"), ("sm", "0.5rem"), ("md", "1rem"), ("lg", "1.5rem"), ("xl", "2rem")];
 const RADIUS: &[(&str, &str)] = &[("none", "0"), ("sm", "0.25rem"), ("md", "0.5rem"), ("lg", "0.75rem"), ("xl", "1.25rem"), ("full", "9999px")];
+const SHAPES: &[&str] = &["vcutTop", "vcutBottom", "waveTop", "waveBottom", "slantTop", "slantBottom", "archTop"];
 const SHADOW: &[(&str, &str)] = &[
     ("none", "none"),
     ("sm", "0 1px 2px rgba(0,0,0,.08)"),
     ("md", "0 4px 12px rgba(0,0,0,.10)"),
     ("lg", "0 12px 32px rgba(0,0,0,.14)"),
+    ("xl", "0 24px 56px rgba(0,0,0,.18)"),
+    // a wide, soft, lifted shadow (a floating card), and a coloured halo (see shadowColor)
+    ("soft", "0 24px 48px -12px rgba(0,0,0,.28)"),
+    ("glow", "glow"),
 ];
 const TEXT_SIZE: &[(&str, &str)] =
     &[("xs", "0.75rem"), ("sm", "0.875rem"), ("md", "1rem"), ("lg", "1.125rem"), ("xl", "1.25rem"), ("2xl", "1.5rem"), ("3xl", "1.875rem"), ("4xl", "2.25rem"), ("5xl", "3rem"), ("6xl", "3.75rem"), ("7xl", "4.5rem")];
@@ -94,7 +99,7 @@ pub fn box_definition() -> Value {
         props.insert("gradientTo".into(), json!({"type": "string", "description": "End colour of a gradient fill. Same values as gradientFrom."}));
         props.insert("gradientAngle".into(), json!({"type": "number", "description": "Gradient direction in degrees, 0 to 360 (180 is top to bottom, 90 is left to right). Default 180."}));
         props.insert("gradientVia".into(), json!({"type": "string", "description": "A middle colour between gradientFrom and gradientTo, for a picture whose gradient has three colours. Same values as gradientFrom. Needs both ends."}));
-        props.insert("pattern".into(), json!({"type": "string", "enum": ["hatch", "dots", "grid"], "description": "A fine repeating pattern drawn over the fill: hatch (diagonal lines), dots, or grid. Use when the picture shows a striped or dotted band."}));
+        props.insert("pattern".into(), json!({"type": "string", "enum": ["hatch", "dots", "grid", "streaks", "stripes", "lines"], "description": "A fine repeating pattern drawn over the fill: hatch (diagonal lines), dots, grid, streaks (soft vertical beams of light), stripes (fine vertical lines) or lines (fine horizontal lines). Use when the picture shows a striped, dotted, gridded or streaked background."}));
         props.insert("patternColor".into(), json!({"type": "string", "description": format!("Colour of the pattern lines or dots. Default a soft grey. {colors}")}));
         props.insert("backgroundImage".into(), json!({"type": "string", "description": "An https address of a picture drawn behind the children, covering the Box. Use only when the user gave an address."}));
         props.insert("accent".into(), json!({"type": "string", "description": format!("Recolour the registry components inside this Box (buttons, switches...) to this main-action colour, keeping their behaviour. Use it when a picture or the user shows a button in its own colour. {colors}")}));
@@ -110,6 +115,25 @@ pub fn box_definition() -> Value {
         props.insert("lineHeight".into(), json!({"type": "string", "enum": ["tight", "normal", "relaxed"], "description": "Line spacing for text inside: tight 1.1 (big headlines), normal 1.5, relaxed 1.75."}));
         props.insert("letterSpacing".into(), json!({"type": "string", "enum": ["tight", "normal", "wide"], "description": "Letter spacing for text inside: tight -0.03em (big headlines), wide 0.05em (small caps labels)."}));
         props.insert("font".into(), json!({"type": "string", "enum": ["sans", "serif", "mono"], "description": "Typeface for everything inside: sans (the theme's), serif (for editorial headlines), mono (code, numbers). Use serif when the picture's headings have serifs."}));
+        props.insert("rotate".into(), json!({"type": "number", "description": "Tilt this Box by this many degrees, -180 to 180 (positive turns clockwise). For a sticker, a tilted card or a rotated label the picture shows. Children turn with it."}));
+        props.insert("skewX".into(), json!({"type": "number", "description": "Slant this Box sideways, -60 to 60 degrees."}));
+        props.insert("skewY".into(), json!({"type": "number", "description": "Slant this Box up or down, -60 to 60 degrees."}));
+        props.insert("borderStyle".into(), json!({"type": "string", "enum": ["solid", "dashed", "dotted"], "description": "Line style of the outline (needs border thin or medium). dashed for a dashed panel."}));
+        props.insert("radiusTopLeft".into(), en(RADIUS, "Rounding of the top left corner only (after radius). For a shape with unequal corners."));
+        props.insert("radiusTopRight".into(), en(RADIUS, "Rounding of the top right corner only."));
+        props.insert("radiusBottomRight".into(), en(RADIUS, "Rounding of the bottom right corner only."));
+        props.insert("radiusBottomLeft".into(), en(RADIUS, "Rounding of the bottom left corner only."));
+        props.insert("shape".into(), json!({"type": "string", "enum": SHAPES, "description": "Cut the edge of this Box into a shape: vcutTop / vcutBottom (a V notch with curved shoulders in the top or bottom edge), waveTop / waveBottom, slantTop / slantBottom (a diagonal edge), archTop (a curved top). The cut part is empty, so what is behind shows. Use shapeDepth for how deep."}));
+        props.insert("nowrap".into(), json!({"type": "boolean", "description": "Keep the words in this Box on one line (a button label, a menu link, a chip). Without it long words wrap when the Box is narrow."}));
+        props.insert("outline".into(), json!({"type": "array", "items": "number", "description": "Cut this Box to any outline: the corner points of the shape as a flat list of percents of the Box, [x1, y1, x2, y2, ...], 3 to 40 points, going round once (0 0 is the top left, 100 100 the bottom right). For a panel with a notch, a tilted edge, a triangle, an L shape or a blob; add outlineRound to soften the corners. Outside the outline the Box is empty, so what is behind shows. Wins over shape."}));
+        props.insert("outlineRound".into(), json!({"type": "number", "description": "Rounds every corner of outline, 0 to 30 (percent of the Box's size). 0 keeps sharp corners."}));
+        props.insert("shapeDepth".into(), json!({"type": "number", "description": "How deep the shape cut goes, in percent of the Box's height, 1 to 60. Default 12."}));
+        props.insert("textGradientFrom".into(), json!({"type": "string", "description": format!("Fill the TEXT inside this Box with a gradient (needs textGradientTo): start colour. Put it on a Box that holds only the text and has no fill of its own. {colors}")}));
+        props.insert("textGradientTo".into(), json!({"type": "string", "description": "End colour of the text gradient. Same values as textGradientFrom."}));
+        props.insert("textGradientAngle".into(), json!({"type": "number", "description": "Direction of the text gradient in degrees, 0 to 360 (180 is top to bottom, the default)."}));
+        props.insert("shadowColor".into(), json!({"type": "string", "description": format!("Colour of a glow: used with shadow glow, a soft halo around the Box in this colour. {colors}")}));
+        props.insert("blur".into(), json!({"type": "number", "description": "Blur this Box and its children, 0 to 40 pixels (an out of focus panel or light)."}));
+        props.insert("backdropBlur".into(), json!({"type": "number", "description": "Blur what is behind this Box, 0 to 40 pixels (frosted glass). Use with a semi transparent background such as #ffffff99."}));
         props.insert("textAlign".into(), json!({"type": "string", "enum": ["start", "center", "end"], "description": "Text alignment for everything inside."}));
         props.insert("aspect".into(), json!({"type": "string", "enum": ["1/1", "4/3", "3/2", "16/9", "21/9"], "description": "Fixed shape (width over height)."}));
         props.insert("placeholder".into(), json!({"type": "string", "enum": PLACEHOLDERS, "description": "Draw a quiet filled shape of this kind where a photo, chart, avatar, app screen or logo goes, so the layout keeps its space. Give it a size with width, height or aspect."}));
@@ -139,7 +163,7 @@ pub fn box_definition() -> Value {
 /// One problem with the value of a prop, as (prop name, message), or None.
 pub fn value_problem(name: &str, v: &Value) -> Option<String> {
     match name {
-        "background" | "gradientFrom" | "gradientTo" | "gradientVia" | "patternColor" | "color" | "borderColor" | "accent" | "onAccent" => match v.as_str() {
+        "background" | "gradientFrom" | "gradientTo" | "gradientVia" | "patternColor" | "textGradientFrom" | "textGradientTo" | "shadowColor" | "color" | "borderColor" | "accent" | "onAccent" => match v.as_str() {
             Some(s) if color_css(s).is_some() => None,
             _ => Some(format!("'{}' is not a colour. Use a theme name ({}) or #rgb, #rrggbb, #rrggbbaa", show(v), COLORS.iter().map(|(k, _)| *k).collect::<Vec<_>>().join(", "))),
         },
@@ -157,6 +181,16 @@ pub fn value_problem(name: &str, v: &Value) -> Option<String> {
         "ratio" => within(v, 0.1, 10.0, false, "ratio must be a number from 0.1 to 10 (width divided by height)"),
         "grow" | "shrink" => within(v, 0.0, 1.0, true, "this must be 0 or 1"),
         "opacity" => within(v, 0.0, 1.0, false, "opacity must be a number from 0 to 1"),
+        "rotate" => within(v, -180.0, 180.0, false, "rotate must be a number of degrees from -180 to 180"),
+        "skewX" | "skewY" => within(v, -60.0, 60.0, false, "skew must be a number of degrees from -60 to 60"),
+        "blur" | "backdropBlur" => within(v, 0.0, 40.0, false, "blur must be a number of pixels from 0 to 40"),
+        "outline" => match v.as_array() {
+            Some(a) if a.len() >= 6 && a.len() <= 80 && a.len() % 2 == 0 && a.iter().all(|n| n.as_f64().is_some_and(|x| (-20.0..=120.0).contains(&x))) => None,
+            _ => Some("outline must be a list of 3 to 40 points as numbers [x1, y1, x2, y2, ...], each from -20 to 120 (percent of the Box)".into()),
+        },
+        "outlineRound" => within(v, 0.0, 30.0, false, "outlineRound must be a number from 0 to 30"),
+        "shapeDepth" => within(v, 1.0, 60.0, false, "shapeDepth must be a number from 1 to 60 (percent of the height)"),
+        "textGradientAngle" => within(v, 0.0, 360.0, false, "textGradientAngle must be a number from 0 to 360"),
         "gradientAngle" => within(v, 0.0, 360.0, false, "gradientAngle must be a number from 0 to 360"),
         _ => None,
     }
@@ -213,6 +247,55 @@ fn tone(p: &Map<String, Value>) -> Option<&'static str> {
         };
     }
     Some(if total / (ends.len() as f64) < 0.5 { "onDark" } else { "onLight" })
+}
+
+/// A polygon from the corner points `xy` (percents), every corner rounded by `round` (percent, never more than half of either edge).
+fn outline_points(xy: &[(f64, f64)], round: f64) -> String {
+    let f = |q: (f64, f64)| format!("{:.2}% {:.2}%", q.0, q.1);
+    if round <= 0.0 || xy.len() < 3 {
+        return xy.iter().map(|q| f(*q)).collect::<Vec<_>>().join(",");
+    }
+    let n = xy.len();
+    let mut out: Vec<String> = Vec::new();
+    for i in 0..n {
+        let (p0, p1, p2) = (xy[(i + n - 1) % n], xy[i], xy[(i + 1) % n]);
+        let len = |a: (f64, f64), b: (f64, f64)| ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt();
+        let (l1, l2) = (len(p0, p1).max(1e-6), len(p1, p2).max(1e-6));
+        let (r1, r2) = (round.min(l1 / 2.0), round.min(l2 / 2.0));
+        let a = (p1.0 + (p0.0 - p1.0) * r1 / l1, p1.1 + (p0.1 - p1.1) * r1 / l1);
+        let b = (p1.0 + (p2.0 - p1.0) * r2 / l2, p1.1 + (p2.1 - p1.1) * r2 / l2);
+        for k in 0..=6 {
+            let t = k as f64 / 6.0;
+            let (u, v, w) = ((1.0 - t) * (1.0 - t), 2.0 * t * (1.0 - t), t * t);
+            out.push(f((u * a.0 + v * p1.0 + w * b.0, u * a.1 + v * p1.1 + w * b.1)));
+        }
+    }
+    out.join(",")
+}
+
+/// The points of a clip-path polygon for a shape preset, in percent of the Box. `depth` is percent of the height.
+fn shape_points(shape: &str, depth: f64) -> String {
+    let d = depth.clamp(1.0, 60.0);
+    let f = |v: f64| format!("{:.2}%", v);
+    let pt = |x: f64, y: f64| format!("{} {}", f(x), f(y));
+    let steps = 48;
+    let curve = |edge: &dyn Fn(f64) -> f64| -> Vec<String> { (0..=steps).map(|i| { let x = i as f64 / steps as f64; pt(x * 100.0, edge(x)) }).collect() };
+    let tri = |x: f64| (1.0 - 2.0 * x).abs();
+    let mut pts: Vec<String>;
+    match shape {
+        "vcutTop" => { pts = curve(&|x| d * (1.0 - tri(x).powf(0.55))); pts.push(pt(100.0, 100.0)); pts.push(pt(0.0, 100.0)); }
+        "waveTop" => { pts = curve(&|x| d * (0.5 + 0.5 * (std::f64::consts::TAU * 2.0 * x).sin())); pts.push(pt(100.0, 100.0)); pts.push(pt(0.0, 100.0)); }
+        "archTop" => { pts = curve(&|x| d * (1.0 - (1.0 - tri(x) * tri(x)).max(0.0).sqrt())); pts.push(pt(100.0, 100.0)); pts.push(pt(0.0, 100.0)); }
+        "slantTop" => { pts = vec![pt(0.0, d), pt(100.0, 0.0), pt(100.0, 100.0), pt(0.0, 100.0)]; }
+        "slantBottom" => { pts = vec![pt(0.0, 0.0), pt(100.0, 0.0), pt(100.0, 100.0), pt(0.0, 100.0 - d)]; }
+        "vcutBottom" | "waveBottom" => {
+            let mut bottom: Vec<String> = (0..=steps).rev().map(|i| { let x = i as f64 / steps as f64; let y = if shape == "vcutBottom" { 100.0 - d * (1.0 - tri(x).powf(0.55)) } else { 100.0 - d * (0.5 + 0.5 * (std::f64::consts::TAU * 2.0 * x).sin()) }; pt(x * 100.0, y) }).collect();
+            pts = vec![pt(0.0, 0.0), pt(100.0, 0.0)];
+            pts.append(&mut bottom);
+        }
+        _ => pts = vec![pt(0.0, 0.0), pt(100.0, 0.0), pt(100.0, 100.0), pt(0.0, 100.0)],
+    }
+    pts.join(",")
 }
 
 fn s<'a>(p: &'a Map<String, Value>, k: &str) -> Option<&'a str> {
@@ -280,6 +363,7 @@ pub fn expand_box(inst: &Map<String, Value>, hooks: &std::collections::BTreeMap<
     }
     // ---- size and place in the parent ----
     let mut place: Vec<String> = Vec::new();
+    let mut transforms: Vec<String> = Vec::new();
     for (k, css, list) in [("width", "width", WIDTH), ("minWidth", "min-width", LIMIT), ("maxWidth", "max-width", LIMIT), ("height", "height", HEIGHT), ("minHeight", "min-height", HEIGHT)] {
         if let Some(v) = s(p, k).and_then(|t| pick(list, t)) {
             place.push(format!("{css}:{v}"));
@@ -349,7 +433,7 @@ pub fn expand_box(inst: &Map<String, Value>, hooks: &std::collections::BTreeMap<
             place.push(format!("height:{}%", num(v)));
         }
         if cx.is_some() || cy.is_some() {
-            place.push(format!("transform:translate({},{})", if cx.is_some() { "-50%" } else { "0" }, if cy.is_some() { "-50%" } else { "0" }));
+            transforms.push(format!("translate({},{})", if cx.is_some() { "-50%" } else { "0" }, if cy.is_some() { "-50%" } else { "0" }));
         }
         if let Some(v) = n(p, "z") {
             place.push(format!("z-index:{}", num(v)));
@@ -374,6 +458,9 @@ pub fn expand_box(inst: &Map<String, Value>, hooks: &std::collections::BTreeMap<
         let c = s(p, "patternColor").and_then(color_css).unwrap_or_else(|| "rgba(128,128,128,0.35)".into());
         match k {
             "dots" => format!("radial-gradient({c} 1px,transparent 1.5px) 0 0/10px 10px"),
+            "streaks" => format!("linear-gradient(90deg,transparent 0,{c} 50%,transparent 100%) 0 0/56px 100%"),
+            "stripes" => format!("linear-gradient(90deg,{c} 1px,transparent 1px) 0 0/10px 100%"),
+            "lines" => format!("linear-gradient({c} 1px,transparent 1px) 0 0/100% 10px"),
             "grid" => format!("linear-gradient({c} 1px,transparent 1px) 0 0/12px 12px,linear-gradient(90deg,{c} 1px,transparent 1px) 0 0/12px 12px"),
             _ => format!("linear-gradient(45deg,{c} 25%,transparent 25%,transparent 50%,{c} 50%,{c} 75%,transparent 75%) 0 0/8px 8px"),
         }
@@ -404,15 +491,62 @@ pub fn expand_box(inst: &Map<String, Value>, hooks: &std::collections::BTreeMap<
     if let Some(v) = radius {
         look.push(format!("border-radius:{v}"));
     }
+    for (key, css) in [("radiusTopLeft", "border-top-left-radius"), ("radiusTopRight", "border-top-right-radius"), ("radiusBottomRight", "border-bottom-right-radius"), ("radiusBottomLeft", "border-bottom-left-radius")] {
+        if let Some(v) = s(p, key).and_then(|k| pick(RADIUS, k)) {
+            look.push(format!("{css}:{v}"));
+        }
+    }
     if let Some(b) = s(p, "border").and_then(|k| pick(BORDER, k)) {
         look.push(format!("border:{b}"));
+        if let Some(st) = s(p, "borderStyle") {
+            look.push(format!("border-style:{st}"));
+        }
         if b != "0" {
             let c = s(p, "borderColor").and_then(color_css).unwrap_or_else(|| "var(--agui-border, #e4e4e7)".into());
             look.push(format!("border-color:{c}"));
         }
     }
     if let Some(v) = s(p, "shadow").and_then(|k| pick(SHADOW, k)) {
-        look.push(format!("box-shadow:{v}"));
+        if v == "glow" {
+            let c = s(p, "shadowColor").and_then(color_css).unwrap_or_else(|| "rgba(99,102,241,.45)".into());
+            look.push(format!("box-shadow:0 0 36px 6px {c}"));
+        } else {
+            look.push(format!("box-shadow:{v}"));
+        }
+    }
+    if let (Some(a), Some(b)) = (s(p, "textGradientFrom").and_then(color_css), s(p, "textGradientTo").and_then(color_css)) {
+        look.push(format!("background:linear-gradient({}deg,{a},{b})", num(n(p, "textGradientAngle").unwrap_or(180.0))));
+        look.push("-webkit-background-clip:text".into());
+        look.push("background-clip:text".into());
+        look.push("color:transparent".into());
+        look.push("-webkit-text-fill-color:transparent".into());
+    }
+    if p.get("nowrap").and_then(|v| v.as_bool()) == Some(true) {
+        look.push("white-space:nowrap".into());
+    }
+    if let Some(v) = n(p, "blur") {
+        look.push(format!("filter:blur({}px)", num(v)));
+    }
+    if let Some(v) = n(p, "backdropBlur") {
+        look.push(format!("backdrop-filter:blur({}px)", num(v)));
+        look.push(format!("-webkit-backdrop-filter:blur({}px)", num(v)));
+    }
+    if let Some(pts) = p.get("outline").and_then(|a| a.as_array()) {
+        let xy: Vec<(f64, f64)> = pts.chunks(2).filter_map(|c| Some((c.first()?.as_f64()?, c.get(1)?.as_f64()?))).collect();
+        look.push(format!("clip-path:polygon({})", outline_points(&xy, n(p, "outlineRound").unwrap_or(0.0))));
+    } else if let Some(shape) = s(p, "shape") {
+        look.push(format!("clip-path:polygon({})", shape_points(shape, n(p, "shapeDepth").unwrap_or(12.0))));
+    }
+    if let Some(v) = n(p, "rotate") {
+        transforms.push(format!("rotate({}deg)", num(v)));
+    }
+    for (key, f) in [("skewX", "skewX"), ("skewY", "skewY")] {
+        if let Some(v) = n(p, key) {
+            transforms.push(format!("{f}({}deg)", num(v)));
+        }
+    }
+    if !transforms.is_empty() {
+        look.push(format!("transform:{}", transforms.join(" ")));
     }
     if let Some(v) = n(p, "opacity") {
         look.push(format!("opacity:{}", num(v)));

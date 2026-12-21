@@ -214,3 +214,57 @@ fn font_three_colour_gradient_and_pattern() {
     assert_eq!(code(json!({"pattern": "zigzag"})).len(), 1, "an unknown pattern is refused");
     assert_eq!(code(json!({"gradientFrom": "#000000", "gradientVia": "salmon", "gradientTo": "#ffffff"})), ["UI2018"], "the middle colour is checked like the others");
 }
+
+#[test]
+fn tilt_skew_dashed_corners_shape_text_gradient_glow_blur_and_new_patterns() {
+    let one = |props: Value| styles(boxed(props, json!([text("x")]))).join("|");
+    let code = |props: Value| errors(boxed(props, json!([]))).into_iter().map(|e| e.0).collect::<Vec<_>>();
+    let t = one(json!({"rotate": -8, "skewX": 5, "skewY": -3}));
+    assert!(t.contains("transform:rotate(-8deg) skewX(5deg) skewY(-3deg)"), "{t}");
+    let p = one(json!({"x": 10, "centerX": 0, "rotate": 12, "positioned": false}));
+    assert!(p.matches("transform:").count() == 1 && p.contains("translate(-50%,0) rotate(12deg)"), "a centred and tilted Box has one transform: {p}");
+    assert!(one(json!({"border": "thin", "borderStyle": "dashed"})).contains("border:1px solid;border-style:dashed"), "dashed");
+    assert!(one(json!({"radius": "xl", "radiusTopRight": "none"})).contains("border-top-right-radius:0"), "one corner");
+    let v = one(json!({"shape": "vcutTop", "shapeDepth": 20}));
+    assert!(v.contains("clip-path:polygon(0.00% 0.00%,") && v.contains("50.00% 20.00%") && v.ends_with("0.00% 100.00%") || v.contains("0.00% 100.00%"), "the V reaches its depth at the centre: {v}");
+    assert!(one(json!({"shape": "slantBottom", "shapeDepth": 10})).contains("0.00% 90.00%"), "slant");
+    assert!(one(json!({"shape": "waveBottom"})).contains("clip-path:polygon("), "wave");
+    let g = one(json!({"textGradientFrom": "#ffffff", "textGradientTo": "#666666"}));
+    assert!(g.contains("background-clip:text") && g.contains("color:transparent") && g.contains("linear-gradient(180deg,#ffffff,#666666)"), "{g}");
+    assert!(one(json!({"shadow": "glow", "shadowColor": "#22c55e"})).contains("box-shadow:0 0 36px 6px #22c55e"), "glow");
+    assert!(one(json!({"shadow": "soft"})).contains("0 24px 48px -12px"), "soft");
+    assert!(one(json!({"blur": 6, "backdropBlur": 12})).contains("filter:blur(6px)") && one(json!({"backdropBlur": 12})).contains("backdrop-filter:blur(12px)"), "blur");
+    for k in ["streaks", "stripes", "lines"] {
+        assert!(one(json!({"pattern": k, "patternColor": "#888888"})).contains("linear-gradient"), "{k}");
+    }
+    assert_eq!(code(json!({"rotate": 400})), ["UI2018"]);
+    assert_eq!(code(json!({"skewX": 99})), ["UI2018"]);
+    assert_eq!(code(json!({"blur": 90})), ["UI2018"]);
+    assert_eq!(code(json!({"shape": "star"})).len(), 1);
+    assert_eq!(code(json!({"borderStyle": "wavy"})).len(), 1);
+    assert_eq!(code(json!({"textGradientFrom": "#fff"})), ["UI2018"], "both ends");
+    assert_eq!(code(json!({"textGradientFrom": "#ffffff", "textGradientTo": "#000000", "background": "#123456"})), ["UI2018"], "a text gradient and a fill on one Box is refused");
+}
+
+#[test]
+fn outline_cuts_a_box_to_any_polygon_with_soft_corners() {
+    let one = |props: Value| styles(boxed(props, json!([text("x")]))).join("|");
+    let code = |props: Value| errors(boxed(props, json!([]))).into_iter().map(|e| e.0).collect::<Vec<_>>();
+    let sharp = one(json!({"outline": [0, 0, 100, 0, 100, 100, 40, 100, 40, 70, 0, 70]}));
+    assert!(sharp.contains("clip-path:polygon(0.00% 0.00%,100.00% 0.00%,100.00% 100.00%,40.00% 100.00%,40.00% 70.00%,0.00% 70.00%)"), "{sharp}");
+    let soft = one(json!({"outline": [50, 0, 100, 100, 0, 100], "outlineRound": 8}));
+    assert!(soft.matches('%').count() > 40 && !soft.contains("50.00% 0.00%,"), "rounded corners are many points, the sharp tip is gone: {soft}");
+    assert!(one(json!({"outline": [0, 0, 100, 0, 50, 100], "shape": "vcutTop"})).contains("polygon(0.00% 0.00%,100.00% 0.00%,50.00% 100.00%)"), "outline wins over shape");
+    assert_eq!(code(json!({"outline": [0, 0, 100, 0]})), ["UI2018"], "two points are a line");
+    assert_eq!(code(json!({"outline": [0, 0, 100, 0, 50]})), ["UI2018"], "odd count");
+    assert_eq!(code(json!({"outline": [0, 0, 500, 0, 50, 90]})), ["UI2018"], "out of range");
+    assert!(!code(json!({"outline": [0, 0, "a", 0, 50, 90]})).is_empty(), "not numbers");
+    assert_eq!(code(json!({"outline": [0, 0, 100, 0, 50, 90], "outlineRound": 99})), ["UI2018"]);
+}
+
+#[test]
+fn nowrap_keeps_words_on_one_line() {
+    let t = styles(boxed(json!({"nowrap": true}), json!([text("Contact us")]))).join("|");
+    assert!(t.contains("white-space:nowrap"), "{t}");
+    assert!(!styles(boxed(json!({}), json!([text("x")]))).join("|").contains("white-space"));
+}

@@ -695,6 +695,12 @@ impl<'a> Ctx<'a> {
                 if m.contains_key("gradientFrom") != m.contains_key("gradientTo") || (m.contains_key("gradientVia") && !m.contains_key("gradientFrom")) {
                     self.err("UI2018", "gradientFrom and gradientTo go together", format!("{ptr}/props"));
                 }
+                if m.contains_key("textGradientFrom") != m.contains_key("textGradientTo") {
+                    self.err("UI2018", "textGradientFrom and textGradientTo go together", format!("{ptr}/props"));
+                }
+                if m.contains_key("textGradientFrom") && ["background", "gradientFrom", "pattern", "backgroundImage", "placeholder"].iter().any(|k| m.contains_key(*k)) {
+                    self.err("UI2018", "a text gradient needs a Box without its own fill: put textGradientFrom on a Box that holds only the text, inside the Box that has the background", format!("{ptr}/props"));
+                }
             }
             if self.diags.iter().filter(|d| d.is_error()).count() > errors_before {
                 return;

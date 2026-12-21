@@ -44,7 +44,10 @@ ok(btn.component.props.variant === undefined, "engine tree: a prop value the man
 const doc = pictureDocument(a, { manifest, aspect: W / H });
 const dleft = doc.root.children.find((n) => n.props.background === "#1d4ed8");
 ok(doc.root.props.positioned === true && doc.root.props.ratio === 2 && dleft.props.x === 10 && dleft.props.w === 35, "document: a positioned frame with the picture's shape, cards placed in percent");
-ok(dleft.children[0].children[0].name === "Heading" && dleft.children[0].children[0].props.level === 2, "document: the heading component sits in a placed Box, its level from the font size");
+{
+  const hb = dleft.children[0];
+  ok(hb.props.textScale > 0 && hb.children[0].kind === "text", "document: a heading with a measured size stays plain text in a placed Box, which carries the size (the Heading component would draw its own)");
+}
 ok(doc.root.children[1].props.gradientFrom && doc.root.children[1].props.gradientAngle === 90, "document: the gradient is Box gradient props");
 const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "agui-picture-")), "doc.json");
 fs.writeFileSync(f, JSON.stringify(doc));
@@ -111,6 +114,48 @@ ok(bb.status === 0, "boxes that are off the picture, too small or outside their 
   const band = dh.root.children[0].props;
   ok(band.pattern === "hatch" && band.patternColor === "#c9c2b0", `document: a hatch band keeps pattern and colour (${JSON.stringify(band)})`);
   ok(dh.root.children[1].props.pattern === undefined, "document: an unknown pattern is dropped");
+}
+
+// tilt, dashed outline, unequal corners, cut edge, glow, blur, streaks and gradient letters from the analysis, and the document compiles
+{
+  const an = { regions: [
+    { id: "sticker", box: { x: 5, y: 5, w: 20, h: 20 }, style: { background: "#d4ea8c", rotate: -8.26, skewX: 4, radius: "large", shadow: "diffuse" }, items: [{ kind: "text", text: "For agro", box: { x: 7, y: 10, w: 10, h: 5 }, style: { textColor: "#1a3a1a", fontSize: 20, fontWeight: 700 } }] },
+    { id: "panel", box: { x: 30, y: 5, w: 30, h: 30 }, style: { border: "1px #333333", borderStyle: "dashed", radius: "large", corners: { tl: "large", tr: "none", br: "large", bl: "large" }, shadow: "glow", shadowColor: "#22C55E", blur: 2, backdropBlur: 12 }, items: [] },
+    { id: "footer", box: { x: 0, y: 60, w: 100, h: 40 }, style: { background: "#0f141b", shape: "vcutTop", shapeDepth: 25, pattern: "streaks", patternColor: "#7aa7ff" }, items: [{ kind: "text", text: "Mindora", box: { x: 5, y: 80, w: 50, h: 15 }, style: { fontSize: 200, fontWeight: 700, textGradient: { from: "#FFFFFF", to: "#666666", angle: 180 } } }] },
+    { id: "bad", box: { x: 70, y: 5, w: 20, h: 20 }, style: { rotate: 999, skewX: "x", shape: "star", borderStyle: "wavy", pattern: "bricks", corners: { tl: "huge" } }, items: [] },
+  ] };
+  const a9 = pixelFills(an, () => [255, 255, 255], 200, 100);
+  const d9 = pictureDocument(a9, { manifest, aspect: 2 });
+  const [sticker, panel, footer, bad] = d9.root.children.map((c) => c.props);
+  ok(sticker.rotate === -8.3 && sticker.skewX === 4 && sticker.shadow === "soft", `tilt and soft shadow (${JSON.stringify([sticker.rotate, sticker.skewX, sticker.shadow])})`);
+  ok(panel.borderStyle === "dashed" && panel.radiusTopRight === "none" && panel.radiusTopLeft === "xl" && panel.shadow === "glow" && panel.shadowColor === "#22c55e" && panel.blur === 2 && panel.backdropBlur === 12, `dashed outline, corners, glow, blur (${JSON.stringify(panel)})`);
+  ok(footer.shape === "vcutTop" && footer.shapeDepth === 25 && footer.pattern === "streaks" && footer.patternColor === "#7aa7ff", "cut edge and streaks");
+  const word = JSON.stringify(d9).match(/"textGradientFrom":"#ffffff","textGradientTo":"#666666","textGradientAngle":180/);
+  ok(!!word, "gradient letters sit in their own Box");
+  ok(bad.rotate === 180 && bad.skewX === undefined && bad.shape === undefined && bad.borderStyle === undefined && bad.pattern === undefined && bad.radiusTopLeft === undefined, `nonsense is clamped or dropped (${JSON.stringify(bad)})`);
+  {
+    const a10 = { regions: [
+      { id: "hero", box: { x: 5, y: 10, w: 50, h: 50 }, style: { background: "#c5ef74", outline: [[0, 0], [100, 0], [100, 60], [70, 100], [0, 100]], outlineRound: 6 }, items: [] },
+      { id: "tri", box: { x: 60, y: 10, w: 10, h: 10 }, style: { background: "#c5ef74", outline: [{ x: 50, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }] }, items: [] },
+      { id: "bad", box: { x: 70, y: 60, w: 10, h: 10 }, style: { outline: [[0, 0], [100, 0]] }, items: [] },
+    ] };
+    const d10 = pictureDocument(pixelFills(a10, () => [255, 255, 255], 200, 100), { manifest, aspect: 2 });
+    const [hero, tri, bad2] = d10.root.children.map((c) => c.props);
+    ok(JSON.stringify(hero.outline) === JSON.stringify([0, 0, 100, 0, 100, 60, 70, 100, 0, 100]) && hero.outlineRound === 6, "outline from point pairs, with round corners");
+    ok(JSON.stringify(tri.outline) === JSON.stringify([50, 0, 100, 100, 0, 100]), "outline from {x, y} points (a triangle)");
+    ok(bad2.outline === undefined, "two points are not an outline");
+    const f10 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "agui-picture-")), "doc.json");
+    fs.writeFileSync(f10, JSON.stringify(d10));
+    ok(spawnSync(path.join(root, "target/release/agui"), ["check", f10, "--registry", path.join(root, "vendor/solidui/manifest.json")], { encoding: "utf8" }).status === 0, "the outline document compiles");
+    ok(/polygon\(/.test(pictureTree(pixelFills(a10, () => [255, 255, 255], 200, 100), { manifest }).children[0].style.clipPath || ""), "engine tree: outline is a clip-path");
+  }
+  const f9 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "agui-picture-")), "doc.json");
+  fs.writeFileSync(f9, JSON.stringify(d9));
+  const r9 = spawnSync(path.join(root, "target/release/agui"), ["check", f9, "--registry", path.join(root, "vendor/solidui/manifest.json")], { encoding: "utf8" });
+  ok(r9.status === 0, "the whole document compiles: " + (r9.stdout + r9.stderr).slice(0, 300));
+  const t9 = pictureTree(a9, { manifest });
+  const st = t9.children.find((n) => n.style?.transform)?.style;
+  ok(st && /rotate\(-8\.26deg\)/.test(st.transform) && /skewX\(4deg\)/.test(st.transform), "engine tree: the tilt is a transform");
 }
 
 console.log(fails ? `${fails} failed` : "all passed");

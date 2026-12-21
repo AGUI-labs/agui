@@ -31,6 +31,10 @@
           ],
           "type": "string"
         },
+        "backdropBlur": {
+          "description": "Blur what is behind this Box, 0 to 40 pixels (frosted glass). Use with a semi transparent background such as #ffffff99.",
+          "type": "number"
+        },
         "background": {
           "description": "Fill. A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
           "type": "string"
@@ -38,6 +42,10 @@
         "backgroundImage": {
           "description": "An https address of a picture drawn behind the children, covering the Box. Use only when the user gave an address.",
           "type": "string"
+        },
+        "blur": {
+          "description": "Blur this Box and its children, 0 to 40 pixels (an out of focus panel or light).",
+          "type": "number"
         },
         "border": {
           "description": "Outline: none, thin (1px), medium (2px).",
@@ -50,6 +58,15 @@
         },
         "borderColor": {
           "description": "Outline colour, default border. A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
+          "type": "string"
+        },
+        "borderStyle": {
+          "description": "Line style of the outline (needs border thin or medium). dashed for a dashed panel.",
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ],
           "type": "string"
         },
         "bottom": {
@@ -253,12 +270,25 @@
           ],
           "type": "string"
         },
+        "nowrap": {
+          "description": "Keep the words in this Box on one line (a button label, a menu link, a chip). Without it long words wrap when the Box is narrow.",
+          "type": "boolean"
+        },
         "onAccent": {
           "description": "The text colour on the accent colour (for example the label of a primary button). A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
           "type": "string"
         },
         "opacity": {
           "description": "0 to 1.",
+          "type": "number"
+        },
+        "outline": {
+          "description": "Cut this Box to any outline: the corner points of the shape as a flat list of percents of the Box, [x1, y1, x2, y2, ...], 3 to 40 points, going round once (0 0 is the top left, 100 100 the bottom right). For a panel with a notch, a tilted edge, a triangle, an L shape or a blob; add outlineRound to soften the corners. Outside the outline the Box is empty, so what is behind shows. Wins over shape.",
+          "items": "number",
+          "type": "array"
+        },
+        "outlineRound": {
+          "description": "Rounds every corner of outline, 0 to 30 (percent of the Box's size). 0 keeps sharp corners.",
           "type": "number"
         },
         "overflow": {
@@ -307,11 +337,14 @@
           "type": "string"
         },
         "pattern": {
-          "description": "A fine repeating pattern drawn over the fill: hatch (diagonal lines), dots, or grid. Use when the picture shows a striped or dotted band.",
+          "description": "A fine repeating pattern drawn over the fill: hatch (diagonal lines), dots, grid, streaks (soft vertical beams of light), stripes (fine vertical lines) or lines (fine horizontal lines). Use when the picture shows a striped, dotted, gridded or streaked background.",
           "enum": [
             "hatch",
             "dots",
-            "grid"
+            "grid",
+            "streaks",
+            "stripes",
+            "lines"
           ],
           "type": "string"
         },
@@ -346,12 +379,64 @@
           ],
           "type": "string"
         },
+        "radiusBottomLeft": {
+          "description": "Rounding of the bottom left corner only.",
+          "enum": [
+            "none",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "full"
+          ],
+          "type": "string"
+        },
+        "radiusBottomRight": {
+          "description": "Rounding of the bottom right corner only.",
+          "enum": [
+            "none",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "full"
+          ],
+          "type": "string"
+        },
+        "radiusTopLeft": {
+          "description": "Rounding of the top left corner only (after radius). For a shape with unequal corners.",
+          "enum": [
+            "none",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "full"
+          ],
+          "type": "string"
+        },
+        "radiusTopRight": {
+          "description": "Rounding of the top right corner only.",
+          "enum": [
+            "none",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "full"
+          ],
+          "type": "string"
+        },
         "ratio": {
           "description": "Fixed shape as width divided by height, from 0.1 to 10 (a 1200 by 800 picture is 1.5). Use on a frame whose height should follow its width.",
           "type": "number"
         },
         "right": {
           "description": "Distance of its right edge from the right of the parent frame, in percent of the parent's width. With x and w, x and w win.",
+          "type": "number"
+        },
+        "rotate": {
+          "description": "Tilt this Box by this many degrees, -180 to 180 (positive turns clockwise). For a sticker, a tilted card or a rotated label the picture shows. Children turn with it.",
           "type": "number"
         },
         "rowSpan": {
@@ -364,12 +449,44 @@
             "none",
             "sm",
             "md",
-            "lg"
+            "lg",
+            "xl",
+            "soft",
+            "glow"
           ],
           "type": "string"
         },
+        "shadowColor": {
+          "description": "Colour of a glow: used with shadow glow, a soft halo around the Box in this colour. A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
+          "type": "string"
+        },
+        "shape": {
+          "description": "Cut the edge of this Box into a shape: vcutTop / vcutBottom (a V notch with curved shoulders in the top or bottom edge), waveTop / waveBottom, slantTop / slantBottom (a diagonal edge), archTop (a curved top). The cut part is empty, so what is behind shows. Use shapeDepth for how deep.",
+          "enum": [
+            "vcutTop",
+            "vcutBottom",
+            "waveTop",
+            "waveBottom",
+            "slantTop",
+            "slantBottom",
+            "archTop"
+          ],
+          "type": "string"
+        },
+        "shapeDepth": {
+          "description": "How deep the shape cut goes, in percent of the Box's height, 1 to 60. Default 12.",
+          "type": "number"
+        },
         "shrink": {
           "description": "Inside a row or column Box: 0 keeps its size, 1 lets it shrink.",
+          "type": "number"
+        },
+        "skewX": {
+          "description": "Slant this Box sideways, -60 to 60 degrees.",
+          "type": "number"
+        },
+        "skewY": {
+          "description": "Slant this Box up or down, -60 to 60 degrees.",
           "type": "number"
         },
         "span": {
@@ -383,6 +500,18 @@
             "center",
             "end"
           ],
+          "type": "string"
+        },
+        "textGradientAngle": {
+          "description": "Direction of the text gradient in degrees, 0 to 360 (180 is top to bottom, the default).",
+          "type": "number"
+        },
+        "textGradientFrom": {
+          "description": "Fill the TEXT inside this Box with a gradient (needs textGradientTo): start colour. Put it on a Box that holds only the text and has no fill of its own. A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
+          "type": "string"
+        },
+        "textGradientTo": {
+          "description": "End colour of the text gradient. Same values as textGradientFrom.",
           "type": "string"
         },
         "textScale": {

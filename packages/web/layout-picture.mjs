@@ -104,6 +104,20 @@ function cleanBox(b) {
   w = Math.min(100 - x, w); h = Math.min(100 - y, h); // inside the picture
   return w >= 0.2 && h >= 0.2 ? { x, y, w, h } : null;
 }
+/** The look a picture's part has beyond fill, corners and thin shadow, as CSS for the engine's DOM: tilt, dashed outline, wide or glowing shadow, blur. */
+function extraCss(st, style = {}) {
+  const o = {};
+  if (st.shadow === "diffuse") o.boxShadow = "0 24px 48px -12px rgba(0,0,0,.28)"; else if (st.shadow === "glow") o.boxShadow = `0 0 36px 6px ${hex(st.shadowColor) || "rgba(99,102,241,.45)"}`;
+  if (style.border && /^(dashed|dotted)$/.test(st.borderStyle || "")) o.border = style.border.replace("solid", st.borderStyle);
+  const tf = [Number.isFinite(st.rotate) && `rotate(${st.rotate}deg)`, Number.isFinite(st.skewX) && `skewX(${st.skewX}deg)`, Number.isFinite(st.skewY) && `skewY(${st.skewY}deg)`].filter(Boolean);
+  if (tf.length) o.transform = tf.join(" ");
+  const ol = outlineOf(st.outline);
+  if (ol) { const pts = []; for (let i = 0; i < ol.length; i += 2) pts.push(`${ol[i]}% ${ol[i + 1]}%`); o.clipPath = `polygon(${pts.join(",")})`; }
+  if (Number.isFinite(st.blur) && st.blur > 0) o.filter = `blur(${Math.min(40, st.blur)}px)`;
+  if (Number.isFinite(st.backdropBlur) && st.backdropBlur > 0) o.backdropFilter = `blur(${Math.min(40, st.backdropBlur)}px)`;
+  return o;
+}
+
 /** Boxes inside the picture, no box without a size, and a region's box grown to hold everything placed in it (a region the model drew too small). Returns a copy. */
 export function tidyAnalysis(a) {
   const copy = JSON.parse(JSON.stringify(a || {}));
@@ -150,6 +164,7 @@ export function pictureTree(a0, { aspect = 1, manifest = null, fontFamily = "sys
     if (RAD[st.radius]) style.borderRadius = RAD[st.radius] + "px";
     if (st.shadow === "soft") style.boxShadow = "0 2px 8px rgba(0,0,0,.12)"; else if (st.shadow === "strong") style.boxShadow = "0 8px 24px rgba(0,0,0,.25)";
     if (typeof st.border === "string" && st.border !== "none") style.border = "1px solid " + (st.border.match(/#[0-9a-f]{3,8}/i)?.[0] || "#ddd");
+    Object.assign(style, extraCss(st, style));
     const behind = (style.background && !style.background.startsWith("linear") ? style.background : fillBase(measured && !TEXTY.has(kind) ? it.fill : null)) || under;
     const readable = (c) => (contrast(c, behind) < 3 ? ((lum(behind) ?? 1) > 0.4 ? "#111111" : "#ffffff") : c);
     if (hex(st.textColor)) style.color = readable(hex(st.textColor));
@@ -178,6 +193,7 @@ export function pictureTree(a0, { aspect = 1, manifest = null, fontFamily = "sys
   function region(r, p, under) {
     const b = r.box, noKids = !(r.items || []).length && !(r.regions || []).length;
     const me = b ? { id: "n" + id++, style: { background: fillCss(r.fill) || hex(r.style?.background) || (noKids ? "#e5e7eb" : "transparent"), borderRadius: (RAD[r.style?.radius] || 0) + "px", boxShadow: r.style?.shadow === "soft" ? "0 2px 8px rgba(0,0,0,.12)" : r.style?.shadow === "strong" ? "0 8px 24px rgba(0,0,0,.25)" : "none", ...(typeof r.style?.border === "string" && r.style.border !== "none" ? { border: "1px solid " + (r.style.border.match(/#[0-9a-f]{3,8}/i)?.[0] || "#ddd") } : {}) }, layout: rel(b, p), children: [] } : null;
+    if (me) Object.assign(me.style, extraCss(r.style || {}, me.style));
     const q = b || p, host = me || { children: [] }, here = fillBase(r.fill) || hex(r.style?.background) || under;
     for (const it of r.items || []) { const x = item(it, q, here); if (x) host.children.push(x); }
     for (const s of r.regions || []) { const x = region(s, q, here); if (x) host.children.push(x); }
@@ -197,6 +213,14 @@ export function pictureTree(a0, { aspect = 1, manifest = null, fontFamily = "sys
 const near = (list, v) => list.reduce((a, b) => (Math.abs(b[1] - v) < Math.abs(a[1] - v) ? b : a))[0];
 const SIZES = [["xs", 12], ["sm", 14], ["md", 16], ["lg", 18], ["xl", 20], ["2xl", 24], ["3xl", 30], ["4xl", 36], ["5xl", 48], ["6xl", 60], ["7xl", 72]];
 const WEIGHTS = [["light", 300], ["normal", 400], ["medium", 500], ["semibold", 600], ["bold", 700], ["extrabold", 800]];
+/** An outline from the analysis: points as [[x, y], ...] or {x, y} objects or a flat list, percents of the part's own box. A flat list for the Box, or null when it is not 3 to 40 usable points. */
+function outlineOf(v) {
+  if (!Array.isArray(v)) return null;
+  const flat = v.every((q) => Array.isArray(q)) ? v.flat() : v.every((q) => q && typeof q === "object" && !Array.isArray(q)) ? v.flatMap((q) => [q.x, q.y]) : v;
+  if (flat.length < 6 || flat.length > 80 || flat.length % 2 || !flat.every((n) => Number.isFinite(n))) return null;
+  return flat.map((n) => Math.round(Math.max(-20, Math.min(120, n)) * 100) / 100);
+}
+const SHAPES = new Set(["vcutTop", "vcutBottom", "waveTop", "waveBottom", "slantTop", "slantBottom", "archTop"]);
 const RADII = { small: "sm", medium: "md", large: "xl", pill: "full" };
 const pct = (v) => Math.round(v * 100) / 100;
 
@@ -213,7 +237,7 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
       else out.background = f.color;
     } else if (hex(st.background)) out.background = hex(st.background).toLowerCase();
     // a striped, dotted or gridded band the model saw: a pattern over the fill
-    if (/^(hatch|dots|grid)$/.test(st.pattern || "")) { out.pattern = st.pattern; if (hex(st.patternColor)) out.patternColor = hex(st.patternColor).toLowerCase(); }
+    if (/^(hatch|dots|grid|streaks|stripes|lines)$/.test(st.pattern || "")) { out.pattern = st.pattern; if (hex(st.patternColor)) out.patternColor = hex(st.patternColor).toLowerCase(); }
     return out;
   };
   // Text scales with the frame: the analysis gives sizes as if the picture were 1200 wide, so a size is fontSize/12 percent of the picture width;
@@ -221,8 +245,23 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
   const look = (st, kind, fw = 1) => {
     const o = {};
     if (RADII[st.radius]) o.radius = RADII[st.radius];
-    if (st.shadow === "soft") o.shadow = "md"; else if (st.shadow === "strong") o.shadow = "lg";
-    if (typeof st.border === "string" && st.border !== "none") { o.border = "thin"; const c = st.border.match(/#[0-9a-f]{3,8}/i)?.[0]; if (c) o.borderColor = c.toLowerCase(); }
+    if (st.shadow === "soft") o.shadow = "md"; else if (st.shadow === "strong") o.shadow = "lg"; else if (st.shadow === "diffuse") o.shadow = "soft";
+    else if (st.shadow === "glow") { o.shadow = "glow"; if (hex(st.shadowColor)) o.shadowColor = hex(st.shadowColor).toLowerCase(); }
+    if (typeof st.border === "string" && st.border !== "none") { o.border = "thin"; const c = st.border.match(/#[0-9a-f]{3,8}/i)?.[0]; if (c) o.borderColor = c.toLowerCase(); if (/^(dashed|dotted)$/.test(st.borderStyle || "")) o.borderStyle = st.borderStyle; }
+    // a tilted or slanted box, unequal corners, a cut edge, a blur: only what the picture shows, as numbers and names the language checks
+    const deg = (v, lim) => (Number.isFinite(v) ? Math.max(-lim, Math.min(lim, Math.round(v * 10) / 10)) : null);
+    if (deg(st.rotate, 180) !== null && st.rotate !== 0) o.rotate = deg(st.rotate, 180);
+    if (deg(st.skewX, 60) !== null && st.skewX !== 0) o.skewX = deg(st.skewX, 60);
+    if (deg(st.skewY, 60) !== null && st.skewY !== 0) o.skewY = deg(st.skewY, 60);
+    if (st.corners && typeof st.corners === "object") {
+      const cr = { none: "none", ...RADII };
+      for (const [k, prop] of [["tl", "radiusTopLeft"], ["tr", "radiusTopRight"], ["br", "radiusBottomRight"], ["bl", "radiusBottomLeft"]]) if (cr[st.corners[k]]) o[prop] = cr[st.corners[k]];
+    }
+    const ol = outlineOf(st.outline);
+    if (ol) { o.outline = ol; if (Number.isFinite(st.outlineRound) && st.outlineRound > 0) o.outlineRound = Math.min(30, st.outlineRound); }
+    else if (SHAPES.has(st.shape)) { o.shape = st.shape; if (Number.isFinite(st.shapeDepth)) o.shapeDepth = Math.max(1, Math.min(60, st.shapeDepth)); }
+    if (Number.isFinite(st.blur) && st.blur > 0) o.blur = Math.min(40, st.blur);
+    if (Number.isFinite(st.backdropBlur) && st.backdropBlur > 0) o.backdropBlur = Math.min(40, st.backdropBlur);
     if (st.fontSize) o.textScale = Math.min(30, Math.max(0.2, Math.round((st.fontSize / 12 / Math.max(fw, 0.05)) * 100) / 100));
     if (st.fontWeight) o.weight = near(WEIGHTS, st.fontWeight);
     if (/^(serif|mono)$/.test(st.fontFamily || "")) o.font = st.fontFamily;
@@ -247,9 +286,18 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
     props.justify = "center";
     props.align = centred ? "center" : st.textAlign === "end" ? "end" : "start";
     if (st.textAlign) props.textAlign = st.textAlign;
+    // a label that is one line in the picture stays one line here (fonts differ a little, a wrap would break the part)
+    const boxPx = (b.h / 100) * (1200 / aspect), oneLine = st.fontSize && boxPx < st.fontSize * 1.3 * 1.8;
+    if (/^(button|link|badge|tabs|select|input|label|chip|tag|breadcrumb|metric)$/.test(kind) || (it.text && !/\n/.test(it.text) && String(it.text).length < 40 && oneLine && st.fontSize <= 24 && !/^heading$/.test(kind))) props.nowrap = true;
     const node = { kind: "component", name: "Box", key: "i" + key++, props };
     let comp = manifest ? componentNode(it, manifest) : null;
     if (comp?.name === "Card" && !(typeof st.border === "string" && st.border !== "none")) comp = null; // see above
+    // A Badge draws its own small pill: a sticker the picture shows as a big circle, a tilted square or a coloured chip would lose its shape, size and colour.
+    // Such a part stays a Box (with the picture's fill, corners and tilt) holding the words.
+    // Heading, Text and Label draw their own font size, weight and leading: the picture's size (a 64 px headline, a light 12 px caption) cannot be put on them
+    // from a document, so words with a measured size stay plain text in the Box, which carries the picture's size, weight and font.
+    if (comp && ["Heading", "Text", "Label"].includes(comp.name) && st.fontSize && it.text) comp = null;
+    if (comp?.name === "Badge" && (Number.isFinite(st.rotate) || hex(st.background) || (it.fill && it.fill.type === "solid") || (b.h * 0.75 > 5 && b.w / Math.max(b.h, 0.1) < 3))) comp = null;
     if (comp) {
       // The registry's component draws its own box, so the picture's fill, corners and border cannot be put on it from a document:
       // the closest variant is chosen instead, and the Box only places it. Heading and Text have no box of their own and keep the picture's type.
@@ -276,7 +324,12 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
       node.children = [{ kind: "component", name: comp.name, ...(Object.keys(comp.props).length ? { props: comp.props } : {}) }];
     } else if (PIC.has(kind)) {
       props.placeholder = placeholderOf(kind);
-    } else if (it.text) node.children = [{ kind: "text", value: String(it.text) }];
+    } else if (it.text) {
+      // gradient letters: the Box that holds the text carries no fill, so the gradient sits in a Box of its own inside the filled one
+      const tg = st.textGradient, a = hex(tg?.from), z = hex(tg?.to);
+      if (a && z) node.children = [{ kind: "component", name: "Box", props: { textGradientFrom: a.toLowerCase(), textGradientTo: z.toLowerCase(), ...(Number.isFinite(tg.angle) ? { textGradientAngle: Math.max(0, Math.min(360, tg.angle)) } : {}) }, children: [{ kind: "text", value: String(it.text) }] }];
+      else node.children = [{ kind: "text", value: String(it.text) }];
+    }
     return node;
   }
   function region(r, p, under, fw = 1) {
