@@ -692,7 +692,7 @@ impl<'a> Ctx<'a> {
                         self.diags.push(Diagnostic::warning("UI2021", format!("Box '{k}' has no effect: the registry '{}' does not say how its components are recoloured", self.reg.id), format!("{ptr}/props/{k}")).with_hint(json!({"fix": "use background and color on plain Boxes, or a registry with hooks"})));
                     }
                 }
-                if m.contains_key("gradientFrom") != m.contains_key("gradientTo") {
+                if m.contains_key("gradientFrom") != m.contains_key("gradientTo") || (m.contains_key("gradientVia") && !m.contains_key("gradientFrom")) {
                     self.err("UI2018", "gradientFrom and gradientTo go together", format!("{ptr}/props"));
                 }
             }

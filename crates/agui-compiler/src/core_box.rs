@@ -93,6 +93,9 @@ pub fn box_definition() -> Value {
         props.insert("gradientFrom".into(), json!({"type": "string", "description": format!("Start colour of a gradient fill (needs gradientTo). {colors}")}));
         props.insert("gradientTo".into(), json!({"type": "string", "description": "End colour of a gradient fill. Same values as gradientFrom."}));
         props.insert("gradientAngle".into(), json!({"type": "number", "description": "Gradient direction in degrees, 0 to 360 (180 is top to bottom, 90 is left to right). Default 180."}));
+        props.insert("gradientVia".into(), json!({"type": "string", "description": "A middle colour between gradientFrom and gradientTo, for a picture whose gradient has three colours. Same values as gradientFrom. Needs both ends."}));
+        props.insert("pattern".into(), json!({"type": "string", "enum": ["hatch", "dots", "grid"], "description": "A fine repeating pattern drawn over the fill: hatch (diagonal lines), dots, or grid. Use when the picture shows a striped or dotted band."}));
+        props.insert("patternColor".into(), json!({"type": "string", "description": format!("Colour of the pattern lines or dots. Default a soft grey. {colors}")}));
         props.insert("backgroundImage".into(), json!({"type": "string", "description": "An https address of a picture drawn behind the children, covering the Box. Use only when the user gave an address."}));
         props.insert("accent".into(), json!({"type": "string", "description": format!("Recolour the registry components inside this Box (buttons, switches...) to this main-action colour, keeping their behaviour. Use it when a picture or the user shows a button in its own colour. {colors}")}));
         props.insert("onAccent".into(), json!({"type": "string", "description": format!("The text colour on the accent colour (for example the label of a primary button). {colors}")}));
@@ -106,6 +109,7 @@ pub fn box_definition() -> Value {
         props.insert("weight".into(), json!({"type": "string", "enum": ["light", "normal", "medium", "semibold", "bold", "extrabold"], "description": "Text weight for everything inside: light 300, normal 400, medium 500, semibold 600, bold 700, extrabold 800."}));
         props.insert("lineHeight".into(), json!({"type": "string", "enum": ["tight", "normal", "relaxed"], "description": "Line spacing for text inside: tight 1.1 (big headlines), normal 1.5, relaxed 1.75."}));
         props.insert("letterSpacing".into(), json!({"type": "string", "enum": ["tight", "normal", "wide"], "description": "Letter spacing for text inside: tight -0.03em (big headlines), wide 0.05em (small caps labels)."}));
+        props.insert("font".into(), json!({"type": "string", "enum": ["sans", "serif", "mono"], "description": "Typeface for everything inside: sans (the theme's), serif (for editorial headlines), mono (code, numbers). Use serif when the picture's headings have serifs."}));
         props.insert("textAlign".into(), json!({"type": "string", "enum": ["start", "center", "end"], "description": "Text alignment for everything inside."}));
         props.insert("aspect".into(), json!({"type": "string", "enum": ["1/1", "4/3", "3/2", "16/9", "21/9"], "description": "Fixed shape (width over height)."}));
         props.insert("placeholder".into(), json!({"type": "string", "enum": PLACEHOLDERS, "description": "Draw a quiet filled shape of this kind where a photo, chart, avatar, app screen or logo goes, so the layout keeps its space. Give it a size with width, height or aspect."}));
@@ -135,7 +139,7 @@ pub fn box_definition() -> Value {
 /// One problem with the value of a prop, as (prop name, message), or None.
 pub fn value_problem(name: &str, v: &Value) -> Option<String> {
     match name {
-        "background" | "gradientFrom" | "gradientTo" | "color" | "borderColor" | "accent" | "onAccent" => match v.as_str() {
+        "background" | "gradientFrom" | "gradientTo" | "gradientVia" | "patternColor" | "color" | "borderColor" | "accent" | "onAccent" => match v.as_str() {
             Some(s) if color_css(s).is_some() => None,
             _ => Some(format!("'{}' is not a colour. Use a theme name ({}) or #rgb, #rrggbb, #rrggbbaa", show(v), COLORS.iter().map(|(k, _)| *k).collect::<Vec<_>>().join(", "))),
         },
@@ -199,7 +203,7 @@ fn tone(p: &Map<String, Value>) -> Option<&'static str> {
     if s(p, "gradientFrom").is_none() && matches!(s(p, "background"), Some("base" | "surface" | "surface2" | "surface3")) {
         return Some("theme");
     }
-    let ends: Vec<&str> = if s(p, "gradientFrom").is_some() { vec![s(p, "gradientFrom")?, s(p, "gradientTo")?] } else { vec![s(p, "background")?] };
+    let ends: Vec<&str> = if s(p, "gradientFrom").is_some() { let mut v = vec![s(p, "gradientFrom")?]; if let Some(m) = s(p, "gradientVia") { v.push(m); } v.push(s(p, "gradientTo")?); v } else { vec![s(p, "background")?] };
     let mut total = 0.0;
     for c in &ends {
         total += match *c {
@@ -365,12 +369,25 @@ pub fn expand_box(inst: &Map<String, Value>, hooks: &std::collections::BTreeMap<
 
     // ---- look ----
     let angle = n(p, "gradientAngle").unwrap_or(180.0);
+    // the pattern is a layer over the fill: the fill goes last, so a colour is allowed there
+    let pat = s(p, "pattern").map(|k| {
+        let c = s(p, "patternColor").and_then(color_css).unwrap_or_else(|| "rgba(128,128,128,0.35)".into());
+        match k {
+            "dots" => format!("radial-gradient({c} 1px,transparent 1.5px) 0 0/10px 10px"),
+            "grid" => format!("linear-gradient({c} 1px,transparent 1px) 0 0/12px 12px,linear-gradient(90deg,{c} 1px,transparent 1px) 0 0/12px 12px"),
+            _ => format!("linear-gradient(45deg,{c} 25%,transparent 25%,transparent 50%,{c} 50%,{c} 75%,transparent 75%) 0 0/8px 8px"),
+        }
+    });
+    let over = pat.map(|l| format!("{l},")).unwrap_or_default();
     if let (Some(a), Some(b)) = (s(p, "gradientFrom").and_then(color_css), s(p, "gradientTo").and_then(color_css)) {
-        look.push(format!("background:linear-gradient({}deg,{a},{b})", num(angle)));
+        let mid = s(p, "gradientVia").and_then(color_css).map(|m| format!("{m},")).unwrap_or_default();
+        look.push(format!("background:{over}linear-gradient({}deg,{a},{mid}{b})", num(angle)));
     } else if let Some(c) = s(p, "background").and_then(color_css) {
-        look.push(format!("background:{c}"));
+        look.push(format!("background:{over}{c}"));
     } else if placeholder.is_some() {
-        look.push("background:var(--agui-surface3, #e4e4e7)".into());
+        look.push(format!("background:{over}var(--agui-surface3, #e4e4e7)"));
+    } else if !over.is_empty() {
+        look.push(format!("background:{over}transparent"));
     }
     if let Some(c) = s(p, "color").and_then(color_css) {
         look.push(format!("color:{c}"));
@@ -414,6 +431,13 @@ pub fn expand_box(inst: &Map<String, Value>, hooks: &std::collections::BTreeMap<
     }
     if let Some(v) = s(p, "letterSpacing") {
         look.push(format!("letter-spacing:{}", match v { "tight" => "-0.03em", "wide" => "0.05em", _ => "0" }));
+    }
+    if let Some(v) = s(p, "font") {
+        look.push(format!("font-family:{}", match v {
+            "serif" => "ui-serif,Georgia,Cambria,'Times New Roman',serif",
+            "mono" => "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace",
+            _ => "var(--agui-font, ui-sans-serif,system-ui,sans-serif)",
+        }));
     }
     if let Some(v) = s(p, "textAlign") {
         look.push(format!("text-align:{v}"));

@@ -5,6 +5,10 @@
         "allow": "any"
       },
       "props": {
+        "accent": {
+          "description": "Recolour the registry components inside this Box (buttons, switches...) to this main-action colour, keeping their behaviour. Use it when a picture or the user shows a button in its own colour. A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
+          "type": "string"
+        },
         "align": {
           "description": "Cross axis: for a row, vertical alignment.",
           "enum": [
@@ -48,6 +52,18 @@
           "description": "Outline colour, default border. A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
           "type": "string"
         },
+        "bottom": {
+          "description": "Distance of its bottom edge from the bottom of the parent frame, in percent of the parent's height. With y and h, y and h win.",
+          "type": "number"
+        },
+        "centerX": {
+          "description": "Centre this Box horizontally: 0 is exactly centred, a positive number moves it right by that percent of the parent's width, a negative one left (instead of x).",
+          "type": "number"
+        },
+        "centerY": {
+          "description": "Centre this Box vertically: 0 is exactly centred, a positive number moves it down by that percent of the parent's height, a negative one up (instead of y).",
+          "type": "number"
+        },
         "color": {
           "description": "Text colour. A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
           "type": "string"
@@ -61,6 +77,15 @@
           "enum": [
             "column",
             "row"
+          ],
+          "type": "string"
+        },
+        "font": {
+          "description": "Typeface for everything inside: sans (the theme's), serif (for editorial headlines), mono (code, numbers). Use serif when the picture's headings have serifs.",
+          "enum": [
+            "sans",
+            "serif",
+            "mono"
           ],
           "type": "string"
         },
@@ -88,8 +113,16 @@
           "description": "End colour of a gradient fill. Same values as gradientFrom.",
           "type": "string"
         },
+        "gradientVia": {
+          "description": "A middle colour between gradientFrom and gradientTo, for a picture whose gradient has three colours. Same values as gradientFrom. Needs both ends.",
+          "type": "string"
+        },
         "grow": {
           "description": "Inside a row or column Box: 1 lets it take the spare space, 0 does not.",
+          "type": "number"
+        },
+        "h": {
+          "description": "Height as percent of the parent frame's height (0 to 100). The parent frame needs a definite height (ratio, height).",
           "type": "number"
         },
         "height": {
@@ -220,6 +253,10 @@
           ],
           "type": "string"
         },
+        "onAccent": {
+          "description": "The text colour on the accent colour (for example the label of a primary button). A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
+          "type": "string"
+        },
         "opacity": {
           "description": "0 to 1.",
           "type": "number"
@@ -269,6 +306,19 @@
           ],
           "type": "string"
         },
+        "pattern": {
+          "description": "A fine repeating pattern drawn over the fill: hatch (diagonal lines), dots, or grid. Use when the picture shows a striped or dotted band.",
+          "enum": [
+            "hatch",
+            "dots",
+            "grid"
+          ],
+          "type": "string"
+        },
+        "patternColor": {
+          "description": "Colour of the pattern lines or dots. Default a soft grey. A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
+          "type": "string"
+        },
         "placeholder": {
           "description": "Draw a quiet filled shape of this kind where a photo, chart, avatar, app screen or logo goes, so the layout keeps its space. Give it a size with width, height or aspect.",
           "enum": [
@@ -279,6 +329,10 @@
             "logo"
           ],
           "type": "string"
+        },
+        "positioned": {
+          "description": "Make this Box the frame for children that use x, y, w, h: a single cell, every child is placed in it (children without coordinates sit at its top left). Give it a shape with width and ratio (or height). A placed Box that has placed children needs this too.",
+          "type": "boolean"
         },
         "radius": {
           "description": "Corner rounding.",
@@ -291,6 +345,14 @@
             "full"
           ],
           "type": "string"
+        },
+        "ratio": {
+          "description": "Fixed shape as width divided by height, from 0.1 to 10 (a 1200 by 800 picture is 1.5). Use on a frame whose height should follow its width.",
+          "type": "number"
+        },
+        "right": {
+          "description": "Distance of its right edge from the right of the parent frame, in percent of the parent's width. With x and w, x and w win.",
+          "type": "number"
         },
         "rowSpan": {
           "description": "Inside a grid Box: how many rows this one takes (1 to 6).",
@@ -323,6 +385,10 @@
           ],
           "type": "string"
         },
+        "textScale": {
+          "description": "Text size that grows and shrinks with the nearest frame (a Box with positioned): the size in percent of that frame's width, from 0.2 to 30 (a 24px line in a 1200px wide picture is 2). Use it for text inside a picture frame so the text keeps its place when the frame is narrow. Without a frame around it, use textSize.",
+          "type": "number"
+        },
         "textSize": {
           "description": "Text size for everything inside (children may set their own).",
           "enum": [
@@ -339,6 +405,10 @@
             "7xl"
           ],
           "type": "string"
+        },
+        "w": {
+          "description": "Width as percent of the parent frame's width (0 to 100). With x and right both set and no w, it stretches between them.",
+          "type": "number"
         },
         "weight": {
           "description": "Text weight for everything inside: light 300, normal 400, medium 500, semibold 600, bold 700, extrabold 800.",
@@ -368,6 +438,18 @@
         "wrap": {
           "description": "Let a row wrap to the next line. Off by default, so an avatar stays beside its text.",
           "type": "boolean"
+        },
+        "x": {
+          "description": "Place this Box by coordinates: distance of its left edge from the left of its parent frame, in percent of the parent's width (0 to 100). Setting any of x, y, right, bottom, w, h, centerX, centerY or z takes it out of the flow.",
+          "type": "number"
+        },
+        "y": {
+          "description": "Distance of its top edge from the top of the parent frame, in percent of the parent's height.",
+          "type": "number"
+        },
+        "z": {
+          "description": "Stacking order of placed Boxes: higher is in front (0 to 100).",
+          "type": "number"
         }
       },
       "semantics": "Layout and look container. Stacks its children in a column (direction row for a row), or a grid with columns. Use it to arrange parts, set widths, backgrounds, rounded corners, shadows, borders and spacing. Wrap a component in a Box to style or place it. Every value is a token or a checked colour, written literally."

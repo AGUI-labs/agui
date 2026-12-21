@@ -87,5 +87,22 @@ ok(bb.status === 0, "boxes that are off the picture, too small or outside their 
   ok(/"shadow":"md"/.test(shadowed), "a visible shadow is kept");
 }
 
+// three-colour gradient and a serif headline: read from pixels and from the analysis, and the document compiles
+{
+  const tri = (x, y) => { const t = x / 200; const stops = t < 0.5 ? [[17, 17, 17], [236, 72, 153], t / 0.5] : [[236, 72, 153], [245, 158, 11], (t - 0.5) / 0.5]; return stops[0].map((v, k) => v + (stops[1][k] - v) * stops[2]); };
+  const a3 = pixelFills({ regions: [{ id: "bg", box: { x: 0, y: 0, w: 100, h: 100 }, items: [{ kind: "heading", text: "Plan your day", box: { x: 10, y: 40, w: 50, h: 10 }, style: { fontSize: 64, fontWeight: 700, fontFamily: "serif", textColor: "#ffffff" }, component: { name: "Heading", props: { text: "Plan your day" } } }] }] }, tri, 200, 100);
+  const fl = a3.regions[0].fill;
+  ok(fl.type === "gradient" && fl.via && fl.angle === 90 && fl.via.startsWith("#e") , `three colours read from pixels: ${JSON.stringify(fl)}`);
+  const d3 = pictureDocument(a3, { manifest, aspect: 2 });
+  const bg = d3.root.children[0];
+  ok(bg.props.gradientVia === fl.via && bg.props.gradientFrom === fl.from, "document: gradientVia carried to the Box");
+  const text = JSON.stringify(d3);
+  ok(/"font":"serif"/.test(text), "document: a serif headline gets font serif");
+  const f3 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "agui-picture-")), "doc.json");
+  fs.writeFileSync(f3, JSON.stringify(d3));
+  const r3 = spawnSync(path.join(root, "target/release/agui"), ["check", f3, "--registry", path.join(root, "vendor/solidui/manifest.json")], { encoding: "utf8" });
+  ok(r3.status === 0, "document with via and font compiles: " + (r3.stdout + r3.stderr).slice(0, 200));
+}
+
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);

@@ -190,3 +190,27 @@ fn accent_with_a_registry_that_has_no_hooks_warns_instead_of_doing_nothing_silen
     let bad = compile(&doc(boxed(json!({"accent": "red-ish"}), json!([text("a")]))), &reg_with_hooks());
     assert!(bad.diagnostics.iter().any(|d| d.code == "UI2018"), "a colour that is not one is refused");
 }
+
+#[test]
+fn font_three_colour_gradient_and_pattern() {
+    let one = |props: Value| styles(boxed(props, json!([text("x")]))).join("|");
+    let code = |props: Value| errors(boxed(props, json!([]))).into_iter().map(|e| e.0).collect::<Vec<_>>();
+    let tone = |props: Value| {
+        let r = compile(&doc(boxed(props, json!([text("x")]))), &reg());
+        r.artifact.unwrap().nodes.iter().find(|n| n.kind == "element").and_then(|n| n.props.get("data-agui-tone").and_then(|v| v.as_str()).map(String::from))
+    };
+    assert!(one(json!({"font": "serif"})).contains("font-family:ui-serif,Georgia"), "serif");
+    assert!(one(json!({"font": "mono"})).contains("ui-monospace"), "mono");
+    let g = one(json!({"gradientFrom": "#111111", "gradientVia": "#ec4899", "gradientTo": "#f59e0b", "gradientAngle": 120}));
+    assert!(g.contains("linear-gradient(120deg,#111111,#ec4899,#f59e0b)"), "three stops in order: {g}");
+    let h = one(json!({"background": "#ffffff", "pattern": "hatch", "patternColor": "#cccccc"}));
+    assert!(h.contains("background:linear-gradient(45deg,#cccccc 25%,transparent 25%,transparent 50%,#cccccc 50%,#cccccc 75%,transparent 75%) 0 0/8px 8px,#ffffff"), "hatch over a colour: {h}");
+    let both = one(json!({"gradientFrom": "#000000", "gradientTo": "#ffffff", "pattern": "dots"}));
+    assert!(both.contains("radial-gradient(") && both.contains("linear-gradient(180deg,#000000,#ffffff)"), "dots over a gradient: {both}");
+    assert!(one(json!({"pattern": "grid"})).contains("background:linear-gradient("), "a pattern alone still draws");
+    assert_eq!(tone(json!({"gradientFrom": "#ffffff", "gradientVia": "#000000", "gradientTo": "#000000"})).as_deref(), Some("onDark"), "the middle colour counts for the tone");
+    assert_eq!(code(json!({"gradientVia": "#ec4899"})), ["UI2018"], "a middle colour needs both ends");
+    assert_eq!(code(json!({"font": "comic"})).len(), 1, "an unknown font is refused");
+    assert_eq!(code(json!({"pattern": "zigzag"})).len(), 1, "an unknown pattern is refused");
+    assert_eq!(code(json!({"gradientFrom": "#000000", "gradientVia": "salmon", "gradientTo": "#ffffff"})), ["UI2018"], "the middle colour is checked like the others");
+}

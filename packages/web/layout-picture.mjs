@@ -45,7 +45,21 @@ function fit(pts) {
     if (!best || res < best[0]) best = [res, ang, ends];
   }
   const [res, ang, ends] = best;
-  return { res, ang, c0: ends.map((e) => e[0]), c1: ends.map((e) => e[1]) };
+  const out = { res, ang, c0: ends.map((e) => e[0]), c1: ends.map((e) => e[1]) };
+  // a gradient with three colours: along the best direction, the middle of the picture is far from the straight line between the ends
+  const r = ang * Math.PI / 180, dx = Math.sin(r), dy = -Math.cos(r);
+  let ts = pts.map(([x, y]) => (x - 0.5) * dx + (y - 0.5) * dy); const lo = Math.min(...ts), span = Math.max(...ts) - lo || 1; ts = ts.map((t) => (t - lo) / span);
+  const band = (a, b) => pts.filter((_, i) => ts[i] >= a && ts[i] <= b).map((p) => p[2]);
+  const [e0, em, e1] = [band(0, 0.12), band(0.42, 0.58), band(0.88, 1)];
+  if (e0.length >= 3 && em.length >= 3 && e1.length >= 3) {
+    const [m0, mm, m1] = [median(e0), median(em), median(e1)], straight = m0.map((v, k) => (v + m1[k]) / 2);
+    if (dist(mm, straight) > 40) {
+      const at = (t) => (t < 0.5 ? m0.map((v, k) => v + (mm[k] - v) * (t / 0.5)) : mm.map((v, k) => v + (m1[k] - v) * ((t - 0.5) / 0.5)));
+      const res3 = Math.sqrt(pts.reduce((acc, p, i) => { const q = at(ts[i]); return acc + ((p[2][0] - q[0]) ** 2 + (p[2][1] - q[1]) ** 2 + (p[2][2] - q[2]) ** 2) / 3; }, 0) / pts.length);
+      if (res3 < res * 0.75) return { res: res3, ang, c0: m0, c1: m1, via: mm };
+    }
+  }
+  return out;
 }
 
 function classify(read, W, H, b, holes, ring, round) {
@@ -55,7 +69,7 @@ function classify(read, W, H, b, holes, ring, round) {
   const cols = pts.map((p) => p[2]), med = median(cols);
   if (cols.filter((c) => dist(c, med) < 26).length / cols.length >= 0.7) return { type: "solid", color: hexc(med) };
   const f = fit(pts);
-  if (f.res < 34 && dist(f.c0, f.c1) > 45) return { type: "gradient", from: hexc(f.c0), to: hexc(f.c1), angle: f.ang };
+  if (f.res < 34 && dist(f.c0, f.c1) > 45) return { type: "gradient", from: hexc(f.c0), to: hexc(f.c1), angle: f.ang, ...(f.via ? { via: hexc(f.via) } : {}) };
   return { type: "photo", color: hexc([0, 1, 2].map((k) => cols.reduce((a, c) => a + c[k], 0) / cols.length)) };
 }
 
@@ -113,7 +127,7 @@ export function tidyAnalysis(a) {
 const hex = (c) => (typeof c === "string" && /^#[0-9a-f]{3,8}$/i.test(c.trim()) ? c.trim() : null);
 const lum = (h) => { const m = /^#([0-9a-f]{6})$/i.exec(h || ""); if (!m) return null; const v = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
 const contrast = (a, b) => { const x = lum(a), y = lum(b); if (x == null || y == null) return 21; const [hi, lo] = x > y ? [x, y] : [y, x]; return (hi + 0.05) / (lo + 0.05); };
-const fillCss = (f) => (!f ? null : f.type === "gradient" ? `linear-gradient(${f.angle}deg, ${f.from}, ${f.to})` : f.color);
+const fillCss = (f) => (!f ? null : f.type === "gradient" ? `linear-gradient(${f.angle}deg, ${f.from}, ${f.via ? f.via + ", " : ""}${f.to})` : f.color);
 const fillBase = (f) => (!f ? null : f.type === "gradient" ? f.from : f.color);
 const RAD = { small: 4, medium: 8, large: 16, pill: 999 };
 const PIC = new Set(["picture", "photo", "image", "logo", "chart", "illustration", "screenshot", "mock", "icon", "avatar", "map", "video", "table"]);
@@ -142,6 +156,7 @@ export function pictureTree(a0, { aspect = 1, manifest = null, fontFamily = "sys
     else if (behind) style.color = (lum(behind) ?? 1) > 0.4 ? "#111111" : "#ffffff";
     if (st.fontSize) style.fontSize = st.fontSize * K + "px";
     if (st.fontWeight) style.fontWeight = st.fontWeight;
+    if (/^(serif|mono)$/.test(st.fontFamily || "")) style.fontFamily = st.fontFamily === "serif" ? "Georgia, serif" : "ui-monospace, monospace";
     style.lineHeight = st.lineHeight === "tight" ? "1.1" : st.lineHeight === "relaxed" ? "1.6" : "1.3";
     if (st.letterSpacing === "tight") style.letterSpacing = "-0.03em";
     if (kind === "button" || kind === "tabs" || kind === "select" || kind === "badge") style.justifyContent = "center";
@@ -194,7 +209,7 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
     const out = {};
     const measured = f && (f.type !== "photo" || PIC.has(kind) || !hex(st.background));
     if (measured && !(own && TEXTY.has(kind))) {
-      if (f.type === "gradient") Object.assign(out, { gradientFrom: f.from, gradientTo: f.to, gradientAngle: f.angle });
+      if (f.type === "gradient") Object.assign(out, { gradientFrom: f.from, gradientTo: f.to, gradientAngle: f.angle, ...(f.via ? { gradientVia: f.via } : {}) });
       else out.background = f.color;
     } else if (hex(st.background)) out.background = hex(st.background).toLowerCase();
     return out;
@@ -208,6 +223,7 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
     if (typeof st.border === "string" && st.border !== "none") { o.border = "thin"; const c = st.border.match(/#[0-9a-f]{3,8}/i)?.[0]; if (c) o.borderColor = c.toLowerCase(); }
     if (st.fontSize) o.textScale = Math.min(30, Math.max(0.2, Math.round((st.fontSize / 12 / Math.max(fw, 0.05)) * 100) / 100));
     if (st.fontWeight) o.weight = near(WEIGHTS, st.fontWeight);
+    if (/^(serif|mono)$/.test(st.fontFamily || "")) o.font = st.fontFamily;
     if (st.lineHeight) o.lineHeight = st.lineHeight === "relaxed" ? "relaxed" : st.lineHeight === "tight" ? "tight" : "normal";
     if (st.letterSpacing) o.letterSpacing = st.letterSpacing === "tight" ? "tight" : st.letterSpacing === "wide" ? "wide" : "normal";
     void kind;
@@ -240,7 +256,7 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
       if (own) {
         const fillHex = /^#[0-9a-f]{6}$/i.test(props.background || props.gradientFrom || "") ? (props.background || props.gradientFrom) : null, L = fillHex ? lum(fillHex) : null;
         const onText = props.color;
-        for (const k of ["background", "gradientFrom", "gradientTo", "gradientAngle", "radius", "border", "borderColor", "shadow", "textSize", "textScale", "weight", "lineHeight", "letterSpacing", "color"]) delete props[k]; // a Box colour is inherited by the control and would turn white-on-dark into dark-on-dark
+        for (const k of ["background", "gradientFrom", "gradientTo", "gradientVia", "gradientAngle", "radius", "border", "borderColor", "shadow", "textSize", "textScale", "weight", "font", "lineHeight", "letterSpacing", "color"]) delete props[k]; // a Box colour is inherited by the control and would turn white-on-dark into dark-on-dark
         const variants = def?.props?.variant?.enum;
         const hooks = manifest?.hooks;
         if (fillHex && hooks?.accent && variants?.includes("primary")) {
@@ -271,14 +287,14 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
     if (!r.box) return kids;
     const props = { ...place(b, p), positioned: true, ...look(st, "region") };
     Object.assign(props, fillProps(r.fill, st, "region", false));
-    delete props.textSize; delete props.textScale; delete props.weight; delete props.lineHeight; delete props.letterSpacing;
+    delete props.textSize; delete props.textScale; delete props.weight; delete props.font; delete props.lineHeight; delete props.letterSpacing;
     if (!kids.length) props.placeholder = "photo";
     return { kind: "component", name: "Box", key: "r" + key++, props, ...(kids.length ? { children: kids } : {}) };
   }
   const P = { x: 0, y: 0, w: 100, h: 100 };
   const pf = a.pageFill;
   const page = (pf && pf.type !== "gradient" && pf.color) || hex(a.page?.background) || "#ffffff";
-  const rootProps = { positioned: true, width: "full", ratio: Math.round(aspect * 1000) / 1000, ...(pf?.type === "gradient" ? { gradientFrom: pf.from, gradientTo: pf.to, gradientAngle: pf.angle } : { background: page.toLowerCase() }) };
+  const rootProps = { positioned: true, width: "full", ratio: Math.round(aspect * 1000) / 1000, ...(pf?.type === "gradient" ? { gradientFrom: pf.from, gradientTo: pf.to, gradientAngle: pf.angle, ...(pf.via ? { gradientVia: pf.via } : {}) } : { background: page.toLowerCase() }) };
   const kids = [];
   for (const r of a.regions || []) { const x = region(r, P, page); if (Array.isArray(x)) kids.push(...x); else if (x) kids.push(x); }
   return { specVersion: "1", root: { kind: "component", name: "Box", key: "page", props: rootProps, children: kids } };
