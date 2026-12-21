@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { LEVELS, PROVIDERS, canReadImages, canReadPdf, textBlock, compactRegistry, expandRegistry, isOpenAIChatModel, listOpenAIModels, pickComponents, describeErrors, extractJson, generate, hasEffort, makeAsk, systemPrompt } from "./src/ai-llm.js";
+import { LEVELS, PROVIDERS, canReadImages, canReadPdf, textBlock, compactRegistry, describeErrors, extractJson, generate, hasEffort, makeAsk, systemPrompt } from "./src/ai-llm.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
@@ -42,30 +42,6 @@ ok(/- Footer:.*columns\*:array of \{title\*:string, links\*:array of \{label\*:s
 ok(!/^- Stack:/m.test(reg) && /^- Column:/m.test(reg), "compactRegistry: the AI is offered Column, not the deprecated Stack");
 const sys = systemPrompt("# Skill text", manifest, "solidui");
 ok(sys.startsWith("# Skill text") && sys.includes('"registry": "solidui"') && sys.includes("- Card:"), "systemPrompt has the skill, the registry id and the components");
-{ // OpenAI: every chat model of the account, nothing else
-  const ids = ["gpt-5.5", "gpt-5", "gpt-5-mini", "gpt-4.1", "gpt-4o", "o3", "o4-mini", "gpt-3.5-turbo", "text-embedding-3-large", "whisper-1", "tts-1", "dall-e-3", "gpt-image-1", "gpt-4o-realtime-preview", "gpt-4o-transcribe", "omni-moderation-latest", "gpt-5-codex", "gpt-5-pro", "babbage-002", "gpt-3.5-turbo-instruct"];
-  ok(isOpenAIChatModel("gpt-5.5") && isOpenAIChatModel("o3") && isOpenAIChatModel("gpt-4.1") && !isOpenAIChatModel("whisper-1") && !isOpenAIChatModel("text-embedding-3-large") && !isOpenAIChatModel("gpt-image-1") && !isOpenAIChatModel("gpt-5-codex"), "isOpenAIChatModel: chat models in, embedding, speech, image and Responses-only models out");
-  let seen;
-  const list = await listOpenAIModels({ key: "sk-test", fetchImpl: async (url, o) => { seen = { url, auth: o.headers.authorization }; return { ok: true, json: async () => ({ data: ids.map((id) => ({ id })) }) }; } });
-  eq(seen, { url: "https://api.openai.com/v1/models", auth: "Bearer sk-test" }, "listOpenAIModels: asks /v1/models with the key as a bearer header");
-  ok(list[0].id === "gpt-5.5" && list.at(-1).id === "gpt-3.5-turbo" && list.every((x) => isOpenAIChatModel(x.id)) && list.length === 9 && list.findIndex((x) => x.id === "gpt-5") < list.findIndex((x) => x.id === "gpt-4.1") && list.findIndex((x) => x.id === "gpt-4.1") < list.findIndex((x) => x.id === "o3"), "listOpenAIModels: newest GPT first, o-series before the oldest, 9 chat models of 20");
-  let msg = ""; try { await listOpenAIModels({ key: "bad", fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({ error: { message: "Incorrect API key" } }) }) }); } catch (e) { msg = e.message; }
-  eq(msg, "Incorrect API key", "listOpenAIModels: a refused key gives the platform's own message");
-  ok(hasEffort("openai", "gpt-6.3-astra") && canReadImages("openai", "gpt-6-luna") && hasEffort("openai", "o3") && hasEffort("openai", "gpt-5.5") && !hasEffort("openai", "gpt-4.1") && !hasEffort("gemini", "gpt-5"), "hasEffort: reasoning_effort for gpt-5 and o-series only");
-}
-{ // a focused prompt: full lines only for what the request needs
-  const f = pickComponents(manifest, "A pricing page with a table of plans and a date picker");
-  ok(f.has("Table") && f.has("DatePicker") && f.has("Button") && f.has("Card") && !f.has("Kanban"), "pickComponents: the base set, plus components the request names");
-  ok(pickComponents(manifest, "show tables").has("Table"), "pickComponents: a plural matches");
-  ok(pickComponents(manifest, "hello", '{"kind":"component","name":"Kanban"}').has("Kanban"), "pickComponents: components of the current document stay in full");
-  const short = compactRegistry(manifest, f), lines = short.split("\n");
-  ok(lines.length === reg.split("\n").length, "focused registry: still one line per component");
-  ok(/^- Kanban: [^.]*\.?( required: [^\n]*)?$/m.test(short) && !/^- Kanban:.*props:/m.test(short) && /^- Table:.* props: /m.test(short), "focused registry: others in one short line, requested ones in full");
-  ok(short.length < reg.length * 0.8, `focused registry is shorter (${short.length} against ${reg.length})`);
-  const focus = new Set(f), more = expandRegistry(manifest, focus, '{"root":{"kind":"component","name":"Kanban"}}');
-  ok(/Full props of components you used/.test(more) && /- Kanban:.* props: /.test(more) && focus.has("Kanban") && expandRegistry(manifest, focus, '{"name":"Kanban"}') === "", "expandRegistry: full line for a used component, once");
-  ok(systemPrompt("S", manifest, "solidui", "", f).includes("described in short") && !systemPrompt("S", manifest, "solidui").includes("described in short"), "systemPrompt: tells the model about short lines only when focused");
-}
 
 // ---- describeErrors
 const txt = describeErrors({ diagnostics: [{ code: "UI2001", severity: "error", message: "Unknown component 'Texxt'", pointer: "/root", hint: { didYouMean: "Text" } }, { code: "UI3010", severity: "warning", message: "w", pointer: "/x" }] });
@@ -103,8 +79,8 @@ const badReport = { ok: false, diagnostics: [{ code: "UI2001", severity: "error"
 }
 
 // ---- platforms and their models
-eq(Object.keys(PROVIDERS), ["anthropic", "openai", "deepseek", "deepseek-direct", "gemini", "ollama"], "platforms: Claude, OpenAI, DeepSeek (TokenHarbor), DeepSeek (own API), Gemini, Ollama");
-ok(Object.values(PROVIDERS).every((p) => p.models.length >= 1 && p.models.every((x) => x.id && x.label)), "every platform has models with an id and a label");
+eq(Object.keys(PROVIDERS), ["anthropic", "openai", "gemini", "ollama"], "platforms: Claude, OpenAI, Gemini, Ollama");
+ok(Object.values(PROVIDERS).every((p) => p.models.length >= 2 && p.models.every((x) => x.id && x.label)), "every platform has models with an id and a label");
 ok(hasEffort("openai", "gpt-5") && hasEffort("openai", "gpt-5-mini") && !hasEffort("openai", "gpt-4.1") && !hasEffort("anthropic", "claude-sonnet-5-5"), "reasoning effort is sent only for GPT-5 models");
 eq(Object.entries(LEVELS).map(([k, v]) => [k, v.fixes]), [["low", 1], ["medium", 3], ["high", 5]], "levels: low 1, medium 3, high 5 automatic fixes");
 
@@ -222,11 +198,11 @@ try {
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   const ANALYSIS = { screen: "marketing", regions: [{ id: "r1", box: { x: 5, y: 5, w: 90, h: 60 }, style: { background: "#eeeeee", radius: "medium" }, items: [{ kind: "heading", text: "Placed title", box: { x: 10, y: 10, w: 50, h: 10 }, style: { textColor: "#111111", fontSize: 36, fontWeight: 700 }, component: { name: "Heading", props: { text: "Placed title" } } }, { kind: "button", text: "Go now", box: { x: 10, y: 40, w: 20, h: 10 }, style: { background: "#111111", textColor: "#ffffff", radius: "pill" }, component: { name: "Button", props: { label: "Go now" } } }] }] };
   let alwaysBad = false; const calls = []; const answers = ["```json\n" + JSON.stringify(BAD) + "\n```", JSON.stringify(GOOD), JSON.stringify({ ...GOOD, root: { ...GOOD.root, props: { title: "Refined card" } } })];
-  let keyLeaks = []; const gcalls = [], ocalls = [], mcalls = [], dcalls = [], hcalls = [];
+  let keyLeaks = []; const gcalls = [], ocalls = [];
   await page.setRequestInterception(true);
   page.on("request", (r) => {
     const h = r.headers();
-    if ((h["x-api-key"] && !r.url().startsWith("https://api.anthropic.com/")) || (h["x-goog-api-key"] && !r.url().startsWith("https://generativelanguage.googleapis.com/")) || (h["authorization"] && /^Bearer sk-openai/.test(h["authorization"]) && !r.url().startsWith("https://api.openai.com/")) || (h["authorization"] && /^Bearer sk-deepseek/.test(h["authorization"]) && !r.url().startsWith("https://api.deepseek.com/")) || (h["authorization"] && /^Bearer thk_live/.test(h["authorization"]) && !r.url().startsWith("https://tokenharbor.ai/"))) keyLeaks.push(r.url());
+    if ((h["x-api-key"] && !r.url().startsWith("https://api.anthropic.com/")) || (h["x-goog-api-key"] && !r.url().startsWith("https://generativelanguage.googleapis.com/")) || (h["authorization"] && /^Bearer sk-openai/.test(h["authorization"]) && !r.url().startsWith("https://api.openai.com/"))) keyLeaks.push(r.url());
     if (r.url().startsWith("https://api.anthropic.com/")) {
       if (r.method() === "OPTIONS") return r.respond({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST" } });
       calls.push({ url: r.url(), key: h["x-api-key"], body: JSON.parse(r.postData()) });
@@ -239,19 +215,8 @@ try {
       const analysing = (gbody.systemInstruction?.parts?.[0]?.text || "").includes("## Registry components");
       return r.respond({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(analysing ? ANALYSIS : GOOD) }] } }] }) });
     }
-    if (r.url().startsWith("https://tokenharbor.ai/")) {
-      if (r.method() === "OPTIONS") return r.respond({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST" } });
-      hcalls.push({ url: r.url(), auth: h["authorization"], body: JSON.parse(r.postData()) });
-      return r.respond({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ choices: [{ message: { content: JSON.stringify(GOOD) } }] }) });
-    }
-    if (r.url().startsWith("https://api.deepseek.com/")) {
-      if (r.method() === "OPTIONS") return r.respond({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST" } });
-      dcalls.push({ url: r.url(), auth: h["authorization"], body: JSON.parse(r.postData()) });
-      return r.respond({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ choices: [{ message: { content: JSON.stringify(GOOD) } }] }) });
-    }
     if (r.url().startsWith("https://api.openai.com/")) {
-      if (r.method() === "OPTIONS") return r.respond({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, GET" } });
-      if (r.method() === "GET" && r.url().endsWith("/v1/models")) { mcalls.push({ auth: h["authorization"] }); return r.respond({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ data: ["gpt-5.5", "gpt-5", "gpt-4.1", "o3", "whisper-1", "text-embedding-3-small", "gpt-image-1"].map((id) => ({ id })) }) }); }
+      if (r.method() === "OPTIONS") return r.respond({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST" } });
       ocalls.push({ url: r.url(), auth: h["authorization"], body: JSON.parse(r.postData()) });
       return r.respond({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ choices: [{ message: { content: JSON.stringify(GOOD) } }] }) });
     }
@@ -263,7 +228,7 @@ try {
   const tabsNow = () => page.$$eval(".ai-tabs button", (b) => b.map((x) => x.textContent + (x.classList.contains("on") ? "*" : "")));
   eq(await tabsNow(), ["Prompt*", "JSON", "Preview"], "three tabs on top: Prompt, JSON, Preview, starting on Prompt");
   // the composer: platform and model dropdowns, send button
-  eq(await page.$$eval(".ai-prov option", (o) => o.map((x) => x.textContent)), ["Claude", "OpenAI", "DeepSeek (TokenHarbor)", "DeepSeek (own API)", "Gemini", "Ollama (local)"], "platform dropdown: Claude, OpenAI, both DeepSeek routes, Gemini, Ollama");
+  eq(await page.$$eval(".ai-prov option", (o) => o.map((x) => x.textContent)), ["Claude", "OpenAI", "Gemini", "Ollama (local)"], "platform dropdown: Claude, OpenAI, Gemini, Ollama");
   eq(await page.$$eval(".ai-model option", (o) => o.map((x) => x.textContent)), ["Claude Sonnet 5.5", "Claude Opus 5.5", "Claude Haiku 5.5", "Custom…"], "model dropdown follows the platform");
   eq(await page.$$eval(".ai-level option", (o) => o.map((x) => x.textContent)), ["Level Low", "Level Medium", "Level High"], "Level dropdown: Low, Medium, High");
 ok((await page.$eval(".ai-level", (e) => e.value)) === "medium" && (await vis(".ai-level")), "Level is visible for every model, default Medium");
@@ -388,7 +353,7 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   ok(grad.includes("linear-gradient"), `a gradient in style is drawn (${grad.slice(0, 40)}...)`);
   // OpenAI: models, effort for GPT-5, request shape
   await page.select(".ai-prov", "openai");
-  eq(await page.$$eval(".ai-model option", (o) => o.map((x) => x.textContent)), [...["GPT-6.2 Sol", "GPT-6.3 Astra", "GPT-6.1 Terra", "GPT-6 Luna", "GPT-6.2 Astra", "GPT-6 Astra", "GPT-6.1 Sol", "GPT-6 Sol", "GPT-5.6 Sol", "GPT-5.6 Terra", "GPT-5.6 Luna", "GPT-5.5", "GPT-5.5 Pro", "GPT-5.4", "GPT-5.4 Pro", "GPT-5.4 mini", "GPT-5.2", "GPT-5.2 Pro", "GPT-5", "GPT-5 mini", "GPT-4.1"], "Custom…"], "OpenAI: its own models, the GPT-6 family first, then 5.x");
+  eq(await page.$$eval(".ai-model option", (o) => o.map((x) => x.textContent)), ["GPT-5", "GPT-5 mini", "GPT-4.1", "Custom…"], "OpenAI: its own models");
   ok(await vis(".ai-level"), "OpenAI: Level is still there");
   ok((await page.$eval('.ai-settings input[type=password]', (e) => e.value)) === "", "switching platform empties the key box: the Claude key is not carried over");
   await page.select(".ai-model", "gpt-4.1"); ok(await vis(".ai-level"), "OpenAI GPT-4.1: Level stays");
@@ -397,28 +362,6 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   await page.type("#ai-host textarea", "a counter card"); await page.keyboard.press("Enter");
   await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.textContent.startsWith("Valid") && [...document.querySelectorAll(".ai-status")].at(-1).classList.contains("ok") , { timeout: 30000 });
   ok(ocalls.length === 1 && ocalls[0].auth === "Bearer sk-openai-test" && ocalls[0].body.model === "gpt-5" && ocalls[0].body.reasoning_effort === "high", "OpenAI: Bearer key, model and effort in the request");
-  // OpenAI: with a real-looking key the model list is read from the account, so every chat model can be picked
-  await page.type('.ai-settings input[type=password]', "-with-more-characters");
-  await page.waitForFunction(() => [...document.querySelectorAll(".ai-model option")].some((o) => o.textContent === "gpt-5.5"), { timeout: 10000 }).catch(() => {});
-  eq(await page.$$eval(".ai-model option", (o) => o.map((x) => x.textContent)), ["gpt-5.5", "gpt-5", "gpt-4.1", "o3", "Custom…"], "OpenAI: the model list comes from the account (chat models only)");
-  ok(mcalls.length === 1 && mcalls[0].auth === "Bearer sk-openai-test-with-more-characters" && (await page.$eval(".ai-model", (e) => e.value)) === "gpt-5", "OpenAI: one list request with the key as a Bearer header, the chosen model stays selected");
-  ok(/4 OpenAI models available/.test(await page.$eval(".ai-settings", (e) => e.textContent)), "OpenAI: the settings say how many models the key can use");
-  // DeepSeek V4.1 Flash through TokenHarbor, and DeepSeek's own API: same chat format as OpenAI, own address and key each
-  await page.click(".ai-tabs button:nth-child(1)");
-  await page.select(".ai-prov", "deepseek");
-  eq(await page.$$eval(".ai-model option", (o) => o.map((x) => x.textContent)), ["DeepSeek V4.1 Flash (free)", "Custom…"], "DeepSeek (TokenHarbor): V4.1 Flash in the model list");
-  ok((await page.$eval('.ai-settings input[type=password]', (e) => e.value)) === "" && (await page.$eval(".ai-mchip", (e) => e.textContent)) === "deepseek-v4.1-flash:free" && (await page.$eval('.ai-settings input[type=password]', (e) => e.placeholder)) === "thk_live_...", "DeepSeek (TokenHarbor): empty key box (the OpenAI key is not carried over), default model deepseek-v4.1-flash:free");
-  await page.type('.ai-settings input[type=password]', "thk_live_test");
-  await page.type("#ai-host textarea", "a counter card"); await page.keyboard.press("Enter");
-  await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.textContent.startsWith("Valid") && [...document.querySelectorAll(".ai-status")].at(-1).classList.contains("ok"), { timeout: 30000 });
-  ok(hcalls.length === 1 && hcalls[0].url === "https://tokenharbor.ai/v1/chat/completions" && hcalls[0].auth === "Bearer thk_live_test" && hcalls[0].body.model === "deepseek-v4.1-flash:free" && hcalls[0].body.response_format?.type === "json_object" && !("reasoning_effort" in hcalls[0].body), "DeepSeek (TokenHarbor): request to tokenharbor.ai/v1/chat/completions, Bearer key, model, JSON reply, no OpenAI-only fields");
-  await page.click(".ai-tabs button:nth-child(1)");
-  await page.select(".ai-prov", "deepseek-direct");
-  ok((await page.$eval(".ai-mchip", (e) => e.textContent)) === "deepseek-flash", "DeepSeek (own API): default model deepseek-flash");
-  await page.type('.ai-settings input[type=password]', "sk-deepseek-test");
-  await page.type("#ai-host textarea", "a counter card"); await page.keyboard.press("Enter");
-  await page.waitForFunction(() => [...document.querySelectorAll(".ai-status")].at(-1)?.textContent.startsWith("Valid") && [...document.querySelectorAll(".ai-status")].at(-1).classList.contains("ok"), { timeout: 30000 });
-  ok(dcalls.length === 1 && dcalls[0].url === "https://api.deepseek.com/chat/completions" && dcalls[0].auth === "Bearer sk-deepseek-test" && dcalls[0].body.model === "deepseek-flash", "DeepSeek (own API): request to api.deepseek.com/chat/completions with its own key");
   // Gemini: placeholder and default model, request to Google with the key in a header
   await page.click(".ai-tabs button:nth-child(1)");
   await page.select(".ai-prov", "gemini");
