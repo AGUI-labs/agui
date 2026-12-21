@@ -18,10 +18,22 @@
 //!  5. only `left` (or only `right`, or nothing): the size is its own (width, or intrinsic, or the aspect ratio), the position stays put.
 //!
 //! Then min and max clamp the size, and the position follows from the same rule with the clamped size.
+//!
+//! Also on a node's `layout`:
+//!  - `overflow: "hidden"` clips its children to its rectangle. Every node then has `clip` (the global rectangle its ancestors clip it to), `visible`
+//!    (false when nothing of it is left; reported as LAY0401) and `paint` (its place in the paint order: a parent before its children, siblings by
+//!    `zIndex` then tree order). `hit_test` gives the front-most visible node at a point.
+//!  - `mode: "stack"` (`direction: "row" | "column"`, `gap`, `padding` in logical pixels, `align: start | center | end | stretch`) puts the children
+//!    one after another; `mode: "grid"` (`columns`, `gap`, `padding`) fills equal columns row by row. A child's own width and height still win
+//!    (also `intrinsic`); its offsets (`left`, `top`...) do nothing there and are reported (LAY0501). Coordinate mode stays the default.
+//!  - `LayoutSession` keeps a solved tree: `set_layout`, `set_measure`, `set_viewport` mark nodes dirty, one `flush` solves the dirty subtrees
+//!    (a node inside a stack or grid solves the whole flow) and returns what changed and a new `revision`. The result equals a full solve.
 use serde_json::Value;
 
+mod session;
 mod solve;
-pub use solve::{solve, Measure, NoMeasure};
+pub use session::{Flush, LayoutSession};
+pub use solve::{hit_test, solve, Measure, NoMeasure};
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Rect {
@@ -65,6 +77,41 @@ pub struct LayoutSpec {
     pub max_height: Option<f64>,
     pub aspect_ratio: Option<f64>,
     pub z_index: i32,
+    /// `hidden` clips the children (and what they hold) to this node's rectangle; `visible` (default) lets them spill out.
+    pub clip_children: bool,
+    /// How this node arranges its children: by coordinates (default), or in a flow (`stack`, `grid`). See `Mode`.
+    pub mode: Mode,
+    /// For `stack`: lay the children out in a row (default is a column).
+    pub row: bool,
+    /// For `grid`: the number of equal columns.
+    pub columns: u32,
+    /// For `stack` and `grid`: space between children, and inside the edges, in logical pixels.
+    pub gap: f64,
+    pub padding: f64,
+    /// For `stack`: where children sit on the cross axis.
+    pub align: Align,
+}
+
+/// How a node places its children.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum Mode {
+    /// Each child says where it is (left, top, width...). The default and the core of the engine.
+    #[default]
+    Coordinate,
+    /// Children one after another along one axis, with a gap; the cross axis follows `align`.
+    Stack,
+    /// Children in order, row by row, in `columns` equal columns.
+    Grid,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum Align {
+    #[default]
+    Start,
+    Center,
+    End,
+    /// The child takes the whole cross axis (unless it has a size of its own).
+    Stretch,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -80,6 +127,12 @@ pub struct ResolvedNode {
     pub local: Rect,
     pub global: Rect,
     pub z_index: i32,
+    /// The global rectangle its ancestors clip it to (`overflow: hidden`), if any. The part of the node outside it is not drawn and not hit.
+    pub clip: Option<Rect>,
+    /// False when the clip leaves nothing of the node.
+    pub visible: bool,
+    /// Where it is painted in the stack, 0 first (at the back). Parents before children; among siblings by `zIndex`, then tree order.
+    pub paint: usize,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -148,8 +201,11 @@ impl LayoutSpec {
             let n = || x.as_f64().filter(|f| f.is_finite()).ok_or_else(|| format!("'{k}' must be a number"));
             match k.as_str() {
                 "mode" => {
-                    if x.as_str() != Some("coordinate") {
-                        return Err("'mode' must be \"coordinate\" (other modes are not part of the engine yet)".into());
+                    s.mode = match x.as_str() {
+                        Some("coordinate") => Mode::Coordinate,
+                        Some("stack") => Mode::Stack,
+                        Some("grid") => Mode::Grid,
+                        _ => return Err("'mode' must be \"coordinate\", \"stack\" or \"grid\"".into()),
                     }
                 }
                 "left" => s.left = Some(l()?),
@@ -205,6 +261,35 @@ impl LayoutSpec {
                 "maxHeight" => s.max_height = Some(n()?),
                 "aspectRatio" => s.aspect_ratio = Some(n()?),
                 "zIndex" => s.z_index = x.as_i64().ok_or("'zIndex' must be an integer")? as i32,
+                "overflow" => {
+                    s.clip_children = match x.as_str() {
+                        Some("visible") => false,
+                        Some("hidden") | Some("clip") => true,
+                        _ => return Err("'overflow' must be \"visible\" or \"hidden\"".into()),
+                    }
+                }
+                "direction" => {
+                    s.row = match x.as_str() {
+                        Some("row") => true,
+                        Some("column") => false,
+                        _ => return Err("'direction' must be \"row\" or \"column\"".into()),
+                    }
+                }
+                "columns" => {
+                    let c = x.as_u64().filter(|c| (1..=64).contains(c)).ok_or("'columns' must be a whole number from 1 to 64")?;
+                    s.columns = c as u32;
+                }
+                "gap" => s.gap = n().and_then(|v| if v >= 0.0 { Ok(v) } else { Err("'gap' must not be negative".to_string()) })?,
+                "padding" => s.padding = n().and_then(|v| if v >= 0.0 { Ok(v) } else { Err("'padding' must not be negative".to_string()) })?,
+                "align" => {
+                    s.align = match x.as_str() {
+                        Some("start") => Align::Start,
+                        Some("center") => Align::Center,
+                        Some("end") => Align::End,
+                        Some("stretch") => Align::Stretch,
+                        _ => return Err("'align' must be start, center, end or stretch".into()),
+                    }
+                }
                 other => return Err(format!("unknown layout field '{other}'")),
             }
         }
@@ -228,6 +313,9 @@ impl LayoutSpec {
                     s.top.get_or_insert(py);
                 }
             }
+        }
+        if s.mode == Mode::Grid && s.columns == 0 {
+            return Err("a grid needs 'columns' (1 to 64)".into());
         }
         Ok(s)
     }
@@ -268,23 +356,55 @@ pub fn solve_json(tree: &str, width: f64, height: f64, measures: &str) -> String
     let go = || -> Result<Value, String> {
         let t: Value = serde_json::from_str(tree).map_err(|e| format!("tree is not valid JSON: {e}"))?;
         let root = LayoutNode::from_json(&t)?;
-        let mut map = std::collections::HashMap::new();
-        if !measures.trim().is_empty() {
-            let m: Value = serde_json::from_str(measures).map_err(|e| format!("measurements are not valid JSON: {e}"))?;
-            for (k, v) in m.as_object().ok_or("measurements must be an object")? {
-                let (w, h) = (v.get("width").and_then(|x| x.as_f64()), v.get("height").and_then(|x| x.as_f64()));
-                if let (Some(width), Some(height)) = (w, h) {
-                    map.insert(k.clone(), Size { width, height });
-                }
+        let map = measures_from_json(measures)?;
+        Ok(result_json(&solve(&root, Size { width, height }, &MapMeasure(map))))
+    };
+    match go() {
+        Ok(v) => v.to_string(),
+        Err(e) => serde_json::json!({"error": e}).to_string(),
+    }
+}
+
+/// `{"title": {"width": 120, "height": 18}}` to the map the engine reads.
+pub fn measures_from_json(measures: &str) -> Result<std::collections::HashMap<String, Size>, String> {
+    let mut map = std::collections::HashMap::new();
+    if !measures.trim().is_empty() {
+        let m: Value = serde_json::from_str(measures).map_err(|e| format!("measurements are not valid JSON: {e}"))?;
+        for (k, v) in m.as_object().ok_or("measurements must be an object")? {
+            let (w, h) = (v.get("width").and_then(|x| x.as_f64()), v.get("height").and_then(|x| x.as_f64()));
+            if let (Some(width), Some(height)) = (w, h) {
+                map.insert(k.clone(), Size { width, height });
             }
         }
-        let r = solve(&root, Size { width, height }, &MapMeasure(map));
-        let rect = |r: Rect| serde_json::json!({"x": r.x, "y": r.y, "width": r.width, "height": r.height});
-        Ok(serde_json::json!({
-            "nodes": r.nodes.iter().map(|n| serde_json::json!({"id": n.id, "local": rect(n.local), "global": rect(n.global), "z": n.z_index})).collect::<Vec<_>>(),
-            "diagnostics": r.diagnostics.iter().map(|d| serde_json::json!({
-                "code": d.code, "severity": if d.severity == Severity::Error { "error" } else { "warning" }, "node": d.node, "message": d.message})).collect::<Vec<_>>(),
-        }))
+    }
+    Ok(map)
+}
+
+pub fn rect_json(r: Rect) -> Value {
+    serde_json::json!({"x": r.x, "y": r.y, "width": r.width, "height": r.height})
+}
+
+/// One node as the hosts read it.
+pub fn node_json(n: &ResolvedNode) -> Value {
+    serde_json::json!({"id": n.id, "local": rect_json(n.local), "global": rect_json(n.global), "z": n.z_index,
+        "clip": n.clip.map(rect_json), "visible": n.visible, "paint": n.paint})
+}
+
+pub fn result_json(r: &LayoutResult) -> Value {
+    serde_json::json!({
+        "nodes": r.nodes.iter().map(node_json).collect::<Vec<_>>(),
+        "diagnostics": r.diagnostics.iter().map(|d| serde_json::json!({
+            "code": d.code, "severity": if d.severity == Severity::Error { "error" } else { "warning" }, "node": d.node, "message": d.message})).collect::<Vec<_>>(),
+    })
+}
+
+/// The id of the node at a point of the viewport (global space), or `null`: the front-most visible node there, by paint order.
+pub fn hit_json(tree: &str, width: f64, height: f64, measures: &str, x: f64, y: f64) -> String {
+    let go = || -> Result<Value, String> {
+        let t: Value = serde_json::from_str(tree).map_err(|e| format!("tree is not valid JSON: {e}"))?;
+        let root = LayoutNode::from_json(&t)?;
+        let r = solve(&root, Size { width, height }, &MapMeasure(measures_from_json(measures)?));
+        Ok(serde_json::json!({"hit": hit_test(&r, x, y)}))
     };
     match go() {
         Ok(v) => v.to_string(),

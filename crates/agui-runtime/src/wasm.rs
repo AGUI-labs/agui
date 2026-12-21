@@ -62,3 +62,58 @@ impl AguiRuntime {
 pub fn layout_solve(tree: &str, width: f64, height: f64, measures: &str) -> String {
     crate::layout::solve_json(tree, width, height, measures)
 }
+
+/// The front-most visible node at a point of the viewport, as `{"hit": id | null}` (or `{"error": ...}`).
+#[wasm_bindgen]
+pub fn layout_hit(tree: &str, width: f64, height: f64, measures: &str, x: f64, y: f64) -> String {
+    crate::layout::hit_json(tree, width, height, measures, x, y)
+}
+
+/// A layout kept between changes (see `layout::LayoutSession`): change things, `flush` once, read only what moved.
+#[wasm_bindgen(js_name = LayoutSession)]
+pub struct WasmLayoutSession {
+    s: crate::layout::LayoutSession,
+}
+
+#[wasm_bindgen(js_class = LayoutSession)]
+impl WasmLayoutSession {
+    #[wasm_bindgen(constructor)]
+    pub fn new(tree: &str, width: f64, height: f64, measures: &str) -> Result<WasmLayoutSession, JsError> {
+        use crate::layout::*;
+        let t: serde_json::Value = serde_json::from_str(tree).map_err(|e| JsError::new(&format!("tree is not valid JSON: {e}")))?;
+        let root = LayoutNode::from_json(&t).map_err(|e| JsError::new(&e))?;
+        let m = measures_from_json(measures).map_err(|e| JsError::new(&e))?;
+        Ok(WasmLayoutSession { s: crate::layout::LayoutSession::new(root, Size { width, height }, m).map_err(|e| JsError::new(&e))? })
+    }
+    pub fn set_layout(&mut self, id: &str, layout_json: &str) -> Result<(), JsError> {
+        let v: serde_json::Value = serde_json::from_str(layout_json).map_err(|e| JsError::new(&format!("layout is not valid JSON: {e}")))?;
+        self.s.set_layout(id, &v).map_err(|e| JsError::new(&e))
+    }
+    pub fn set_measure(&mut self, id: &str, width: f64, height: f64) -> Result<(), JsError> {
+        self.s.set_measure(id, crate::layout::Size { width, height }).map_err(|e| JsError::new(&e))
+    }
+    pub fn set_viewport(&mut self, width: f64, height: f64) {
+        self.s.set_viewport(crate::layout::Size { width, height });
+    }
+    pub fn has_pending(&self) -> bool {
+        self.s.has_pending()
+    }
+    pub fn revision(&self) -> f64 {
+        self.s.revision() as f64
+    }
+    /// Solve what is dirty: `{"revision", "solved", "changed": [node...], "diagnostics": [...]}`.
+    pub fn flush(&mut self) -> String {
+        let f = self.s.flush();
+        let all = crate::layout::result_json(self.s.result());
+        let changed: Vec<serde_json::Value> = self.s.result().nodes.iter().filter(|n| f.changed.contains(&n.id)).map(crate::layout::node_json).collect();
+        serde_json::json!({"revision": f.revision, "solved": f.solved, "changed": changed, "diagnostics": all["diagnostics"]}).to_string()
+    }
+    /// Every node, as `layout_solve` returns it.
+    pub fn result(&self) -> String {
+        crate::layout::result_json(self.s.result()).to_string()
+    }
+    /// The id of the front-most visible node at a point, or an empty string.
+    pub fn hit(&self, x: f64, y: f64) -> String {
+        crate::layout::hit_test(self.s.result(), x, y).unwrap_or("").to_string()
+    }
+}

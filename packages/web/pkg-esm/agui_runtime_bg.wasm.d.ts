@@ -2,6 +2,7 @@
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
 export const __wbg_aguiruntime_free: (a: number, b: number) => void;
+export const __wbg_layoutsession_free: (a: number, b: number) => void;
 export const aguiruntime_dispatch: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
 export const aguiruntime_mount: (a: number, b: number) => void;
 export const aguiruntime_mutation_result: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
@@ -10,7 +11,17 @@ export const aguiruntime_resource_result: (a: number, b: number, c: number, d: n
 export const aguiruntime_take_effects: (a: number, b: number) => void;
 export const aguiruntime_take_reused: (a: number, b: number) => void;
 export const aguiruntime_take_strings: (a: number, b: number) => void;
+export const layout_hit: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
 export const layout_solve: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+export const layoutsession_flush: (a: number, b: number) => void;
+export const layoutsession_has_pending: (a: number) => number;
+export const layoutsession_hit: (a: number, b: number, c: number, d: number) => void;
+export const layoutsession_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+export const layoutsession_result: (a: number, b: number) => void;
+export const layoutsession_revision: (a: number) => number;
+export const layoutsession_set_layout: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+export const layoutsession_set_measure: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+export const layoutsession_set_viewport: (a: number, b: number, c: number) => void;
 export const __wbindgen_externrefs: WebAssembly.Table;
 export const __wbindgen_add_to_stack_pointer: (a: number) => number;
 export const __wbindgen_export: (a: number, b: number) => number;

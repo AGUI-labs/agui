@@ -36,6 +36,37 @@ export class AguiRuntime {
 }
 
 /**
+ * A layout kept between changes (see `layout::LayoutSession`): change things, `flush` once, read only what moved.
+ */
+export class LayoutSession {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Solve what is dirty: `{"revision", "solved", "changed": [node...], "diagnostics": [...]}`.
+     */
+    flush(): string;
+    has_pending(): boolean;
+    /**
+     * The id of the front-most visible node at a point, or an empty string.
+     */
+    hit(x: number, y: number): string;
+    constructor(tree: string, width: number, height: number, measures: string);
+    /**
+     * Every node, as `layout_solve` returns it.
+     */
+    result(): string;
+    revision(): number;
+    set_layout(id: string, layout_json: string): void;
+    set_measure(id: string, width: number, height: number): void;
+    set_viewport(width: number, height: number): void;
+}
+
+/**
+ * The front-most visible node at a point of the viewport, as `{"hit": id | null}` (or `{"error": ...}`).
+ */
+export function layout_hit(tree: string, width: number, height: number, measures: string, x: number, y: number): string;
+
+/**
  * The layout engine for hosts: tree JSON, viewport, measurements JSON in; resolved rectangles and diagnostics JSON out.
  */
 export function layout_solve(tree: string, width: number, height: number, measures: string): string;
@@ -45,6 +76,7 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_aguiruntime_free: (a: number, b: number) => void;
+    readonly __wbg_layoutsession_free: (a: number, b: number) => void;
     readonly aguiruntime_dispatch: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly aguiruntime_mount: (a: number, b: number) => void;
     readonly aguiruntime_mutation_result: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
@@ -53,7 +85,17 @@ export interface InitOutput {
     readonly aguiruntime_take_effects: (a: number, b: number) => void;
     readonly aguiruntime_take_reused: (a: number, b: number) => void;
     readonly aguiruntime_take_strings: (a: number, b: number) => void;
+    readonly layout_hit: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
     readonly layout_solve: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+    readonly layoutsession_flush: (a: number, b: number) => void;
+    readonly layoutsession_has_pending: (a: number) => number;
+    readonly layoutsession_hit: (a: number, b: number, c: number, d: number) => void;
+    readonly layoutsession_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+    readonly layoutsession_result: (a: number, b: number) => void;
+    readonly layoutsession_revision: (a: number) => number;
+    readonly layoutsession_set_layout: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+    readonly layoutsession_set_measure: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+    readonly layoutsession_set_viewport: (a: number, b: number, c: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
     readonly __wbindgen_export: (a: number, b: number) => number;
