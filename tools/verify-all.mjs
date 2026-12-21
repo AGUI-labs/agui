@@ -33,6 +33,7 @@ const steps = [
   ["web: text scales with its frame (textScale, browser)", ...node("packages/web/test-layout-textscale.mjs")],
   ["site: preview answers POST from the demo mocks (browser)", ...node("site/test-preview-send.mjs")],
   ["web: a Button is readable in any Box, theme and preset; accent recolours it (browser)", ...node("packages/web/test-button-contrast.mjs")],
+  ["registry: solidUI manifest and kit describe the same components, from one pull", "node", ["tools/pull-solidui.mjs", "--check"]],
   ["web: every registry component's text is readable on its background in all themes (browser)", ...node("packages/web/test-component-contrast.mjs")],
   ["web: Navbar and Hero buttons are readable in any theme, preset and Box (browser)", ...node("packages/web/test-landing-buttons.mjs")],
   ["web: wasm compiler = CLI", ...node("packages/web/test-compiler.mjs")],

@@ -257,6 +257,8 @@ node tools/studio/server.mjs                 # local prompt-to-preview Studio (u
 node eval/run.mjs --limit 3                  # agent eval (uses the claude CLI)
 node tools/sync-solidui.mjs --to ../solidUI  # push the wasm runtime, compiler and skill into solidUI
 node tools/vendor-solidui.mjs --from ../solidUI  # pull solidUI's own registry here as a pinned copy (vendor/solidui)
+node tools/pull-solidui.mjs --from ../solidUI    # the whole pull: manifest regenerated and copied, kit rebuilt, site data refreshed, then checked that manifest and kit name the same components (writes vendor/solidui/pull.json)
+node tools/pull-solidui.mjs --check               # only the check, no solidUI checkout needed (verify-all runs it)
 ```
 
 The helper tools need `cd tools && npm install` once (ajv, puppeteer-core).
