@@ -14,6 +14,22 @@ Two cases that are easy to get wrong:
 
 Read where every word and button is, from the `box` positions: same `y` means same row; the left-most `x` decides what is on the left. Then also set the page's own fill: the outermost `Box` gets `background` with the picture's page colour (for a white page `#ffffff`), so the whole design shows in the picture's light or dark, not the preview's theme.
 
+## Colours: the user's design first, then the design system
+
+- The attachment or the user's words give a colour: write it exactly as `#rrggbb` (read it off the picture, never "a bit like" a theme colour, never rounded to the nearest token).
+- The attachment shows no colour for a part (no hover, no empty state, no footer, a component the picture lacks): use the theme colour names (`brand`, `surface`, `textMuted`...) or the plain component, so it follows the registry's design system (solidUI by default) and its light and dark mode.
+- With no attachment colour at all, everything is theme.
+
+## Fonts, gradients, patterns and cropping
+
+These are all `Box` props; use them when the picture shows the thing, never to decorate.
+
+- **Serif or mono type:** headings with serifs (an editorial look) get `font=serif` on the `Box` that holds them; code or tabular figures `font=mono`. Everything inside the Box inherits it. Sans is the default, do not set it.
+- **A gradient with two or three colours:** `gradientFrom` and `gradientTo` (and `gradientVia` for the middle colour when the picture goes through a third one), with `gradientAngle`. Read the colours off the picture at the start, the middle and the end.
+- **A striped, dotted or gridded band** (a hatched side strip, a dotted panel): the band's `Box` keeps its fill in `background` and adds `pattern=hatch|dots|grid` with `patternColor` (the line colour, usually a bit darker or lighter than the fill).
+- **Cropping:** a window, photo area or card whose content runs past its edge is a `Box` with `overflow=hidden`, so the children are cut at its rounded edge like in the picture.
+- **Rows and grids are the flow layouts:** `direction=row` or `column` (with `gap`, `align`, `justify`) puts children one after another, `columns=N` puts them in N equal columns. Use these for lists, menus and card rows. Use coordinates (`positioned` with `x`, `y`, `w`, `h`) only where the picture needs things at an exact place.
+
 ## Use Box to match the arrangement and the look
 
 `Box` (see SKILL.md) is how a picture's arrangement and look are copied. Do not use a raw `element` with `style` or `vh` for layout.
@@ -116,8 +132,9 @@ Take every visible word, label, name and number exactly as written, in the same 
 
 Say nothing about them in the output; just get as close as the components allow.
 
-- Background photos, gradients and colours: the page uses the theme colours. Choose `tone` ("muted", "brand") on a `Section` when the picture has a coloured band.
-- A transparent top bar over the opening picture, a logo image, custom fonts, exact sizes and spacing.
+- A background photo, an illustration or a logo image: left out (see "A picture inside the picture"). Gradients, bands with a pattern, serif or mono type and exact colours are not on this list: build them with `Box` (see "Fonts, gradients, patterns and cropping").
+- A registry block that has a fixed look (Section `tone`, a Hero) cannot take a picture's gradient or pattern: build that band with `Box` instead.
+- A transparent top bar over the opening picture and a logo image.
 - A headline on the left with its paragraph on the right inside the Hero. Use the centred or left Hero; put the paragraph in `subtitle`.
 
 ## 6. Put it together

@@ -212,6 +212,8 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
       if (f.type === "gradient") Object.assign(out, { gradientFrom: f.from, gradientTo: f.to, gradientAngle: f.angle, ...(f.via ? { gradientVia: f.via } : {}) });
       else out.background = f.color;
     } else if (hex(st.background)) out.background = hex(st.background).toLowerCase();
+    // a striped, dotted or gridded band the model saw: a pattern over the fill
+    if (/^(hatch|dots|grid)$/.test(st.pattern || "")) { out.pattern = st.pattern; if (hex(st.patternColor)) out.patternColor = hex(st.patternColor).toLowerCase(); }
     return out;
   };
   // Text scales with the frame: the analysis gives sizes as if the picture were 1200 wide, so a size is fontSize/12 percent of the picture width;
@@ -256,7 +258,7 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
       if (own) {
         const fillHex = /^#[0-9a-f]{6}$/i.test(props.background || props.gradientFrom || "") ? (props.background || props.gradientFrom) : null, L = fillHex ? lum(fillHex) : null;
         const onText = props.color;
-        for (const k of ["background", "gradientFrom", "gradientTo", "gradientVia", "gradientAngle", "radius", "border", "borderColor", "shadow", "textSize", "textScale", "weight", "font", "lineHeight", "letterSpacing", "color"]) delete props[k]; // a Box colour is inherited by the control and would turn white-on-dark into dark-on-dark
+        for (const k of ["background", "gradientFrom", "gradientTo", "gradientVia", "gradientAngle", "pattern", "patternColor", "radius", "border", "borderColor", "shadow", "textSize", "textScale", "weight", "font", "lineHeight", "letterSpacing", "color"]) delete props[k]; // a Box colour is inherited by the control and would turn white-on-dark into dark-on-dark
         const variants = def?.props?.variant?.enum;
         const hooks = manifest?.hooks;
         if (fillHex && hooks?.accent && variants?.includes("primary")) {

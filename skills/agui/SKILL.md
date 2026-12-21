@@ -506,6 +506,8 @@ Prices loaded from a server, with loading and retry.
 
 If the user gives a design (a picture, a PDF, a file, or words about the look), copy its layout, style and wording first. Use the theme and the default components only for what the design does not show. The user's words win over a picture, and a picture wins over the theme. See IMAGES.md for pictures.
 
+**Colours follow the same order.** When the user gives any design (a picture, a PDF, a hex colour, words like "dark green"), write its colours exactly, as `#rrggbb`. Only for a part the design does not show, or when there is no design at all, use the theme colour names (`brand`, `surface`, `textMuted`...), so the page takes the theme of the registry (solidUI or whichever design system it follows) and follows its light and dark mode. Never mix: do not nudge a colour from the picture toward a theme colour.
+
 ## Box: layout and look from the language
 
 `Box` is built into the language, so it exists in every registry (unless the registry has its own). It is an invisible container with typed props for how things are arranged and how they look. Write every value literally (no bindings): a Box becomes plain markup when the page is compiled.

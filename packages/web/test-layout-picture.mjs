@@ -104,5 +104,14 @@ ok(bb.status === 0, "boxes that are off the picture, too small or outside their 
   ok(r3.status === 0, "document with via and font compiles: " + (r3.stdout + r3.stderr).slice(0, 200));
 }
 
+// a hatched side band from the analysis becomes Box pattern props
+{
+  const ah = pixelFills({ regions: [{ id: "band", box: { x: 0, y: 0, w: 20, h: 100 }, style: { background: "#f3efe6", pattern: "hatch", patternColor: "#C9C2B0" }, items: [] }, { id: "odd", box: { x: 30, y: 0, w: 20, h: 100 }, style: { pattern: "zigzag" }, items: [] }] }, () => [243, 239, 230], 200, 100);
+  const dh = pictureDocument(ah, { manifest, aspect: 2 });
+  const band = dh.root.children[0].props;
+  ok(band.pattern === "hatch" && band.patternColor === "#c9c2b0", `document: a hatch band keeps pattern and colour (${JSON.stringify(band)})`);
+  ok(dh.root.children[1].props.pattern === undefined, "document: an unknown pattern is dropped");
+}
+
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);
