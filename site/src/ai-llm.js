@@ -3,7 +3,7 @@
 // (the model call, the compiler) is passed in, so it can be tested without either.
 
 /** The registry as short text the model can read: each component with its props, events and children rule. */
-export function compactRegistry(manifest) {
+export function compactRegistry(manifest, focus = null) {
   const m = typeof manifest === "string" ? JSON.parse(manifest) : manifest;
   // what an item of an array looks like, so a model writes columns as {key,label} objects and not as plain strings
   const shape = (it) => {
@@ -16,12 +16,45 @@ export function compactRegistry(manifest) {
   const type = (p) => (p.enum ? p.enum.join("|") : p.type === "array" ? `array of ${shape(p.items)}` : p.type);
   const prop = ([n, p]) => `${n}${p.required ? "*" : ""}:${type(p)}${p.default !== undefined ? `=${JSON.stringify(p.default)}` : ""}`;
   return Object.entries(m.components).filter(([, c]) => !c.deprecated).map(([name, c]) => {
+    // a component the request does not seem to need gets one line (what it is and its required props); the full line comes if the compiler complains about it
+    if (focus && !focus.has(name)) { const req = Object.entries(c.props || {}).filter(([, p]) => p.required).map(([n]) => `${n}*`).join(", "); return `- ${name}: ${String(c.semantics).split(/(?<=[.!?])\s/)[0]}${req ? ` required: ${req}.` : ""}`; }
     const props = Object.entries(c.props || {}).map(prop).join(", ");
     // an event's payload says which fields an action may read from it: a Checkbox's change carries checked, not value
     const events = Object.entries(c.events || {}).map(([n, e]) => `${n}(${Object.entries(e.payload || {}).map(([k, t]) => `${k}:${typeof t === "string" ? t : t?.type ?? "any"}`).join(", ")})`).join(", ");
     const kids = c.children?.allow === "none" ? "no children" : "children ok";
     return `- ${name}: ${c.semantics} props: ${props || "none"}. ${events ? `events: ${events}. ` : ""}${kids}.`;
   }).join("\n");
+}
+
+/** Components always written out in full: the ones nearly every screen uses. */
+export const BASE_COMPONENTS = ["Box", "Column", "Row", "Card", "Heading", "Text", "Button", "Input", "Label", "Switch", "Checkbox"];
+const words = (t) => String(t).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().match(/[a-z0-9]+/g) || [];
+const variants = (w) => [w, w.replace(/s$/, ""), w.replace(/es$/, "")]; // "tables", "boxes" meet "table", "box"
+/**
+ * Which components get their full prop line in the prompt: the base set, every component the request names (by its name or one of its
+ * synonyms, also in the plural), and every component of the current document. Everything else is still listed, in one line.
+ */
+export function pickComponents(manifest, request = "", currentDoc = "") {
+  const m = typeof manifest === "string" ? JSON.parse(manifest) : manifest;
+  const picked = new Set(BASE_COMPONENTS.filter((n) => m.components[n]));
+  const asked = new Set(words(request).flatMap(variants));
+  const has = (phrase) => { const w = words(phrase); return w.length > 0 && w.every((x) => variants(x).some((v) => asked.has(v))); };
+  for (const [name, c] of Object.entries(m.components)) {
+    if (c.deprecated) continue;
+    if (has(name) || (c.synonyms || []).some(has)) picked.add(name);
+  }
+  for (const x of String(currentDoc).matchAll(/"name"\s*:\s*"([A-Za-z0-9]+)"/g)) if (m.components[x[1]]) picked.add(x[1]);
+  return picked;
+}
+/** Full lines for the components a document uses that the prompt only listed in short, for the message that follows a compiler error. */
+export function expandRegistry(manifest, focus, docText) {
+  const m = typeof manifest === "string" ? JSON.parse(manifest) : manifest;
+  if (!focus) return "";
+  const names = new Set([...String(docText).matchAll(/"name"\s*:\s*"([A-Za-z0-9]+)"/g)].map((x) => x[1]).filter((n) => m.components[n] && !focus.has(n)));
+  if (!names.size) return "";
+  const sub = { components: Object.fromEntries([...names].map((n) => [n, m.components[n]])) };
+  names.forEach((n) => focus.add(n));
+  return `\n\nFull props of components you used, which were only listed in short before:\n${compactRegistry(sub)}`;
 }
 
 /** The classes an element may use, grouped by prefix so 400 names fit in a few lines: `bg: danger primary ...` means bg-danger, bg-primary. */
@@ -61,14 +94,14 @@ export function withCore(manifest, core) {
   return m;
 }
 
-export function systemPrompt(skill, manifest, registryId, imageSkill = "") {
+export function systemPrompt(skill, manifest, registryId, imageSkill = "", focus = null) {
   return `${skill}${imageSkill ? `\n\n${imageSkill}` : ""}
 
 # This task
 Write the UI the user describes as ONE AGUI JSON document for the registry "${registryId}". Set "meta": {"registry": "${registryId}"}.
-Reply with the JSON document only: no markdown fences, no commentary. Use only these components (* = required prop, then type or allowed values, =default):
+Reply with the JSON document only: no markdown fences, no commentary. Use only these components (* = required prop, then type or allowed values, =default).${focus ? " Components with no props listed are described in short: they exist and take the required props shown; if you need others, use what the compiler's error says." : ""}
 
-${compactRegistry(manifest)}${synonymList(manifest)}${classVocabulary(manifest)}`;
+${compactRegistry(manifest, focus)}${synonymList(manifest)}${classVocabulary(manifest)}`;
 }
 
 /** The JSON object in a model answer, even if it wrapped it in a fence or added a sentence around it. */
@@ -117,7 +150,7 @@ const OLLAMA_VISION = /llava|vision|bakllava|moondream|minicpm-v|gemma3|qwen2\.5
 /** Can this model read a picture? Claude and Gemini models all can; GPT-5, GPT-4.1 and 4o can; a local model only if its name says it can. */
 export function canReadImages(provider, model) {
   if (provider === "anthropic" || provider === "gemini") return true;
-  if (provider === "openai") return /^(gpt-5|gpt-4\.1|gpt-4o|o3|o4)/.test(model);
+  if (provider === "openai") return /^(gpt-6|gpt-5|gpt-4\.1|gpt-4o|o3|o4)/.test(model);
   if (provider === "ollama") return OLLAMA_VISION.test(model);
   return false;
 }
@@ -138,7 +171,7 @@ export function textBlock(texts = []) {
  * @param {{prompt:string, current?:string, ask:(messages:{role:string,content:string}[])=>Promise<string>, compile:(doc:string)=>Promise<object>, maxFixes?:number, onStep?:(s:object)=>void}} o
  * @returns {Promise<{ok:boolean, doc:string|null, report:object|null, attempts:number, steps:object[]}>}
  */
-export async function generate({ prompt, current, images = [], pdfs = [], texts = [], layoutSkill = "", ask, compile, maxFixes = 3, onStep = () => {}, onStage = () => {} }) {
+export async function generate({ prompt, current, images = [], pdfs = [], texts = [], layoutSkill = "", ask, compile, expand = null, maxFixes = 3, onStep = () => {}, onStage = () => {} }) {
   const messages = [];
   const nAtt = images.length + pdfs.length + texts.length;
   const withFiles = { ...(images.length ? { images } : {}), ...(pdfs.length ? { pdfs } : {}) };
@@ -177,7 +210,7 @@ export async function generate({ prompt, current, images = [], pdfs = [], texts 
     if (report.ok) { step({ attempt, ok: true, text: attempt === 1 ? "Valid on the first try." : `Valid after ${attempt - 1} fix${attempt > 2 ? "es" : ""}.` }); return { ok: true, doc, report, attempts: attempt, steps }; }
     const why = describeErrors(report);
     step({ attempt, ok: false, text: why });
-    messages.push({ role: "user", content: `The AGUI compiler rejected that document:\n${why}\n\nFix every error and reply with the whole corrected document, JSON only.` });
+    messages.push({ role: "user", content: `The AGUI compiler rejected that document:\n${why}\n\nFix every error and reply with the whole corrected document, JSON only.${expand ? expand(doc) : ""}` });
   }
   return { ok: false, doc: last.doc, report: last.report, attempts: 1 + maxFixes, steps };
 }
@@ -216,19 +249,61 @@ export const PROVIDERS = {
   anthropic: { label: "Claude", vendor: "Anthropic", needsKey: true, host: "https://api.anthropic.com", keyHint: "sk-ant-...",
     models: [m("claude-sonnet-5-5", "Claude Sonnet 5.5"), m("claude-opus-5-5", "Claude Opus 5.5"), m("claude-haiku-5-5", "Claude Haiku 5.5")] },
   openai: { label: "OpenAI", vendor: "OpenAI", needsKey: true, host: "https://api.openai.com", keyHint: "sk-...",
-    models: [m("gpt-5", "GPT-5"), m("gpt-5-mini", "GPT-5 mini"), m("gpt-4.1", "GPT-4.1")] },
+    models: [
+      m("gpt-6.2-sol", "GPT-6.2 Sol"), m("gpt-6.3-astra", "GPT-6.3 Astra"), m("gpt-6.1-terra", "GPT-6.1 Terra"), m("gpt-6-luna", "GPT-6 Luna"),
+      m("gpt-6.2-astra", "GPT-6.2 Astra"), m("gpt-6-astra", "GPT-6 Astra"), m("gpt-6.1-sol", "GPT-6.1 Sol"), m("gpt-6-sol", "GPT-6 Sol"),
+      m("gpt-5.6-sol", "GPT-5.6 Sol"), m("gpt-5.6-terra", "GPT-5.6 Terra"), m("gpt-5.6-luna", "GPT-5.6 Luna"),
+      m("gpt-5.5", "GPT-5.5"), m("gpt-5.5-pro", "GPT-5.5 Pro"), m("gpt-5.4", "GPT-5.4"), m("gpt-5.4-pro", "GPT-5.4 Pro"), m("gpt-5.4-mini", "GPT-5.4 mini"),
+      m("gpt-5.2", "GPT-5.2"), m("gpt-5.2-pro", "GPT-5.2 Pro"), m("gpt-5", "GPT-5"), m("gpt-5-mini", "GPT-5 mini"), m("gpt-4.1", "GPT-4.1")
+    ] },
+  // DeepSeek V4.1 Flash through TokenHarbor (OpenAI-style chat address, free tier); "DeepSeek (own API)" is DeepSeek's own endpoint
+  deepseek: { label: "DeepSeek (TokenHarbor)", vendor: "TokenHarbor", needsKey: true, host: "https://tokenharbor.ai", keyHint: "thk_live_...",
+    models: [m("deepseek-v4.1-flash:free", "DeepSeek V4.1 Flash (free)")] },
+  "deepseek-direct": { label: "DeepSeek (own API)", vendor: "DeepSeek", needsKey: true, host: "https://api.deepseek.com", keyHint: "sk-...",
+    models: [m("deepseek-flash", "DeepSeek V4.1 Flash")] },
   gemini: { label: "Gemini", vendor: "Google", needsKey: true, host: "https://generativelanguage.googleapis.com", keyHint: "AIza...",
-    models: [m("gemini-3.5-flash-lite", "Gemini 3.5 Flash Lite"), m("gemini-3.5-flash", "Gemini 3.5 Flash"), m("gemini-2.5-flash", "Gemini 2.5 Flash"), m("gemini-2.5-pro", "Gemini 2.5 Pro")] },
+    models: [m("gemini-3.5-flash-lite", "Gemini 3.5 Flash Lite"), m("gemini-3.5-flash", "Gemini 3.5 Flash"), m("gemini-4-hydrogen", "Gemini 4 Hydrogen"), m("gemini-helium", "Gemini Helium"), m("gemini-4-helium", "Gemini 4 Helium"), m("gemini-4-neon", "Gemini 4 Neon"), m("gemini-2.5-flash", "Gemini 2.5 Flash"), m("gemini-2.5-pro", "Gemini 2.5 Pro")] },
   ollama: { label: "Ollama (local)", vendor: "your machine", needsKey: false, host: "http://localhost:11434",
     models: [m("llama3.1", "Llama 3.1"), m("qwen2.5-coder", "Qwen 2.5 Coder")] },
 };
 /** Reasoning effort is a setting only for the models that have it (OpenAI's GPT-5 family). */
-export const hasEffort = (provider, model) => provider === "openai" && /^gpt-5/.test(model);
+// ---- every model the account can use (OpenAI)
+const NOT_CHAT = /embed|whisper|tts|dall-e|image|audio|realtime|transcribe|moderation|davinci|babbage|instruct|sora|computer-use|codex|search|deep-research/i;
+/** Is this OpenAI model id one that answers on /v1/chat/completions with text? (Not an embedding, speech, image, moderation or Responses-only model.) */
+export const isOpenAIChatModel = (id) => /^(gpt-|o\d|chatgpt-)/.test(id) && !NOT_CHAT.test(id);
+const rank = (id) => { const g = id.match(/^gpt-(\d+(?:\.\d+)?)/); return g ? 1000 - parseFloat(g[1]) * 10 : /^o\d/.test(id) ? 961 : 900; };
+/** The chat models of the account that owns `key`, newest family first, as {id,label}. Throws with the platform's own message if the key is refused. */
+export async function listOpenAIModels({ key, host = "https://api.openai.com", fetchImpl = fetch, signal } = {}) {
+  if (!/^https:\/\//i.test(host)) throw new Error("the key is only sent to an https address");
+  const r = await fetchImpl(`${host}/v1/models`, { ...SAFE_FETCH, signal, headers: { authorization: `Bearer ${key}` } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error?.message || `OpenAI answered ${r.status}`);
+  const ids = [...new Set((j.data || []).map((x) => x.id).filter(isOpenAIChatModel))];
+  return ids.sort((a, b) => rank(a) - rank(b) || b.localeCompare(a)).map((id) => ({ id, label: id }));
+}
+
+export const hasEffort = (provider, model) => provider === "openai" && /^(gpt-[56]|o\d)/.test(model);
 /** Level: how hard to try. It sets how many automatic fixes the loop may ask for, and GPT-5's reasoning effort. */
 export const LEVELS = { low: { label: "Low", fixes: 1 }, medium: { label: "Medium", fixes: 3 }, high: { label: "High", fixes: 5 } };
 
 /** One function per provider: (messages) -> the model's text. The key goes only to that provider's own host, in a header. */
-export function makeAsk({ provider, model, key, host, system: baseSystem, effort, fetchImpl = fetch, signal }) {
+/** Options for every request that carries a key: no cookies, no referrer, no cache. */
+const SAFE_FETCH = { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" };
+/**
+ * The function that asks a model. Every platform is one branch of makeAsk_; this wrapper adds what must hold for all of them:
+ * the key only goes to an https address (or localhost for Ollama), requests carry no cookies and no referrer, and if a platform
+ * echoes the key back in an error message it is blanked before the message reaches the page.
+ */
+export function makeAsk(o) {
+  const { provider, key, host } = o;
+  const base = (host || PROVIDERS[provider]?.host || "");
+  if (PROVIDERS[provider]?.needsKey && !/^https:\/\//i.test(base)) throw new Error(`${PROVIDERS[provider].label}: the key is only sent to an https address`);
+  const rawFetch = o.fetchImpl || fetch;
+  const ask = makeAsk_({ ...o, fetchImpl: (u, init) => rawFetch(u, { ...SAFE_FETCH, ...init }) });
+  const hide = (t) => (key && key.length >= 8 ? String(t).split(key).join("***") : String(t));
+  return async (...args) => { try { return await ask(...args); } catch (e) { if (e && typeof e.message === "string") e.message = hide(e.message); throw e; } };
+}
+function makeAsk_({ provider, model, key, host, system: baseSystem, effort, fetchImpl = fetch, signal, retryDelays = [2000, 5000] }) {
   const base = (host || PROVIDERS[provider].host).replace(/\/$/, "");
   if (provider === "anthropic") {
     return async (messages, opts = {}) => {
@@ -243,10 +318,11 @@ export function makeAsk({ provider, model, key, host, system: baseSystem, effort
       return (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
     };
   }
-  if (provider === "openai") {
+  if (provider === "openai" || provider === "deepseek" || provider === "deepseek-direct") { // these answer the same chat format as OpenAI, each at its own address
+    const label = provider === "openai" ? "OpenAI" : provider === "deepseek" ? "TokenHarbor" : "DeepSeek";
     return async (messages, opts = {}) => {
       const system = opts.system ?? baseSystem;
-      const r = await fetchImpl(`${base}/v1/chat/completions`, {
+      const r = await fetchImpl(`${base}${provider === "deepseek-direct" ? "" : "/v1"}/chat/completions`, {
         method: "POST", signal,
         headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
         body: JSON.stringify({
@@ -256,9 +332,9 @@ export function makeAsk({ provider, model, key, host, system: baseSystem, effort
         }),
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error?.message || `OpenAI answered ${r.status}`);
+      if (!r.ok) throw new Error(j.error?.message || `${label} answered ${r.status}`);
       const text = j.choices?.[0]?.message?.content;
-      if (!text) throw new Error(j.choices?.[0]?.message?.refusal ? `OpenAI refused: ${j.choices[0].message.refusal}` : "OpenAI returned no text");
+      if (!text) throw new Error(j.choices?.[0]?.message?.refusal ? `${label} refused: ${j.choices[0].message.refusal}` : `${label} returned no text`);
       return text;
     };
   }
@@ -266,19 +342,34 @@ export function makeAsk({ provider, model, key, host, system: baseSystem, effort
     // the key goes in a header, never in the URL, so it cannot end up in logs or the address bar
     return async (messages, opts = {}) => {
       const system = opts.system ?? baseSystem;
-      const r = await fetchImpl(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      const send = () => fetchImpl(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: "POST", signal,
         headers: { "content-type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [...imgOf(m).map((i) => ({ inlineData: { mimeType: i.mime, data: i.data } })), ...pdfOf(m).map((d) => ({ inlineData: { mimeType: "application/pdf", data: d.data } })), { text: m.content }] })),
-          generationConfig: { responseMimeType: "application/json", maxOutputTokens: 8192 },
+          // thinking models count their reasoning against this limit, so it is generous: a long page must not run out before its first word
+          generationConfig: { responseMimeType: "application/json", maxOutputTokens: 32768 },
         }),
       });
+      let r = await send();
+      // "high demand" (503) is Google saying try again in a moment: wait and ask again, a couple of times
+      for (const wait of retryDelays) {
+        if (r.status !== 503) break;
+        if (signal?.aborted) throw new DOMException("Stopped", "AbortError");
+        await new Promise((res) => setTimeout(res, wait));
+        r = await send();
+      }
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error?.message || `Gemini answered ${r.status}`);
-      const text = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
-      if (!text) throw new Error(j.promptFeedback?.blockReason ? `Gemini blocked the prompt (${j.promptFeedback.blockReason})` : "Gemini returned no text");
+      const cand = j.candidates?.[0];
+      const text = (cand?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+      if (!text) {
+        if (j.promptFeedback?.blockReason) throw new Error(`Gemini blocked the prompt (${j.promptFeedback.blockReason})`);
+        const why = cand?.finishReason;
+        if (why === "MAX_TOKENS") throw new Error("Gemini used all its output tokens (its thinking counts) before it wrote an answer. Ask again, or use a smaller request.");
+        throw new Error(why && why !== "STOP" ? `Gemini returned no text (it stopped with ${why})` : "Gemini returned no text");
+      }
       return text;
     };
   }
