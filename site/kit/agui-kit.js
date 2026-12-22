@@ -11631,7 +11631,9 @@ var ky = Ts(), Ay = () => {
 			index: -1
 		})), a) return n.registerTriggerEl(e.value, a), wv(a, () => !s());
 	});
-	let o = () => n.activeTab() === e.value, s = () => n.lockedTabs().includes(e.value);
+	let o = () => n.activeTab() === e.value, s = () => n.lockedTabs().includes(e.value), c = () => o() || r() === 0 && !n.tabs().some((e) => e.value === n.activeTab()), l = (e) => {
+		e && (n.setActiveTab(e.value), e.el?.focus());
+	};
 	return P(il, Cs({
 		get component() {
 			return e?.as || "button";
@@ -11642,7 +11644,7 @@ var ky = Ts(), Ay = () => {
 		role: "tab",
 		type: "button",
 		get tabindex() {
-			return o(), 0;
+			return c() ? 0 : -1;
 		},
 		get "aria-selected"() {
 			return o() ? "true" : "false";
@@ -11657,27 +11659,13 @@ var ky = Ts(), Ay = () => {
 			s() || n.setActiveTab(e.value);
 		},
 		onKeyDown: (e) => {
-			let t = n.tabs().length, i = n.orientation() === "vertical", a = i ? "ArrowUp" : "ArrowLeft", o = i ? "ArrowDown" : "ArrowRight";
-			if (e.key === o) {
-				e.preventDefault();
-				let i = n.tabs()[(r() + 1) % t];
-				i && !n.lockedTabs().includes(i.value) && n.setActiveTab(i.value);
-			}
-			if (e.key === a) {
-				e.preventDefault();
-				let i = n.tabs()[(r() - 1 + t) % t];
-				i && !n.lockedTabs().includes(i.value) && n.setActiveTab(i.value);
-			}
-			if (e.key === "Home") {
-				e.preventDefault();
-				let t = n.tabs()[0];
-				t && !n.lockedTabs().includes(t.value) && n.setActiveTab(t.value);
-			}
-			if (e.key === "End") {
-				e.preventDefault();
-				let r = n.tabs()[t - 1];
-				r && !n.lockedTabs().includes(r.value) && n.setActiveTab(r.value);
-			}
+			let t = n.tabs(), i = t.length, a = n.orientation() === "vertical", o = (e) => !!e && !n.lockedTabs().includes(e.value), s = (e, n) => {
+				for (let r = 1; r <= i; r++) {
+					let a = t[((e + n * r) % i + i) % i];
+					if (o(a)) return a;
+				}
+			}, c = a ? "ArrowUp" : "ArrowLeft", u = a ? "ArrowDown" : "ArrowRight";
+			e.key === u && (e.preventDefault(), l(s(r(), 1))), e.key === c && (e.preventDefault(), l(s(r(), -1))), e.key === "Home" && (e.preventDefault(), l(s(-1, 1))), e.key === "End" && (e.preventDefault(), l(s(i, -1)));
 		},
 		get class() {
 			return q("relative z-10 px-3 py-1 rounded text-sm transition-colors duration-[180ms] ease-[var(--ease-out)] focus:outline-none", o() ? "text-white" : "text-text-secondary hover:text-text-primary", s() ? "opacity-40 cursor-not-allowed" : "cursor-pointer", e?.style);
