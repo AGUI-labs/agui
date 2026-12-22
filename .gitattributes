@@ -1,0 +1,5 @@
+# Build output: kept in the repo so the site, tests and examples run without a build, but not counted in GitHub's language stats.
+site/kit/** linguist-generated
+packages/web/pkg/** linguist-generated
+packages/web/pkg-esm/** linguist-generated
+packages/web/examples/react/dist/** linguist-generated
