@@ -1,6 +1,6 @@
 ---
 title: CLI reference
-description: The agui command: check, build and registry check, with every flag.
+description: The agui command: check, build, registry check, and dev, test and build in a project, with every flag.
 group: Reference
 order: 24
 ---
@@ -11,6 +11,7 @@ order: 24
 ## What you will learn
 
 - Find every flag of `agui check`, `agui build` and `agui registry check`.
+- Run a project in dev mode (local server and port), test it, and build it for production.
 
 ```
 agui check <doc.json | -> [--registry <manifest | link>] [--offline] [--allow-host <host>]... [--deny-external] [--json]
@@ -18,7 +19,9 @@ agui build <doc.json | -> [--registry <manifest | link>] [--offline] [--allow-ho
 agui registry check <manifest | link> [--examples <file.json>] [--offline] [--json]
 agui ssr <artifact.json | -> [-o <out.html>] [--json]
 agui init <folder>
-agui dev [--once]
+agui dev [--port <n>] [--host <address>] [--once]    (in a project folder)
+agui test                                             (in a project folder)
+agui build                                            (in a project folder, no document path)
 ```
 
 The exit code is 1 when there are errors, 0 otherwise.
@@ -35,7 +38,28 @@ The exit code is 1 when there are errors, 0 otherwise.
 | `--pretty` | (build) indented artifact |
 | `--examples` | (registry check) every example must compile and every component must be used by one |
 
-`agui init <folder>` writes a starter project (`ui.json`, `agui.json`, `registry/manifest.json`, `README.md`) and refuses a folder that already has an `agui.json` or `ui.json`. `agui dev`, run inside such a folder, reads `agui.json` (`document`, `registry`, `out`, `allowHosts`), builds the artifact, and builds again each time the document is saved; `--once` builds once and exits (1 on errors).
+## A project: dev, test and build
+
+`agui init <folder>` writes a starter project (`ui.json`, `agui.json`, `registry/manifest.json`, `README.md`) and refuses a folder that already has an `agui.json` or `ui.json`. Inside that folder, three commands read `agui.json` (`document`, `registry`, `out`, `allowHosts`):
+
+| Mode | Command | What it does |
+|---|---|---|
+| Dev | `agui dev` | Builds the artifact, starts a local server at `http://localhost:4400` that shows the screen, and builds again each time the document (or a local registry file) is saved. The open page updates by itself. Errors show in the terminal and over the page, which keeps the last version that worked |
+| Test | `agui test` | The document must compile with no errors **and no warnings**, and the runtime must build its first screen (with the Native kit it is also rendered to HTML). Exit code 1 if not, for CI |
+| Build | `agui build` | Writes the site to the artifact's folder (`dist/`): `index.html`, the stripped artifact and `agui/` (the runtime, its wasm and the Native kit's styles). Any static host can serve it |
+
+Options of `agui dev`:
+
+| Option | Meaning |
+|---|---|
+| (none) | Port 4400 on `localhost` only. If it is taken, the next free port (up to 4419), with a note: `port 4400 is in use, using 4401` |
+| `--port <n>` | Exactly this port; if it is taken, `agui dev` stops with a message (exit code 2) |
+| `--host 0.0.0.0` | Also open the server to other devices on the network; a `Network:` line shows the address. `--host` takes an IP address |
+| `--once` | Build once and exit (1 on errors), no server |
+
+The dev server answers only the page, the artifact, the runtime files and `/__agui/status` (which the page asks every 0.4 seconds): no other file of the folder is served, and only `GET` and `HEAD` are answered. It is a tool for your own computer; for production use `agui build`. The page has components for the registries `minimal-ui` (styled) and `solidui` (without solidUI's styles); for another registry, show the artifact in your own app.
+
+## Server rendering
 
 `agui ssr` runs a built artifact once and writes its first screen as HTML, for server rendering. It supports the Native kit (registry `minimal-ui`); an artifact for another registry is refused with a message. Nothing is fetched: a resource that starts on mount shows its loading state, and the CLI lists it on stderr (or under `pending` with `--json`). See [Run AGUI in your own app](#/tutorial-embed).
 

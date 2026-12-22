@@ -184,14 +184,28 @@ Then, in a page served over http (wasm cannot load from a `file://` address):
 
 ## Start from a project
 
-`agui init my-app` writes a small project that compiles at once: `ui.json` (a name field, a greeting and a counter), `agui.json` (which document, which registry, where the artifact goes, allowed hosts), the Native kit's `registry/manifest.json` and a README. Then:
+`agui init my-app` writes a small project that compiles at once, like `bun create`: `ui.json` (a name field, a greeting and a counter), `agui.json` (which document, which registry, where the artifact goes, allowed hosts), the Native kit's `registry/manifest.json` and a README. Then run it in one of three modes:
 
 ```sh
 cd my-app
-agui dev     # checks and builds dist/ui.artifact.json now and every time you save ui.json
+agui dev      # dev mode: a local server at http://localhost:4400, the page updates on every save
+agui test     # test mode: no errors, no warnings, and the first screen runs (exit code 1 if not)
+agui build    # build mode: dist/ with index.html, the artifact and the runtime, ready to host
 ```
 
-Errors come back with a path and a fix, and nothing is written until the document is clean. Swap the registry in `agui.json` for another manifest file or an `https://` link to use a different component library. To show the artifact in a page, use the runtime from Step 4: [`examples/web-app`](https://github.com/AGUI-labs/agui/tree/main/examples/web-app) shows how in about 15 lines of JavaScript. `agui dev` rebuilds the artifact; it does not serve a page.
+`agui dev` prints where it runs:
+
+```
+  AGUI dev server
+  Local:    http://localhost:4400/
+  Network:  use --host 0.0.0.0 to open it to other devices
+
+  watching ui.json, registry/manifest.json: the page updates on every save (Ctrl-C to stop)
+```
+
+Open that address. A mistake shows in the terminal and over the page, and the page keeps the last version that worked. If port 4400 is taken it uses the next free one and says so; `agui dev --port 8080` picks one, and `--host 0.0.0.0` opens it to a phone on the same network. Every option is in the [CLI reference](/agui-docs/reference-cli).
+
+Swap the registry in `agui.json` for another manifest file or an `https://` link to use a different component library. The dev page draws the Native kit; to show another registry's components, mount the artifact in your own app as in Step 4.
 
 ## Other fast paths
 

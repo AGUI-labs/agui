@@ -3,6 +3,7 @@ use agui_registry::InMemory;
 use agui_types::Diagnostic;
 mod scaffold;
 mod source;
+mod web;
 use std::process::ExitCode;
 
 const USAGE: &str = "agui - compile and validate JSON UI specs
@@ -32,8 +33,15 @@ registry check   is this manifest something agents can rely on? Errors: wrong ty
         children rules naming unknown components. Warnings: missing descriptions. With --examples <file> (a list of
         {name, doc} or {name, code}, like vendor/solidui/gallery.json) every example must compile and every component must be
         used by at least one example.
+In a project folder (made by agui init, with an agui.json):
 init    agui init <folder>: a small project (ui.json, agui.json, the Native kit manifest) that compiles at once
-dev     agui dev [--once]: in a project folder, check and build the document again every time it is saved
+dev     agui dev [--port <n>] [--host <address>]: build the document, serve the page at http://localhost:4400 (the next free port
+        if that one is taken) and build and update the page again every time the document is saved. Errors show in the terminal
+        and over the page. --port: this port or stop. --host 0.0.0.0: also open it to other devices on the network.
+        --once: build once, no server.
+build   agui build (no document path): dist/ with index.html, the artifact and the runtime, ready for any static host
+test    agui test: the document must compile with no errors and no warnings, and the runtime must build its first screen.
+        Exit code 1 if not (for CI).
 ssr     agui ssr <artifact.json | -> [-o <out.html>] [--json]
         Runs a built artifact once and writes the first screen as HTML (Native kit, registry minimal-ui). The browser then
         mounts the same artifact over it (mount(..., {replace: true})). Nothing is fetched: a resource that starts on mount
@@ -51,12 +59,12 @@ fn main() -> ExitCode {
     }
 }
 
-fn flag(args: &[String], name: &str) -> Option<String> {
+pub(crate) fn flag(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
 }
 
 /// Hosts the document may talk to: every `--allow-host <h>`, plus AGUI_ALLOW_HOSTS (comma separated).
-fn allowed_hosts(args: &[String]) -> Vec<String> {
+pub(crate) fn allowed_hosts(args: &[String]) -> Vec<String> {
     let mut hosts: Vec<String> = args.windows(2).filter(|w| w[0] == "--allow-host").map(|w| w[1].clone()).collect();
     if let Ok(env) = std::env::var("AGUI_ALLOW_HOSTS") {
         hosts.extend(env.split(',').map(|h| h.trim().to_string()).filter(|h| !h.is_empty()));
@@ -81,6 +89,13 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     }
     if cmd == "dev" {
         return scaffold::dev(&args[1..]);
+    }
+    if cmd == "test" {
+        return scaffold::test(&args[1..]);
+    }
+    // `agui build` with no document in a project folder builds the project's site
+    if cmd == "build" && flag(args, "--dir").is_none() && args.get(1).is_none_or(|a| a.starts_with('-') && a != "-") && scaffold::in_project() {
+        return scaffold::build_site();
     }
     if cmd != "check" && cmd != "build" {
         return Err(format!("unknown command '{cmd}'"));
@@ -148,16 +163,22 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
 }
 
 fn print_human(d: &Diagnostic) {
-    println!("{}[{}]: {}", if d.is_error() { "error" } else { "warning" }, d.code, d.message);
-    println!("  --> {}", if d.pointer.is_empty() { "(document)" } else { &d.pointer });
+    print!("{}", human(d));
+}
+
+/// A diagnostic as the terminal shows it: the code and message, where, and the hint.
+pub(crate) fn human(d: &Diagnostic) -> String {
+    let mut s = format!("{}[{}]: {}\n", if d.is_error() { "error" } else { "warning" }, d.code, d.message);
+    s.push_str(&format!("  --> {}\n", if d.pointer.is_empty() { "(document)" } else { &d.pointer }));
     if let Some(h) = &d.hint {
-        if let Some(s) = h.get("didYouMean") {
-            println!("  = did you mean {s}?");
+        if let Some(x) = h.get("didYouMean") {
+            s.push_str(&format!("  = did you mean {x}?\n"));
         }
         if let Some(a) = h.get("allowed").or_else(|| h.get("available")) {
-            println!("  = allowed: {a}");
+            s.push_str(&format!("  = allowed: {a}\n"));
         }
     }
+    s
 }
 
 /// Every component name used in a document tree.

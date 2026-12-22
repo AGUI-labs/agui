@@ -15,7 +15,7 @@ When a document is wrong, the compiler answers with the error, the JSON path and
 
 - [Why AGUI](#why-agui)
 - [What a document looks like](#what-a-document-looks-like)
-- [Quick start](#quick-start): [what you need](#what-you-need), [way 1: install the `agui` command](#way-1-install-the-agui-command), [way 2: clone this repository](#way-2-clone-this-repository), [if something goes wrong](#if-something-goes-wrong)
+- [Quick start](#quick-start): [what you need](#what-you-need), [way 1: install the `agui` command](#way-1-install-the-agui-command), [way 2: clone this repository](#way-2-clone-this-repository), [if something goes wrong](#if-something-goes-wrong), [dev, test and build](#dev-test-and-build)
 - [Commands](#commands)
 - [Connect an AI agent](#connect-an-ai-agent)
 - [Run it in a web page](#run-it-in-a-web-page)
@@ -151,13 +151,54 @@ error[UI2001]: Component 'Inptu' is not in registry 'minimal-ui'
 
 The error says **where** (`/root/children/0/name`) and **what to do** (`Input`). An AI agent reads the same answer and fixes its own document. Put `"Input"` back.
 
-**Step 6. Build while you edit.**
+**Step 6. Run it in dev mode.**
 
 ```sh
 agui dev
 ```
 
-`agui dev` checks `ui.json` and writes `dist/ui.artifact.json` now and every time you save. Stop it with Ctrl-C. The artifact is what the runtime runs: to see it in a browser, use the runtime from this repository (Way 2, or [Run it in a web page](#run-it-in-a-web-page)).
+```
+ok: 5 nodes -> dist/ui.artifact.json (sha256:54b0...)
+
+  AGUI dev server
+  Local:    http://localhost:4400/
+  Network:  use --host 0.0.0.0 to open it to other devices
+
+  watching ui.json, registry/manifest.json: the page updates on every save (Ctrl-C to stop)
+```
+
+Open `http://localhost:4400` in your browser: your screen runs there. Change some text in `ui.json` and save: the page updates by itself. Make a mistake and save: the error shows in the terminal **and** over the page, and the page keeps the last version that worked until you fix it. Stop the server with Ctrl-C.
+
+**Step 7. Test it.**
+
+```sh
+agui test
+```
+
+```
+ok   ui.json compiles against minimal-ui@0.1.0: no errors, no warnings
+ok   ui.json runs: the first screen has 8 element(s)
+
+2 passed, 0 failed
+```
+
+`agui test` is stricter than `agui check`: a warning also fails, and the runtime must build the first screen. It exits with code 1 when something fails, so you can run it in CI.
+
+**Step 8. Build it for production.**
+
+```sh
+agui build
+```
+
+```
+ok: 5 nodes -> dist/ui.artifact.json (sha256:54b0...)
+ok: built dist/ (11 files, 572 KB): index.html, ui.artifact.json and agui/ (the runtime).
+    Host the folder on any static server, for example: npx serve dist
+```
+
+`dist/` is a complete static site. Try it with `npx serve dist` (or `bunx serve dist`), then upload the folder to any static host (GitHub Pages, Netlify, Vercel, S3, nginx...).
+
+See [Dev, test and build](#dev-test-and-build) for ports and every option.
 
 Next: [let an AI agent write the screens](#connect-an-ai-agent), or read [all the commands](#commands).
 
@@ -209,7 +250,45 @@ To change AGUI itself and run the tests, see [Develop and test](#develop-and-tes
 | `cargo: command not found` | Rust is not installed, or the terminal was opened before. Install it (see [What you need](#what-you-need)) and open a new terminal |
 | `node site/build.ts` fails with a syntax error | Node is older than 22.18. Update it, or use `bun site/build.ts` |
 | A blank page, or a wasm error in the browser console | The page was opened as a file. Serve it over http (`npx serve`, `bunx serve`, `node site/serve.ts`) |
+| `cannot open port 4400` or `port 4400 is in use` | Another program (or another `agui dev`) uses the port. Stop it, or run `agui dev --port 8080` |
+| The page at `localhost:4400` does not open on your phone | Start it with `agui dev --host 0.0.0.0` and open the `Network:` address it prints; both devices must be on the same network |
 | `agui check` says `UI2001` (or another `UI` code) | That is the compiler doing its job: read the path and the hint. Every code is explained in [`spec/diagnostics.md`](spec/diagnostics.md) |
+
+### Dev, test and build
+
+Run these inside a project folder made by `agui init` (a folder with an `agui.json`):
+
+| Mode | Command | What it does |
+|---|---|---|
+| **Dev** | `agui dev` | Builds the document, starts a local server and shows your screen at `http://localhost:4400`. On every save of `ui.json` (or of a local registry file) it builds again and the page updates. Errors show in the terminal and over the page |
+| **Test** | `agui test` | The document must compile with **no errors and no warnings**, and the runtime must build its first screen. Exit code 1 if not (use it in CI) |
+| **Build** | `agui build` | Writes `dist/`: `index.html`, the artifact (`ui.artifact.json`) and `agui/` (the runtime and its wasm). Upload it to any static host |
+
+**Ports and options of `agui dev`:**
+
+| Option | What it does |
+|---|---|
+| (none) | Port **4400** on `localhost` only. If 4400 is taken, it prints `port 4400 is in use, using 4401` and takes the next free port (up to 4419) |
+| `--port 8080` | Exactly this port. If it is taken, `agui dev` stops with a message: free the port or pick another |
+| `--host 0.0.0.0` | Also open it to other devices on your network (a phone on the same Wi-Fi): it prints a `Network: http://192.168.x.x:4400/` line too. Without it, only this computer can open the page |
+| `--once` | Build once and stop, with no server (for scripts) |
+
+The server answers only the page, the artifact, the runtime files and `/__agui/status` (what the page asks after every save): your other files are never served. It is for your own computer while you work, not for production: use `agui build` for that.
+
+**Which components the page shows:** the page has the plain-DOM components for the Native kit (`minimal-ui`, what `agui init` uses) with their styles, and for `solidui` without solidUI's styles. For another registry it builds and tests the artifact, but you show it in your own app with that registry's components ([Run it in a web page](#run-it-in-a-web-page)).
+
+**Settings in `agui.json`:**
+
+```json
+{
+  "document": "ui.json",
+  "registry": "registry/manifest.json",
+  "out": "dist/ui.artifact.json",
+  "allowHosts": []
+}
+```
+
+`document` is the screen, `registry` the component list (a file or an `https://` link), `out` where the artifact goes (its folder is also where `agui build` writes the site), and `allowHosts` the servers the screen may call.
 
 ## Commands
 
@@ -231,8 +310,13 @@ agui build counter.json --registry vendor/solidui/manifest.json --strip -o count
 # lint a registry (and require every example in it to compile)
 agui registry check vendor/solidui/manifest.json --examples ../solidUI/src/agui/gallery.json
 
-# a starter project (ui.json, agui.json, the Native kit manifest); in it, agui dev rebuilds dist/ui.artifact.json on every save
-agui init my-app && cd my-app && agui dev
+# a starter project (ui.json, agui.json, the Native kit manifest)
+agui init my-app && cd my-app
+
+# in a project folder: dev server on http://localhost:4400 (updates on save), strict test, site for production in dist/
+agui dev            # --port 8080, --host 0.0.0.0, --once
+agui test
+agui build
 
 # the first screen as HTML for server rendering (Native kit); the browser mounts over it with { hydrate: true }
 agui ssr counter.artifact.json -o counter.html

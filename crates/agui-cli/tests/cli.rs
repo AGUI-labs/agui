@@ -188,3 +188,145 @@ fn registry_check_compiles_each_composite_once_and_finds_a_template_that_does_no
     let (code, j) = registry_check(&right, None);
     assert_eq!(code, 0, "{j}");
 }
+
+// ---- a project made by `agui init`: agui test, agui build, agui dev ----
+
+/// A fresh project in a temp folder.
+fn project(name: &str) -> std::path::PathBuf {
+    let d = tmp(name);
+    let o = Command::new(env!("CARGO_BIN_EXE_agui")).args(["init", "app"]).current_dir(&d).output().unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    d.join("app")
+}
+fn agui_in(dir: &std::path::Path, args: &[&str]) -> (i32, String, String) {
+    let o = Command::new(env!("CARGO_BIN_EXE_agui")).args(args).current_dir(dir).output().unwrap();
+    (o.status.code().unwrap(), String::from_utf8_lossy(&o.stdout).into(), String::from_utf8_lossy(&o.stderr).into())
+}
+
+#[test]
+fn test_passes_a_new_project_and_runs_its_first_screen() {
+    let d = project("test-ok");
+    let (code, out, err) = agui_in(&d, &["test"]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains("ok   ui.json compiles against minimal-ui@") && out.contains("ok   ui.json runs: the first screen has"), "{out}");
+    assert!(err.contains("2 passed, 0 failed"), "{err}");
+}
+
+#[test]
+fn test_fails_on_an_error_and_on_a_warning() {
+    let d = project("test-bad");
+    let ui = std::fs::read_to_string(d.join("ui.json")).unwrap();
+    std::fs::write(d.join("ui.json"), ui.replace(r#""name": "Button""#, r#""name": "Buton""#)).unwrap();
+    let (code, out, _) = agui_in(&d, &["test"]);
+    assert_eq!(code, 1);
+    assert!(out.contains("UI2001") && out.contains("FAIL ui.json") && out.contains("skip ui.json runs"), "{out}");
+    // a warning only (state shown but never changed): still a failure for agui test, while agui check passes
+    let warn = ui.replace(",\n        \"on\": { \"change\": [{ \"action\": \"state.set\", \"target\": \"name\", \"value\": { \"bind\": \"event.value\" } }] }", "");
+    assert_ne!(warn, ui, "the template changed: update this test");
+    std::fs::write(d.join("ui.json"), &warn).unwrap();
+    assert_eq!(agui_in(&d, &["check", "ui.json"]).0, 0);
+    let (code, out, _) = agui_in(&d, &["test"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("0 error(s), 1 warning(s)") && out.contains("ok   ui.json runs"), "{out}");
+}
+
+#[test]
+fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
+    let d = project("site");
+    let (code, _, err) = agui_in(&d, &["build"]);
+    assert_eq!(code, 0, "{err}");
+    for f in ["index.html", "ui.artifact.json", "agui/index.mjs", "agui/src/host.js", "agui/pkg-esm/agui_runtime.js", "agui/pkg-esm/agui_runtime_bg.wasm", "agui/native.css"] {
+        assert!(d.join("dist").join(f).is_file(), "dist/{f} is missing");
+    }
+    let page = std::fs::read_to_string(d.join("dist/index.html")).unwrap();
+    assert!(page.contains("./agui/index.mjs") && page.contains("./ui.artifact.json") && !page.contains("__agui/status"), "the built page has no dev part");
+    let art: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("dist/ui.artifact.json")).unwrap()).unwrap();
+    assert!(art.pointer("/pins/registry/minimal-ui").is_some());
+    // the wasm in the site is the one in packages/web
+    let wasm = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../packages/web/pkg-esm/agui_runtime_bg.wasm")).unwrap();
+    assert_eq!(std::fs::read(d.join("dist/agui/pkg-esm/agui_runtime_bg.wasm")).unwrap(), wasm);
+    // a broken document writes nothing and says so
+    std::fs::remove_dir_all(d.join("dist")).unwrap();
+    std::fs::write(d.join("ui.json"), BAD).unwrap();
+    let (code, _, err) = agui_in(&d, &["build"]);
+    assert_eq!(code, 1);
+    assert!(err.contains("Nothing written") && !d.join("dist/index.html").exists(), "{err}");
+    // outside a project, build still needs a document
+    let (code, _, err) = agui_in(&tmp("no-project"), &["build"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("missing document path"), "{err}");
+}
+
+/// GET on the dev server: (status line, body).
+fn get(port: u16, path: &str) -> (String, String) {
+    use std::io::Read;
+    let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    write!(s, "GET {path} HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+    let mut buf = Vec::new();
+    s.read_to_end(&mut buf).unwrap();
+    let text = String::from_utf8_lossy(&buf).to_string();
+    let (head, body) = text.split_once("\r\n\r\n").unwrap_or((&text, ""));
+    (head.lines().next().unwrap_or("").to_string(), body.to_string())
+}
+
+#[test]
+fn dev_serves_the_page_and_rebuilds_on_save() {
+    let d = project("dev");
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agui"))
+        .args(["dev", "--port", &port.to_string()])
+        .current_dir(&d)
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut err = child.stderr.take().unwrap();
+    // read stderr until the Local: line
+    let mut log = String::new();
+    let start = std::time::Instant::now();
+    while !log.contains("watching") && start.elapsed().as_secs() < 10 {
+        let mut b = [0u8; 512];
+        let n = std::io::Read::read(&mut err, &mut b).unwrap();
+        if n == 0 { break; }
+        log.push_str(&String::from_utf8_lossy(&b[..n]));
+    }
+    std::thread::spawn(move || { let _ = std::io::copy(&mut err, &mut std::io::sink()); });
+    let result = std::panic::catch_unwind(|| {
+        assert!(log.contains(&format!("Local:    http://localhost:{port}/")), "{log}");
+        let (status, page) = get(port, "/");
+        assert!(status.contains("200") && page.contains("./agui/index.mjs") && page.contains("/__agui/status"), "{status}");
+        assert!(get(port, "/ui.artifact.json").1.contains("\"minimal-ui\""));
+        assert!(get(port, "/agui/pkg-esm/agui_runtime_bg.wasm").0.contains("200"));
+        assert!(get(port, "/agui.json").0.contains("404") && get(port, "/../ui.json").0.contains("404"));
+        let v0: serde_json::Value = serde_json::from_str(&get(port, "/__agui/status").1).unwrap();
+        assert_eq!(v0["ok"], true);
+        // a broken save: a new version that is not ok, with the compiler's message; the last good artifact is still served
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        std::fs::write(d.join("ui.json"), BAD).unwrap();
+        let mut v1 = v0.clone();
+        for _ in 0..40 {
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            v1 = serde_json::from_str(&get(port, "/__agui/status").1).unwrap();
+            if v1["version"] != v0["version"] { break; }
+        }
+        assert_eq!(v1["ok"], false, "{v1}");
+        assert!(v1["report"].as_str().unwrap().contains("UI2001"), "{v1}");
+        assert!(get(port, "/ui.artifact.json").0.contains("200"));
+    });
+    child.kill().unwrap();
+    let _ = child.wait();
+    if let Err(e) = result { std::panic::resume_unwind(e); }
+}
+
+#[test]
+fn dev_refuses_a_port_in_use_and_a_bad_port() {
+    let d = project("dev-port");
+    let busy = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = busy.local_addr().unwrap().port().to_string();
+    let (code, _, err) = agui_in(&d, &["dev", "--port", &port]);
+    assert_eq!(code, 2);
+    assert!(err.contains(&format!("cannot open port {port}")) && err.contains("--port <number>"), "{err}");
+    let (code, _, err) = agui_in(&d, &["dev", "--port", "0"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("--port needs a number"), "{err}");
+}
