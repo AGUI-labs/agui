@@ -40,6 +40,7 @@ const steps = [
   ["cli: agui init and agui dev make a working starter project (Chrome)", ...node("packages/web/test-starter.mjs")],
   ["web: object state (fields read and changed one at a time) in Chrome", ...node("packages/web/test-object-state.mjs")],
   ["web: list and object event payloads (table selection, upload) with the solidUI kit in Chrome", ...node("packages/web/test-event-payloads.mjs")],
+  ["web: resource mergeBy keeps rows the user adds or edits while the list loads, in Chrome", ...node("packages/web/test-resource-merge.mjs")],
   ["web: Navbar and Hero buttons are readable in any theme, preset and Box (browser)", ...node("packages/web/test-landing-buttons.mjs")],
   ["web: wasm compiler = CLI", ...node("packages/web/test-compiler.mjs")],
   ["skill: examples compile", ...node("tools/check-skill.mjs")],

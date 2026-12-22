@@ -905,3 +905,67 @@ fn lists_and_objects_from_an_event_payload() {
     assert_eq!(rt.state_value("label"), Some(Val::Str("cv.pdf".into())));
     assert_eq!(rt.state_value("n"), Some(Val::Num(3.0)));
 }
+
+// ---- mergeBy: what the user changes while the answer loads is kept ----
+fn merge_todos(merge: bool) -> H {
+    let m = if merge { r#","mergeBy":"id""# } else { "" };
+    H::new(runtime(&format!(r#"{{"specVersion":"1","state":{{"rows":{{"type":"array","items":{{"fields":{{"id":"string","t":"string"}}}},"initial":[{{"id":"a","t":"A"}},{{"id":"b","t":"B"}},{{"id":"c","t":"C"}}]}}}},
+      "resources":{{"r":{{"url":"https://api.example.com/t","into":"rows"{m}}}}},
+      "root":{{"kind":"component","name":"Stack","children":[
+        {{"kind":"component","name":"Text","props":{{"content":{{"fn":"length","args":[{{"bind":"state.rows"}}]}}}}}},
+        {{"kind":"component","name":"Button","props":{{"label":"Add"}},"on":{{"press":[{{"action":"list.append","target":"rows","value":{{"id":"new","t":"mine"}}}}]}}}},
+        {{"kind":"component","name":"Button","props":{{"label":"Edit"}},"on":{{"press":[{{"action":"list.set","target":"rows","where":{{"id":"b"}},"field":"t","value":"edited"}}]}}}},
+        {{"kind":"component","name":"Button","props":{{"label":"Remove"}},"on":{{"press":[{{"action":"list.remove","target":"rows","where":{{"id":"c"}}}}]}}}},
+        {{"kind":"component","name":"Button","props":{{"label":"Reload"}},"on":{{"press":[{{"action":"resource.refetch","resource":"r"}}]}}}}]}}}}"#), "minimal-ui"))
+}
+fn merge_rows_of(h: &H) -> Vec<String> {
+    match h.rt.state_value("rows") {
+        Some(Val::List(l)) => l.iter().map(|r| format!("{}={}", r["id"].as_str().unwrap(), r["t"].as_str().unwrap())).collect(),
+        other => panic!("{other:?}"),
+    }
+}
+const ANSWER: &str = r#"[{"id":"a","t":"A2"},{"id":"b","t":"B2"},{"id":"c","t":"C2"},{"id":"d","t":"D2"}]"#;
+
+#[test]
+fn without_merge_by_the_answer_replaces_what_the_user_did_while_loading() {
+    let mut h = merge_todos(false);
+    h.mount();
+    fetches(&mut h);
+    let add = find(&h, "Button", 0);
+    h.press(add);
+    h.rt.resource_result("r", 1, true, ANSWER);
+    assert_eq!(merge_rows_of(&h), ["a=A2", "b=B2", "c=C2", "d=D2"], "last write wins");
+}
+
+#[test]
+fn merge_by_keeps_rows_added_changed_and_removed_while_loading() {
+    let mut h = merge_todos(true);
+    h.mount();
+    fetches(&mut h);
+    for n in 0..3 {
+        let b = find(&h, "Button", n);
+        h.press(b);
+    }
+    h.rt.resource_result("r", 1, true, ANSWER);
+    assert_eq!(merge_rows_of(&h), ["a=A2", "b=edited", "d=D2", "new=mine"], "added kept at the end, edit kept, removal kept, the rest from the answer");
+    // a later answer: nothing was changed meanwhile, so the server wins everywhere, and a row it no longer has goes
+    let reload = find(&h, "Button", 3);
+    h.press(reload);
+    fetches(&mut h);
+    h.rt.resource_result("r", 2, true, r#"[{"id":"a","t":"A3"},{"id":"b","t":"B3"},{"id":"new","t":"saved"}]"#);
+    assert_eq!(merge_rows_of(&h), ["a=A3", "b=B3", "new=saved"]);
+}
+
+#[test]
+fn merge_by_survives_a_refetch_while_loading() {
+    let mut h = merge_todos(true);
+    h.mount();
+    fetches(&mut h);
+    let add = find(&h, "Button", 0);
+    h.press(add);
+    let reload = find(&h, "Button", 3);
+    h.press(reload); // second request starts while the first loads: the added row is still the user's
+    fetches(&mut h);
+    h.rt.resource_result("r", 2, true, ANSWER);
+    assert_eq!(merge_rows_of(&h), ["a=A2", "b=B2", "c=C2", "d=D2", "new=mine"]);
+}

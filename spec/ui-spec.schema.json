@@ -129,6 +129,10 @@
           "auto": {
             "type": "boolean"
           },
+          "mergeBy": {
+            "type": "string",
+            "description": "With into a list of rows: the rows' key field. The answer is merged by it with rows the user added, changed or removed while it loaded."
+          },
           "fields": {
             "type": "object",
             "minProperties": 1,

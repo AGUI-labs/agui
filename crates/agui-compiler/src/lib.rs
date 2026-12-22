@@ -1891,7 +1891,7 @@ impl<'a> Ctx<'a> {
             return;
         };
         let mutation = self.owner == "Mutation";
-        self.check_fields(obj, &rp, if mutation { &["method", "url", "body", "into", "path", "fields", "loading", "error", "then"] } else { &["url", "into", "path", "fields", "loading", "error", "auto"] });
+        self.check_fields(obj, &rp, if mutation { &["method", "url", "body", "into", "path", "fields", "loading", "error", "then"] } else { &["url", "into", "path", "fields", "loading", "error", "auto", "mergeBy"] });
         match obj.get("url").and_then(|u| u.as_str()) {
             None => self.err_hint("UI3014", format!("{owner} '{name}' needs a 'url' (string)"), format!("{rp}/url"), json!({"fix": "\"url\": \"https://...\""})),
             Some(u) if !u.starts_with("https://") => self.err_hint("UI4004", format!("{owner} '{name}' url must start with https://"), format!("{rp}/url"), json!({"allowedSchemes": ["https:"]})),
@@ -1903,6 +1903,26 @@ impl<'a> Ctx<'a> {
         if let Some(p) = obj.get("path") {
             if !p.is_string() {
                 self.err("UI3014", format!("{owner} '{name}' path must be a string like \"user.name\" or \"items.0.title\""), format!("{rp}/path"));
+            }
+        }
+        if let Some(m) = obj.get("mergeBy") {
+            // rows the user adds, changes or removes while the answer loads are kept: the answer is merged by this key
+            let into = obj.get("into").and_then(|i| i.as_str());
+            match (m.as_str(), into) {
+                (None, _) => self.err_hint("UI3014", format!("{owner} '{name}' mergeBy must be the name of the rows' key field"), format!("{rp}/mergeBy"), json!({"example": "id"})),
+                (Some(_), None) => self.err_hint("UI3014", format!("{owner} '{name}': mergeBy goes with 'into' (one list of rows)"), format!("{rp}/mergeBy"), json!({"fix": "\"into\": \"rows\", \"mergeBy\": \"id\""})),
+                (Some(key), Some(t)) => match self.state_items.get(t).cloned() {
+                    Some(ItemTy::Object(f)) if f.contains_key(key) => {}
+                    Some(ItemTy::Object(f)) => {
+                        let mut hint = json!({"fields": f.keys().collect::<Vec<_>>()});
+                        if let Some(sug) = closest(key, f.keys().map(|k| k.as_str())) {
+                            hint["didYouMean"] = json!(sug);
+                        }
+                        self.err_hint("UI3014", format!("{owner} '{name}' mergeBy '{key}' is not a field of the rows of '{t}'"), format!("{rp}/mergeBy"), hint);
+                    }
+                    _ if self.state_types.contains_key(t) => self.err_hint("UI3014", format!("{owner} '{name}': mergeBy needs '{t}' to be a list of rows (items with fields)"), format!("{rp}/mergeBy"), json!({"note": "a list of plain values or a single value is simply replaced"})),
+                    _ => {}
+                },
             }
         }
         if let Some(a) = obj.get("auto") {

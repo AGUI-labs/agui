@@ -69,7 +69,7 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI3013 | Malformed expression (missing `args`, wrong argument count, unknown key) | `min`, `max`, `allowed` |
 | UI4001 | Tree too deep (max 64) | |
 | UI4002 | Too many nodes (max 100,000) | |
-| UI3014 | Resource declaration invalid (not an object, missing `url` or `into`, `path`/`auto` of the wrong type) | `fix` |
+| UI3014 | Resource declaration invalid (not an object, missing `url` or `into`, `path`/`auto` of the wrong type, `mergeBy` not a field of the `into` rows) | `fix`, `fields`, `didYouMean` |
 | UI3015 | Resource names a state that is not declared, or `loading`/`error` has the wrong state type | `declared`, `expected`, `didYouMean` |
 | UI3016 | An array or set state used where a value is needed (shown, compared); only `each.of` (arrays), `length`, `has` (sets) and a whole-array prop binding accept it | `use` |
 | UI3017 | `each` is wrong: no/invalid `of`, bad `as`, no children, `of` naming a set, or nested inside another `each` | `example`, `fix` |
@@ -164,6 +164,7 @@ A resource is one HTTPS GET whose JSON answer lands in a declared state. It is d
 | `loading` | optional boolean state: `true` from the request until its answer |
 | `error` | optional string state: empty, or a message when the request or the conversion failed |
 | `auto` | optional, default `true`: fetch when the UI mounts. `false` waits for `resource.refetch` |
+| `mergeBy` | optional, with `into` a list of rows: the key field. The answer is merged with rows the user added, changed or removed since the last answer (or since the first request) instead of replacing them |
 
 Runtime rules (every implementation must follow them; the Rust runtime does):
 - The first frame already shows `loading = true` for `auto` resources.

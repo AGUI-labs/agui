@@ -35,6 +35,7 @@ A document cannot run code, so it cannot call `fetch`. It declares a **resource*
 | `loading` | A boolean state that is `true` from the start of the request until the answer. |
 | `error` | A string state that stays empty, or holds a message when the request or the conversion fails. |
 | `auto` | Default `true`: fetch when the UI appears. `false` waits for `resource.refetch`. |
+| `mergeBy` | With `into` a list of rows: the rows' key field (`"id"`). The answer is merged with what the user did while it loaded, instead of replacing it. See below. |
 
 ## Show one answer in several states
 
@@ -153,3 +154,20 @@ The button: `"on": { "press": [ { "action": "mutation.run", "mutation": "signIn"
 ## Next
 
 [Safety](/agui-docs/safety) explains which servers a document may talk to and how you control that. [Components: use and create](/agui-docs/tutorial-components) shows how to add your own.
+
+## Keep what the user does while a list loads
+
+A list that loads from the server and that the user can also change (add a row, edit one, remove one) has a race: the user adds a row while the answer is on its way, the answer arrives and replaces the whole list, and the new row is gone. `"mergeBy": "id"` fixes it. The answer is merged by the rows' key:
+
+| While the answer loaded, the user… | After the answer |
+|---|---|
+| added a row | it stays, after the answer's rows (unless the answer already has that key) |
+| edited a row | the edit stays |
+| removed a row | it stays removed |
+| did nothing to a row | the answer's version, in the answer's order; rows the answer no longer has go |
+
+```json
+"resources": { "todos": { "url": "https://api.example.com/todos", "into": "todos", "mergeBy": "id", "loading": "busy" } }
+```
+
+The next answer is merged the same way against this one, so a refetch while loading loses nothing either. Save the user's changes with a mutation: the merge keeps them on screen, it does not send them anywhere.

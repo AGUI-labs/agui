@@ -335,6 +335,36 @@ struct Res {
     auto: bool,
     /// id of the latest request; answers with another id are dropped
     req: u32,
+    /// `mergeBy`: the key field of the rows. The answer is merged with what the user changed while it was loading, instead of replacing it
+    merge_by: Option<String>,
+    /// for `mergeBy`: the list as the server last gave it (after the merge), or as it was when the first request started.
+    /// What differs from it now is the user's own change, kept across later requests too (a refetch while loading loses nothing).
+    snapshot: Option<Vec<Value>>,
+}
+
+/// Rows of a list of objects, merged by `key`: `answer` is the server's list, `snap` the list when the request started, `local` the list now.
+/// A row the user changed or removed while loading stays that way; a row the user added stays (after the answer's rows) unless the answer
+/// has the same key; everything else comes from the answer, in its order.
+fn merge_rows(key: &str, answer: &[Value], snap: &[Value], local: &[Value]) -> Vec<Value> {
+    let k = |v: &Value| v.get(key).map(|x| x.to_string());
+    let find = |list: &[Value], id: &Option<String>| list.iter().find(|r| id.is_some() && &k(r) == id).cloned();
+    let mut out = vec![];
+    for row in answer {
+        let id = k(row);
+        match (find(snap, &id), find(local, &id)) {
+            (Some(_), None) => {}                                     // removed while loading
+            (Some(was), Some(now)) if was != now => out.push(now),    // changed while loading
+            _ => out.push(row.clone()),
+        }
+    }
+    let answer_ids: Vec<Option<String>> = answer.iter().map(k).collect();
+    for row in local {
+        let id = k(row);
+        if find(snap, &id).is_none() && !answer_ids.contains(&id) {
+            out.push(row.clone()); // added while loading
+        }
+    }
+    out
 }
 
 /// A mutation: a resource that a user event starts, with a method and a JSON body, and actions that run after a success.
@@ -514,6 +544,8 @@ impl Runtime {
                 error: st("error")?,
                 auto: d.get("auto").and_then(|v| v.as_bool()).unwrap_or(true),
                 req: 0,
+                merge_by: d.get("mergeBy").and_then(|v| v.as_str()).map(String::from),
+                snapshot: None,
             });
         }
         for (name, d) in &rt.art.mutations.clone() {
@@ -1104,6 +1136,13 @@ impl Runtime {
 
     fn start(&mut self, r: usize) {
         self.res[r].req += 1;
+        if self.res[r].merge_by.is_some() && self.res[r].snapshot.is_none() {
+            let into = self.res[r].targets[0].0;
+            self.res[r].snapshot = Some(match &self.state[into] {
+                Val::List(l) => l.clone(),
+                _ => vec![],
+            });
+        }
         if let Some(l) = self.res[r].loading {
             self.write(l, Val::Bool(true));
         }
@@ -1216,6 +1255,14 @@ impl Runtime {
             Ok(values) => {
                 // all or nothing: a conversion error in any field wrote nothing above
                 for (state, v) in values {
+                    let v = match (&self.res[r].merge_by, v, &self.state[state]) {
+                        (Some(key), Val::List(answer), Val::List(local)) => {
+                            let merged = merge_rows(key, &answer, self.res[r].snapshot.as_deref().unwrap_or(&[]), local);
+                            self.res[r].snapshot = Some(merged.clone());
+                            Val::List(merged)
+                        }
+                        (_, v, _) => v,
+                    };
                     self.write(state, v);
                 }
                 if let Some(e) = error {
