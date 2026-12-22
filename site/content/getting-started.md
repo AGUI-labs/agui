@@ -1,6 +1,6 @@
 ---
 title: Get started
-description: Check your first AGUI document, break it on purpose, and run it in a web page. About ten minutes.
+description: Install AGUI (the agui command or a clone of the repository), check your first document, break it on purpose, and run it in a web page. About ten minutes.
 group: Start here
 order: 2
 ---
@@ -35,35 +35,43 @@ Pick the path that matches today:
 |---|---|---|
 | Try AGUI now | The [playground](#/playground) | Nothing |
 | Check or build documents (by hand, in scripts, with an AI) | The `agui` command | Rust |
-| Show an AGUI UI in my own web app | The browser SDK (`packages/web`, called `@agui/web`) | Rust once to build it, Node for your app |
+| See an AGUI UI in a browser, or put one in my own web app | The example app and the browser SDK (`packages/web`, called `@agui/web`) | Rust, and Node or Bun |
 
 ## Step 1: Install the tool
 
-The compiler is written in Rust, so you build it with `cargo`.
+The compiler is written in Rust. There are two ways to get it: install only the `agui` command, or clone the whole repository (the compiler, a ready example web app, these docs and the tests). Both need access to the `AGUI-labs/agui` repository on GitHub, which is private for now. Nothing is on crates.io or npm yet.
 
-1. Install Rust from [rustup.rs](https://rustup.rs). AGUI needs a recent stable Rust (it is developed on 1.97).
-2. Get the source and build it:
+First install Rust: on macOS and Linux run `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`, on Windows use the installer from [rustup.rs](https://rustup.rs). AGUI needs a recent stable Rust (it is developed on 1.97). Open a new terminal afterwards and check it with `cargo --version`.
+
+### Way 1: only the `agui` command
 
 ```sh
-git clone <your AGUI repository> agui
+cargo install --git https://github.com/AGUI-labs/agui agui-cli
+agui        # prints its usage
+```
+
+Cargo builds it (about a minute) and puts it in `~/.cargo/bin`, which rustup added to your `PATH`. Then start a project with `agui init`, like `bun create` (see *Start from a project* below).
+
+### Way 2: clone the repository
+
+```sh
+git clone https://github.com/AGUI-labs/agui.git
 cd agui
 cargo build --release
+export PATH="$PWD/target/release:$PATH"   # this terminal only
+agui                                      # prints its usage
 ```
 
-The program is now at `target/release/agui`. Add that folder to your `PATH`, or call it by its full path. Run it with no arguments to see its usage:
+The commands on this page use paths inside the repository (such as `vendor/solidui/manifest.json`), so run them in the `agui` folder. If you used Way 1, clone it too, or point `--registry` at your own manifest.
 
-```sh
-target/release/agui
-```
-
-> There is no `cargo install agui` yet, because AGUI is not on crates.io. Until then, build from source.
+> **`agui: command not found`?** Open a new terminal (Way 1) or run the `export PATH=...` line again (Way 2). **`cargo install --git` cannot read the repository?** Ask for access, or try `CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install --git ...` so cargo uses your own git login.
 
 You do **not** need Node, wasm tools or Chrome just to check and build documents. These are optional:
 
 | Tool | Needed for | Install |
 |---|---|---|
-| **Node.js 22.18 or newer** | The helper tools, tests, the MCP server, Studio (Node runs the `.ts` tools directly) | [nodejs.org](https://nodejs.org) |
-| `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli` (same version as the `wasm-bindgen` crate, 0.2.130 today) | Building the browser runtime and compiler | the two commands |
+| **Node.js 22.18 or newer**, or **Bun** | The example web app and these docs on your computer (both work with either). Node also runs the helper tools, tests, the MCP server and Studio | [nodejs.org](https://nodejs.org), [bun.sh](https://bun.sh) |
+| `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli` (same version as the `wasm-bindgen` crate, 0.2.130 today) | Rebuilding the browser runtime and compiler after you change the Rust code (the repository already has them built) | the two commands |
 | **Google Chrome** | The browser tests (`node packages/web/test.mjs`) | [google.com/chrome](https://google.com/chrome) |
 | **The `claude` CLI** | Running the eval and Studio against a real model | [claude.com/claude-code](https://claude.com/claude-code) |
 
@@ -144,7 +152,16 @@ The hash is a fingerprint. If anyone changes the artifact, the fingerprint chang
 
 ## Step 4: Show it in a web page
 
-The browser SDK holds the Rust runtime (as wasm) and a small DOM host. Build it once from the repository:
+The fastest way to see AGUI in a browser is the example app in the repository. Its screens are AGUI documents in `examples/web-app/src/screens/`; the build checks and compiles them and copies in the browser runtime:
+
+```sh
+node examples/web-app/build.mjs        # or: bun examples/web-app/build.mjs
+npx serve examples/web-app/dist -s     # or: bunx serve examples/web-app/dist -s
+```
+
+Open the address it prints (usually `http://localhost:3000`): a counter, and an **About** button that moves to a second screen. Edit `home.json`, build again and reload.
+
+To put AGUI in your own page, use the browser SDK in `packages/web`. It holds the Rust runtime (as wasm, already built in the repository) and a small DOM host. Rebuild the wasm only after you change the Rust code:
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -174,7 +191,7 @@ cd my-app
 agui dev     # checks and builds dist/ui.artifact.json now and every time you save ui.json
 ```
 
-Errors come back with a path and a fix, and nothing is written until the document is clean. Swap the registry in `agui.json` for another manifest file or an `https://` link to use a different component library. To show the artifact in a page, use the runtime from Step 4. `agui dev` rebuilds the artifact; it does not serve a page.
+Errors come back with a path and a fix, and nothing is written until the document is clean. Swap the registry in `agui.json` for another manifest file or an `https://` link to use a different component library. To show the artifact in a page, use the runtime from Step 4: [`examples/web-app`](https://github.com/AGUI-labs/agui/tree/main/examples/web-app) shows how in about 15 lines of JavaScript. `agui dev` rebuilds the artifact; it does not serve a page.
 
 ## Other fast paths
 
