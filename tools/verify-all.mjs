@@ -38,6 +38,7 @@ const steps = [
   ["web: every registry component's text is readable on its background in all themes (browser)", ...node("packages/web/test-component-contrast.mjs")],
   ["web: Box font, three-colour gradient and pattern in real Chrome", ...node("packages/web/test-box-look.mjs")],
   ["cli: agui init and agui dev make a working starter project (Chrome)", ...node("packages/web/test-starter.mjs")],
+  ["web: object state (fields read and changed one at a time) in Chrome", ...node("packages/web/test-object-state.mjs")],
   ["web: Navbar and Hero buttons are readable in any theme, preset and Box (browser)", ...node("packages/web/test-landing-buttons.mjs")],
   ["web: wasm compiler = CLI", ...node("packages/web/test-compiler.mjs")],
   ["skill: examples compile", ...node("tools/check-skill.mjs")],

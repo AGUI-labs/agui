@@ -95,6 +95,41 @@ A handler may list many actions. They run in order, and each sees what the ones 
 
 All eight actions are in the [actions reference](/agui-docs/reference-actions).
 
+## 4. Several values as one: an object
+
+When a few values belong together (a profile: name, age, admin), declare them as one **object** state instead of three:
+
+```json
+"user": { "type": "object", "fields": { "name": "string", "age": "number", "admin": "boolean" }, "initial": { "name": "Asha" } }
+```
+
+Each field is text, a number or yes/no. A field you leave out of `initial` starts empty (`""`, `0`, `false`). Read one field with `state.user.name`. Change one with `state.set` or `state.update` and a **target with a dot**: `"target": "user.name"`. The other fields stay as they are.
+
+```agui-live title=profile rows=70
+{
+  "specVersion": "1",
+  "state": {
+    "user": { "type": "object", "fields": { "name": "string", "age": "number", "admin": "boolean" },
+      "initial": { "name": "Asha", "age": 30 } }
+  },
+  "root": {
+    "kind": "component", "name": "Card", "props": { "title": "Profile" },
+    "children": [
+      { "kind": "component", "name": "Input", "props": { "label": "Name", "value": { "bind": "state.user.name" } },
+        "on": { "change": [{ "action": "state.set", "target": "user.name", "value": { "bind": "event.value" } }] } },
+      { "kind": "component", "name": "Text", "props": { "content": { "fn": "concat", "args": [{ "bind": "state.user.name" }, ", ", { "bind": "state.user.age" }] } } },
+      { "kind": "component", "name": "Text", "props": { "content": { "fn": "if", "args": [{ "bind": "state.user.admin" }, "Admin", "Member"] } } },
+      { "kind": "component", "name": "Button", "props": { "label": "Birthday" },
+        "on": { "press": [{ "action": "state.update", "target": "user.age", "op": "inc" }] } },
+      { "kind": "component", "name": "Button", "props": { "label": "Toggle admin" },
+        "on": { "press": [{ "action": "state.update", "target": "user.admin", "op": "toggle" }] } }
+    ]
+  }
+}
+```
+
+Rules: one level only (fields are not objects or arrays themselves); you cannot show or set the whole object, only a field (`UI3003`, `UI3006` say so and list the fields); a misspelt field comes back with `didYouMean`.
+
 ## Two warnings you may see
 
 - **UI3009**: a state is declared but never shown. Changing it has no visible effect.

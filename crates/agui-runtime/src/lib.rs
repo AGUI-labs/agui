@@ -134,13 +134,15 @@ enum Expr {
     Item(Vec<String>),
     /// position of the item in the enclosing `each`
     Index,
+    /// one field of an object state: `state.user.name`
+    StateField(usize, String),
     Call(Func, Vec<Expr>),
 }
 
 impl Expr {
     fn deps(&self, out: &mut Vec<usize>) {
         match self {
-            Expr::State(i) => {
+            Expr::State(i) | Expr::StateField(i, _) => {
                 if !out.contains(i) {
                     out.push(*i)
                 }
@@ -173,6 +175,9 @@ enum ListVal {
 enum Action {
     Set { target: usize, value: Expr },
     Update { target: usize, op: String, by: f64 },
+    /// state.set / state.update on one field of an object state (`target: "user.name"`); `ty` is the field's type
+    SetField { target: usize, field: String, ty: String, value: Expr },
+    UpdateField { target: usize, field: String, op: String, by: f64 },
     Nav(String),
     Refetch(String),
     /// start the named mutation (index into `muts`)
@@ -395,12 +400,27 @@ impl Runtime {
             let init = match (d.get("initial"), ty.as_str()) {
                 (Some(Value::Array(a)), "array" | "set") => Val::List(a.clone()),
                 (None, "array" | "set") => Val::List(vec![]),
+                (init, "object") => {
+                    let mut m = serde_json::Map::new();
+                    for (f, t) in d.get("fields").and_then(|f| f.as_object()).into_iter().flatten() {
+                        let ty = t.as_str().unwrap_or("string");
+                        let given = init.and_then(|o| o.get(f)).cloned();
+                        m.insert(f.clone(), given.unwrap_or_else(|| match ty { "number" => Value::from(0), "boolean" => Value::Bool(false), _ => Value::String(String::new()) }));
+                    }
+                    Val::Json(Value::Object(m).to_string())
+                }
                 (Some(v), _) => Val::from_json(v),
                 (None, "number") => Val::Num(0.0),
                 (None, "boolean") => Val::Bool(false),
                 (None, _) => Val::Str(String::new()),
             };
-            state_items.push(if ty == "array" || ty == "set" { Some(item_ty(d.get("items"))?) } else { None });
+            state_items.push(if ty == "array" || ty == "set" {
+                Some(item_ty(d.get("items"))?)
+            } else if ty == "object" {
+                Some(item_ty(Some(&serde_json::json!({"fields": d.get("fields").cloned().unwrap_or(Value::Null)})))?)
+            } else {
+                None
+            });
             state_idx.insert(name.clone(), state.len());
             state.push(init);
             state_ty.push(ty);
@@ -578,6 +598,10 @@ impl Runtime {
         match e {
             Expr::Lit(v) => v.clone(),
             Expr::State(i) => self.state[*i].clone(),
+            Expr::StateField(i, f) => match &self.state[*i] {
+                Val::Json(j) => serde_json::from_str::<Value>(j).ok().and_then(|o| o.get(f).map(Val::from_json)).unwrap_or(Val::Null),
+                _ => Val::Null,
+            },
             Expr::Event(f) => payload.get(f).map(Val::from_json).unwrap_or(Val::Null),
             Expr::Index => scope.and_then(|s| self.scopes[s].as_ref()).map(|s| Val::Num(s.index as f64)).unwrap_or(Val::Null),
             Expr::Item(path) => {
@@ -1250,6 +1274,18 @@ impl Runtime {
         self.flush();
     }
 
+    /// Replaces one field of an object state; the other fields stay.
+    fn write_field(&mut self, target: usize, field: &str, value: Value) {
+        let mut obj: Value = match &self.state[target] {
+            Val::Json(j) => serde_json::from_str(j).unwrap_or(Value::Object(Default::default())),
+            _ => Value::Object(Default::default()),
+        };
+        if let Some(m) = obj.as_object_mut() {
+            m.insert(field.to_string(), value);
+        }
+        self.write(target, Val::Json(obj.to_string()));
+    }
+
     fn run_action(&mut self, a: &Action, payload: &Value, scope: Option<usize>) {
         match a {
             Action::Set { target, value } => {
@@ -1264,6 +1300,22 @@ impl Runtime {
                     _ => Val::Bool(!cur.truthy()),
                 };
                 self.write(*target, next);
+            }
+            Action::SetField { target, field, ty, value } => {
+                let v = self.eval(value, payload, scope);
+                self.write_field(*target, field, coerce(ty, &v));
+            }
+            Action::UpdateField { target, field, op, by } => {
+                let cur = match &self.state[*target] {
+                    Val::Json(j) => serde_json::from_str::<Value>(j).ok().and_then(|o| o.get(field).map(Val::from_json)).unwrap_or(Val::Null),
+                    _ => Val::Null,
+                };
+                let next = match op.as_str() {
+                    "inc" => num_json(cur.num() + by),
+                    "dec" => num_json(cur.num() - by),
+                    _ => Value::Bool(!cur.truthy()),
+                };
+                self.write_field(*target, field, next);
             }
             Action::Nav(to) => self.effects.push(Effect::Navigate(to.clone())),
             Action::Run(name) => {
@@ -1463,7 +1515,11 @@ fn compile(v: &Value, st: &HashMap<String, usize>, scope: Option<&str>) -> Resul
         return match head {
             Some("state") => {
                 let h = parts.next().unwrap_or("");
-                st.get(h).map(|&i| Expr::State(i)).ok_or_else(|| format!("unknown state '{h}'"))
+                let i = *st.get(h).ok_or_else(|| format!("unknown state '{h}'"))?;
+                Ok(match parts.next() {
+                    Some(f) => Expr::StateField(i, f.to_string()),
+                    None => Expr::State(i),
+                })
             }
             Some("event") => Ok(Expr::Event(parts.next().unwrap_or("").to_string())),
             _ => Err(format!("bad binding '{path}'")),
@@ -1492,10 +1548,16 @@ fn server_message(text: &str) -> String {
 
 fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items: &[Option<ItemTy>], scope: Option<&str>) -> Result<Action, String> {
     let name = a.get("action").and_then(|x| x.as_str()).ok_or("action without a name")?;
-    let target = || -> Result<usize, String> {
+    // `target` is a state name, or `state.field` for one field of an object state
+    let target_full = || -> Result<(usize, Option<String>), String> {
         let t = a.get("target").and_then(|x| x.as_str()).ok_or("action without target")?;
-        st.get(t).copied().ok_or_else(|| format!("unknown state '{t}'"))
+        let (head, field) = match t.split_once('.') {
+            Some((h, f)) => (h, Some(f.to_string())),
+            None => (t, None),
+        };
+        st.get(head).copied().map(|i| (i, field)).ok_or_else(|| format!("unknown state '{head}'"))
     };
+    let target = || -> Result<usize, String> { Ok(target_full()?.0) };
     let expr = |k: &str| -> Result<Expr, String> { compile(a.get(k).ok_or_else(|| format!("{name} without {k}"))?, st, scope) };
     let at = || -> Result<At, String> {
         match a.get("where") {
@@ -1507,6 +1569,19 @@ fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items:
         }
     };
     Ok(match name {
+        "state.set" | "state.update" if target_full()?.1.is_some() => {
+            let (t, field) = target_full()?;
+            let field = field.unwrap();
+            let ty = match &items[t] {
+                Some(ItemTy::Object(fields)) => fields.iter().find(|(f, _)| *f == field).map(|(_, ty)| ty.clone()).ok_or_else(|| format!("state has no field '{field}'"))?,
+                _ => return Err(format!("'{field}': this state is not an object")),
+            };
+            if name == "state.set" {
+                Action::SetField { target: t, field, ty, value: expr("value")? }
+            } else {
+                Action::UpdateField { target: t, field, op: a.get("op").and_then(|x| x.as_str()).unwrap_or("inc").to_string(), by: a.get("by").and_then(|x| x.as_f64()).unwrap_or(1.0) }
+            }
+        }
         "state.set" => Action::Set { target: target()?, value: expr("value")? },
         "state.update" => Action::Update {
             target: target()?,

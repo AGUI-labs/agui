@@ -827,3 +827,31 @@ fn an_answer_with_an_old_id_is_ignored() {
     assert_eq!(h.rt.state_value("token"), Some(Val::Str(String::new())));
     assert_eq!(h.rt.state_value("busy"), Some(Val::Bool(true)), "still waiting for the real answer");
 }
+
+#[test]
+fn an_object_state_reads_and_changes_one_field_at_a_time() {
+    let rt = runtime(r#"{"specVersion":"1","state":{"user":{"type":"object","fields":{"name":"string","age":"number","admin":"boolean"},"initial":{"name":"Asha","age":30}}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.user.name"}}},
+        {"kind":"component","name":"Text","props":{"content":{"bind":"state.user.age"}}},
+        {"kind":"component","name":"Text","props":{"content":{"fn":"if","args":[{"bind":"state.user.admin"},"admin","member"]}}},
+        {"kind":"component","name":"Button","props":{"label":"rename"},"on":{"press":[{"action":"state.set","target":"user.name","value":"Ravi"}]}},
+        {"kind":"component","name":"Button","props":{"label":"older"},"on":{"press":[{"action":"state.update","target":"user.age","op":"inc","by":5}]}},
+        {"kind":"component","name":"Button","props":{"label":"promote"},"on":{"press":[{"action":"state.update","target":"user.admin","op":"toggle"}]}}]}}"#, "minimal-ui");
+    let mut h = H::new(rt);
+    let first = h.mount();
+    assert!(first.iter().any(|l| l.contains("\"Asha\"") || l.ends_with("Asha")), "{first:?}");
+    assert!(first.iter().any(|l| l.ends_with("= 30")), "defaults and initial are applied: {first:?}");
+    assert!(first.iter().any(|l| l.contains("member")), "a field left out starts empty: {first:?}");
+    let rename = h.press(find(&h, "Button", 0));
+    assert_eq!(rename.len(), 1, "{rename:?}");
+    assert!(rename[0].contains("Ravi"), "{rename:?}");
+    let older = h.press(find(&h, "Button", 1));
+    assert_eq!(older.len(), 1, "only the age text changes: {older:?}");
+    assert!(older[0].ends_with("= 35"), "{older:?}");
+    let promote = h.press(find(&h, "Button", 2));
+    assert!(promote.iter().any(|l| l.contains("admin")), "{promote:?}");
+    let Some(Val::Json(j)) = h.rt.state_value("user") else { panic!("object state is JSON") };
+    let v: Value = serde_json::from_str(&j).unwrap();
+    assert_eq!(v, serde_json::json!({"name": "Ravi", "age": 35, "admin": true}));
+}

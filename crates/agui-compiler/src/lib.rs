@@ -284,6 +284,8 @@ struct Ctx<'a> {
     keys: HashMap<String, String>,
     state: HashSet<String>,
     state_types: HashMap<String, String>,
+    /// object states: the fields of each, in order, with their types
+    object_fields: HashMap<String, Vec<(String, String)>>,
     state_read: HashSet<String>,
     state_written: HashSet<String>,
     state_decl: BTreeMap<String, Value>,
@@ -317,6 +319,7 @@ impl<'a> Ctx<'a> {
         Ctx { reg, diags: vec![], nodes: vec![], keys: HashMap::new(),
             state: HashSet::new(),
             state_types: HashMap::new(),
+            object_fields: HashMap::new(),
             state_read: HashSet::new(),
             state_written: HashSet::new(),
             state_decl: BTreeMap::new(),
@@ -1231,6 +1234,31 @@ impl<'a> Ctx<'a> {
             self.err_hint("UI3003", format!("Binding '{path}' refers to undeclared state '{head}'"), ptr, hint);
             return Ty::Any;
         }
+        if let Some(field) = rest.split('.').nth(1) {
+            if rest.split('.').count() > 2 {
+                self.err("UI3003", format!("Binding '{path}': only one level is supported, state.{head}.{field}"), ptr);
+                return Ty::Any;
+            }
+            match self.object_fields.get(head).cloned() {
+                Some(fields) => match fields.iter().find(|(f, _)| f == field) {
+                    Some((_, t)) => return Ty::from_decl(t),
+                    None => {
+                        let mut hint = json!({"fields": fields.iter().map(|(f, _)| f).collect::<Vec<_>>()});
+                        if let Some(s) = closest(field, fields.iter().map(|(f, _)| f.as_str())) {
+                            hint["didYouMean"] = json!(format!("state.{head}.{s}"));
+                        }
+                        self.err_hint("UI3003", format!("State '{head}' has no field '{field}'"), ptr, hint);
+                        return Ty::Any;
+                    }
+                },
+                None => {
+                    if self.state_types.get(head).map(|t| t != "object").unwrap_or(false) {
+                        self.err_hint("UI3003", format!("State '{head}' is a {}, not an object: it has no field '{field}'", self.state_types[head]), ptr, json!({"fix": "declare it with type \"object\" and fields"}));
+                    }
+                    return Ty::Any;
+                }
+            }
+        }
         self.state_types.get(head).map(|t| Ty::from_decl(t)).unwrap_or(Ty::Any)
     }
 
@@ -1368,6 +1396,7 @@ impl<'a> Ctx<'a> {
                         _ => self.err_hint("UI3008", format!("Set state '{name}' needs 'items': \"string\" or \"number\""), format!("{dp}/items"), json!({"example": {"type": "set", "items": "string", "initial": []}})),
                     }
                 }
+                Some("object") => self.declare_object(name, decl, &dp),
                 Some(t @ ("string" | "number" | "boolean")) => {
                     self.state_types.insert(name.clone(), t.to_string());
                     if let Some(init) = decl.get("initial") {
@@ -1376,9 +1405,50 @@ impl<'a> Ctx<'a> {
                         }
                     }
                 }
-                _ => self.err_hint("UI3008", format!("State '{name}' needs a 'type'"), dp, json!({"allowed": ["string", "number", "boolean", "array", "set"]})),
+                _ => self.err_hint("UI3008", format!("State '{name}' needs a 'type'"), dp, json!({"allowed": ["string", "number", "boolean", "array", "set", "object"]})),
             }
         }
+    }
+
+    /// `{"type": "object", "fields": {"name": "string", "age": "number"}, "initial": {"name": "Asha"}}`: one value that holds several named fields.
+    /// Read a field with `state.user.name`; change one with `state.set` and `"target": "user.name"`. A field is text, a number or yes/no.
+    fn declare_object(&mut self, name: &str, decl: &Value, dp: &str) {
+        self.state_types.insert(name.to_string(), "object".to_string());
+        let Some(fields) = decl.get("fields").and_then(|f| f.as_object()).filter(|f| !f.is_empty()) else {
+            self.err_hint("UI3008", format!("Object state '{name}' needs 'fields': the name and type of each field"), format!("{dp}/fields"), json!({"example": {"type": "object", "fields": {"name": "string", "age": "number"}}}));
+            return;
+        };
+        let mut list = Vec::new();
+        for (f, t) in fields {
+            match t.as_str() {
+                Some(t @ ("string" | "number" | "boolean")) => list.push((f.clone(), t.to_string())),
+                _ => {
+                    self.err_hint("UI3008", format!("Field '{f}' of '{name}' must be \"string\", \"number\" or \"boolean\""), format!("{dp}/fields/{}", esc(f)), json!({"allowed": ["string", "number", "boolean"]}));
+                    list.push((f.clone(), "string".to_string())); // keep the name, so one mistake gives one error
+                }
+            }
+        }
+        if let Some(init) = decl.get("initial") {
+            match init.as_object() {
+                None => self.err_hint("UI3008", format!("Initial value of object state '{name}' must be an object"), format!("{dp}/initial"), json!({"expected": "object"})),
+                Some(m) => {
+                    for (k, v) in m {
+                        match list.iter().find(|(f, _)| f == k) {
+                            None => {
+                                let mut hint = json!({"fields": list.iter().map(|(f, _)| f).collect::<Vec<_>>()});
+                                if let Some(s) = closest(k, list.iter().map(|(f, _)| f.as_str())) {
+                                    hint["didYouMean"] = json!(s);
+                                }
+                                self.err_hint("UI3008", format!("'{k}' is not a field of '{name}'"), format!("{dp}/initial/{}", esc(k)), hint);
+                            }
+                            Some((_, t)) if !json_type_ok(t, v) => self.err_hint("UI3008", format!("Initial '{k}' of '{name}' is not a {t}"), format!("{dp}/initial/{}", esc(k)), json!({"expected": t})),
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
+        self.object_fields.insert(name.to_string(), list);
     }
 
     /// `{"type": "array", "items": "string" | {"fields": {"title": "string", "done": "boolean"}}, "initial": [...]}`
@@ -2016,8 +2086,13 @@ impl<'a> Ctx<'a> {
         }
         // cross-parameter checks against the declared state type
         if let Some(target) = obj.get("target").and_then(|t| t.as_str()) {
-            self.state_written.insert(target.to_string());
-            if let Some(ty) = self.state_types.get(target).cloned() {
+            self.state_written.insert(target.split('.').next().unwrap_or(target).to_string());
+            let field_ty = target.split_once('.').and_then(|(h, f)| self.object_fields.get(h).and_then(|fs| fs.iter().find(|(n, _)| n == f)).map(|(_, t)| t.clone()));
+            if let Some(ty) = field_ty.or_else(|| self.state_types.get(target).cloned()) {
+                if ty == "object" && name.starts_with("state.") {
+                    self.err_hint("UI3006", format!("'{target}' is an object state: change one field, for example \"target\": \"{target}.<field>\""), format!("{ap}/target"), json!({"fields": self.object_fields.get(target).map(|f| f.iter().map(|(n, _)| n.clone()).collect::<Vec<_>>()).unwrap_or_default()}));
+                    return;
+                }
                 if ty == "array" && name.starts_with("state.") {
                     if self.set_states.contains(target) {
                         self.err_hint("UI3006", format!("'{target}' is a set state: use set.add, set.remove, set.toggle or set.clear"), format!("{ap}/target"), json!({"allowed": ["set.add", "set.remove", "set.toggle", "set.clear"]}));
@@ -2061,6 +2136,16 @@ impl<'a> Ctx<'a> {
         match kind {
             P::Target => match v.as_str() {
                 Some(t) if self.state.contains(t) => {}
+                Some(t) if t.split_once('.').is_some_and(|(h, f)| self.object_fields.get(h).is_some_and(|fs| fs.iter().any(|(n, _)| n == f))) => {}
+                Some(t) if t.split_once('.').is_some_and(|(h, _)| self.object_fields.contains_key(h)) => {
+                    let (h, f) = t.split_once('.').unwrap();
+                    let fields: Vec<String> = self.object_fields[h].iter().map(|(n, _)| n.clone()).collect();
+                    let mut hint = json!({"fields": fields});
+                    if let Some(s) = closest(f, fields.iter().map(|x| x.as_str())) {
+                        hint["didYouMean"] = json!(format!("{h}.{s}"));
+                    }
+                    self.err_hint("UI3006", format!("State '{h}' has no field '{f}'"), pp, hint);
+                }
                 Some(t) => {
                     let mut sorted: Vec<&String> = self.state.iter().collect();
                     sorted.sort();
