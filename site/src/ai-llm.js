@@ -407,7 +407,17 @@ export function makeAsk(o) {
   const rawFetch = o.fetchImpl || fetch;
   const ask = makeAsk_({ ...o, fetchImpl: (u, init) => rawFetch(u, { ...SAFE_FETCH, ...init }) });
   const hide = (/** @type {unknown} */ t) => (key && key.length >= 8 ? String(t).split(key).join("***") : String(t));
-  return async (...args) => { try { return await ask(...args); } catch (e) { const err = /** @type {Error} */ (e); if (err && typeof err.message === "string") err.message = hide(err.message); throw e; } };
+  return async (...args) => {
+    try { return await ask(...args); } catch (e) {
+      const err = /** @type {Error} */ (e);
+      if (!err || typeof err.message !== "string") throw e;
+      const safe = hide(err.message);
+      if (safe === err.message) throw e; // nothing to blank: the error goes on as it is (Stop stays an AbortError)
+      // a DOMException's message cannot be set: send a plain Error with the same name and the blanked text instead
+      try { err.message = safe; } catch { const copy = new Error(safe); copy.name = err.name; throw copy; }
+      throw e;
+    }
+  };
 }
 /** @param {AskOptions} o @returns {Ask} */
 function makeAsk_({ provider, model, key: key0, host, system: baseSystem, effort, fetchImpl = fetch, signal, retryDelays = [2000, 5000] }) {

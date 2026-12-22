@@ -60,6 +60,13 @@ ok(sys.startsWith("# Skill text") && sys.includes('"registry": "solidui"') && sy
     try { await makeAsk({ provider, model: "m", key: KEY, system: "S", retryDelays: [], fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({ error: { message: `Incorrect API key provided: ${KEY}. Check it.` } }) }) })([{ role: "user", content: "x" }]); } catch (e) { msg = e.message; }
     ok(msg.includes("***") && !msg.includes(KEY), `${provider}: a key echoed in an error message is blanked`);
   }
+  { // Stop: the page aborts the fetch, which rejects with a DOMException (its message has only a getter)
+    let got; try { await makeAsk({ provider: "gemini", model: "m", key: "KEY-abcdef-123456", system: "S", fetchImpl: async () => { throw new DOMException("This operation was aborted", "AbortError"); } })([{ role: "user", content: "x" }]); } catch (e) { got = e; }
+    ok(got instanceof DOMException && got.name === "AbortError", "Stop: an aborted request stays an AbortError (the page says Stopped.)");
+    let echoed; const KEY = "KEY-abcdef-123456";
+    try { await makeAsk({ provider: "gemini", model: "m", key: KEY, system: "S", fetchImpl: async () => { throw new DOMException(`refused ${KEY}`, "NetworkError"); } })([{ role: "user", content: "x" }]); } catch (e) { echoed = e; }
+    ok(echoed?.name === "NetworkError" && echoed.message === "refused ***", "a DOMException that echoes the key: same name, the key blanked");
+  }
   let lu; await listOpenAIModels({ key: "sk-list-key-123", fetchImpl: async (u, o) => { lu = { u, ...o }; return { ok: true, json: async () => ({ data: [] }) }; } });
   ok(lu.credentials === "omit" && lu.referrerPolicy === "no-referrer" && !lu.u.includes("sk-list-key-123"), "the model list request is just as careful");
 }
