@@ -118,11 +118,52 @@ export const FEATURES: { title: string; text: string; file: string; code: string
 ];
 
 /** The four commands of the agui tool. */
-export const COMMANDS: { cmd: string; text: string; lines: string[] }[] = [
-  { cmd: "agui init", text: "Make a new project with a first screen, ready to run.", lines: ["agui init my-app", "cd my-app"] },
-  { cmd: "agui dev", text: "Open your screen at localhost:4400. The page updates when you save, and mistakes show on the page.", lines: ["agui dev", "agui dev --port 8080"] },
-  { cmd: "agui test", text: "Check that there are no errors or warnings and that the first screen runs. Use it in CI.", lines: ["agui test"] },
-  { cmd: "agui build", text: "Make a dist/ folder with your screen in it. Put it on any static web host.", lines: ["agui build", "npx serve dist"] },
+/**
+ * The commands, shown like a terminal: what you type and what agui prints (copied from real runs of the agui command on the
+ * starter project; the long hashes are cut).
+ */
+export const COMMANDS: { cmd: string; title: string; text: string; href: string; out: string }[] = [
+  { cmd: "agui init", title: "Start a project", href: "#/getting-started", text: "Make a new project with a first screen that compiles at once: ui.json, agui.json and the list of components it may use.",
+    out: `$ agui init my-app
+
+  Created my-app/ with ui.json, agui.json, registry/manifest.json and README.md
+
+  Next:
+    cd my-app
+    agui dev      then open the address it prints` },
+  { cmd: "agui dev", title: "See it while you work", href: "#/getting-started", text: "Open the screen at localhost:4400. The page builds again every time you save, and a mistake shows on the page and in the terminal.",
+    out: `$ agui dev
+ok: 6 nodes -> dist/ui.artifact.json (sha256:d87d56dc…)
+
+  Dev server
+  Local:    http://localhost:4400/
+  Network:  use --host 0.0.0.0 to open it to other devices
+
+  watching ui.json, registry/manifest.json: the page updates on every save` },
+  { cmd: "agui check", title: "Find the mistake", href: "#/reference-diagnostics", text: "Check one document. Every error says where it is in the JSON and how to fix it, so an AI agent can correct itself.",
+    out: `$ agui check bad.json
+error[UI2001]: Component 'Buton' is not in registry 'minimal-ui'
+  --> /root/children/3/name
+  = did you mean "Button"?
+
+1 error(s). Nothing written.` },
+  { cmd: "agui test", title: "Test it in CI", href: "#/reference-cli", text: "The document must compile with no errors and no warnings, and its first screen must run. Exit code 1 if not.",
+    out: `$ agui test
+ok   ui.json compiles against minimal-ui@0.1.0: no errors, no warnings
+ok   ui.json runs: the first screen has 8 element(s)
+
+2 passed, 0 failed` },
+  { cmd: "agui build", title: "Ship it", href: "#/reference-cli", text: "Write a dist/ folder with the page, the checked document and the runtime. Put it on any static web host.",
+    out: `$ agui build
+ok: 6 nodes -> dist/ui.artifact.json (sha256:d87d56dc…)
+ok: built dist/ (12 files, 599 KB): index.html, ui.artifact.json and agui/ (the runtime).
+    Host the folder on any static server, for example: npx serve dist` },
+  { cmd: "agui ssr", title: "First screen as HTML", href: "#/reference-cli", text: "Run a built document once and write its first screen as HTML, so the page shows something before any script loads.",
+    out: `$ agui ssr dist/ui.artifact.json -o first.html
+ok: 458 bytes of HTML -> first.html` },
+  { cmd: "agui registry check", title: "Check your components", href: "#/registries", text: "Is your list of components something an AI can rely on? Wrong types, bad defaults and missing descriptions are reported.",
+    out: `$ agui registry check registry/manifest.json
+minimal-ui@0.1.0: 29 component(s), 0 example(s) checked, 0 error(s), 0 warning(s)` },
 ];
 
 /** Where AGUI meets the AI the reader already uses. */
@@ -134,11 +175,20 @@ export const AGENTS: { title: string; text: string; href: string; cta: string }[
 ];
 
 /** Headline numbers from the benchmarks page (eval/README.md and eval/results). */
-export const STATS: { value: string; label: string; note: string }[] = [
-  { value: "−50%", label: "output tokens", note: "per screen, against HTML + Tailwind (30 tasks, Sonnet)" },
-  { value: "−34%", label: "cost", note: "per task, with AGUI's longer prompt counted" },
-  { value: "−29%", label: "waiting time", note: "per task, same 30 tasks" },
-  { value: "45 / 45", label: "screens work", note: "clicked in a real browser (HTML + JS: 39 / 45, Haiku)" },
+/**
+ * The benchmark on the home page, like Bun's: one tab per measure, one bar per way of writing the screen.
+ * Tokens, cost and time: eval/run.ts --gens agui,html,jsx --model sonnet, 30 tasks, 22 Dec 2026 (eval/README.md).
+ * Screens that work: 15 scenarios x 3 runs clicked in headless Chrome, Haiku, 17 Dec 2026 (no JSX arm in that test).
+ */
+export const BENCH: { tab: string; title: string; note: string; better: "lower" | "higher"; rows: { name: string; value: number; shown: string }[] }[] = [
+  { tab: "Output tokens", title: "What the model writes, per screen", better: "lower", note: "Average output tokens per task. Sonnet, the same 30 UI tasks for each.",
+    rows: [{ name: "AGUI", value: 998, shown: "998" }, { name: "JSX (React)", value: 1218, shown: "1,218" }, { name: "HTML + Tailwind", value: 1311, shown: "1,311" }] },
+  { tab: "Time", title: "Waiting for the answer", better: "lower", note: "Average seconds per task, from the request to the last token. Same run.",
+    rows: [{ name: "AGUI", value: 9.8, shown: "9.8 s" }, { name: "JSX (React)", value: 11.6, shown: "11.6 s" }, { name: "HTML + Tailwind", value: 11.7, shown: "11.7 s" }] },
+  { tab: "Cost", title: "What a screen costs", better: "lower", note: "Average cost per task in US dollars, with AGUI's longer prompt (the list of components) counted. Same run.",
+    rows: [{ name: "AGUI", value: 0.0181, shown: "$0.0181" }, { name: "JSX (React)", value: 0.019, shown: "$0.0190" }, { name: "HTML + Tailwind", value: 0.0197, shown: "$0.0197" }] },
+  { tab: "Screens that work", title: "Screens that behave correctly", better: "higher", note: "15 scenarios, 3 runs each, clicked and typed in a real browser. Haiku, 17 Dec 2026. JSX was not in this test.",
+    rows: [{ name: "AGUI", value: 45, shown: "45 / 45" }, { name: "HTML + JS", value: 39, shown: "39 / 45" }] },
 ];
 
 /** The comparison table: what changes when the AI writes AGUI instead of code. */
@@ -147,5 +197,5 @@ export const COMPARE: [string, string, string][] = [
   ["When a mistake is found", "When someone sees a broken screen", "Before the screen runs, with the place and the fix"],
   ["Which components it uses", "Whatever it picks", "Only the ones in your registry"],
   ["Scripts and network", "Can run any script and call any address", "No scripts. You can limit which servers it calls"],
-  ["Output per screen", "About 1,321 tokens", "About 654 tokens"],
+  ["Output per screen", "About 1,218 tokens (JSX) or 1,311 (HTML)", "About 998 tokens"],
 ];

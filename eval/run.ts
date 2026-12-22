@@ -13,6 +13,7 @@
 //   agui : system prompt built from the registry manifest; output checked by `agui build`; on errors the
 //          diagnostics are sent back, up to --max-fix times.
 //   html : plain HTML + Tailwind (CDN). No validator exists, so "valid" only means "looks like a full HTML file".
+//   jsx  : one React component file (JSX, hooks, Tailwind classes). No compiler runs, so "valid" only means "a default-exported component returning JSX".
 //
 // What this measures: AGUI validity and fix-loop cost, and output size/cost versus plain HTML.
 // What it does NOT measure yet: how good the rendered UI looks. That needs a renderer (not built).
@@ -69,6 +70,9 @@ const HTML_SYSTEM = `You write user interfaces as one complete, self-contained H
 
 // What an agent would write without AGUI: one self-contained file with plain JavaScript for behaviour.
 const HTMLJS_SYSTEM = `You write user interfaces as one complete, self-contained HTML file. Use Tailwind CSS through the CDN script <script src="https://cdn.tailwindcss.com"></script> for styling and plain JavaScript in an inline <script> for behaviour. Make it work, not just look right. Reply with the HTML file only: no markdown fences, no commentary.`;
+
+// What an agent writes for a React app: one component file in JSX, styled with Tailwind classes, state with hooks.
+const JSX_SYSTEM = `You write user interfaces as one React component file in JSX (React 18, function components and hooks, Tailwind CSS classes for styling). Export the screen as the default export. Make it work, not just look right. Reply with the file only: no markdown fences, no commentary.`;
 
 // ---------- model call ----------
 function callModel(system: string, prompt: string): Promise<Call> {
@@ -152,7 +156,15 @@ async function genHtmlJs(task: Task): Promise<Generated> {
   return { output: s.text, ext: "html", valid, firstTryValid: valid, fixRounds: 0, fenced: s.fenced, remainingErrors: [], nodes: 0, calls: [r] };
 }
 
-const GEN: Record<string, (t: Task) => Promise<Generated>> = { agui: genAGUI, html: genHtml, htmljs: genHtmlJs };
+async function genJsx(task: Task): Promise<Generated> {
+  const r = await callModel(JSX_SYSTEM, `Build this UI:\n${task.prompt}`);
+  const s = stripFences(r.text);
+  // no compiler runs here: "valid" only means a default-exported component that returns JSX came back
+  const valid = !r.isError && /export\s+default/.test(s.text) && /return\s*\(?\s*</.test(s.text);
+  return { output: s.text, ext: "jsx", valid, firstTryValid: valid, fixRounds: 0, fenced: s.fenced, remainingErrors: [], nodes: 0, calls: [r] };
+}
+
+const GEN: Record<string, (t: Task) => Promise<Generated>> = { agui: genAGUI, html: genHtml, htmljs: genHtmlJs, jsx: genJsx };
 
 // ---------- run ----------
 const jobs: { t: Task; g: string }[] = [];

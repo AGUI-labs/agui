@@ -11,24 +11,24 @@ use std::time::{Duration, SystemTime};
 
 const MANIFEST: &str = include_str!("../../../registry/minimal-ui/manifest.json");
 
+// the first screen: the logo, a hello and one line on what to do next, and a button that counts (so there is state to see).
+// Keep the Button at /root/children/3: the getting-started guide changes it to "Buton" to show an error.
 const DOC: &str = r#"{
   "specVersion": "1",
   "meta": { "registry": "registry/manifest.json" },
   "state": {
-    "count": { "type": "number", "initial": 0 },
-    "name": { "type": "string", "initial": "" }
+    "count": { "type": "number", "initial": 0 }
   },
   "root": {
-    "kind": "component", "name": "Card", "props": { "title": "My first AGUI" },
+    "kind": "component", "name": "Stack", "props": { "direction": "column", "gap": "md" },
     "children": [
-      { "kind": "component", "name": "Input", "props": { "label": "Your name", "value": { "bind": "state.name" } },
-        "on": { "change": [{ "action": "state.set", "target": "name", "value": { "bind": "event.value" } }] } },
+      { "kind": "component", "name": "Image", "props": { "src": "/agui/logo.png", "alt": "AGUI logo" } },
+      { "kind": "component", "name": "Heading", "props": { "content": "Hello AGUI", "level": 1 } },
       { "kind": "component", "name": "Text",
-        "props": { "content": { "fn": "concat", "args": ["Hello ", { "bind": "state.name" }] } },
-        "visible": { "fn": "gt", "args": [{ "fn": "length", "args": [{ "bind": "state.name" }] }, 0] } },
-      { "kind": "component", "name": "Text", "props": { "content": { "fn": "concat", "args": ["Clicks: ", { "bind": "state.count" }] } } },
+        "props": { "content": "This screen is ui.json, checked by the AGUI compiler. Change it and save: the page updates by itself." } },
       { "kind": "component", "name": "Button", "props": { "label": "Click me" },
-        "on": { "press": [{ "action": "state.update", "target": "count", "op": "inc" }] } }
+        "on": { "press": [{ "action": "state.update", "target": "count", "op": "inc" }] } },
+      { "kind": "component", "name": "Text", "props": { "size": "sm", "content": { "fn": "concat", "args": ["Clicks: ", { "bind": "state.count" }] } } }
     ]
   }
 }
@@ -62,7 +62,9 @@ pub fn init(args: &[String]) -> Result<ExitCode, String> {
     for (name, text) in [("ui.json", DOC), ("agui.json", CONFIG), ("README.md", README), ("registry/manifest.json", MANIFEST)] {
         std::fs::write(root.join(name), text).map_err(|e| format!("cannot write {name}: {e}"))?;
     }
-    eprintln!("ok: created {dir}/ (ui.json, agui.json, registry/manifest.json, README.md)\nnext: cd {dir} && agui dev   (then open the address it prints)");
+    crate::banner::print();
+    eprintln!("  {} {dir}/ with ui.json, agui.json, registry/manifest.json and README.md\n", crate::banner::purple("Created"));
+    eprintln!("  Next:\n    cd {dir}\n    agui dev      {}\n", crate::banner::dim("then open the address it prints"));
     Ok(ExitCode::SUCCESS)
 }
 
@@ -199,7 +201,8 @@ pub fn dev(args: &[String]) -> Result<ExitCode, String> {
     rebuild(&state);
     web::serve(listener, state.clone(), p.artifact_name());
     let shown = if host.is_unspecified() { "localhost".to_string() } else { web::shown_host(host) };
-    eprintln!("\n  AGUI dev server");
+    crate::banner::print();
+    eprintln!("  {}", crate::banner::purple("Dev server"));
     eprintln!("  Local:    http://{shown}:{port}/");
     if host.is_unspecified() {
         match web::lan_ip() {

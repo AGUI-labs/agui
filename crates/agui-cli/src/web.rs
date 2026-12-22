@@ -18,6 +18,7 @@ pub const ASSETS: &[(&str, &str, &[u8])] = &[
     ("agui/pkg-esm/agui_runtime.js", "text/javascript", include_bytes!("../../../packages/web/pkg-esm/agui_runtime.js")),
     ("agui/pkg-esm/agui_runtime_bg.wasm", "application/wasm", include_bytes!("../../../packages/web/pkg-esm/agui_runtime_bg.wasm")),
     // the look of the Native kit (registry minimal-ui), the components `agui init` starts with
+    ("agui/logo.png", "image/png", include_bytes!("../../../docs/assets/agui-logo.png")),
     ("agui/native.css", "text/css", include_bytes!("../../../site/src/native.css")),
 ];
 
@@ -27,12 +28,21 @@ pub fn page(artifact: &str, dev: bool) -> String {
     let dev_part = if dev { DEV_SCRIPT } else { "" };
     format!(
         r#"<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AGUI app</title>
 <link rel="stylesheet" href="./agui/native.css">
-<style>body{{padding:0}}#app{{max-width:520px;margin:40px auto;padding:0 20px}}#agui-note{{max-width:520px;margin:40px auto;padding:0 20px;color:var(--n-mut)}}</style>
+<link rel="icon" href="./agui/logo.png">
+<style>
+:root[data-theme=dark]{{--n-bg:#0e0a0c;--n-fill:#1b1519;--n-line:#2e262b}}
+html,body{{background:#0e0a0c}}body{{padding:0}}
+#app{{max-width:520px;min-height:calc(100vh - 80px);margin:40px auto;padding:0 20px;display:flex;flex-direction:column;justify-content:center}}
+#app>[data-dir=column]{{align-items:center;text-align:center}}
+#app .figure img[src$="agui/logo.png"]{{width:96px;margin:0 auto 8px;border:0;border-radius:0}}
+#app .figure figcaption:empty{{display:none}}
+#agui-note{{max-width:520px;margin:40px auto;padding:0 20px;color:var(--n-mut)}}
+</style>
 </head>
 <body>
 <div id="app"></div>

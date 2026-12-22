@@ -221,7 +221,7 @@ fn test_fails_on_an_error_and_on_a_warning() {
     assert_eq!(code, 1);
     assert!(out.contains("UI2001") && out.contains("FAIL ui.json") && out.contains("skip ui.json runs"), "{out}");
     // a warning only (state shown but never changed): still a failure for agui test, while agui check passes
-    let warn = ui.replace(",\n        \"on\": { \"change\": [{ \"action\": \"state.set\", \"target\": \"name\", \"value\": { \"bind\": \"event.value\" } }] }", "");
+    let warn = ui.replace(",\n        \"on\": { \"press\": [{ \"action\": \"state.update\", \"target\": \"count\", \"op\": \"inc\" }] }", "");
     assert_ne!(warn, ui, "the template changed: update this test");
     std::fs::write(d.join("ui.json"), &warn).unwrap();
     assert_eq!(agui_in(&d, &["check", "ui.json"]).0, 0);

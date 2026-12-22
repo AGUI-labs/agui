@@ -1,6 +1,7 @@
 use agui_compiler::{compile, compile_with, CompileOptions};
 use agui_registry::InMemory;
 use agui_types::Diagnostic;
+mod banner;
 mod scaffold;
 mod source;
 mod web;
@@ -72,8 +73,30 @@ pub(crate) fn allowed_hosts(args: &[String]) -> Vec<String> {
     hosts
 }
 
+/// `agui` alone: the banner and the commands you need first.
+const START: &str = "  Start here:
+    agui init my-app     make a project with a first screen
+    cd my-app
+    agui dev             open it at http://localhost:4400; it updates on every save
+
+  Other commands: agui check, agui test, agui build, agui ssr, agui registry check
+  Every command and option: agui --help";
+
 pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
-    let cmd = args.first().map(|s| s.as_str()).ok_or("missing command")?;
+    let Some(cmd) = args.first().map(|s| s.as_str()) else {
+        banner::print();
+        eprintln!("{START}\n");
+        return Ok(ExitCode::SUCCESS);
+    };
+    if matches!(cmd, "--help" | "-h" | "help") {
+        banner::print();
+        println!("{USAGE}");
+        return Ok(ExitCode::SUCCESS);
+    }
+    if matches!(cmd, "--version" | "-V" | "version") {
+        println!("agui {} (beta)", env!("CARGO_PKG_VERSION"));
+        return Ok(ExitCode::SUCCESS);
+    }
     if cmd == "registry" {
         return registry_check(&args[1..]);
     }

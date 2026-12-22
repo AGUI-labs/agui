@@ -2,9 +2,16 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{background:transparent!important;margin:0}body{padding:14px;min-height:0!important}#root{min-width:0}
 html.stage body{min-height:244px!important;box-sizing:border-box;display:flex;align-items:center;justify-content:center}html.stage #root{min-width:min(100%,340px);max-width:100%}html.stage #root:has(.agui-wide){width:100%}html.stage #root>div{margin-inline:auto}</style>
+<style>/* ?hero=1: the home page's counter, centred, with a big number and a full-width button */
+html.hero #root{width:min(100%,300px);min-width:0!important}
+html.hero #root .rounded-md.border{padding:26px 24px 24px;text-align:center}
+html.hero #root h3{margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--color-text-tertiary)}
+html.hero #root h2{margin:10px 0 18px;font-size:56px;line-height:1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+html.hero #root button{width:100%;padding:9px 14px;font-size:14px}</style>
 </head><body><div id="root"></div>
 <script type="module">
 if (new URLSearchParams(location.search).get("stage")) document.documentElement.classList.add("stage");
+if (new URLSearchParams(location.search).get("hero")) document.documentElement.classList.add("hero");
 // One sandboxed preview: the real solidUI components (kit/agui-kit.js) on the AGUI runtime. The page sends {type:"run", artifact, mocks, theme}.
 import { mount, minimalUi } from "./vendor/web/index.mjs";
 // ?kit=solidui: the real solidUI components. ?kit=native: the plain-DOM components with system styling.

@@ -740,11 +740,41 @@ function startHeroDemo() {
     }
     if (step === "run" && !frame) {
       const slot = $(".demo-run", box); const r = await compile(SITE.hero.code, "solidui");
-      if (r.ok && r.artifact) { frame = makeFrame(ALL_MOCKS, false, "solidui", true); slot.append(frame.el); frame.run(r.artifact); } else renderReport(r, slot);
+      if (r.ok && r.artifact) { frame = makeFrame(ALL_MOCKS, false, "solidui", true); frame.el.src += "&hero=1"; slot.append(frame.el); frame.run(r.artifact); } else renderReport(r, slot);
     }
   };
   tabs.forEach((b) => (b.onclick = () => show(/** @type {string} */ (b.dataset.step))));
   startShowcase();
+  startCommands();
+  startTabs("#bx", ".bx-tab", ".bx-pane");
+}
+/** A plain tab list: click, or arrow keys. @param {string} boxSel @param {string} tabSel @param {string} paneSel */
+function startTabs(boxSel, tabSel, paneSel) {
+  const box = $(boxSel); if (!box) return;
+  const tabs = $$(tabSel, box), panes = $$(paneSel, box);
+  const pick = (/** @type {number} */ i, /** @type {boolean} */ focus) => {
+    const at = (i + tabs.length) % tabs.length;
+    tabs.forEach((t, k) => { const on = k === at; t.classList.toggle("on", on); t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
+    panes.forEach((p, k) => (p.hidden = k !== at)); if (focus) tabs[at].focus();
+  };
+  tabs.forEach((t, k) => {
+    t.onclick = () => pick(k, false);
+    t.onkeydown = (e) => { const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); pick(k + d, true); } };
+  });
+}
+// "One tool for the whole job": a list of commands on the left, the chosen one's terminal on the right (click, or arrow keys)
+function startCommands() {
+  const box = $("#cmdx"); if (!box) return;
+  const tabs = $$(".cmdx-tab", box), panes = $$(".cmdx-pane", box);
+  const pick = (/** @type {number} */ i, /** @type {boolean} */ focus) => {
+    const at = (i + tabs.length) % tabs.length;
+    tabs.forEach((t, k) => { const on = k === at; t.classList.toggle("on", on); t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
+    panes.forEach((p, k) => (p.hidden = k !== at)); if (focus) tabs[at].focus();
+  };
+  tabs.forEach((t, k) => {
+    t.onclick = () => pick(k, false);
+    t.onkeydown = (e) => { const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); pick(k + d, true); } };
+  });
 }
 // "A screen is data": one example at a time. It moves on by itself every few seconds (the bar fills),
 // stops while the pointer or focus is on it, and stops for good after a click or for reduced motion.

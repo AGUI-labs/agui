@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { highlight } from "./src/hl.js";
-import { HERO, HERO_TYPO, FEATURES, COMMANDS, AGENTS, STATS, COMPARE } from "./data/home.ts";
+import { HERO, HERO_TYPO, FEATURES, COMMANDS, AGENTS, BENCH, COMPARE } from "./data/home.ts";
 
 // ---- what the build reads: the registry manifests, the galleries and solidUI's component catalog ----
 type PropSpec = { type?: string; enum?: unknown[]; required?: boolean; default?: unknown; description?: string };
@@ -22,7 +22,6 @@ type Entry = { key: string; name: string; cat: string; cd?: CatalogEntry; agui?:
 /** A live example on a page: the document, and the prop switches shown next to it. */
 type Live = { code: string; title?: string; mock?: string; reg: string; controls?: { prop: string; options: unknown[]; def: unknown }[] };
 type Page = { slug: string; title: string; desc: string; group: string; order: number; body: string };
-type Bar = { title?: string; label: string; a: number; b: number; fa?: string; fb?: string };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
@@ -193,14 +192,18 @@ const firstOf = (key: string) => key === "components" ? "components" : pages.fin
 const tabrow = SECTIONS.map((s) => `<a href="#/${firstOf(s.key)}" data-tab="${s.key}">${ic(s.icon, 15)}<span>${s.label}</span></a>`).join("");
 
 // ---- the home page ----
-const installBox = (id: string) => `<div class="inst" data-inst="${id}"><div class="inst-code"><pre data-os="unix"><span class="pr">$</span> curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-<span class="pr">$</span> cargo install --git https://github.com/AGUI-labs/agui agui-cli</pre><pre data-os="win" hidden><span class="pr">&gt;</span> winget install Rustlang.Rustup
-<span class="pr">&gt;</span> cargo install --git https://github.com/AGUI-labs/agui agui-cli</pre><button class="inst-copy" type="button" aria-label="Copy the install commands">${COPY_ICON}</button></div>
-<div class="inst-foot"><div class="inst-tabs" role="tablist"><button type="button" class="on" data-os="unix" role="tab" aria-selected="true">macOS &amp; Linux</button><button type="button" data-os="win" role="tab" aria-selected="false">Windows</button></div><span>Installs Rust, then the <code>agui</code> command</span></div></div>`;
+const AGENT_ICONS = [
+  '<path d="M4 17l6-5-6-5"/><path d="M12 19h8"/>',
+  '<path d="M9 2v6"/><path d="M15 2v6"/><path d="M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/>',
+  '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/>',
+  '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+];
+const installBox = (id: string) => `<div class="inst" data-inst="${id}"><div class="inst-code"><pre data-os="unix"><span class="pr">$</span> curl -fsSL https://raw.githubusercontent.com/AGUI-labs/agui/main/install.sh | bash</pre><pre data-os="win" hidden><span class="pr">&gt;</span> irm https://raw.githubusercontent.com/AGUI-labs/agui/main/install.ps1 | iex</pre><button class="inst-copy" type="button" aria-label="Copy the install command">${COPY_ICON}</button></div>
+<div class="inst-foot"><div class="inst-tabs" role="tablist"><button type="button" class="on" data-os="unix" role="tab" aria-selected="true">macOS &amp; Linux</button><button type="button" data-os="win" role="tab" aria-selected="false">Windows</button></div><span>Installs Rust if needed, then the <code>agui</code> command</span></div></div>`;
 const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const home = `<section class="page home" data-page="overview" data-title="AGUI: let AI build screens, safely">
 <div class="hero"><div class="hero-l">
-<a class="eyebrow" href="#/roadmap"><b>v0.1</b> Early release: the language, compiler and runtime work today ${ARROW}</a>
+<a class="eyebrow" href="#/roadmap"><b>v0.1 beta</b> The language, compiler and runtime work today ${ARROW}</a>
 <h1>AI writes the screen.<br>AGUI <em>checks</em> it.<br>Your app shows it.</h1>
 <p class="lead">AGUI is a small JSON language for user interfaces. An AI agent writes a screen as JSON. The AGUI compiler checks it and says exactly what to fix. Then your app draws it with your own components, and no code from the AI ever runs.</p>
 ${installBox("hero")}
@@ -212,16 +215,18 @@ ${installBox("hero")}
 <div class="demo-pane" data-step="run" hidden><p class="demo-cap">The checked screen runs in the page with real components. Press the button.</p><div class="demo-run"></div></div>
 <div class="demo-foot">This is the real AGUI compiler and runtime, running in your browser.</div></div></div>
 </div>
-<div class="band"><div class="band-h"><h2>One tool. Four commands.</h2><p>The <code>agui</code> command makes a project, runs it, tests it and builds it. There is nothing else to set up.</p></div>
-<div class="cmds">${COMMANDS.map((c) => `<div class="cmd"><h3><code>${c.cmd}</code></h3><p>${esc(c.text)}</p><pre>${c.lines.map((l) => `<span class="pr">$</span> ${esc(l)}`).join("\n")}</pre></div>`).join("")}</div>
+<div class="band"><div class="band-h"><h2>One tool for the whole job.</h2><p>The <code>agui</code> command makes a project, shows it while you work, finds mistakes, tests, builds and ships it. There is nothing else to set up.</p></div>
+<div class="cmdx" id="cmdx"><div class="cmdx-list" role="tablist" aria-label="agui commands">${COMMANDS.map((c, i) => `<button type="button" class="cmdx-tab${i ? "" : " on"}" role="tab" id="cmdx-t${i}" aria-controls="cmdx-p${i}" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${esc(c.cmd)}</button>`).join("")}</div>
+<div class="cmdx-panes">${COMMANDS.map((c, i) => `<div class="cmdx-pane" role="tabpanel" id="cmdx-p${i}" aria-labelledby="cmdx-t${i}"${i ? " hidden" : ""}><div class="cmdx-head"><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p><a href="${c.href}">Learn more ${ARROW}</a></div><div class="cmdx-term"><div class="cmdx-bar"><i></i><i></i><i></i><span>Terminal</span></div><pre>${esc(c.out).replace(/^(\$ .*)$/gm, '<span class="pr">$1</span>').replace(/(error\[UI\d+\])/g, '<span class="err">$1</span>').replace(/^(ok\b.*)$/gm, '<span class="okl">$1</span>')}</pre></div></div>`).join("")}</div></div>
 <a class="more" href="#/reference-cli">Every command and option ${ARROW}</a></div>
 <div class="band"><div class="band-h"><h2>A screen is data, not code.</h2><p>Still, it can remember values, react to clicks, show lists, load data and check forms. Pick one to see the whole screen.</p></div>
-<div class="show" id="show"><div class="show-list" role="tablist" aria-label="What a screen can do">${FEATURES.map((f, i) => `<button type="button" class="show-tab${i ? "" : " on"}" role="tab" id="show-t${i}" aria-controls="show-p${i}" aria-selected="${!i}" tabindex="${i ? -1 : 0}"><span class="show-h">${esc(f.title)}</span><span class="show-p">${esc(f.text)}</span><span class="show-bar" aria-hidden="true"></span></button>`).join("")}</div>
-<div class="show-code">${FEATURES.map((f, i) => `<div class="show-pane" role="tabpanel" id="show-p${i}" aria-labelledby="show-t${i}"${i ? " hidden" : ""}><div class="fname"><span>${esc(f.file)}</span><a href="${f.href}">Learn how ${ARROW}</a></div><pre><code>${highlight(f.code, "json")}</code></pre></div>`).join("")}</div></div></div>
+<div class="show" id="show"><div class="show-list" role="tablist" aria-label="What a screen can do">${FEATURES.map((f, i) => `<button type="button" class="show-tab${i ? "" : " on"}" role="tab" id="show-t${i}" aria-controls="show-p${i}" aria-selected="${!i}" tabindex="${i ? -1 : 0}"><span class="show-n">${String(i + 1).padStart(2, "0")}</span><span class="show-h">${esc(f.title)}</span><span class="show-p">${esc(f.text)}</span><span class="show-bar" aria-hidden="true"></span></button>`).join("")}</div>
+<div class="show-code">${FEATURES.map((f, i) => `<div class="show-pane" role="tabpanel" id="show-p${i}" aria-labelledby="show-t${i}"${i ? " hidden" : ""}><div class="fname"><span class="show-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="show-file">${esc(f.file)}</span><a href="${f.href}">Learn how ${ARROW}</a></div><pre><code>${highlight(f.code, "json")}</code></pre></div>`).join("")}</div></div></div>
 <div class="band"><div class="band-h"><h2>Works with the AI you already use.</h2><p>Any model that can write JSON can write AGUI. The agent reads one skill file, and the compiler tells it how to fix its mistakes.</p></div>
-<div class="agents">${AGENTS.map((a) => `<a class="agent" href="${a.href}"><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p><span>${esc(a.cta)} ${ARROW}</span></a>`).join("")}</div></div>
-<div class="band"><div class="band-h"><h2>Tested with real AI models.</h2><p>The same tasks, written once as AGUI and once as HTML. Every number comes from a script in this repository.</p></div>
-<div class="stats4">${STATS.map((s) => `<div class="stat"><b>${s.value}</b><span>${esc(s.label)}</span><small>${esc(s.note)}</small></div>`).join("")}</div>
+<div class="agents">${AGENTS.map((a, i) => `<a class="agent" href="${a.href}"><span class="agent-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${AGENT_ICONS[i % AGENT_ICONS.length]}</svg></span><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p><span class="agent-cta">${esc(a.cta)} ${ARROW}</span></a>`).join("")}</div></div>
+<div class="band"><div class="band-h"><h2>Less to write. Less to wait for.</h2><p>The same UI tasks, written by the same model as AGUI, as React JSX and as HTML. Every number comes from a script in this repository.</p></div>
+<div class="bx" id="bx"><div class="bx-tabs" role="tablist" aria-label="Benchmarks">${BENCH.map((b, i) => `<button type="button" class="bx-tab${i ? "" : " on"}" role="tab" id="bx-t${i}" aria-controls="bx-p${i}" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${esc(b.tab)}</button>`).join("")}</div>
+${BENCH.map((b, i) => { const max = Math.max(...b.rows.map((r) => r.value)); return `<div class="bx-pane" role="tabpanel" id="bx-p${i}" aria-labelledby="bx-t${i}"${i ? " hidden" : ""}><div class="bx-title">${esc(b.title)} <span>${b.better === "lower" ? "Lower is better" : "Higher is better"}</span></div>${b.rows.map((r, k) => `<div class="bx-row${k ? "" : " win"}"><span class="bx-name">${esc(r.name)}</span><span class="bx-track"><i style="--w:${(r.value / max * 100).toFixed(1)}%"></i></span><span class="bx-val">${esc(r.shown)}</span></div>`).join("")}<p class="bx-note">${esc(b.note)}</p></div>`; }).join("")}</div>
 <a class="more" href="#/benchmarks">How we measured, and where AGUI is not better ${ARROW}</a></div>
 <div class="band"><div class="band-h"><h2>What changes when the AI writes AGUI.</h2><p>Instead of asking the AI for React or HTML code.</p></div>
 <div class="tw cmp"><table><thead><tr><th></th><th>AI writes HTML or React</th><th>AI writes AGUI</th></tr></thead><tbody>${COMPARE.map(([a, b, c]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join("")}</tbody></table></div>
@@ -237,29 +242,56 @@ for (const g of groups) for (const p of pages.filter((x) => x.group === g)) {
   html += `<section class="page doc" data-page="${p.slug}" data-cat="${SEC_LABEL[SEC_OF[g]]}" data-sec="${SEC_OF[g]}" data-title="${esc(p.title)}" data-src="${src}"><div class="ph"><h1>${esc(p.title)}</h1><p class="d">${esc(p.desc)}</p></div><div class="prose">${md(p.body)}</div></section>`;
 }
 // ---- benchmarks (numbers measured in this repo; sources are named on the page) ----
-const bars = (rows: Bar[], unit: string, note?: string, hi = false) => { const max = Math.max(...rows.flatMap((r) => [r.a, r.b])); return `<div class="bench"><h3 class="bh">${rows[0].title}</h3>${note ? `<p class="muted bn">${note}</p>` : ""}${rows.map((r) => `<div class="brow"><div class="bl">${r.label}</div><div class="bb"><div class="bt"><i class="bar a ${(hi ? r.a >= r.b : r.a <= r.b) ? "win" : ""}" style="width:${(r.a / max * 100).toFixed(1)}%"></i><span>${r.fa ?? r.a} ${unit}</span></div><div class="bt"><i class="bar b ${(hi ? r.b > r.a : r.b < r.a) ? "win" : ""}" style="width:${(r.b / max * 100).toFixed(1)}%"></i><span>${r.fb ?? r.b} ${unit}</span></div></div></div>`).join("")}</div>`; };
-const legend = (a: string, b: string) => `<div class="blegend"><span><i class="bar a"></i>${a}</span><span><i class="bar b"></i>${b}</span><span class="muted">Shorter bar = better (less)</span></div>`;
+// One chart per group of measures, like the home benchmark: every measure is scaled on its own, AGUI is drawn in the brand
+// gradient and the others in grey, each bar named. The winner of each measure is the brightest value.
+type Arm = { name: string; value: number; shown: string; agui?: boolean };
+const chart = (title: string, better: "lower" | "higher", metrics: { label: string; rows: Arm[] }[], note = "") =>
+  `<div class="bx bx-doc"><div class="bx-title">${title} <span>${better === "lower" ? "Lower is better" : "Higher is better"}</span></div>${metrics.map((m) => {
+    const max = Math.max(...m.rows.map((r) => r.value)), best = better === "lower" ? Math.min(...m.rows.map((r) => r.value)) : max;
+    return `<div class="bx-m">${metrics.length > 1 ? `<div class="bx-ml">${m.label}</div>` : ""}${m.rows.map((r) => `<div class="bx-row${r.agui ? " win" : ""}${r.value === best ? " best" : ""}"><span class="bx-name">${esc(r.name)}</span><span class="bx-track"><i style="--w:${Math.max(1.5, r.value / max * 100).toFixed(1)}%"></i></span><span class="bx-val">${esc(r.shown)}</span></div>`).join("")}</div>`;
+  }).join("")}${note ? `<p class="bx-note">${note}</p>` : ""}</div>`;
+const A = (value: number, shown: string): Arm => ({ name: "AGUI", value, shown, agui: true });
+const O = (name: string, value: number, shown: string): Arm => ({ name, value, shown });
+
 const bp = `<section class="page" data-page="benchmarks" data-cat="Get started" data-sec="start" data-title="Benchmarks" data-path="eval/README.md · tools/bench-runtime.ts"><div class="ph"><div class="stats">measured in this repository</div><h1>Benchmarks</h1><p class="d">Does AGUI really save tokens, time and money? And how does the runtime behave in the browser? Every number on this page was measured by a script in this repository. Where AGUI is not better, this page says so.</p></div>
 <div class="prose"><h2 class="rh">In plain words</h2>
 <ul><li><b>Tokens</b> are the pieces of text an AI model reads and writes. You pay for them, and writing them takes time. Fewer tokens means a cheaper and faster answer.</li><li><b>Speed</b> here is how long the browser takes to build a screen and to react to a click. It is measured in milliseconds (1 ms = a thousandth of a second).</li><li><b>Memory</b> is how much of the browser's JavaScript heap the screen uses, in MB.</li></ul>
-<aside class="note" data-hue="green"><b>Short answer.</b> AGUI clearly wins on what an AI agent pays: about <b>half the output tokens</b>, about a third lower cost and about 30% less waiting, with every screen checked by the compiler. The browser runtime is in the <b>same range as a plain JavaScript renderer</b>: a little faster to start, a little slower on huge bursts, and it uses more memory. AGUI does not claim to be a faster UI engine than React or Solid, and no benchmark here compares against them.</aside></div>
+<aside class="note" data-hue="green"><b>Short answer.</b> AGUI wins on what an AI agent writes. In the newest run (22 Dec, Sonnet, 30 tasks) AGUI wrote <b>24% fewer output tokens than HTML and 18% fewer than React JSX</b>, and the answer came about 16% sooner. Cost fell less (8% and 5%), because AGUI's prompt carries the list of components. An earlier run (16 Dec, against HTML only, with an older prompt) showed about half the tokens; both are below. The browser runtime is in the <b>same range as a plain JavaScript renderer</b>: a little faster to start, a little slower on huge bursts, and it uses more memory. AGUI does not claim to be a faster UI engine than React or Solid, and no benchmark here compares against them.</aside></div>
 <div class="gap">
-<div class="prose"><h2 class="rh">1. Tokens, cost and time: AGUI JSON vs HTML + Tailwind</h2><p>Same 30 UI tasks, same model (Sonnet), run through the <code>claude</code> command. AGUI answers with an AGUI JSON document, the other arm with a full HTML page using Tailwind. Source: <code>eval/results/2026-12-16T23-52-51-401Z/summary.md</code>.</p></div>
-${legend("AGUI", "HTML + Tailwind")}
-${bars([{ title: "Per task, average (lower is better)", label: "Output tokens (what the model writes)", a: 654, b: 1321, fa: "654", fb: "1,321" }, { label: "Cost per task", a: 0.0127, b: 0.0192, fa: "$0.0127", fb: "$0.0192" }, { label: "Time per task", a: 8.7, b: 12.2, fa: "8.7", fb: "12.2" }], "", "Cost and time are the real averages of the 30 runs. Time is in seconds.")}
+<div class="prose"><h2 class="rh">1. Tokens, cost and time: AGUI vs React JSX vs HTML (22 Dec 2026)</h2><p>Same 30 UI tasks, same model (Sonnet), one run, all three arms side by side. AGUI answers with an AGUI JSON document (checked by the compiler; all 30 were valid on the first try), JSX with one React component file using hooks and Tailwind classes, HTML with a full page using Tailwind. Nothing compiles the JSX or HTML answers, so for them "valid" only means the right kind of file came back. Command: <code>node eval/run.ts --gens agui,html,jsx --model sonnet</code>.</p></div>
+${chart("Per task, average", "lower", [
+  { label: "Output tokens (what the model writes)", rows: [A(998, "998"), O("React JSX", 1218, "1,218"), O("HTML + Tailwind", 1311, "1,311")] },
+  { label: "Time per task", rows: [A(9.8, "9.8 s"), O("React JSX", 11.6, "11.6 s"), O("HTML + Tailwind", 11.7, "11.7 s")] },
+  { label: "Cost per task", rows: [A(0.0181, "$0.0181"), O("React JSX", 0.019, "$0.0190"), O("HTML + Tailwind", 0.0197, "$0.0197")] },
+], "Real averages of the 30 runs. Cost includes AGUI's longer prompt.")}
+<div class="tw"><table><thead><tr><th>Measure, per task</th><th>AGUI</th><th>React JSX</th><th>HTML + Tailwind</th></tr></thead><tbody>
+<tr><td>Output tokens</td><td><b>998</b></td><td>1,218 (AGUI −18%)</td><td>1,311 (AGUI −24%)</td></tr>
+<tr><td>Cost</td><td><b>$0.0181</b></td><td>$0.0190 (AGUI −5%)</td><td>$0.0197 (AGUI −8%)</td></tr>
+<tr><td>Seconds</td><td><b>9.8</b></td><td>11.6 (AGUI −16%)</td><td>11.7 (AGUI −16%)</td></tr></tbody></table></div>
+<div class="prose"><h2 class="rh">2. Tokens, cost and time: AGUI JSON vs HTML + Tailwind (16 Dec 2026)</h2><p>Same 30 UI tasks, same model (Sonnet), run through the <code>claude</code> command. AGUI answers with an AGUI JSON document, the other arm with a full HTML page using Tailwind. Source: <code>eval/results/2026-12-16T23-52-51-401Z/summary.md</code>.</p></div>
+
+${chart("Per task, average", "lower", [
+  { label: "Output tokens (what the model writes)", rows: [A(654, "654"), O("HTML + Tailwind", 1321, "1,321")] },
+  { label: "Time per task", rows: [A(8.7, "8.7 s"), O("HTML + Tailwind", 12.2, "12.2 s")] },
+  { label: "Cost per task", rows: [A(0.0127, "$0.0127"), O("HTML + Tailwind", 0.0192, "$0.0192")] },
+], "Real averages of the 30 runs.")}
 <div class="tw"><table><thead><tr><th>Measure</th><th>AGUI</th><th>HTML + Tailwind</th><th>Difference</th></tr></thead><tbody>
 <tr><td>Output tokens per task</td><td>654</td><td>1,321</td><td><b>−50%</b></td></tr>
 <tr><td>Cost per task</td><td>$0.0127</td><td>$0.0192</td><td><b>−34%</b></td></tr>
 <tr><td>Seconds per task</td><td>8.7</td><td>12.2</td><td><b>−29%</b></td></tr>
 <tr><td>Input tokens per task (the prompt)</td><td>about 6.0k</td><td>about 4.4k</td><td>+36% (AGUI must describe its components)</td></tr></tbody></table></div>
 <aside class="note" data-hue="amber">AGUI's prompt is longer because the model needs the list of components. That cost is already inside the cost row above. Output is what is slow and expensive, so the saving still wins.</aside>
-<div class="prose"><h2 class="rh">2. Correctness: does the screen actually work?</h2><p>A smaller test with the Haiku model: 15 UI scenarios, 3 runs each, then a script clicks and types in a real browser and checks what happens (source: README, Evidence).</p></div>
-<div class="blegend"><span><i class="bar a"></i>AGUI</span><span><i class="bar b"></i>HTML + JS</span><span class="muted">Longer bar = better (more correct)</span></div>
-${bars([{ title: "Scenarios that behave correctly, out of 45 (higher is better)", label: "Correct behaviour", a: 39, b: 45, fa: "45 (AGUI)", fb: "39 (HTML + JS)" }].map((r) => ({ ...r, a: 45 - 45 + 45, b: 39, fa: "45 / 45", fb: "39 / 45" })), "", "Here a longer bar is better. In this test AGUI used about 27% fewer output tokens as well.", true)}
-<div class="prose"><h2 class="rh">3. Speed and memory in the browser</h2><p>One screen with 10,000 text nodes and 1,000 pieces of state, in headless Chrome, median of 7 runs, script time only (no layout or painting). It compares the Rust runtime (wasm) with <code>tools/preview/render.js</code>, a <b>simple reference renderer written in JavaScript, not a tuned one</b>. Command: <code>node tools/bench-runtime.ts 10000 7</code>. Measured on this machine today (2026-12-17).</p></div>
-${legend("JS reference renderer", "AGUI (Rust wasm runtime)")}
-${bars([{ title: "Browser work (lower is better)", label: "Build the 10,000-node screen", a: 72.6, b: 62.3 }, { label: "1,000 state changes from one click", a: 8.7, b: 12.8 }, { label: "One click, one state change", a: 0.1, b: 0.2 }], "ms")}
-${bars([{ title: "Memory (lower is better)", label: "JS heap after build and clicks", a: 7.6, b: 11.3 }], "MB", "This counts the JavaScript heap only. The wasm module's own memory is separate and is not included.")}
+<div class="prose"><h2 class="rh">3. Correctness: does the screen actually work?</h2><p>A smaller test with the Haiku model: 15 UI scenarios, 3 runs each, then a script clicks and types in a real browser and checks what happens (source: README, Evidence).</p></div>
+
+${chart("Scenarios that behave correctly, out of 45", "higher", [{ label: "Correct behaviour", rows: [A(45, "45 / 45"), O("HTML + JS", 39, "39 / 45")] }], "In this test AGUI used about 27% fewer output tokens as well.")}
+<div class="prose"><h2 class="rh">4. Speed and memory in the browser</h2><p>One screen with 10,000 text nodes and 1,000 pieces of state, in headless Chrome, median of 7 runs, script time only (no layout or painting). It compares the Rust runtime (wasm) with <code>tools/preview/render.js</code>, a <b>simple reference renderer written in JavaScript, not a tuned one</b>. Command: <code>node tools/bench-runtime.ts 10000 7</code>. Measured on this machine today (2026-12-17).</p></div>
+
+${chart("Browser work", "lower", [
+  { label: "Build the 10,000-node screen", rows: [{ ...A(62.3, "62.3 ms"), name: "AGUI (wasm)" }, O("JS reference", 72.6, "72.6 ms")] },
+  { label: "1,000 state changes from one click", rows: [{ ...A(12.8, "12.8 ms"), name: "AGUI (wasm)" }, O("JS reference", 8.7, "8.7 ms")] },
+  { label: "One click, one state change", rows: [{ ...A(0.2, "0.2 ms"), name: "AGUI (wasm)" }, O("JS reference", 0.1, "0.1 ms")] },
+], "Here AGUI is not always faster: it builds the big screen faster, and is slower on a burst of 1,000 changes.")}
+${chart("Memory", "lower", [{ label: "JS heap after build and clicks", rows: [{ ...A(11.3, "11.3 MB"), name: "AGUI (wasm)" }, O("JS reference", 7.6, "7.6 MB")] }], "This counts the JavaScript heap only. The wasm module's own memory is separate and is not included.")}
 <div class="tw"><table><thead><tr><th>Measure</th><th>JS reference</th><th>AGUI runtime</th><th>Reading</th></tr></thead><tbody>
 <tr><td>Build the screen</td><td>72.6 ms</td><td>62.3 ms</td><td>AGUI about 14% faster</td></tr>
 <tr><td>1,000 state writes in one handler</td><td>8.7 ms</td><td>12.8 ms</td><td>AGUI about 47% slower on this extreme case</td></tr>
@@ -377,7 +409,7 @@ const FOOT_COLS: [string, [string, string][]][] = [
 ];
 const footer = `<footer class="foot"><div class="foot-in"><div class="foot-brand"><a class="brand" href="#/"><img class="logo" width="28" height="28" src="${ICON}" alt="" aria-hidden="true">AGUI</a><p>A JSON UI language for AI agents: a compiler that checks every screen, and a runtime that draws it with your components.</p><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a></div>
 ${FOOT_COLS.map(([h, ls]) => `<div class="foot-col"><h4>${h}</h4>${ls.map(([t, u]) => `<a href="${u}"${u.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}>${esc(t)}</a>`).join("")}</div>`).join("")}</div>
-<div class="foot-bar"><span>AGUI is open source under the Apache License 2.0.</span><span class="mono">v0.1 · early</span></div></footer>`;
+<div class="foot-bar"><span>AGUI is open source under the Apache License 2.0.</span><span class="mono">v0.1 · beta</span></div></footer>`;
 
 const page = `<!DOCTYPE html>
 <html lang="en" data-theme="dark" data-preset="ink"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -389,7 +421,7 @@ const page = `<!DOCTYPE html>
 <header class="topbar"><button class="ibtn" id="menu" aria-label="Menu">${ic("menu")}</button><a class="brand" href="#/"><img class="logo" width="28" height="28" src="${ICON}" alt="" aria-hidden="true">AGUI</a>
 <nav class="tnav" aria-label="Main"><a href="#/introduction" data-top="docs">Docs</a><a href="#/components" data-top="components">Components</a><a href="#/playground" data-top="playground">Playground</a><a href="#/ai" data-top="ai">AI Playground</a></nav>
 <div class="tsearch"><label class="search">${ic("search", 15)}<input id="q" placeholder="Search docs and components…" aria-label="Search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qres"><kbd>/</kbd></label><div class="qres" id="qres" role="listbox" hidden></div></div>
-<div class="tr"><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a><a class="btn-install" href="#/getting-started">Install</a></div></header>
+<div class="tr"><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a></div></header>
 <nav class="tabrow" id="tabrow" aria-label="Sections">${tabrow}</nav>
 <div class="app" id="app">
 <aside class="side"><nav class="nav" id="nav" aria-label="Documentation">${nav.replace("@@ACC@@", navAcc)}</nav></aside>

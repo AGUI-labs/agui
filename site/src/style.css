@@ -375,7 +375,6 @@ body{display:flex;flex-direction:column;height:100vh}
 .qhit{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 12px;border-radius:3px;text-decoration:none;font-size:14px;color:var(--color-text-primary)}.qhit small{font-size:12px;color:var(--color-text-tertiary);white-space:nowrap}.qhit.on,.qhit:hover{background:var(--color-bg-surface-2)}
 .qnone{padding:12px;font-size:14px;color:var(--color-text-tertiary)}
 .topbar .tr{display:flex;align-items:center;gap:4px}.topbar .ibtn{width:36px;height:36px}
-.btn-install{display:inline-flex;align-items:center;height:36px;margin-left:6px;padding:0 16px;border-radius:3px;background:var(--color-text-primary);color:var(--color-bg-base);font-size:14px;font-weight:600;text-decoration:none}.btn-install:hover{opacity:.88}
 #menu{display:none}
 .tabrow{flex:none;display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--color-border-subtle);overflow-x:auto;scrollbar-width:none;background:var(--color-bg-base)}
 .tabrow a{display:inline-flex;align-items:center;gap:8px;padding:12px 12px 10px;font-size:14px;font-weight:500;color:var(--color-text-secondary);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}.tabrow a:hover{color:var(--color-text-primary)}.tabrow a.on{color:var(--color-text-primary);border-bottom-color:var(--brand)}.tabrow svg{opacity:.7}
@@ -452,7 +451,7 @@ body.home-on .shell{max-width:none;padding:0;display:block}
 @media(max-width:1100px){.hero{grid-template-columns:1fr;gap:40px;padding:48px 0}.cmds,.agents,.stats4{grid-template-columns:repeat(2,minmax(0,1fr))}.foot-in{grid-template-columns:repeat(2,1fr)}.tsearch{max-width:300px}}
 @media(max-width:900px){.app,.app.collapsed,body.wide .app{grid-template-columns:minmax(0,1fr)}#menu{display:inline-grid!important}.tnav{display:none}.topbar{gap:10px;padding:0 12px}
   body.wide .side{display:flex}.nav[data-cur] a[data-sec],.nav[data-cur] .sec[data-sec]{display:flex!important}.nav[data-cur] details[data-sec]{display:block!important}.shell{padding:24px 18px 60px}.ph h1{font-size:30px}}
-@media(max-width:700px){.feats,.cmds,.agents,.stats4{grid-template-columns:1fr}.home{padding:0 18px}.btn-install,.tsearch kbd{display:none}.band{padding:52px 0}.foot-in{grid-template-columns:1fr 1fr;padding:40px 18px}.demo-pane{height:auto;min-height:300px}.topbar .brand{font-size:0;gap:0}.cmp th[scope=row]{width:auto}}
+@media(max-width:700px){.feats,.cmds,.agents,.stats4{grid-template-columns:1fr}.home{padding:0 18px}.tsearch kbd{display:none}.band{padding:52px 0}.foot-in{grid-template-columns:1fr 1fr;padding:40px 18px}.demo-pane{height:auto;min-height:300px}.topbar .brand{font-size:0;gap:0}.cmp th[scope=row]{width:auto}}
 .hero h1{letter-spacing:-.028em}.band-h h2{letter-spacing:-.022em}.ph h1{letter-spacing:-.02em}
 .inst-code pre{font-size:12.5px;padding-right:54px}
 .prose a,:root[data-theme=dark] .prose a{color:var(--brand)}
@@ -592,3 +591,79 @@ body{font-size:14px}
 .ai-rgl{display:inline-flex;align-items:center;gap:6px}
 .ai-rg .sui-chev{width:12px;height:12px;transform:rotate(-90deg);transition:transform .15s}.ai-rg.open .sui-chev{transform:none}
 .ai-rg.open:not(.on){color:var(--color-text-primary)}
+/* previews sit straight on the page: no darker box and no dashed border around them */
+.pvbox,.demo-run{border:0;padding:0;background:transparent}
+.pg-pvbody{background:transparent}
+/* "One tool for the whole job": like Bun's command list. The commands down the left on a thin line (the chosen one marked in
+   the brand colour), the chosen command's terminal on the right. */
+.cmdx{display:grid;grid-template-columns:240px minmax(0,1fr);gap:48px;align-items:start}
+.cmdx-list{display:flex;flex-direction:column;border-left:1px solid var(--color-border)}
+.cmdx-tab{margin-left:-1px;padding:11px 0 11px 22px;border:0;border-left:2px solid transparent;background:none;text-align:left;font:600 17px var(--font-sans);letter-spacing:-.01em;color:var(--color-text-tertiary);cursor:pointer;transition:color .15s,border-color .15s}
+.cmdx-tab:hover{color:var(--color-text-secondary)}
+.cmdx-tab.on{border-left-color:var(--brand);color:var(--color-text-primary)}
+.cmdx-tab:focus-visible{outline:2px solid color-mix(in srgb,var(--brand) 60%,transparent);outline-offset:2px}
+.cmdx-pane{display:flex;flex-direction:column;gap:20px;animation:show-in .3s ease}
+.cmdx-head h3{font-size:22px;font-weight:600;letter-spacing:-.02em;color:var(--color-text-primary)}
+.cmdx-head p{margin-top:6px;max-width:620px;font-size:15px;line-height:1.6;color:var(--color-text-secondary)}
+.cmdx-head a{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:14px;font-weight:600;color:var(--brand);text-decoration:none}.cmdx-head a:hover{text-decoration:underline}
+.cmdx-term{border:1px solid var(--color-border);border-radius:4px;background:var(--color-code-bg);overflow:hidden}
+.cmdx-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--color-border-subtle)}
+.cmdx-bar i{width:10px;height:10px;border-radius:50%;background:var(--color-bg-surface-3)}
+.cmdx-bar span{margin-left:8px;font:12px var(--font-mono);color:var(--color-text-tertiary)}
+.cmdx-term pre{margin:0;padding:18px 20px;min-height:220px;font:13px/1.7 var(--font-mono);color:var(--color-text-secondary);white-space:pre-wrap;overflow-wrap:anywhere}
+.cmdx-term .pr{color:var(--color-text-primary);font-weight:600}.cmdx-term .err{color:var(--color-danger-subtle-text)}.cmdx-term .okl{color:#7fd19b}
+@media(max-width:900px){.cmdx{grid-template-columns:1fr;gap:20px}.cmdx-list{flex-direction:row;overflow-x:auto;border-left:0;border-bottom:1px solid var(--color-border)}.cmdx-tab{margin:0 0 -1px;padding:10px 14px;border-left:0;border-bottom:2px solid transparent;white-space:nowrap;font-size:14px}.cmdx-tab.on{border-bottom-color:var(--brand)}}
+@media(prefers-reduced-motion:reduce){.cmdx-pane{animation:none}}
+.cmdx-pane[hidden]{display:none}
+/* the home benchmark, like Bun's: tabs on top, one bar per way of writing the screen; AGUI first, in the brand colour.
+   The bars grow in when a tab opens. */
+.bx{padding:28px;border:1px solid var(--color-border);border-radius:4px;background:var(--color-bg-surface)}
+.bx-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:26px}
+.bx-tab{padding:7px 14px;border:1px solid transparent;border-radius:3px;background:none;font:500 14px var(--font-sans);color:var(--color-text-tertiary);cursor:pointer;transition:color .15s,background .15s}
+.bx-tab:hover{color:var(--color-text-primary)}.bx-tab.on{border-color:var(--color-border);background:var(--color-bg-surface-2);color:var(--color-text-primary)}
+.bx-pane[hidden]{display:none}
+.bx-title{display:flex;justify-content:space-between;gap:12px;margin-bottom:18px;font-size:16px;font-weight:600;color:var(--color-text-primary)}.bx-title span{font-size:12.5px;font-weight:500;color:var(--color-text-tertiary)}
+.bx-row{display:grid;grid-template-columns:150px minmax(0,1fr) 90px;align-items:center;gap:16px;padding:9px 0}
+.bx-name{font-size:14px;font-weight:500;color:var(--color-text-secondary)}.bx-row.win .bx-name{font-weight:600;color:var(--color-text-primary)}
+.bx-track{height:26px}.bx-track i{display:block;height:100%;width:var(--w);border-radius:2px;background:var(--color-bg-surface-3);animation:bx-grow .7s cubic-bezier(.2,.7,.2,1) both}
+.bx-row.win .bx-track i{background:linear-gradient(90deg,#6b4ce6,#b3a6ff)}
+.bx-val{font:500 13.5px var(--font-mono);text-align:right;color:var(--color-text-secondary);font-variant-numeric:tabular-nums}.bx-row.win .bx-val{color:var(--color-text-primary);font-weight:600}
+.bx-note{margin-top:16px;font-size:13px;line-height:1.55;color:var(--color-text-tertiary)}
+@keyframes bx-grow{from{width:0}}
+@media(max-width:700px){.bx{padding:18px}.bx-row{grid-template-columns:1fr 80px;gap:6px 10px}.bx-name{grid-column:1 / -1}}
+@media(prefers-reduced-motion:reduce){.bx-track i{animation:none}}
+/* "A screen is data, not code", modern: numbered tabs, the open one lit with a soft brand wash; the code sits in a window
+   with a soft purple glow behind it. */
+.show{position:relative}
+.show::before{content:"";position:absolute;right:-4%;top:6%;width:58%;height:88%;background:radial-gradient(closest-side,color-mix(in srgb,var(--brand-bg) 26%,transparent),transparent);filter:blur(30px);pointer-events:none;z-index:0}
+.show>*{position:relative;z-index:1}
+.show-tab{display:grid;grid-template-columns:34px 1fr;column-gap:12px;padding:16px 18px 18px 16px;border-radius:6px}
+.show-tab .show-p,.show-tab .show-bar{grid-column:2}.show-tab .show-bar{grid-column:1 / -1}
+.show-n{grid-row:1 / span 2;align-self:start;margin-top:1px;display:inline-grid;place-items:center;width:30px;height:24px;border:1px solid var(--color-border);border-radius:5px;font:600 11.5px var(--font-mono);color:var(--color-text-tertiary);transition:color .2s,border-color .2s,background .2s}
+.show-tab.on{background:linear-gradient(100deg,color-mix(in srgb,var(--brand-bg) 16%,var(--color-bg-surface)),var(--color-bg-surface) 70%);border-color:color-mix(in srgb,var(--brand) 28%,var(--color-border))}
+.show-tab.on .show-n{border-color:transparent;background:var(--brand-bg);color:#fff}
+.show-tab.on::before{display:none}
+.show-code{border-radius:8px;border-color:color-mix(in srgb,var(--brand) 18%,var(--color-border));box-shadow:0 24px 60px -24px rgba(98,73,220,.35)}
+.show-code .fname{gap:12px;padding:12px 16px;justify-content:flex-start}
+.show-dots{display:inline-flex;gap:6px}.show-dots i{width:10px;height:10px;border-radius:50%;background:var(--color-bg-surface-3)}
+.show-file{margin-left:6px;padding:3px 10px;border:1px solid var(--color-border-subtle);border-radius:5px;background:var(--color-bg-surface);color:var(--color-text-secondary)}
+.show-code .fname a{margin-left:auto}
+.show-pane pre{mask-image:linear-gradient(90deg,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
+/* "Works with the AI you already use", modern: an icon per card, a gradient edge and a small lift on hover */
+.agent{position:relative;gap:12px;padding:24px;border-radius:8px;background:linear-gradient(180deg,color-mix(in srgb,var(--brand-bg) 7%,var(--color-bg-surface)),var(--color-bg-surface) 55%);transition:transform .2s ease,border-color .2s,box-shadow .2s}
+.agent::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(135deg,#b3a6ff,transparent 45%,transparent 60%,#6b4ce6);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .2s;pointer-events:none}
+.agent:hover{transform:translateY(-3px);box-shadow:0 18px 40px -20px rgba(98,73,220,.45)}.agent:hover::after{opacity:1}
+.agent-ic{display:inline-grid;place-items:center;width:40px;height:40px;margin-bottom:4px;border-radius:9px;border:1px solid color-mix(in srgb,var(--brand) 30%,transparent);background:color-mix(in srgb,var(--brand-bg) 22%,transparent);color:var(--brand)}
+.agent .agent-cta{margin-top:auto;padding-top:6px}.agent .agent-cta svg{transition:transform .2s}.agent:hover .agent-cta svg{transform:translateX(3px)}
+@media(prefers-reduced-motion:reduce){.agent,.agent-cta svg{transition:none}.agent:hover{transform:none}}
+.show-pane pre{height:auto;min-height:300px;max-height:440px}
+.agent .agent-ic{display:inline-grid;place-items:center;align-self:flex-start;margin-top:0;padding:0;gap:0}.agent .agent-ic svg{display:block}
+/* the benchmarks page charts share the home benchmark's look; a measure's best value is the brightest */
+.bx-doc{margin:18px 0 22px;padding:22px 24px}
+.bx-doc .bx-title{margin-bottom:6px}
+.bx-m{padding:12px 0 6px;border-top:1px solid var(--color-border-subtle)}.bx-m:first-of-type{border-top:0}
+.bx-ml{margin-bottom:4px;font-size:13px;font-weight:600;color:var(--color-text-secondary)}
+.bx-doc .bx-row{grid-template-columns:130px minmax(0,1fr) 84px;padding:5px 0}.bx-doc .bx-track{height:18px}
+.bx-row .bx-val{color:var(--color-text-tertiary)}.bx-row.best .bx-val{color:var(--color-text-primary);font-weight:600}
+.bx-doc .bx-note{margin-top:10px}
+.bx-doc .bx-row.win:not(.best) .bx-val{color:var(--color-text-tertiary);font-weight:500}

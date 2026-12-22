@@ -15,6 +15,7 @@ Uses the `claude` CLI in headless mode (your logged-in account, no API key). Rou
 
 - **agui**: system prompt generated from the registry manifest. Output checked by `agui build`; on errors the diagnostics go back to the model, up to `--max-fix` times.
 - **html**: plain HTML + Tailwind CDN. No validator exists, so its "valid" only means a full HTML document came back.
+- **jsx**: one React component file (JSX, hooks, Tailwind classes). Nothing compiles it, so its "valid" only means a default-exported component returning JSX came back.
 
 ## First run (sonnet, 30 tasks, 2026-12-16)
 
@@ -28,7 +29,20 @@ Uses the `claude` CLI in headless mode (your logged-in account, no API key). Rou
 
 Output is about half the tokens and a third cheaper than HTML. Input is larger for agui (about 6.0k vs 4.4k tokens, the registry description), already counted in the cost.
 
-## What this run does and does not show
+## AGUI vs React JSX vs HTML (sonnet, 30 tasks, 2026-12-22)
+
+`node eval/run.ts --gens agui,html,jsx --model sonnet`, one run, base prompt arm, 2-space indented JSON (the default since 17 Dec).
+
+| | agui | jsx | html |
+|---|---|---|---|
+| valid on first try | 30/30 | 30/30 (weak check) | 30/30 (weak check) |
+| avg output tokens | 998 | 1,218 | 1,311 |
+| avg cost per task | $0.0181 | $0.0190 | $0.0197 |
+| avg seconds per task | 9.8 | 11.6 | 11.7 |
+
+AGUI writes 18% fewer output tokens than JSX and 24% fewer than HTML, and answers about 16% sooner; the cost gap is smaller (5% and 8%) because the AGUI prompt carries the registry. The gap is smaller than in the first run (654 tokens then): AGUI documents are now asked for indented JSON, which costs tokens but removed the bracket errors (see "Indented JSON" below). One run, no variance estimate; two AGUI answers were valid with warnings (state shown but never changed).
+
+## What the first run does and does not show
 
 - **The fix loop was never exercised.** Zero errors in 30 tasks, so nothing here says the diagnostics-feedback loop works. The tasks are too easy for the registry (9 components written for them) and the model is strong. Need harder tasks, a weaker model (`--model haiku`), and a registry the prompt does not describe so tidily.
 - **"Valid" overstates correctness.** 8 of 30 outputs (contact, greeting, login, newsletter, search, settings, stats-header, wizard) read the typed text with `{"bind": "event.value"}`. The spec defines no such thing, and the validator accepts it because action parameters (`target`, `value`, `op`, `to`) are not validated. The model's guess is consistent, which suggests the spec should define it. Until then a valid document can still be wrong.

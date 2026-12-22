@@ -10,7 +10,8 @@
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"/>
   <img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20WebAssembly-orange" alt="Built with Rust and WebAssembly"/>
-  <img src="https://img.shields.io/badge/status-early-yellow" alt="Status: early"/>
+  <img src="https://img.shields.io/badge/version-0.1%20beta-8b6cf0" alt="Version: 0.1 beta"/>
+  <img src="https://img.shields.io/badge/status-beta-yellow" alt="Status: beta"/>
 </p>
 
 <div align="center">
@@ -76,13 +77,21 @@ Why not let the AI write React or HTML directly?
 
 ## Install
 
-AGUI works on macOS, Linux and Windows. You need **Rust**, which builds the `agui` command:
+AGUI works on macOS, Linux and Windows. One line installs it (and Rust first, if it is missing):
 
 ```sh
-# 1. install Rust (macOS and Linux; on Windows use the installer from https://rustup.rs)
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+# macOS and Linux
+curl -fsSL https://raw.githubusercontent.com/AGUI-labs/agui/main/install.sh | bash
+```
 
-# 2. install agui (takes about a minute)
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/AGUI-labs/agui/main/install.ps1 | iex
+```
+
+Already have Rust? Install it with cargo:
+
+```sh
 cargo install --git https://github.com/AGUI-labs/agui agui-cli
 
 # or, from a copy of this repository
@@ -91,7 +100,7 @@ cd agui
 cargo install --path crates/agui-cli
 ```
 
-Then run `agui`. It prints its help.
+Then run `agui`. It shows the AGUI banner and the first commands to run.
 
 > [!NOTE]
 > The repository is private for now: you need access to `AGUI-labs/agui` on GitHub. Nothing is on npm or crates.io yet.
@@ -101,7 +110,7 @@ Then run `agui`. It prints its help.
 
 ### Upgrade
 
-To get the latest version, install it again with `--force`:
+To get the latest version, run the install line again, or install with `--force`:
 
 ```sh
 cargo install --git https://github.com/AGUI-labs/agui agui-cli --force

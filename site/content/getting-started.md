@@ -21,29 +21,47 @@ You do **not** need Node, Chrome or an AI model to make and check screens.
 
 ## Step 1: Install
 
-First install Rust. On macOS and Linux:
+On macOS and Linux:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+curl -fsSL https://raw.githubusercontent.com/AGUI-labs/agui/main/install.sh | bash
 ```
 
-On Windows, run `winget install Rustlang.Rustup` or download the installer from [rustup.rs](https://rustup.rs). AGUI needs a recent stable Rust (it is developed on 1.97).
+On Windows, in PowerShell:
 
-Open a **new** terminal, so it finds Rust, and install the `agui` command:
+```powershell
+irm https://raw.githubusercontent.com/AGUI-labs/agui/main/install.ps1 | iex
+```
+
+The script installs Rust first if it is missing (with [rustup](https://rustup.rs), or winget on Windows), then builds the `agui` command (a few minutes the first time) and puts it in `~/.cargo/bin`. When it is done it shows the AGUI banner, where `agui` went and what to run next:
+
+```
+  agui v0.1.0 beta was installed successfully to ~/.cargo/bin/agui
+
+  To get started, run:
+
+    agui init my-app
+    cd my-app
+    agui dev
+```
+
+Check that it works:
+
+```sh
+agui        # the banner and the first commands to run
+```
+
+> **`agui: command not found`?** Open a new terminal: `~/.cargo/bin` must be on your `PATH`, and only new terminals see the change. The script prints the line to add when it is missing. **The script cannot read the repository?** The repository is private for now: ask for access, then use the cargo line below with `CARGO_NET_GIT_FETCH_WITH_CLI=true` in front, so cargo uses your own git login.
+
+### Or: with cargo
+
+If you already have Rust (a recent stable version; AGUI is developed on 1.97):
 
 ```sh
 cargo install --git https://github.com/AGUI-labs/agui agui-cli
 ```
 
-Cargo builds it (about a minute) and puts it in `~/.cargo/bin`. Check that it works:
-
-```sh
-agui        # prints its help
-```
-
-> **`agui: command not found`?** Open a new terminal: the Rust installer adds `~/.cargo/bin` to your `PATH`, and only new terminals see it. **`cargo install --git` cannot read the repository?** Ask for access, or try `CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install --git ...` so cargo uses your own git login.
-
-To get a newer version later, run the same `cargo install` line with `--force` at the end.
+To get a newer version later, run the install script again (or the `cargo install` line with `--force` at the end).
 
 ### Or: build it from a copy of the repository
 
@@ -54,7 +72,7 @@ git clone https://github.com/AGUI-labs/agui.git
 cd agui
 cargo build --release
 export PATH="$PWD/target/release:$PATH"   # this terminal only
-agui                                      # prints its help
+agui                                      # the banner and the first commands
 ```
 
 ## Step 2: Make a project
@@ -68,7 +86,7 @@ cd my-app
 
 | File | What it is |
 |---|---|
-| `ui.json` | The screen: a name field, a greeting and a counter. This is the AGUI document you edit |
+| `ui.json` | The screen: the AGUI logo, "Hello AGUI", one line on what to do next, and a button that counts. This is the AGUI document you edit |
 | `agui.json` | The settings: which document, which components, where the result goes, which servers it may call |
 | `registry/manifest.json` | The list of components the screen may use (the Native set). It has no code |
 | `README.md` | These steps, for later |
@@ -79,19 +97,19 @@ cd my-app
 agui dev
 ```
 
-It prints where your screen runs:
+It shows the AGUI banner and where your screen runs:
 
 ```
-  AGUI dev server
+  Dev server
   Local:    http://localhost:4400/
   Network:  use --host 0.0.0.0 to open it to other devices
 
   watching ui.json, registry/manifest.json: the page updates on every save (Ctrl-C to stop)
 ```
 
-Open **http://localhost:4400** in your browser. Type your name and press the button: that is your `ui.json`, running.
+Open **http://localhost:4400** in your browser. You see "Hello AGUI" on a dark page. Press the button: that is your `ui.json`, running.
 
-Now change some text in `ui.json` and save. The page updates by itself.
+Now change `"Hello AGUI"` in `ui.json` to something else and save. The page updates by itself.
 
 - If port 4400 is taken, `agui dev` uses the next free one and says so. Pick one yourself with `agui dev --port 8080`.
 - To open it on your phone, start it with `agui dev --host 0.0.0.0` and open the `Network:` address it prints. Both devices must be on the same Wi-Fi.
