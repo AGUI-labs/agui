@@ -21,6 +21,8 @@ const steps = [
   ["rust: build release binary", "cargo", ["build", "--release", "-q"]],
   ["rust: all crate tests", "cargo", ["test", "-q", "--workspace"]],
   ["web: element attribute rules (Rust = JS)", ...node("packages/web/test-attrs.mjs")],
+  // the SDK stays plain JS; strict tsc reads its JSDoc (and index.d.ts). Needs `npm install` in packages/web once.
+  ["web: SDK type check (strict tsc, JSDoc)", "packages/web/node_modules/.bin/tsc", ["-p", "packages/web"]],
   ["web: server render", ...node("packages/web/test-ssr.mjs")],
   ["web: component mapping", ...node("packages/web/test-mapping.mjs")],
   ["web: host and runtime", ...node("packages/web/test.mjs")],

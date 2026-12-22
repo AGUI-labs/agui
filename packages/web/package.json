@@ -28,5 +28,8 @@
   "scripts": {
     "build": "sh build.sh",
     "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
   }
 }

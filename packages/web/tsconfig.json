@@ -1,0 +1,16 @@
+{
+  // Type check of the browser SDK: the JS stays JS (no build step), tsc reads the JSDoc types. `npx tsc -p packages/web`.
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "target": "es2023",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": [],
+    "skipLibCheck": true
+  },
+  "files": ["globals.d.ts", "index.mjs", "src/attrs.js", "src/mapping.js", "src/host.js", "src/impl-minimal.js", "src/impl-solidui.js"]
+}

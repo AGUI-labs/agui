@@ -1,0 +1,29 @@
+// Types of the globals the classic scripts share (for the type check only; nothing here is shipped as code).
+// host.js sets window.AguiWeb, impl-minimal.js and impl-solidui.js set the component sets; wasm_bindgen is the no-modules wasm glue.
+import type { Implementation, MountOptions } from "./index.d.ts";
+
+/** The runtime class from wasm, as far as the host uses it. */
+export interface AguiRuntimeLike {
+  mount(): Uint32Array;
+  free(): void;
+  [method: string]: any;
+}
+export interface RuntimeApi {
+  init(wasm?: unknown): Promise<unknown>;
+  readonly AguiRuntime: new (...args: any[]) => AguiRuntimeLike;
+}
+export interface MountedApp {
+  dispatch(id: number, event: string, payload?: Record<string, unknown>): void;
+  dispose(): void;
+}
+export interface AguiWebApi {
+  mount(root: Element, artifact: object | string, implementation: Implementation, opts?: MountOptions): Promise<MountedApp>;
+  mountWith(api: RuntimeApi, root: Element, artifact: object | string, implementation: Implementation, opts?: MountOptions): Promise<MountedApp>;
+}
+
+declare global {
+  var AguiWeb: AguiWebApi;
+  var AguiWebMinimalUi: Implementation;
+  var AguiWebSolidUi: Implementation;
+  var wasm_bindgen: ((opts: { module_or_path: unknown }) => Promise<unknown>) & { AguiRuntime: RuntimeApi["AguiRuntime"] };
+}

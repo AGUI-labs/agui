@@ -1,14 +1,48 @@
 // Reference web implementation of registry/solidui in plain DOM (the real one is solidUI's Solid kit). Contract: see host.js.
 (function () {
-  const h = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
-  const str = (v) => (v == null ? "" : String(v));
+  /**
+   * @typedef {import("../index.d.ts").Implementation} Implementation
+   * @typedef {import("../index.d.ts").Component} Component
+   * @typedef {import("../index.d.ts").Ctx} Ctx
+   * A setter per prop. The value comes from the document at run time, so it can be anything: each setter turns it into what it needs.
+   * @typedef {Record<string, (v: any) => unknown>} Setters
+   */
+  /**
+   * @template {keyof HTMLElementTagNameMap} K
+   * @overload
+   * @param {K} tag
+   * @param {string} [cls]
+   * @returns {HTMLElementTagNameMap[K]}
+   */
+  /**
+   * @overload
+   * @param {string} tag
+   * @param {string} [cls]
+   * @returns {HTMLElement}
+   */
+  /**
+   * @param {string} tag
+   * @param {string} [cls]
+   */
+  function h(tag, cls) { const e = document.createElement(tag); if (cls) e.className = cls; return e; }
+  const str = (/** @type {unknown} */ v) => (v == null ? "" : String(v));
+  /**
+   * @param {Node} el
+   * @param {Setters} setters
+   * @param {Record<string, unknown>} props
+   * @param {Partial<Component>} [extra]
+   * @returns {Component}
+   */
   function make(el, setters, props, extra = {}) {
-    const set = (k, v) => { if (setters[k]) setters[k](v); };
+    const set = (/** @type {string} */ k, /** @type {unknown} */ v) => { if (setters[k]) setters[k](v); };
     for (const [k, v] of Object.entries(props)) set(k, v);
     return { el, set, ...extra };
   }
+  /** @type {(cls: string) => Implementation[string]} */
   const box = (cls) => ({ props }) => { const e = h("div", cls); return make(e, { gap: (v) => (e.dataset.gap = v), columns: (v) => (e.style.gridTemplateColumns = `repeat(${v}, minmax(0, 1fr))`) }, props, { mount: e }); };
+  /** @type {(props: Ctx["props"], label: string, control: Node) => [HTMLLabelElement, HTMLSpanElement]} */
   const field = (props, label, control) => { const w = h("label", "field"); const l = w.appendChild(h("span", "field-label")); w.appendChild(control); return [w, l]; };
+  /** @type {Implementation} */
   const impl = {
     Column: box("stack"), Row: box("row"), Grid: box("grid"),
     // layers: every child in one grid cell; the first fills it, the others are placed by align (native.css)
@@ -42,7 +76,7 @@
     },
     Select: ({ props, emit }) => {
       const s = h("select", "input"); const [w, l] = field(props, "", s); let ph = "", value = "";
-      const draw = (opts) => { s.textContent = ""; const o0 = s.appendChild(h("option")); o0.value = ""; o0.textContent = ph; for (const o of opts) { const op = s.appendChild(h("option")); op.value = op.textContent = o; } s.value = value; };
+      const draw = (/** @type {unknown[]} */ opts) => { s.textContent = ""; const o0 = s.appendChild(h("option")); o0.value = ""; o0.textContent = ph; for (const o of opts) { const op = s.appendChild(h("option")); op.value = op.textContent = /** @type {string} */ (o); } s.value = value; };
       s.addEventListener("change", () => emit("change", { value: s.value }));
       return make(w, { label: (v) => (l.textContent = str(v)), placeholder: (v) => (ph = str(v)), options: (v) => draw(v), value: (v) => { value = str(v); s.value = value; } }, props);
     },
@@ -74,8 +108,8 @@
       const d = h("details"), s = d.appendChild(h("summary")), body = d.appendChild(h("div", "stack"));
       return make(d, { title: (v) => (s.textContent = str(v)), open: (v) => (d.open = !!v) }, props, { mount: body });
     },
-    Table: null,
+    // the minimal set's table, looked up when used (impl-minimal.js may load after this file)
+    Table: (c) => window.AguiWebMinimalUi.Table(c),
   };
-  impl.Table = (c) => window.AguiWebMinimalUi.Table(c);
   window.AguiWebSolidUi = impl;
 })();

@@ -1,22 +1,59 @@
 // Web implementation of registry/minimal-ui (plain DOM). Contract: see host.js.
 (function () {
-  const h = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
-  const str = (v) => (v == null ? "" : String(v));
-  // build a component from per-prop setters; every initial prop is applied through the same setters
+  /**
+   * @typedef {import("../index.d.ts").Implementation} Implementation
+   * @typedef {import("../index.d.ts").Component} Component
+   * @typedef {import("../index.d.ts").Ctx} Ctx
+   * A setter per prop. The value comes from the document at run time, so it can be anything: each setter turns it into what it needs.
+   * @typedef {Record<string, (v: any) => unknown>} Setters
+   */
+  /**
+   * @template {keyof HTMLElementTagNameMap} K
+   * @overload
+   * @param {K} tag
+   * @param {string} [cls]
+   * @returns {HTMLElementTagNameMap[K]}
+   */
+  /**
+   * @overload
+   * @param {string} tag
+   * @param {string} [cls]
+   * @returns {HTMLElement}
+   */
+  /**
+   * @param {string} tag
+   * @param {string} [cls]
+   */
+  function h(tag, cls) { const e = document.createElement(tag); if (cls) e.className = cls; return e; }
+  const str = (/** @type {unknown} */ v) => (v == null ? "" : String(v));
+  /**
+   * build a component from per-prop setters; every initial prop is applied through the same setters
+   * @param {Node} el
+   * @param {Setters} setters
+   * @param {Record<string, unknown>} props
+   * @param {Partial<Component>} [extra]
+   * @returns {Component}
+   */
   function make(el, setters, props, extra = {}) {
-    const set = (k, v) => { if (setters[k]) setters[k](v); };
+    const set = (/** @type {string} */ k, /** @type {unknown} */ v) => { if (setters[k]) setters[k](v); };
     for (const [k, v] of Object.entries(props)) set(k, v);
     return { el, set, ...extra };
   }
   // checkbox / switch share one shape: a label wrapping a real checkbox input
   // image sources: https, or a path on your own site (/assets/a.png, ./a.png). Never javascript:, data: or //host.
-const okSrc = (s) => /^https:\/\//.test(s) || /^\/(?!\/)/.test(s) || /^\.\.?\//.test(s);
+const okSrc = (/** @type {string} */ s) => /^https:\/\//.test(s) || /^\/(?!\/)/.test(s) || /^\.\.?\//.test(s);
+/**
+ * @param {Ctx["props"]} props
+ * @param {Ctx["emit"]} emit
+ * @param {"switch" | "check"} kind
+ */
 function toggle(props, emit, kind) {
     const w = h("label", kind === "switch" ? "toggle switch" : "toggle check"), i = w.appendChild(h("input")), t = w.appendChild(h("span"));
     i.type = "checkbox"; if (kind === "switch") i.setAttribute("role", "switch");
     i.addEventListener("change", () => emit("change", { checked: i.checked }));
     return make(w, { label: (v) => (t.textContent = str(v)), checked: (v) => { i.checked = !!v; }, disabled: (v) => (i.disabled = !!v) }, props);
   }
+  /** @type {Implementation} */
   const impl = {
     Stack: ({ props }) => { const e = h("div"); return make(e, { direction: (v) => (e.dataset.dir = v), gap: (v) => (e.dataset.gap = v) }, props, { mount: e, el: (e.className = "stack", e) }); },
     Grid: ({ props }) => { const e = h("div", "grid"); return make(e, { columns: (v) => (e.style.gridTemplateColumns = `repeat(${v}, minmax(0, 1fr))`), gap: (v) => (e.dataset.gap = v) }, props, { mount: e }); },
@@ -43,7 +80,10 @@ function toggle(props, emit, kind) {
     },
     Table: ({ props }) => {
       const t = h("table", "table"), cap = t.appendChild(h("caption")), head = t.appendChild(h("thead")), body = t.appendChild(h("tbody"));
-      let cols = [], rows = [];
+      /** @type {{ key: string, label: string, align?: string }[]} */
+      let cols = [];
+      /** @type {Record<string, unknown>[]} */
+      let rows = [];
       const draw = () => {
         head.textContent = ""; body.textContent = "";
         const tr = head.appendChild(h("tr"));
@@ -59,7 +99,11 @@ function toggle(props, emit, kind) {
     Switch: ({ props, emit }) => toggle(props, emit, "switch"),
     Select: ({ props, emit }) => {
       const w = h("label", "field"), label = w.appendChild(h("span", "field-label")), s = w.appendChild(h("select", "input"));
-      let opts = [], val, ph = "Select...";
+      /** @type {unknown[]} */
+      let opts = [];
+      /** @type {unknown} */
+      let val;
+      let ph = "Select...";
       const draw = () => {
         s.textContent = "";
         const first = s.appendChild(h("option")); first.value = ""; first.textContent = ph; first.disabled = true;
@@ -119,7 +163,7 @@ function toggle(props, emit, kind) {
       const back = h("div", "modal-back"), box = back.appendChild(h("div", "modal")), title = box.appendChild(h("h3", "modal-title")), body = box.appendChild(h("div", "modal-body"));
       box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
       back.addEventListener("click", (ev) => { if (ev.target === back) emit("close"); });
-      const key = (ev) => { if (ev.key === "Escape" && back.dataset.open === "1") emit("close"); };
+      const key = (/** @type {KeyboardEvent} */ ev) => { if (ev.key === "Escape" && back.dataset.open === "1") emit("close"); };
       document.addEventListener("keydown", key);
       return make(back, { open: (v) => (back.dataset.open = v ? "1" : ""), title: (v) => (title.textContent = str(v)), placement: (v) => (back.dataset.placement = v) }, props, { mount: body, dispose: () => document.removeEventListener("keydown", key) });
     },
@@ -130,7 +174,10 @@ function toggle(props, emit, kind) {
 
     Tabs: ({ props, emit }) => {
       const e = h("div", "tabs"); e.setAttribute("role", "tablist");
-      let tabs = [], val;
+      /** @type {unknown[]} */
+      let tabs = [];
+      /** @type {unknown} */
+      let val;
       const draw = () => {
         e.textContent = "";
         for (const name of tabs) {
@@ -143,7 +190,11 @@ function toggle(props, emit, kind) {
     },
     MultiSelect: ({ props, emit }) => {
       const e = h("div", "multi"), tags = e.appendChild(h("div", "multi-tags")), sel = e.appendChild(h("select", "input"));
-      let opts = [], chosen = [], mode = "multiple", ph = "Select...", dis = false;
+      /** @type {unknown[]} */
+      let opts = [];
+      /** @type {string[]} */
+      let chosen = [];
+      let mode = "multiple", ph = "Select...", dis = false;
       const draw = () => {
         tags.textContent = "";
         for (const v of chosen) { const b = tags.appendChild(h("button", "tag")); b.type = "button"; b.disabled = dis; b.textContent = v + " ×"; b.addEventListener("click", () => { chosen = chosen.filter((x) => x !== v); draw(); emit("change", { value: chosen.join(",") }); }); }
@@ -168,6 +219,7 @@ function toggle(props, emit, kind) {
       const e = h("span", "copyable"), t = e.appendChild(h("code")), b = e.appendChild(h("button", "copy-btn"));
       b.type = "button"; b.textContent = "Copy"; let value = "";
       b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(value); b.textContent = "Copied"; } catch { b.textContent = "Press ⌘C"; } setTimeout(() => (b.textContent = "Copy"), 1200); });
+      /** @type {string | undefined} */
       let shown;
       return make(e, { value: (v) => { value = str(v); t.textContent = shown ?? value; }, display: (v) => { shown = v == null ? undefined : str(v); t.textContent = shown ?? value; } }, props);
     },
