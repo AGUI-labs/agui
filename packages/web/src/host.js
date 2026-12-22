@@ -292,7 +292,6 @@
             n.listens.add(ev);
             if (n.kind === 1) {
               const dom = /** @type {Record<string, string>} */ ({ press: "click", change: "input", submit: "submit" })[ev];
-              const needs = () => build(n, id);
               // elements are built lazily too, so attach when built
               (n.pendingDom ||= []).push([dom, ev]);
             }

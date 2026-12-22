@@ -90,7 +90,7 @@ function toggle(props, emit, kind) {
         for (const c of cols) { const th = tr.appendChild(h("th")); th.textContent = c.label; th.style.textAlign = c.align || "left"; }
         for (const r of rows) { const row = body.appendChild(h("tr")); for (const c of cols) { const td = row.appendChild(h("td")); td.textContent = str(r[c.key]); td.style.textAlign = c.align || "left"; } }
       };
-      const c = make(t, { caption: (v) => (cap.textContent = str(v)), columns: (v) => { cols = v; draw(); }, rows: (v) => { rows = v; draw(); } }, props);
+      const c = make(t, { caption: (v) => (cap.textContent = str(v)), columns: (v) => { cols = v || []; draw(); }, rows: (v) => { rows = v || []; draw(); } }, props);
       return c;
     },
 

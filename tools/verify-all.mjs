@@ -26,6 +26,7 @@ const steps = [
   ["web: server render", ...node("packages/web/test-ssr.mjs")],
   ["web: component mapping", ...node("packages/web/test-mapping.mjs")],
   ["web: host and runtime", ...node("packages/web/test.mjs")],
+  ["web: component sets on null props and late placeholders (browser)", ...node("packages/web/test-impl-edges.mjs")],
   ["web: layout engine in the browser", ...node("packages/web/test-layout.mjs")],
   ["web: registry components in layout rectangles", ...node("packages/web/test-layout-components.mjs")],
   ["web: picture to engine tree and document", ...node("packages/web/test-layout-picture.mjs")],

@@ -76,9 +76,12 @@
     },
     Select: ({ props, emit }) => {
       const s = h("select", "input"); const [w, l] = field(props, "", s); let ph = "", value = "";
-      const draw = (/** @type {unknown[]} */ opts) => { s.textContent = ""; const o0 = s.appendChild(h("option")); o0.value = ""; o0.textContent = ph; for (const o of opts) { const op = s.appendChild(h("option")); op.value = op.textContent = /** @type {string} */ (o); } s.value = value; };
-      s.addEventListener("change", () => emit("change", { value: s.value }));
-      return make(w, { label: (v) => (l.textContent = str(v)), placeholder: (v) => (ph = str(v)), options: (v) => draw(v), value: (v) => { value = str(v); s.value = value; } }, props);
+      /** @type {unknown[]} */
+      let opts = [];
+      // drawn again when the options or the placeholder change (in any order); the chosen value is kept
+      const draw = () => { s.textContent = ""; const o0 = s.appendChild(h("option")); o0.value = ""; o0.textContent = ph; for (const o of opts) { const op = s.appendChild(h("option")); op.value = op.textContent = /** @type {string} */ (o); } s.value = value; };
+      s.addEventListener("change", () => { value = s.value; emit("change", { value: s.value }); });
+      return make(w, { label: (v) => (l.textContent = str(v)), placeholder: (v) => { ph = str(v); draw(); }, options: (v) => { opts = v || []; draw(); }, value: (v) => { value = str(v); s.value = value; } }, props);
     },
     DatePicker: ({ props, emit }) => {
       const i = h("input", "input"); i.type = "date"; const [w, l] = field(props, "", i);
