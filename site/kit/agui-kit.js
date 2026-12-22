@@ -11556,11 +11556,11 @@ var ky = Ts(), Ay = () => {
 			activeTab: t,
 			setActiveTab: n,
 			registerTab: (t) => {
-				let a = r().length;
-				return i((e) => [...e, {
+				let r = -1;
+				return i((e) => (r = e.length, [...e, {
 					...t,
-					index: a
-				}]), a === 0 && !e?.defaultValue && n(t.value), a;
+					index: r
+				}])), r === 0 && !e?.defaultValue && n(t.value), r;
 			},
 			registerTriggerEl: (e, t) => {
 				i((n) => n.map((n) => n.value === e ? {
@@ -11645,10 +11645,10 @@ var ky = Ts(), Ay = () => {
 			return o(), 0;
 		},
 		get "aria-selected"() {
-			return o();
+			return o() ? "true" : "false";
 		},
 		get "aria-disabled"() {
-			return s();
+			return s() ? "true" : void 0;
 		},
 		get "data-state"() {
 			return o() ? "active" : "inactive";
@@ -31237,10 +31237,10 @@ function k1(e) {
 	} }));
 }
 function A1(e) {
-	let t = A(e, "as", "children", "ref", "side", "size", "closeOnBackdropClick", "showCloseButton", "swipeToClose", "style", "class"), n = S1(), [r, i] = M(!1), [a, o] = M(), [s, c] = M(), l, u = () => e.side ?? n.side(), d = () => e.size ?? n.size(), f = !1;
+	let t = A(e, "as", "children", "ref", "side", "size", "closeOnBackdropClick", "showCloseButton", "swipeToClose", "style", "class"), n = S1(), [r, i] = M((e) => n.isOpen() || (e ?? !1)), [a, o] = M(), [s, c] = M(), l, u = () => e.side ?? n.side(), d = () => e.size ?? n.size(), f = !1;
 	N(() => n.isOpen(), (e) => {
 		if (e) {
-			f = !0, i(!0);
+			f = !0;
 			return;
 		}
 		if (!f) return;
@@ -31746,21 +31746,17 @@ var H1 = Ts(), U1 = () => {
 		return e?.children;
 	} }));
 }, K1 = (e) => {
-	let t = A(e, "children", "style", "ref", "as", "placement"), n = U1(), [r, i] = M(!1), [a, o] = M(), s = j(() => n.isOpen() || r());
+	let t = A(e, "children", "style", "ref", "as", "placement"), n = U1(), [r, i] = M(), [a, o] = M((e) => n.isOpen() || (e ?? !1));
 	return N(() => n.isOpen(), (e) => {
-		if (e) {
-			i(!1);
-			return;
-		}
-		i(!0);
+		if (e) return;
 		let t = setTimeout(() => {
-			i(!1), o(void 0), n.setContent(void 0);
+			o(!1), i(void 0), n.setContent(void 0);
 		}, 140);
 		return () => clearTimeout(t);
 	}), N(() => [
-		s(),
+		a(),
 		n.isOpen(),
-		a()
+		r()
 	], ([e, t, n]) => {
 		if (!e || !n) return;
 		let r = kv(n, t);
@@ -31771,7 +31767,7 @@ var H1 = Ts(), U1 = () => {
 		n.content()
 	], ([t, n, r]) => {
 		if (t && n && r) return Bv(() => n, () => r, e.placement ?? "bottom-start", 8);
-	}), L(() => L(() => !!s())() ? P(rl, {
+	}), L(() => L(() => !!a())() ? P(rl, {
 		get mount() {
 			return typeof document < "u" ? document.body : void 0;
 		},
@@ -31786,7 +31782,7 @@ var H1 = Ts(), U1 = () => {
 				},
 				style: { opacity: 0 },
 				ref: (t) => {
-					o(t), n.setContent(t), e?.ref?.(t);
+					i(t), n.setContent(t), e?.ref?.(t);
 				}
 			}, t, { get children() {
 				return e?.children;
@@ -32849,11 +32845,16 @@ var S0 = Ts(), C0 = () => {
 	SelectTrigger: () => T0,
 	useSelect: () => C0
 }), lpe = /* @__PURE__ */ R("<span class=\"bg-bg-surface-3 border border-border shrink-0 text-text-primary px-2 py-0.5 rounded text-xs flex items-center gap-2\"><!><!>"), w0 = (e) => {
-	let [t, n] = M(!1), [r, i] = M([]), [a, o] = M(-1), [s, c] = M([]), l = () => e.isMultiple ?? !1, u = () => e.selectedColor ?? "bg-primary-600", [d, f] = M(), [p, m] = M(), h = () => n(!0), g = () => n(!1), _ = () => n((e) => !e), v = (e) => {
+	let [t, n] = M(!1), [r, i] = M([]), [a, o] = M(-1), [s, c] = M([]), l = () => e.isMultiple ?? !1, u = () => e.selectedColor ?? "bg-primary-600", [d, f] = M(), [p, m] = M(), h = () => n(!0), g = () => {
+		n(!1), m(void 0);
+	}, _ = () => t() ? g() : h(), v = (e) => {
 		i([e]);
 	}, y = (t) => {
 		i((e) => l() ? e.find((e) => e.key === t.key) ? e.filter((e) => e.key !== t.key) : [...e, t] : e[0]?.value === t.value ? [] : [t]), e?.onValueChange?.(t);
-	}, b = (e) => (c((t) => t.some((t) => t.key === e.key) ? t : [...t, e]), s().findIndex((t) => t.key === e.key)), x = (e, t) => {
+	}, b = (e) => {
+		let t = -1;
+		return c((n) => (t = n.findIndex((t) => t.key === e.key), t >= 0 ? n : (t = n.length, [...n, e]))), t;
+	}, x = (e, t) => {
 		let n = t?.length ? t : s();
 		if (!n.length) return;
 		let r = (e) => n.find((t) => t.value === e || t.key === e || t.value.toLowerCase() === e.toLowerCase());
@@ -32871,9 +32872,13 @@ var S0 = Ts(), C0 = () => {
 		i(o ? [o] : []);
 	};
 	return N(() => [e.options, e.value], ([e, t]) => {
-		e?.length && c(e), x(t, e);
-	}), N(() => [t(), e.value], ([e, t]) => {
-		e && x(t);
+		e?.length && c(e), t !== void 0 && x(t, e);
+	}), N(() => [
+		t(),
+		e.value,
+		s()
+	], ([e, t, n]) => {
+		e && t !== void 0 && x(t, n);
 	}), N(() => t(), (e) => {
 		if (!e) return;
 		let t = (e) => {
@@ -32939,8 +32944,6 @@ var S0 = Ts(), C0 = () => {
 		n.content()
 	], ([e, t, n]) => {
 		if (e && t && n) return Bv(() => t, () => n, "bottom-start", 8);
-	}), N(() => n.isOpen(), (e) => {
-		e || n.setContent(void 0);
 	}), L(() => L(() => !!(n.isOpen() && typeof document < "u"))() ? P(rl, {
 		get mount() {
 			return document.body;
@@ -41267,7 +41270,7 @@ var L4 = Ts(), R4 = () => {
 				},
 				role: "checkbox",
 				get "aria-checked"() {
-					return i();
+					return i() ? "true" : "false";
 				},
 				tabindex: 0,
 				onClick: () => n.toggleValue(e.item),
