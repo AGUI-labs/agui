@@ -47,6 +47,7 @@ The exit code is 1 when there are errors, 0 otherwise.
 | Dev | `agui dev` | Builds the artifact, starts a local server at `http://localhost:4400` that shows the screen, and builds again each time the document (or a local registry file) is saved. The open page updates by itself. Errors show in the terminal and over the page, which keeps the last version that worked |
 | Test | `agui test` | The document must compile with no errors **and no warnings**, and the runtime must build its first screen (with the Native kit it is also rendered to HTML; a new project uses solidUI, which is run but not rendered here). Exit code 1 if not, for CI |
 | Build | `agui build` | Writes the site to the artifact's folder (`dist/`): `index.html`, the stripped artifact and `agui/` (the runtime, its wasm, the solidUI components and the Native kit's styles) and `fonts/`. Any static host can serve it |
+| MCP | `agui mcp` | AGUI as an MCP server on stdio, for Claude Code, Cursor, Gemini CLI and other MCP clients: `agui_language`, `agui_components`, `agui_component`, `agui_check`. Uses the registry of the nearest `agui.json` (solidUI outside a project). `agui init` writes the configs that start it |
 
 Options of `agui dev`:
 

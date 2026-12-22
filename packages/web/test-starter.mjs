@@ -9,9 +9,10 @@ const agui = path.join(root, "target/release/agui"), tmp = fs.mkdtempSync(path.j
 const run = (args, cwd = proj) => spawnSync(agui, args, { cwd, encoding: "utf8" });
 let r = run(["init", proj], tmp);
 ok(r.status === 0 && ["ui.json", "agui.json", "README.md", "registry/manifest.json"].every((f) => fs.existsSync(path.join(proj, f))), "init writes the project");
-ok(["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".claude/settings.json", ".claude/skills/agui/LAYOUT.md", ".claude/skills/agui/IMAGES.md"].every((f) => fs.existsSync(path.join(proj, f)))
+ok(["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".claude/settings.json", ".mcp.json", ".cursor/mcp.json", ".gemini/settings.json", ".claude/skills/agui/LAYOUT.md", ".claude/skills/agui/IMAGES.md"].every((f) => fs.existsSync(path.join(proj, f)))
   && fs.readFileSync(path.join(proj, ".claude/skills/agui/SKILL.md"), "utf8") === fs.readFileSync(path.join(root, "skills/agui/SKILL.md"), "utf8")
-  && JSON.parse(fs.readFileSync(path.join(proj, ".claude/settings.json"), "utf8")).permissions.allow.includes("Bash(agui check:*)"), "init adds the AGUI skill (same as skills/agui) and the notes for AI agents");
+  && JSON.parse(fs.readFileSync(path.join(proj, ".claude/settings.json"), "utf8")).permissions.allow.includes("Bash(agui check:*)")
+  && JSON.parse(fs.readFileSync(path.join(proj, ".mcp.json"), "utf8")).mcpServers.agui.args[0] === "mcp", "init adds the AGUI skill (same as skills/agui), the notes for AI agents and the MCP config");
 ok(run(["init", proj], tmp).status === 2 && fs.readFileSync(path.join(proj, "ui.json"), "utf8").includes("Hello AGUI"), "a second init refuses and changes nothing");
 ok(run(["check", "ui.json"]).status === 0, "the starter document checks clean");
 r = run(["dev", "--once"]);

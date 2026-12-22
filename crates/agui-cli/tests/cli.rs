@@ -331,3 +331,41 @@ fn dev_refuses_a_port_in_use_and_a_bad_port() {
     assert_eq!(code, 2);
     assert!(err.contains("--port needs a number"), "{err}");
 }
+
+#[test]
+fn mcp_in_a_project_lists_the_tools_and_checks_with_the_project_registry() {
+    let d = project("mcp");
+    for f in [".mcp.json", ".cursor/mcp.json", ".gemini/settings.json"] {
+        let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join(f)).unwrap()).unwrap();
+        assert_eq!(v["mcpServers"]["agui"]["args"][0], "mcp", "{f}");
+    }
+    let bad = std::fs::read_to_string(d.join("ui.json")).unwrap().replace(r#""name": "Button""#, r#""name": "Buton""#);
+    let msgs = [
+        serde_json::json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}}),
+        serde_json::json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+        serde_json::json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
+        serde_json::json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "agui_check", "arguments": {"file": "ui.json"}}}),
+        serde_json::json!({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "agui_check", "arguments": {"document": bad}}}),
+        serde_json::json!({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "agui_component", "arguments": {"name": "Buton"}}}),
+        serde_json::json!({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "agui_components", "arguments": {"index": true}}}),
+    ];
+    let input: String = msgs.iter().map(|m| format!("{m}\n")).collect();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).arg("mcp").current_dir(&d)
+        .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
+    std::io::Write::write_all(&mut child.stdin.take().unwrap(), input.as_bytes()).unwrap();
+    let out = String::from_utf8(child.wait_with_output().unwrap().stdout).unwrap();
+    let r: Vec<serde_json::Value> = out.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert_eq!(r.len(), 6, "the notification gets no reply: {out}");
+    let text = |i: usize| r[i]["result"]["content"][0]["text"].as_str().unwrap().to_string();
+    let tools: Vec<&str> = r[1]["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
+    assert_eq!(tools, ["agui_language", "agui_components", "agui_component", "agui_check"]);
+    let ok: serde_json::Value = serde_json::from_str(&text(2)).unwrap();
+    assert_eq!(ok["ok"], true, "the starter checks clean: {ok}");
+    assert_eq!(ok["registry"]["id"], "solidui", "it uses the project's registry");
+    let bad: serde_json::Value = serde_json::from_str(&text(3)).unwrap();
+    assert_eq!(bad["ok"], false);
+    assert_eq!(bad["diagnostics"][0]["code"], "UI2001");
+    assert_eq!(bad["diagnostics"][0]["pointer"], "/root/children/3/name");
+    assert!(r[4]["result"]["isError"] == true && text(4).contains("Did you mean Button?"), "{}", text(4));
+    assert!(text(5).starts_with("REGISTRY solidui@") && text(5).contains("\nButton: "), "{}", text(5));
+}

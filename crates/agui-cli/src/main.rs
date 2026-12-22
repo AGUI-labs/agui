@@ -2,6 +2,7 @@ use agui_compiler::{compile, compile_with, CompileOptions};
 use agui_registry::InMemory;
 use agui_types::Diagnostic;
 mod banner;
+mod mcp;
 mod scaffold;
 mod source;
 mod web;
@@ -23,6 +24,9 @@ USAGE:
 --allow-host a server the document may talk to (resources, nav.go, links). Repeat it, or use *.example.com for subdomains.
              Also read from AGUI_ALLOW_HOSTS (comma separated). Without any, every https host is allowed (UI4006 otherwise).
 
+mcp     AGUI as an MCP server on stdio (tools agui_language, agui_components, agui_component, agui_check), for
+        Claude Code, Cursor, Gemini CLI and other MCP clients. It uses the registry of the nearest agui.json;
+        `agui init` writes the config that starts it.
 check   validate only; prints diagnostics (human readable, or JSON with --json)
         '-' as the path reads the document from stdin (for agents and scripts that hold the text, not a file).
 --json  one JSON object on stdout: {ok, errors, warnings, specVersion, registry: {id, version, hash}, diagnostics: [...]}
@@ -79,7 +83,7 @@ const START: &str = "  Start here:
     cd my-app
     agui dev             open it at http://localhost:4400; it updates on every save
 
-  Other commands: agui check, agui test, agui build, agui ssr, agui registry check
+  Other commands: agui check, agui test, agui build, agui ssr, agui registry check, agui mcp
   Every command and option: agui --help";
 
 pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
@@ -106,6 +110,9 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     }
     if cmd == "ssr" {
         return ssr(&args[1..]);
+    }
+    if cmd == "mcp" {
+        return mcp::serve(&args[1..]);
     }
     if cmd == "init" {
         return scaffold::init(&args[1..]);

@@ -53,7 +53,7 @@ agui check ui.json   # only check: errors come back with a path and a fix\n\
 ```\n\n\
 `agui dev --port 8080` picks the port; `agui dev --host 0.0.0.0` opens it to other devices on your network. \n\n\
 ## With an AI agent\n\n\
-The AGUI skill is already here, in `.claude/skills/agui/`: Claude Code finds it by itself. `AGENTS.md` tells Codex, Cursor, Copilot and other agents to read it and to check every change; `CLAUDE.md` and `GEMINI.md` bring the same notes to Claude Code and Gemini CLI, and `.claude/settings.json` lets Claude Code run `agui check`, `agui test` and `agui build` without asking. Open this folder in your agent and ask, for example, *\"Add a settings page to ui.json\"*: it writes AGUI, runs `agui check` and fixes its own mistakes.\n";
+The AGUI skill is already here, in `.claude/skills/agui/`: Claude Code finds it by itself. `AGENTS.md` tells Codex, Cursor, Copilot and other agents to read it and to check every change; `CLAUDE.md` and `GEMINI.md` bring the same notes to Claude Code and Gemini CLI, `.claude/settings.json` lets Claude Code run `agui check`, `agui test` and `agui build` without asking, and `.mcp.json`, `.cursor/mcp.json` and `.gemini/settings.json` start the AGUI MCP server (`agui mcp`) with its tools `agui_components`, `agui_component` and `agui_check`. Open this folder in your agent and ask, for example, *\"Add a settings page to ui.json\"*: it writes AGUI, runs `agui check` and fixes its own mistakes.\n";
 
 // The AGUI skill, so the AI agent working in the project knows the language from the first prompt. Taken from skills/agui
 // in this repository when agui is built, so it always matches this version of the compiler. Claude Code finds it in
@@ -73,6 +73,7 @@ The screen is `ui.json`, written in AGUI: a JSON UI language that a compiler che
 3. After every change run `agui check ui.json` and fix every error with its hint (`did you mean`, `allowed`). The path in the error (like `/root/children/3/name`) says where the mistake is.
 4. When the user is happy, `agui test` must pass: no errors, no warnings, and the first screen runs.
 
+If your tools include the AGUI MCP server (`agui mcp`, set up in `.mcp.json`, `.cursor/mcp.json` and `.gemini/settings.json`), you can also use `agui_components` (the design system), `agui_component` (one component in full) and `agui_check` (give it `file: \"ui.json\"`).\n\n\
 `agui dev` shows the screen at http://localhost:4400 and updates it on every save. `agui build` writes the site to `dist/`.
 ";
 
@@ -81,8 +82,21 @@ The screen is `ui.json`, written in AGUI: a JSON UI language that a compiler che
 const CLAUDE_MD: &str = "@AGENTS.md\n";
 const GEMINI_MD: &str = "@./AGENTS.md\n";
 const CLAUDE_SETTINGS: &str = r#"{
+  "enabledMcpjsonServers": ["agui"],
   "permissions": {
-    "allow": ["Bash(agui check:*)", "Bash(agui test:*)", "Bash(agui build:*)"]
+    "allow": [
+      "Bash(agui check:*)", "Bash(agui test:*)", "Bash(agui build:*)",
+      "mcp__agui__agui_language", "mcp__agui__agui_components", "mcp__agui__agui_component", "mcp__agui__agui_check"
+    ]
+  }
+}
+"#;
+
+// The AGUI MCP server (`agui mcp`, built into the agui command) for each client that reads a config from the project:
+// Claude Code (.mcp.json), Cursor (.cursor/mcp.json), Gemini CLI (.gemini/settings.json).
+const MCP_JSON: &str = r#"{
+  "mcpServers": {
+    "agui": { "command": "agui", "args": ["mcp"] }
   }
 }
 "#;
@@ -94,15 +108,18 @@ pub fn init(args: &[String]) -> Result<ExitCode, String> {
         return Err(format!("{dir} already has an agui.json or ui.json: nothing was changed"));
     }
     std::fs::create_dir_all(root.join("registry")).map_err(|e| format!("cannot create {dir}: {e}"))?;
-    std::fs::create_dir_all(root.join(".claude/skills/agui")).map_err(|e| format!("cannot create {dir}: {e}"))?;
+    for sub in [".claude/skills/agui", ".cursor", ".gemini"] {
+        std::fs::create_dir_all(root.join(sub)).map_err(|e| format!("cannot create {dir}/{sub}: {e}"))?;
+    }
     let files = [("ui.json", DOC), ("agui.json", CONFIG), ("README.md", README), ("registry/manifest.json", MANIFEST), ("AGENTS.md", AGENTS),
-        ("CLAUDE.md", CLAUDE_MD), ("GEMINI.md", GEMINI_MD), (".claude/settings.json", CLAUDE_SETTINGS)];
+        ("CLAUDE.md", CLAUDE_MD), ("GEMINI.md", GEMINI_MD), (".claude/settings.json", CLAUDE_SETTINGS),
+        (".mcp.json", MCP_JSON), (".cursor/mcp.json", MCP_JSON), (".gemini/settings.json", MCP_JSON)];
     for (name, text) in files.into_iter().chain(SKILL) {
         std::fs::write(root.join(name), text).map_err(|e| format!("cannot write {name}: {e}"))?;
     }
     crate::banner::print();
     eprintln!("  {} {dir}/ with ui.json, agui.json, registry/manifest.json and README.md", crate::banner::purple("Created"));
-    eprintln!("  {} the AGUI skill (.claude/skills/agui) and AGENTS.md, CLAUDE.md, GEMINI.md: AI agents know AGUI from the first prompt\n", crate::banner::purple("Added  "));
+    eprintln!("  {} the AGUI skill, AGENTS.md and the AGUI MCP server for Claude Code, Cursor and Gemini CLI: AI agents know AGUI from the first prompt\n", crate::banner::purple("Added  "));
     eprintln!("  Next:\n    cd {dir}\n    agui dev      {}\n", crate::banner::dim("then open the address it prints"));
     Ok(ExitCode::SUCCESS)
 }

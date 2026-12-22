@@ -92,7 +92,8 @@ cd my-app
 | `README.md` | These steps, for later |
 | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Notes for AI agents: read the AGUI guide, use only these components, run `agui check` after every change |
 | `.claude/skills/agui/` | The AGUI skill (the guide to the language). Claude Code finds it by itself; `AGENTS.md` points other agents to it |
-| `.claude/settings.json` | Lets Claude Code run `agui check`, `agui test` and `agui build` without asking each time |
+| `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json` | Start the AGUI MCP server (`agui mcp`) in Claude Code, Cursor and Gemini CLI: tools to see the design system and check the screen |
+| `.claude/settings.json` | Lets Claude Code run `agui check`, `agui test` and `agui build`, and use the AGUI MCP tools, without asking each time |
 
 Open the folder in Claude Code, Codex, Cursor or Gemini CLI and ask for a change, like *"add a field for the user's name and greet them"*: the agent already knows AGUI and checks its own work.
 

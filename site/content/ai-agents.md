@@ -46,12 +46,14 @@ Put the `agui` binary on your `PATH`. Then in Claude Code: *"Build a settings pa
 
 ## Claude Desktop, Cursor and other MCP clients
 
-Some apps cannot run commands. They can talk to an **MCP server**, a small program that offers tools. AGUI ships one with three tools: `agui_language` (the guide), `agui_components` (the registry) and `agui_check` (the compiler).
+Some apps cannot run commands. They can talk to an **MCP server**, a small program that offers tools. The `agui` command is one: `agui mcp` offers four tools, `agui_language` (the guide), `agui_components` (the design system: every component, or `index: true` for names only), `agui_component` (one or more components in full) and `agui_check` (the compiler; give it the JSON text, or `file: "ui.json"`). It uses the registry of the nearest `agui.json`, and solidUI's outside a project.
 
-Claude Code:
+**In a project made with `agui init` it is already set up:** `.mcp.json` (Claude Code), `.cursor/mcp.json` (Cursor) and `.gemini/settings.json` (Gemini CLI) start `agui mcp`, and `.claude/settings.json` lets Claude Code use its tools without asking. Open the folder in the app; nothing else to do.
+
+Anywhere else, Claude Code:
 
 ```sh
-claude mcp add agui -- node /absolute/path/to/agui/tools/mcp/server.ts
+claude mcp add agui -- agui mcp
 ```
 
 Claude Desktop, Cursor and others: add a server to the client's MCP settings (the file is usually called `claude_desktop_config.json` or `mcp.json`):
@@ -59,16 +61,12 @@ Claude Desktop, Cursor and others: add a server to the client's MCP settings (th
 ```json
 {
   "mcpServers": {
-    "agui": {
-      "command": "node",
-      "args": ["/absolute/path/to/agui/tools/mcp/server.ts"],
-      "env": { "AGUI_ALLOW_HOSTS": "api.example.com" }
-    }
+    "agui": { "command": "agui", "args": ["mcp"] }
   }
 }
 ```
 
-Restart the app. Ask: *"Use the agui tools to build a pricing table."* The agent calls `agui_language`, writes, calls `agui_check`, and repeats until `ok` is true. The MCP server needs Node 20 and the built `agui` binary; nothing else.
+Restart the app. Ask: *"Use the agui tools to build a pricing table."* The agent calls `agui_language`, looks at the components, writes, calls `agui_check`, and repeats until `ok` is true. It needs only the `agui` command on your `PATH`. (The older Node server, `tools/mcp/server.ts` in the repository, still works and can also read a live solidUI manifest; see its README.)
 
 ## ChatGPT and other hosted models
 
