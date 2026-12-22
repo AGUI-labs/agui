@@ -72,13 +72,13 @@ Restart the app. Ask: *"Use the agui tools to build a pricing table."* The agent
 
 ChatGPT in the browser cannot run your `agui` program, so there are two honest options.
 
-**Option A: the loop script (recommended).** `tools/agent-loop.mjs` calls any model through the common "chat completions" protocol and runs the fix loop for you. It uses your own API key:
+**Option A: the loop script (recommended).** `tools/agent-loop.ts` calls any model through the common "chat completions" protocol and runs the fix loop for you. It uses your own API key:
 
 ```sh
 export AGUI_LLM_URL=https://api.openai.com/v1
 export AGUI_LLM_MODEL=gpt-4o-mini
 export AGUI_LLM_KEY=sk-...your key...
-node tools/agent-loop.mjs "a login form with email and password" -o login.json
+node tools/agent-loop.ts "a login form with email and password" -o login.json
 ```
 
 It was tested against a fake server that answers like OpenAI (a wrong answer, then a right one), not yet against a live OpenAI or Ollama endpoint, so report anything odd. It prints one line per round (`round 0: 1 error(s): UI2001`, `round 1: valid`) and writes the checked document. The same script works with OpenRouter, Together, Groq and every other service that copies the OpenAI protocol: change `AGUI_LLM_URL` and `AGUI_LLM_MODEL`.
@@ -96,7 +96,7 @@ Local servers copy the same protocol, so the same script works. No key, no inter
 ollama pull llama3.1
 export AGUI_LLM_URL=http://localhost:11434/v1
 export AGUI_LLM_MODEL=llama3.1
-node tools/agent-loop.mjs "a todo list with add and remove" -o todo.json
+node tools/agent-loop.ts "a todo list with add and remove" -o todo.json
 ```
 
 For LM Studio use `http://localhost:1234/v1` and the model name shown in its server tab. For `llama.cpp` use `http://localhost:8080/v1`.
@@ -118,8 +118,8 @@ The exit code is 0 when valid and 1 when not. The JSON on stdout has `ok`, `erro
 An agent can ask for an API call. Tell the compiler which servers are allowed, and every other one becomes an error the agent must remove:
 
 ```sh
-AGUI_ALLOW_HOSTS=api.example.com,*.example.org node tools/agent-loop.mjs "weather for Pune"
-AGUI_DENY_EXTERNAL=1 node tools/agent-loop.mjs "a form"        # no external server at all
+AGUI_ALLOW_HOSTS=api.example.com,*.example.org node tools/agent-loop.ts "weather for Pune"
+AGUI_DENY_EXTERNAL=1 node tools/agent-loop.ts "a form"        # no external server at all
 ```
 
 This works for the CLI, the MCP server and the loop script, because they all call the same compiler. See [Safety](/agui-docs/safety).

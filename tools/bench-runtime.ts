@@ -7,11 +7,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
-import { pageFor } from "./preview/make-wasm.mjs";
+import { pageFor } from "./preview/make-wasm.ts";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const N = Number(process.argv[2] || 10000), STATES = 1000, RUNS = Number(process.argv[3] || 7);
-const state = {}; const kids = [];
+const state: Record<string, object> = {}; const kids: object[] = [];
 for (let s = 0; s < STATES; s++) state["s" + s] = { type: "number", initial: 0 };
 for (let i = 0; i < N; i++) kids.push({ kind: "component", name: "Text", props: { content: { bind: `state.s${i % STATES}` } } });
 const all = []; for (let s = 0; s < STATES; s++) all.push({ action: "state.update", target: "s" + s, op: "inc" });
@@ -29,35 +29,41 @@ const jsPage = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}</
 <script>${fs.readFileSync(path.join(here, "preview/render.js"), "utf8")}</script><script>window.__MOUNT_MS__ = performance.now() - window.__T0__;window.__AGUI_READY__ = true;</script></body></html>`;
 let wasmPage = pageFor(artText).replace("window.__AGUI_READY__ = AguiWeb.mount(", "window.__T0__ = performance.now();\nwindow.__AGUI_READY__ = AguiWeb.mount(").replace(/\{ wasm: wasmBytes \}\);/, "{ wasm: wasmBytes, timings: (window.__TIMINGS__ = {}) }).then((r) => { window.__MOUNT_MS__ = performance.now() - window.__T0__; return r; });");
 fs.writeFileSync(path.join(tmp, "js.html"), jsPage); fs.writeFileSync(path.join(tmp, "wasm.html"), wasmPage);
-const median = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+const median = (a: number[]) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
-async function run(file) {
+/** One page load: mount time, update times, DOM size and heap; `timings` are the wasm runtime's mount phases. */
+type Run = { timings?: Record<string, number>; mount: number; burst: number; one: number; dom: number; heap?: number };
+// the bench pages set these on window
+type BenchWindow = Window & { __TIMINGS__?: Record<string, number>; __MOUNT_MS__: number };
+async function run(file: string): Promise<Run> {
   const page = await browser.newPage();
   await page.goto("file://" + path.join(tmp, file));
   await page.waitForFunction("window.__AGUI_READY__ && window.__MOUNT_MS__ !== undefined", { timeout: 60000 });
   await page.evaluate("window.__AGUI_READY__");
-  const r = await page.evaluate(() => {
-    const btn = (l) => [...document.querySelectorAll("button")].find((b) => b.textContent === l);
-    const time = (f) => { const t = performance.now(); f(); return performance.now() - t; };
+  const r: Run = await page.evaluate(() => {
+    // the document above has both buttons
+    const btn = (l: string) => [...document.querySelectorAll("button")].find((b) => b.textContent === l)!;
+    const time = (f: () => void) => { const t = performance.now(); f(); return performance.now() - t; };
     const burst = time(() => btn("burst").click());
     const one = [];
     for (let i = 0; i < 20; i++) one.push(time(() => btn("one").click()));
     one.sort((a, b) => a - b);
-    return { timings: window.__TIMINGS__, mount: window.__MOUNT_MS__, burst, one: one[10], dom: document.querySelectorAll("p").length };
+    const w = window as unknown as BenchWindow;
+    return { timings: w.__TIMINGS__, mount: w.__MOUNT_MS__, burst, one: one[10], dom: document.querySelectorAll("p").length };
   });
   r.heap = (await page.metrics()).JSHeapUsedSize;
   await page.close();
   return r;
 }
-const res = { js: [], wasm: [] };
+const res: { js: Run[]; wasm: Run[] } = { js: [], wasm: [] };
 for (let i = 0; i < RUNS; i++) { res.js.push(await run("js.html")); res.wasm.push(await run("wasm.html")); }
 await browser.close();
-const f = (k, v) => median(res[k].map((r) => r[v])).toFixed(2);
+const f = (k: "js" | "wasm", v: "mount" | "burst" | "one") => median(res[k].map((r) => r[v])).toFixed(2);
 console.log(`${N} nodes, ${STATES} states, median of ${RUNS} runs (ms, script only)`);
 console.log("| metric | JS reference | Rust wasm + host |\n|---|---|---|");
 console.log(`| mount (parse + build + apply) | ${f("js", "mount")} | ${f("wasm", "mount")} |`);
 console.log(`| burst: 1,000 state writes in one handler | ${f("js", "burst")} | ${f("wasm", "burst")} |`);
 console.log(`| single update (1 state, 10 nodes bound) | ${f("js", "one")} | ${f("wasm", "one")} |`);
-console.log(`| JS heap used after mount + updates (MB) | ${(median(res.js.map((r) => r.heap)) / 1048576).toFixed(1)} | ${(median(res.wasm.map((r) => r.heap)) / 1048576).toFixed(1)} |`);
-if (process.argv.includes("--phases")) console.log("wasm mount phases (ms, last run):", JSON.stringify(Object.fromEntries(Object.entries(res.wasm.at(-1).timings || {}).map(([k, v]) => [k, +v.toFixed(1)]))));
+console.log(`| JS heap used after mount + updates (MB) | ${(median(res.js.map((r) => r.heap ?? 0)) / 1048576).toFixed(1)} | ${(median(res.wasm.map((r) => r.heap ?? 0)) / 1048576).toFixed(1)} |`);
+if (process.argv.includes("--phases")) console.log("wasm mount phases (ms, last run):", JSON.stringify(Object.fromEntries(Object.entries(res.wasm.at(-1)?.timings || {}).map(([k, v]) => [k, +v.toFixed(1)]))));
 console.log(`dom nodes: js ${res.js[0].dom}, wasm ${res.wasm[0].dom}; wasm gzip ${spawnSync("sh", ["-c", `gzip -c ${root}/packages/web/pkg/agui_runtime_bg.wasm | wc -c`], { encoding: "utf8" }).stdout.trim()} bytes`);

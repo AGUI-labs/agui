@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// node tools/wasm-pages.mjs <eval/results/<run>>  ->  <run>/pages-wasm/<task>.agui.html (same artifacts as the JS preview, Rust runtime)
+// node tools/wasm-pages.ts <eval/results/<run>>  ->  <run>/pages-wasm/<task>.agui.html (same artifacts as the JS preview, Rust runtime)
 import fs from "node:fs";
 import path from "node:path";
-import { pageFor } from "./preview/make-wasm.mjs";
+import { pageFor } from "./preview/make-wasm.ts";
 const dir = path.resolve(process.argv[2]);
 const out = path.join(dir, "pages-wasm");
 fs.mkdirSync(out, { recursive: true });

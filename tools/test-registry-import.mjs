@@ -5,9 +5,9 @@ import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { fromCatalog, fromCustomElements } from "./registry-import.mjs";
+import { fromCatalog, fromCustomElements } from "./registry-import.ts";
 const here = path.dirname(fileURLToPath(import.meta.url));
-const tool = path.join(here, "registry-import.mjs"), agui = path.join(here, "../target/release/agui");
+const tool = path.join(here, "registry-import.ts"), agui = path.join(here, "../target/release/agui");
 let fails = 0; const ok = (c, m) => { if (c) console.log("ok  ", m); else { fails++; console.log("FAIL", m); } };
 
 const CEM = { schemaVersion: "1.0.0", modules: [{ declarations: [

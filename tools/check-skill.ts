@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Every complete AGUI document inside skills/agui/SKILL.md must compile against minimal-ui with no errors and no warnings,
-// so the skill never teaches something the compiler rejects.   node tools/check-skill.mjs
+// so the skill never teaches something the compiler rejects.   node tools/check-skill.ts
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

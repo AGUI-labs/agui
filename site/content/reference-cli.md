@@ -58,9 +58,9 @@ The exit code is 1 when there are errors, 0 otherwise.
 
 | Tool | What it does |
 |---|---|
-| `node tools/agent-loop.mjs "prompt"` | Prompt to checked document with any OpenAI-compatible model |
+| `node tools/agent-loop.ts "prompt"` | Prompt to checked document with any OpenAI-compatible model |
 | `node tools/mcp/server.ts` | MCP server for Claude Desktop, Cursor and others |
-| `node tools/studio/server.mjs` | Local prompt-to-preview Studio (uses the `claude` CLI) |
+| `node tools/studio/server.ts` | Local prompt-to-preview Studio (uses the `claude` CLI) |
 | `node packages/web/test.mjs` | Browser tests of the runtime (needs Chrome) |
 
 ## Next

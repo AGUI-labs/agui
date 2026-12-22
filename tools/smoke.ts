@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Smoke-interacts with every rendered eval page: clicks every enabled button, types into every input,
-// and reports JS errors plus whether the visible text changed. Usage: node smoke.mjs <results dir>
+// and reports JS errors plus whether the visible text changed. Usage: node smoke.ts <results dir>
 import fs from "node:fs";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
@@ -10,15 +10,15 @@ const browser = await puppeteer.launch({ executablePath: "/Applications/Google C
 let errors = 0, inert = 0;
 for (const f of pages) {
   const page = await browser.newPage();
-  const errs = [];
-  page.on("pageerror", (e) => errs.push(String(e.message)));
+  const errs: string[] = [];
+  page.on("pageerror", (e) => errs.push(String((e as Error).message)));
   await page.goto("file://" + path.join(dir, "pages", f));
-  const snap = () => page.evaluate(() => document.getElementById("agui-root").innerText);
+  const snap = () => page.evaluate(() => document.getElementById("agui-root")!.innerText);
   const before = await snap();
   const nBtn = (await page.$$(".btn, button")).length;
   for (let i = 0; i < nBtn; i++) {
     const bs = await page.$$(".btn, button");
-    if (bs[i] && !(await bs[i].evaluate((b) => b.disabled))) await bs[i].click().catch((e) => errs.push("click: " + e.message));
+    if (bs[i] && !(await bs[i].evaluate((b) => (b as HTMLButtonElement).disabled))) await bs[i].click().catch((e) => errs.push("click: " + e.message));
   }
   for (const i of await page.$$("input")) await i.type("ab1").catch(() => {});
   const after = await snap();

@@ -2,7 +2,7 @@
 // Reads a Tailwind theme and puts its design tokens into an AGUI manifest, so a prop can accept "danger" or "primary-600" (a name from the
 // theme) and nothing else: the compiler then rejects "#ff0000" or "red-123", and the model learns the real names from the error.
 //
-//   node tools/theme-tokens.mjs <theme.css | tailwind.config.js> --into <manifest.json> [--group color] [--only primary,danger,text-]
+//   node tools/theme-tokens.ts <theme.css | tailwind.config.js> --into <manifest.json> [--group color] [--only primary,danger,text-]
 //        [--apply Button.color,Badge.tone] [--out <file>]
 //
 // Sources: Tailwind v4 CSS (`@theme { --color-primary-600: #...; }`, also `@theme inline`), or a Tailwind v3 config file. A config is JavaScript:
@@ -15,15 +15,18 @@ import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 
 // Tailwind namespace -> manifest group
-const GROUPS = { color: "color", radius: "radius", spacing: "space", space: "space", font: "font", text: "text", shadow: "shadow" };
+const GROUPS: Record<string, string> = { color: "color", radius: "radius", spacing: "space", space: "space", font: "font", text: "text", shadow: "shadow" };
 const SAFE = /^[^;{}]*$/;
 const SAFE_NAME = /^[a-zA-Z0-9][a-zA-Z0-9-]*$/;
-const noUrl = (v) => !/url\s*\(|expression\s*\(|javascript:/i.test(v);
+const noUrl = (v: string) => !/url\s*\(|expression\s*\(|javascript:/i.test(v);
 
 /** `@theme { --color-primary-600: #abc; }` -> { "color.primary-600": "#abc" } and what was left out. */
-export function parseThemeCss(css) {
+/** Tokens by "group.name", and how many were left out per group (unsafe or unknown). */
+export type Theme = { tokens: Record<string, string>; skipped: Record<string, number> };
+
+export function parseThemeCss(css: string): Theme {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const tokens = {}, skipped = {};
+  const tokens: Theme["tokens"] = {}, skipped: Theme["skipped"] = {};
   for (const m of text.matchAll(/@theme\b[^{]*\{([\s\S]*?)\n?\}/g)) {
     for (const d of m[1].matchAll(/--([a-zA-Z0-9-]+)\s*:\s*([^;]+);/g)) {
       const [, name, raw] = d, value = raw.trim().replace(/\s+/g, " ");
@@ -35,16 +38,19 @@ export function parseThemeCss(css) {
   return { tokens, skipped };
 }
 
-const flat = (obj, prefix = "") => Object.entries(obj || {}).flatMap(([k, v]) => {
+// a Tailwind v3 theme section: nested objects of strings (or [size, options] pairs for fontSize)
+type ThemeTree = { [k: string]: unknown };
+const flat = (obj: ThemeTree | undefined, prefix = ""): [string, unknown][] => Object.entries(obj || {}).flatMap(([k, v]): [string, unknown][] => {
   const key = k === "DEFAULT" ? prefix : prefix ? `${prefix}-${k}` : k;
-  return v && typeof v === "object" && !Array.isArray(v) ? flat(v, key) : [[key, v]];
+  return v && typeof v === "object" && !Array.isArray(v) ? flat(v as ThemeTree, key) : [[key, v]];
 });
 
 /** A Tailwind v3 `theme` object (or `{theme}` config): colors, borderRadius, spacing, fontSize. `extend` wins over the base. */
-export function fromTailwindConfig(cfg) {
+type TailwindTheme = { colors?: ThemeTree; borderRadius?: ThemeTree; spacing?: ThemeTree; fontSize?: ThemeTree };
+export function fromTailwindConfig(cfg: { theme?: TailwindTheme & { extend?: TailwindTheme } } & TailwindTheme & { extend?: TailwindTheme }): Theme {
   const theme = cfg.theme || cfg, ext = theme.extend || {};
-  const tokens = {}, skipped = {};
-  const take = (group, ...objs) => {
+  const tokens: Theme["tokens"] = {}, skipped: Theme["skipped"] = {};
+  const take = (group: string, ...objs: (ThemeTree | undefined)[]) => {
     for (const o of objs) for (const [k, v] of flat(o)) {
       const value = Array.isArray(v) ? String(v[0]) : String(v);
       if (!k || !SAFE_NAME.test(k) || !SAFE.test(value) || !noUrl(value)) { skipped[group] = (skipped[group] || 0) + 1; continue; }
@@ -58,7 +64,7 @@ export function fromTailwindConfig(cfg) {
   return { tokens, skipped };
 }
 
-export async function readTheme(file) {
+export async function readTheme(file: string): Promise<Theme> {
   const abs = path.resolve(file);
   if (/\.css$/i.test(abs)) return parseThemeCss(fs.readFileSync(abs, "utf8"));
   if (/\.(c|m)?js$/i.test(abs)) {
@@ -69,12 +75,14 @@ export async function readTheme(file) {
 }
 
 /** Puts tokens into a manifest object and sets the token props asked for. Returns a summary. */
-export function applyTokens(manifest, tokens, { group = "color", only = [], apply = [] } = {}) {
+type TokenProp = { type?: string; tokens?: string; enum?: string[]; description?: string; default?: string };
+type TokenManifest = { tokens?: Record<string, string>; components?: Record<string, { props?: Record<string, TokenProp> }> };
+export function applyTokens(manifest: TokenManifest, tokens: Record<string, string>, { group = "color", only = [] as string[], apply = [] as string[] } = {}) {
   manifest.tokens = { ...(manifest.tokens || {}) };
   for (const [k, v] of Object.entries(tokens)) manifest.tokens[k] = v;
   const names = Object.keys(tokens).filter((k) => k.startsWith(group + ".")).map((k) => k.slice(group.length + 1))
     .filter((n) => !only.length || only.some((p) => n === p || n.startsWith(p)));
-  const set = [];
+  const set: string[] = [];
   for (const target of apply) {
     const [comp, prop] = target.split(".");
     const c = manifest.components?.[comp];
@@ -90,14 +98,14 @@ export function applyTokens(manifest, tokens, { group = "color", only = [], appl
 
 async function main() {
   const a = process.argv.slice(2);
-  const flag = (n) => (a.includes(n) ? a[a.indexOf(n) + 1] : undefined);
+  const flag = (n: string) => (a.includes(n) ? a[a.indexOf(n) + 1] : undefined);
   const file = a.find((x) => !x.startsWith("--") && ![flag("--into"), flag("--group"), flag("--only"), flag("--apply"), flag("--out")].includes(x));
   const into = flag("--into");
-  if (!file || !into) { console.error("usage: node tools/theme-tokens.mjs <theme.css | tailwind.config.js> --into <manifest.json> [--group color] [--only a,b] [--apply Button.color] [--out file]"); process.exit(2); }
+  if (!file || !into) { console.error("usage: node tools/theme-tokens.ts <theme.css | tailwind.config.js> --into <manifest.json> [--group color] [--only a,b] [--apply Button.color] [--out file]"); process.exit(2); }
   if (/\.(c|m)?js$/i.test(file)) console.error("note: a Tailwind config is JavaScript and was run to be read; use only files you trust.");
   const { tokens, skipped } = await readTheme(file);
   const manifest = JSON.parse(fs.readFileSync(into, "utf8"));
-  const list = (s) => (s ? s.split(",").map((x) => x.trim()).filter(Boolean) : []);
+  const list = (s: string | undefined) => (s ? s.split(",").map((x) => x.trim()).filter(Boolean) : []);
   const group = flag("--group") || "color";
   const r = applyTokens(manifest, tokens, { group, only: list(flag("--only")), apply: list(flag("--apply")) });
   const out = flag("--out") || into;
@@ -107,4 +115,4 @@ async function main() {
   const bin = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../target/release/agui");
   if (fs.existsSync(bin)) { const c = spawnSync(bin, ["registry", "check", out], { encoding: "utf8" }); process.stdout.write(c.stdout + c.stderr); process.exit(c.status ?? 0); }
 }
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e.message); process.exit(1); });
+if (import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e: Error) => { console.error(e.message); process.exit(1); });

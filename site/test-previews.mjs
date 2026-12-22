@@ -9,7 +9,7 @@ import puppeteer from "../tools/node_modules/puppeteer-core/lib/esm/puppeteer/pu
 const here = path.dirname(fileURLToPath(import.meta.url));
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
-execFileSync("node", [path.join(here, "build.mjs")], { stdio: "ignore" });
+execFileSync("node", [path.join(here, "build.ts")], { stdio: "ignore" });
 const dist = path.join(here, "dist");
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".md": "text/markdown", ".svg": "image/svg+xml" };
 const server = http.createServer((req, res) => {

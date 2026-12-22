@@ -9,11 +9,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const outDir = path.join(root, "tools/preview/out");
 fs.mkdirSync(outDir, { recursive: true });
 for (const n of ["counter", "greeting", "signup"]) {
-  const r = spawnSync("node", [path.join(root, "tools/preview/preview.mjs"), path.join(root, `spec/examples/${n}.json`), path.join(outDir, `${n}.html`)], { stdio: "inherit" });
+  const r = spawnSync("node", [path.join(root, "tools/preview/preview.ts"), path.join(root, `spec/examples/${n}.json`), path.join(outDir, `${n}.html`)], { stdio: "inherit" });
   if (r.status) process.exit(r.status);
 }
 {
-  const r = spawnSync("node", [path.join(root, "tools/preview/preview.mjs"), path.join(root, "spec/examples/solidui-form.json"), path.join(outDir, "solidui-form.html"), "--registry", path.join(root, "vendor/solidui/manifest.json")], { stdio: "inherit" });
+  const r = spawnSync("node", [path.join(root, "tools/preview/preview.ts"), path.join(root, "spec/examples/solidui-form.json"), path.join(outDir, "solidui-form.html"), "--registry", path.join(root, "vendor/solidui/manifest.json")], { stdio: "inherit" });
   if (r.status) process.exit(r.status);
 }
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });

@@ -4,8 +4,13 @@
 import fs from "node:fs";
 import path from "node:path";
 
+type PropSpec = { type?: string; enum?: unknown[]; required?: boolean; default?: unknown; description?: string };
+type ComponentSpec = { semantics?: string; props?: Record<string, PropSpec>; events?: Record<string, unknown>; children?: { allow?: string | string[] } };
+/** The parts of a registry manifest the prompt reads. */
+export type RegistryManifest = { id: string; version?: string; components: Record<string, ComponentSpec> };
+
 /** The registry as text an agent can read: components, props, events, children rules. */
-export function describeRegistry(m) {
+export function describeRegistry(m: RegistryManifest): string {
   return Object.entries(m.components).map(([name, c]) => {
     const props = Object.entries(c.props || {}).map(([p, s]) => {
       const t = s.enum ? s.enum.map((v) => JSON.stringify(v)).join("|") : s.type;
@@ -21,8 +26,13 @@ export function describeRegistry(m) {
   }).join("\n\n");
 }
 
-export function buildAguiSystem({ root, reg = "minimal-ui", arm = "base", indent = false }) {
-const manifest = JSON.parse(fs.readFileSync(["registry", "vendor"].map((d) => path.join(root, d, reg, "manifest.json")).find((f) => fs.existsSync(f)), "utf8"));
+/** Which prompt to build: the repo root, the registry, the arm of the experiment (base | terse | skill) and whether to ask for indented JSON. */
+export type SystemOptions = { root: string; reg?: string; arm?: string; indent?: boolean };
+
+export function buildAguiSystem({ root, reg = "minimal-ui", arm = "base", indent = false }: SystemOptions): string {
+const manifestFile = ["registry", "vendor"].map((d) => path.join(root, d, reg, "manifest.json")).find((f) => fs.existsSync(f));
+if (!manifestFile) throw new Error(`no manifest for registry '${reg}' in registry/ or vendor/`);
+const manifest: RegistryManifest = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
 const example = fs.readFileSync(path.join(root, reg === "solidui" ? "spec/examples/solidui-counter.json" : "spec/examples/counter.json"), "utf8");
 
 // How the model is told about lists, data and resources (what the arms of the experiment differ in):

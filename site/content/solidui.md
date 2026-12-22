@@ -144,7 +144,7 @@ solidUI is built into one standalone bundle (`kit/agui-kit.js` and `kit/agui-kit
 cd solidUI && bunx vite build -c vite.agui-kit.config.ts
 cp dist-agui-kit/agui-kit.* ../agui/site/kit/ && rm -rf dist-agui-kit
 sed -i '' 's#url(/fonts/#url(../fonts/#g' ../agui/site/kit/agui-kit.css     # fonts are copied next to it
-cd ../agui && node site/build.mjs
+cd ../agui && node site/build.ts
 ```
 
 ## Next

@@ -99,7 +99,7 @@ The report's `registry` field says which `id`, `version` and `hash` the document
 |---|---|
 | **CLI and your own agent code** | Pass `--registry <link>` (or set `meta.registry`). Pin it. |
 | **MCP server** | It serves the bundled registries only. To allow links, start it with `AGUI_MCP_ALLOW_LINKS=1`; pins are honoured. |
-| **Loop script** (`tools/agent-loop.mjs`) | It reads `registry/<name>/manifest.json`: put your registry in a folder there and set `AGUI_REGISTRY=<name>`. |
+| **Loop script** (`tools/agent-loop.ts`) | It reads `registry/<name>/manifest.json`: put your registry in a folder there and set `AGUI_REGISTRY=<name>`. |
 
 Whichever way the agent gets the registry, the rule is the same: it can only use components in that file, and the compiler checks every document against it.
 

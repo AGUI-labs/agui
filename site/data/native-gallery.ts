@@ -1,10 +1,13 @@
-// One example document per component of the `minimal-ui` ("native", plain DOM) registry. Checked by `node site/build.mjs`.
+// One example document per component of the `minimal-ui` ("native", plain DOM) registry. Checked by `node site/build.ts`.
 import fs from "node:fs";
-const c = (name, props, children, extra = {}) => ({ kind: "component", name, ...(props ? { props } : {}), ...(children ? { children } : {}), ...extra });
-const doc = (root, state) => JSON.stringify({ specVersion: "1", ...(state ? { state } : {}), root }, null, 2);
-const text = (content, size) => c("Text", { content, ...(size ? { size } : {}) });
+type Node = Record<string, unknown>;
+const c = (name: string, props?: Record<string, unknown> | null, children?: Node[] | null, extra: Record<string, unknown> = {}): Node => ({ kind: "component", name, ...(props ? { props } : {}), ...(children ? { children } : {}), ...extra });
+const doc = (root: Node, state?: Record<string, unknown>) => JSON.stringify({ specVersion: "1", ...(state ? { state } : {}), root }, null, 2);
+const text = (content: unknown, size?: string) => c("Text", { content, ...(size ? { size } : {}) });
 
-export const NATIVE = {
+/** One gallery entry: the component, its group, a sentence about it and an example document (JSON text). */
+export type GalleryItem = { name: string; group: string; about: string; code: string };
+export const NATIVE: { registry: string; groups: string[]; items: GalleryItem[] } = {
   registry: "minimal-ui",
   groups: ["Layout", "Text and media", "Inputs", "Feedback", "Data"],
   items: [
@@ -38,6 +41,7 @@ export const NATIVE = {
 
 // The rest of the set reuse the solidUI examples (same props), with the text components' `text` prop renamed to `content`.
 const MORE = ["Row", "Accordion", "Avatar", "Image", "EmptyState", "Checkbox", "Switch", "Select", "DatePicker", "Progress", "Spinner", "Skeleton", "Tooltip", "Modal", "Tabs", "StatusDot", "Copyable", "MultiSelect", "TimePicker"];
-const solid = JSON.parse(fs.readFileSync(new URL("./gallery.json", import.meta.url), "utf8"));
-const fix = (n) => { if (n && typeof n === "object") { if ((n.name === "Text" || n.name === "Heading") && n.props && "text" in n.props) { n.props = { content: n.props.text, ...Object.fromEntries(Object.entries(n.props).filter(([k]) => k !== "text")) }; } for (const v of Object.values(n)) fix(v); } return n; };
-for (const name of MORE) { const it = solid.items.find((x) => x.name === name); NATIVE.items.push({ ...it, code: JSON.stringify(fix(JSON.parse(it.code)), null, 2) }); }
+const solid: { items: GalleryItem[] } = JSON.parse(fs.readFileSync(new URL("./gallery.json", import.meta.url), "utf8"));
+const fix = (n: any): any => { if (n && typeof n === "object") { if ((n.name === "Text" || n.name === "Heading") && n.props && "text" in n.props) { n.props = { content: n.props.text, ...Object.fromEntries(Object.entries(n.props).filter(([k]) => k !== "text")) }; } for (const v of Object.values(n)) fix(v); } return n; };
+// every name in MORE is in solidUI's gallery (site/build.ts fails if one is not)
+for (const name of MORE) { const it = solid.items.find((x) => x.name === name)!; NATIVE.items.push({ ...it, code: JSON.stringify(fix(JSON.parse(it.code)), null, 2) }); }

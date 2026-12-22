@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // One command that runs every check AGUI has, in order, and prints one table. Run it after every task.
 //
-//   node tools/verify-all.mjs            everything (about 3 to 5 minutes: it opens a real browser)
-//   node tools/verify-all.mjs --fast     no browser, no solidUI tests (about 1 minute)
-//   node tools/verify-all.mjs --json     the table as JSON on the last line, for another program
+//   node tools/verify-all.ts            everything (about 3 to 5 minutes: it opens a real browser)
+//   node tools/verify-all.ts --fast     no browser, no solidUI tests (about 1 minute)
+//   node tools/verify-all.ts --json     the table as JSON on the last line, for another program
 //
 // Exit code 0 only when every step passed. A step that cannot run here (solidUI not next to this repo) is "skipped", never "passed".
 import { spawnSync } from "node:child_process";
@@ -15,9 +15,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const solidui = path.resolve(root, "../solidUI");
 const fast = process.argv.includes("--fast"), asJson = process.argv.includes("--json");
 const bin = "target/release/agui";
-const node = (f) => ["node", [f]];
+/** A step: its name, the command, its arguments, and where it runs (this repo when left out). */
+type Step = [name: string, cmd: string, args: string[], cwd?: string];
+const node = (f: string): [string, string[]] => ["node", [f]];
 
-const steps = [
+const steps: Step[] = [
   ["rust: build release binary", "cargo", ["build", "--release", "-q"]],
   ["rust: all crate tests", "cargo", ["test", "-q", "--workspace"]],
   ["web: element attribute rules (Rust = JS)", ...node("packages/web/test-attrs.mjs")],
@@ -51,10 +53,10 @@ const steps = [
   ["web: Stack is layers (solidUI kit and plain DOM): front child placed by align inside the back one; Column still vertical, in Chrome", ...node("packages/web/test-stack-layers.mjs")],
   ["web: Navbar and Hero buttons are readable in any theme, preset and Box (browser)", ...node("packages/web/test-landing-buttons.mjs")],
   ["web: wasm compiler = CLI", ...node("packages/web/test-compiler.mjs")],
-  ["skill: examples compile", ...node("tools/check-skill.mjs")],
-  ["picture skill: every component it names exists", ...node("tools/check-image-skill.mjs")],
-  ["skill: registry skill", ...node("tools/check-registry-skill.mjs")],
-  ["schemas validate", ...node("tools/validate-schemas.mjs")],
+  ["skill: examples compile", ...node("tools/check-skill.ts")],
+  ["picture skill: every component it names exists", ...node("tools/check-image-skill.ts")],
+  ["skill: registry skill", ...node("tools/check-registry-skill.ts")],
+  ["schemas validate", ...node("tools/validate-schemas.ts")],
   ["registry: solidui check", bin, ["registry", "check", "vendor/solidui/manifest.json"]],
   ["registry: minimal-ui check", bin, ["registry", "check", "registry/minimal-ui/manifest.json"]],
   ["mcp: server tools", ...node("tools/mcp/test.ts")],
@@ -63,7 +65,7 @@ const steps = [
   ["tools: theme tokens", ...node("tools/test-theme-tokens.mjs")],
   ["tools: registry import", ...node("tools/test-registry-import.mjs")],
   ["tools: tailwind classes", ...node("tools/test-tailwind-classes.mjs")],
-  ["site: build", ...node("site/build.mjs")],
+  ["site: build", ...node("site/build.ts")],
 ];
 if (!fast) {
   steps.push(["site: AI playground end to end (browser)", ...node("site/test-ai.mjs")]);
@@ -71,7 +73,7 @@ if (!fast) {
   steps.push(["solidUI: agui tests", "bunx", ["vitest", "run", "src/agui"], solidui]);
 }
 
-const rows = [];
+const rows: { name: string; status: "pass" | "FAIL" | "skipped"; ms: number; note: string }[] = [];
 for (const [name, cmd, args, cwd] of steps) {
   const dir = cwd || root;
   if (!fs.existsSync(dir)) { rows.push({ name, status: "skipped", ms: 0, note: `${dir} not found` }); console.log(`skip  ${name}`); continue; }

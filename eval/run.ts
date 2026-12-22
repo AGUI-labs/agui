@@ -2,7 +2,7 @@
 // AGUI eval harness. No dependencies. Calls the model through the `claude` CLI in headless mode
 // (uses the logged-in account; no API key needed).
 //
-//   node eval/run.mjs [--model sonnet] [--limit 6] [--tasks id1,id2] [--tasks-file tasks.stretch.json]
+//   node eval/run.ts [--model sonnet] [--limit 6] [--tasks id1,id2] [--tasks-file tasks.stretch.json]
 //                     [--gens agui,html] [--max-fix 3] [--concurrency 3] [--render]
 //   --registry <name>  default minimal-ui (registry/minimal-ui); solidui uses vendor/solidui (a copy of solidUI's own registry)
 //   --behave  after rendering, run eval/behaviour.json click/type/assert scenarios (agui only)
@@ -21,13 +21,20 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildAguiSystem } from "./prompt.mjs";
+import { buildAguiSystem } from "./prompt.ts";
+import type { Diagnostic, EvalResult, GenSummary, Task } from "./types.ts";
+
+/** One model call. */
+type Call = { text: string; isError: boolean; error?: string; inTok: number; outTok: number; cost: number; ms: number };
+/** What a generator gives back for one task. */
+type Generated = { output: string; ext: string; valid: boolean; firstTryValid: boolean; fixRounds: number; fenced: boolean; remainingErrors: string[]; firstErrors?: string[]; warnings?: string[]; nodes: number; calls: Call[] };
+type Check = { errors: Diagnostic[]; warnings: Diagnostic[]; nodes: number };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const AGUI = path.join(root, "target/release/agui");
 
-const arg = (n, d) => { const i = process.argv.indexOf(n); return i > -1 ? process.argv[i + 1] : d; };
+const arg = (n: string, d: string): string => { const i = process.argv.indexOf(n); return i > -1 ? process.argv[i + 1] : d; };
 const REG = arg("--registry", "minimal-ui");
 const MANIFEST = path.join(root, `${REG === "solidui" ? "vendor" : "registry"}/${REG}/manifest.json`);
 const MODEL = arg("--model", "sonnet");
@@ -42,7 +49,7 @@ const BEHAVE = process.argv.includes("--behave");
 const FIXW = process.argv.includes("--fix-warnings");
 
 if (!fs.existsSync(AGUI)) { console.error("build first: cargo build --release"); process.exit(2); }
-let tasks = JSON.parse(fs.readFileSync(path.join(here, TASKS_FILE), "utf8"));
+let tasks: Task[] = JSON.parse(fs.readFileSync(path.join(here, TASKS_FILE), "utf8"));
 if (ONLY) tasks = tasks.filter((t) => ONLY.split(",").includes(t.id));
 if (LIMIT) tasks = tasks.slice(0, LIMIT);
 
@@ -55,7 +62,7 @@ const work = fs.mkdtempSync(path.join(os.tmpdir(), "agui-eval-"));
 const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
 const example = fs.readFileSync(path.join(root, REG === "solidui" ? "spec/examples/solidui-counter.json" : "spec/examples/counter.json"), "utf8");
 
-const PROMPT_ARM = arg("--prompt", "base"); // base | terse | skill: see prompt.mjs
+const PROMPT_ARM = arg("--prompt", "base"); // base | terse | skill: see prompt.ts
 const AGUI_SYSTEM = buildAguiSystem({ root, reg: REG, arm: PROMPT_ARM, indent: !process.argv.includes("--no-indent") }); // 2-space JSON is the default: fewer lost brackets and fewer fix rounds (README, 17 Dec 2026)
 
 const HTML_SYSTEM = `You write user interfaces as one complete, self-contained HTML file. Use Tailwind CSS through the CDN script <script src="https://cdn.tailwindcss.com"></script>. Make it look clean and professional. Reply with the HTML file only: no markdown fences, no commentary.`;
@@ -64,7 +71,7 @@ const HTML_SYSTEM = `You write user interfaces as one complete, self-contained H
 const HTMLJS_SYSTEM = `You write user interfaces as one complete, self-contained HTML file. Use Tailwind CSS through the CDN script <script src="https://cdn.tailwindcss.com"></script> for styling and plain JavaScript in an inline <script> for behaviour. Make it work, not just look right. Reply with the HTML file only: no markdown fences, no commentary.`;
 
 // ---------- model call ----------
-function callModel(system, prompt) {
+function callModel(system: string, prompt: string): Promise<Call> {
   return new Promise((resolve) => {
     const t0 = Date.now();
     const p = spawn("claude", ["-p", prompt, "--model", MODEL, "--tools", "", "--system-prompt", system, "--no-session-persistence", "--output-format", "json", "--setting-sources", ""], { cwd: work });
@@ -87,16 +94,16 @@ function callModel(system, prompt) {
   });
 }
 
-function stripFences(s) {
+function stripFences(s: string) {
   const m = s.trim().match(/^```[a-zA-Z]*\n([\s\S]*?)\n```$/);
   return { text: m ? m[1] : s.trim(), fenced: !!m };
 }
 
-function aguiCheck(id, doc) {
+function aguiCheck(id: string, doc: string): Check {
   const f = path.join(work, `${id}.json`), a = path.join(work, `${id}.artifact.json`);
   fs.writeFileSync(f, doc);
   const r = spawnSync(AGUI, ["build", f, "--registry", MANIFEST, "-o", a, "--json"], { encoding: "utf8" });
-  let diags = [];
+  let diags: Diagnostic[] = [];
   try { const j = JSON.parse(r.stdout || "{}"); diags = j.diagnostics ?? []; } catch { diags = [{ code: "UI1001", message: "agui output unreadable", pointer: "" }]; }
   const errors = diags.filter((d) => d.severity !== "warning");
   const warnings = diags.filter((d) => d.severity === "warning");
@@ -106,10 +113,10 @@ function aguiCheck(id, doc) {
 }
 
 // ---------- generators ----------
-async function genAGUI(task) {
-  const calls = [];
+async function genAGUI(task: Task): Promise<Generated> {
+  const calls: Call[] = [];
   let prompt = `Build this UI:\n${task.prompt}`;
-  let last = "", check = null, fenced = false, firstErrors = [];
+  let last = "", check: Check | null = null, fenced = false, firstErrors: string[] = [];
   for (let round = 0; round <= MAX_FIX; round++) {
     const r = await callModel(AGUI_SYSTEM, prompt);
     calls.push(r);
@@ -124,33 +131,33 @@ async function genAGUI(task) {
     if (!pending.length) break;
     prompt = `Build this UI:\n${task.prompt}\n\nYour previous answer:\n${last}\n\nThe validator ${check.errors.length ? "rejected it with these errors" : "accepted it but reports these warnings (the UI will not behave as intended)"}:\n${JSON.stringify(pending, null, 1)}\n\nReturn the complete corrected JSON document only.`;
   }
-  const valid = !!check && !check.errors.length && !calls.at(-1).isError;
+  const valid = !!check && !check.errors.length && !calls.at(-1)!.isError;
   return {
     output: last, ext: "json", valid, firstTryValid: calls.length === 1 && valid, fixRounds: calls.length - 1, fenced,
     remainingErrors: valid ? [] : (check?.errors ?? []).map((e) => e.code), firstErrors, warnings: (check?.warnings ?? []).map((w) => w.code), nodes: check?.nodes ?? 0, calls,
   };
 }
 
-async function genHtml(task) {
+async function genHtml(task: Task): Promise<Generated> {
   const r = await callModel(HTML_SYSTEM, `Build this UI:\n${task.prompt}`);
   const s = stripFences(r.text);
   const valid = !r.isError && /<html[\s>]/i.test(s.text) && /<\/html>/i.test(s.text);
   return { output: s.text, ext: "html", valid, firstTryValid: valid, fixRounds: 0, fenced: s.fenced, remainingErrors: [], nodes: 0, calls: [r] };
 }
 
-async function genHtmlJs(task) {
+async function genHtmlJs(task: Task): Promise<Generated> {
   const r = await callModel(HTMLJS_SYSTEM, `Build this UI:\n${task.prompt}`);
   const s = stripFences(r.text);
   const valid = !r.isError && /<html[\s>]/i.test(s.text) && /<\/html>/i.test(s.text);
   return { output: s.text, ext: "html", valid, firstTryValid: valid, fixRounds: 0, fenced: s.fenced, remainingErrors: [], nodes: 0, calls: [r] };
 }
 
-const GEN = { agui: genAGUI, html: genHtml, htmljs: genHtmlJs };
+const GEN: Record<string, (t: Task) => Promise<Generated>> = { agui: genAGUI, html: genHtml, htmljs: genHtmlJs };
 
 // ---------- run ----------
-const jobs = [];
+const jobs: { t: Task; g: string }[] = [];
 for (const t of tasks) for (const g of GENS) jobs.push({ t, g });
-const results = [];
+const results: EvalResult[] = [];
 let next = 0, done = 0;
 async function worker() {
   while (next < jobs.length) {
@@ -162,12 +169,12 @@ async function worker() {
       fs.mkdirSync(path.join(outDir, "artifacts"), { recursive: true });
       fs.copyFileSync(path.join(work, `${t.id}.artifact.json`), path.join(outDir, "artifacts", `${t.id}.artifact.json`));
     }
-    const sum = (k) => r.calls.reduce((a, c) => a + c[k], 0);
+    const sum = (k: "outTok" | "inTok" | "cost" | "ms") => r.calls.reduce((a, c) => a + c[k], 0);
     results.push({
       task: t.id, gen: g, valid: r.valid, firstTryValid: r.firstTryValid, fixRounds: r.fixRounds, fenced: r.fenced,
       remainingErrors: r.remainingErrors, firstErrors: r.firstErrors ?? [], warnings: r.warnings ?? [], prompt: t.prompt, nodes: r.nodes, calls: r.calls.length, firstOutTok: r.calls[0].outTok,
       outTok: sum("outTok"), inTok: sum("inTok"), cost: sum("cost"), ms: sum("ms"), outBytes: Buffer.byteLength(r.output),
-      modelError: r.calls.some((c) => c.isError) ? r.calls.find((c) => c.isError).error ?? "model error" : undefined,
+      modelError: r.calls.find((c) => c.isError) ? r.calls.find((c) => c.isError)!.error ?? "model error" : undefined,
     });
     done++;
     process.stderr.write(`\r${done}/${jobs.length} done`);
@@ -177,9 +184,9 @@ await Promise.all(Array.from({ length: CONC }, worker));
 process.stderr.write("\n");
 
 // ---------- summary ----------
-const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
-const pct = (n, d) => (d ? `${((100 * n) / d).toFixed(0)}% (${n}/${d})` : "-");
-const summary = {};
+const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+const pct = (n: number, d: number) => (d ? `${((100 * n) / d).toFixed(0)}% (${n}/${d})` : "-");
+const summary: Record<string, GenSummary> = {};
 for (const g of GENS) {
   const rs = results.filter((r) => r.gen === g);
   summary[g] = {
@@ -197,7 +204,7 @@ for (const g of GENS) {
     withWarnings: rs.filter((r) => r.warnings?.length).length,
   };
 }
-const line = (name, f) => `| ${name} | ${GENS.map((g) => f(summary[g])).join(" | ")} |`;
+const line = (name: string, f: (s: GenSummary) => string) => `| ${name} | ${GENS.map((g) => f(summary[g])).join(" | ")} |`;
 const md = [
   `# AGUI eval, ${runId}`,
   ``,
@@ -219,7 +226,7 @@ const md = [
   ``,
   `"valid" for html only means a full <html> document came back; there is no validator, so it is not comparable to agui's validity.`,
   ``,
-  `First-attempt agui errors by code: ${JSON.stringify(Object.fromEntries(Object.entries(results.filter((r) => r.gen === "agui").flatMap((r) => r.firstErrors).reduce((m, c) => ((m[c] = (m[c] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1])))}`,
+  `First-attempt agui errors by code: ${JSON.stringify(Object.fromEntries(Object.entries(results.filter((r) => r.gen === "agui").flatMap((r) => r.firstErrors).reduce((m: Record<string, number>, c) => ((m[c] = (m[c] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1])))}`,
   ``,
   `AGUI tasks that never became valid:`,
   ...results.filter((r) => r.gen === "agui" && !r.valid).map((r) => `- ${r.task}: ${r.modelError ?? r.remainingErrors.join(", ")}`),
@@ -230,16 +237,16 @@ console.log(md);
 console.log(`\nraw outputs and results: ${path.relative(process.cwd(), outDir)}`);
 
 if (RENDER) {
-  const r = spawnSync("node", [path.join(root, "tools/render-results.mjs"), outDir], { stdio: "inherit" });
+  const r = spawnSync("node", [path.join(root, "tools/render-results.ts"), outDir], { stdio: "inherit" });
   if (r.status) console.error("render step failed");
 }
 // behaviour runs on the Rust runtime (wasm), the reference implementation; the JS preview does not know lists or resources
 if (BEHAVE && GENS.includes("htmljs")) {
   fs.mkdirSync(path.join(outDir, "pages"), { recursive: true });
   for (const r of results.filter((x) => x.gen === "htmljs" && x.valid)) fs.copyFileSync(path.join(outDir, "htmljs", `${r.task}.html`), path.join(outDir, "pages", `${r.task}.htmljs.html`));
-  spawnSync("node", [path.join(root, "tools/behave.mjs"), outDir, "--gen", "htmljs", "--scenarios", arg("--behaviour", "eval/behaviour.json")], { stdio: "inherit" });
+  spawnSync("node", [path.join(root, "tools/behave.ts"), outDir, "--gen", "htmljs", "--scenarios", arg("--behaviour", "eval/behaviour.json")], { stdio: "inherit" });
 }
 if (BEHAVE && GENS.includes("agui")) {
-  spawnSync("node", [path.join(root, "tools/wasm-pages.mjs"), outDir], { stdio: "inherit" });
-  spawnSync("node", [path.join(root, "tools/behave.mjs"), outDir, "--gen", "agui", "--pages", "pages-wasm", "--scenarios", arg("--behaviour", "eval/behaviour.json")], { stdio: "inherit" });
+  spawnSync("node", [path.join(root, "tools/wasm-pages.ts"), outDir], { stdio: "inherit" });
+  spawnSync("node", [path.join(root, "tools/behave.ts"), outDir, "--gen", "agui", "--pages", "pages-wasm", "--scenarios", arg("--behaviour", "eval/behaviour.json")], { stdio: "inherit" });
 }

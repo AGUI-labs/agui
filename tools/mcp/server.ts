@@ -19,7 +19,7 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
-import { describeRegistry } from "../../eval/prompt.mjs";
+import { describeRegistry } from "../../eval/prompt.ts";
 import { describeComponent, exampleFor, indexOf, type Manifest } from "./describe.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");

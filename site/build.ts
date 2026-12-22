@@ -1,63 +1,80 @@
 #!/usr/bin/env node
-// Builds the AGUI docs site into site/dist: a static folder you can open with `node site/serve.mjs` or host anywhere.
-//   node site/build.mjs        (run ./packages/web/build.sh first so packages/web/pkg-esm and compiler-esm exist)
+// Builds the AGUI docs site into site/dist: a static folder you can open with `node site/serve.ts` or host anywhere.
+//   node site/build.ts        (run ./packages/web/build.sh first so packages/web/pkg-esm and compiler-esm exist)
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { highlight } from "./src/hl.js";
 
+// ---- what the build reads: the registry manifests, the galleries and solidUI's component catalog ----
+type PropSpec = { type?: string; enum?: unknown[]; required?: boolean; default?: unknown; description?: string };
+type ManifestComponent = { semantics?: string; props?: Record<string, PropSpec>; events?: Record<string, { description?: string; payload?: Record<string, string> }>; children?: { allow?: string | string[] } };
+type Gallery = { groups?: string[]; items: { name: string; code: string }[] };
+/** One solidUI library component, as site/data/solid-catalog.json has it (from solidUI's src/inspector/catalog.ts). */
+type CatalogEntry = {
+  name: string; category: string; slug: string; summary?: string; sourcePath?: string; importStatement: string; exports: string[];
+  usageCode: string; jsonCode?: unknown; details: string[]; props: { name: string; type: string; defaultVal?: string; description: string }[];
+};
+type Registry = { key: string; label: string; registry: string; gallery: Gallery; manifest: Record<string, ManifestComponent>; blurb: string };
+/** A component page: a library component (cd), an AGUI registry component (agui), or both. */
+type Entry = { key: string; name: string; cat: string; cd?: CatalogEntry; agui?: string };
+/** A live example on a page: the document, and the prop switches shown next to it. */
+type Live = { code: string; title?: string; mock?: string; reg: string; controls?: { prop: string; options: unknown[]; def: unknown }[] };
+type Page = { slug: string; title: string; desc: string; group: string; order: number; body: string };
+type Bar = { title?: string; label: string; a: number; b: number; fa?: string; fb?: string };
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const dist = path.join(here, "dist");
-const read = (p) => fs.readFileSync(path.join(here, p), "utf8");
+const read = (p: string) => fs.readFileSync(path.join(here, p), "utf8");
 const ICON = "data:image/png;base64," + fs.readFileSync(path.join(here, "../docs/assets/agui-icon-64.png")).toString("base64");
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-const lives = [];
-const MOCKS = {
+const lives: Live[] = [];
+const MOCKS: Record<string, Record<string, unknown>> = {
   weather: { "https://api.example.com/weather?city=Pune": { delayMs: 700, body: { data: { city: "Pune", temperature: 31, sky: "Sunny" } } }, "https://api.example.com/weather?city=Delhi": { delayMs: 700, body: { data: { city: "Delhi", temperature: 24, sky: "Hazy" } } }, "https://api.example.com/weather?city=Mumbai": { delayMs: 700, body: { data: { city: "Mumbai", temperature: 29, sky: "Humid" } } } },
   prices: { "https://api.example.com/prices": { delayMs: 600, body: { items: [{ name: "Tea", price: 120 }, { name: "Coffee", price: 340 }, { name: "Cocoa", price: 210 }] } } },
   users: { "https://api.example.com/users?role=admin": { delayMs: 500, body: { users: [{ name: "Asha" }, { name: "Dev" }] } }, "https://api.example.com/users?role=guest": { delayMs: 500, body: { users: [{ name: "Sam" }] } } },
 };
-const lists = JSON.parse(read("data/lists.json"));
-const { NATIVE } = await import("./data/native-gallery.mjs");
+const lists: { items: { name: string; code: string }[]; mocks?: Record<string, unknown> } = JSON.parse(read("data/lists.json"));
+const { NATIVE } = await import("./data/native-gallery.ts");
 MOCKS.lists = lists.mocks ?? {};
 // requests that send data are keyed "METHOD url" (the preview answers the demo; a real host talks to a real server)
 MOCKS.send = { "POST https://api.example.com/login": { delayMs: 600, body: { data: { token: "demo-token-123" } } }, "POST https://api.example.com/subscribe": { delayMs: 500, body: { ok: true } } };
 
-const link = (l, h) => {
+const link = (l: string, h: string) => {
   const comp = h.match(/^\/agui-docs\/components\/(\w+)$/), page = h.match(/^\/agui-docs\/([\w-]+)$/);
   if (comp) return `<a href="#/components/solidui/${comp[1]}">${l}</a>`;
   if (page) return `<a href="#/${page[1]}">${l}</a>`;
   if (h.startsWith("#/")) return `<a href="${h}">${l}</a>`;
   return `<a href="${h}" target="_blank" rel="noopener">${l}</a>`;
 };
-const inline = (t) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*\s][^*]*)\*/g, "<i>$1</i>").replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, l, h) => link(l, h));
+const inline = (t: string) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*\s][^*]*)\*/g, "<i>$1</i>").replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_: string, l: string, h: string) => link(l, h));
 
 
 // "From prompt to UI" diagram (the same chart as solidUI's /agui page), as static SVG.
-const FLOW_BOXES = [
+const FLOW_BOXES: [number, number, string, string, string][] = [
   [20, 56, "1  Prompt", "You describe the UI in words", "plain"], [290, 56, "2  AI agent", "Reads the AGUI skill or MCP tools, writes JSON", "plain"], [560, 56, "3  AGUI JSON", "State, nodes, actions. No code", "plain"],
   [290, 144, "Registry manifest", "Components, props, events. Pinned by sha256", "host"], [560, 232, "4  Compiler (Rust)", "Parse, resolve, validate, host policy", "rust"],
   [290, 232, "5  Artifact", "Pinned and hashed. A flat node table", "rust"], [20, 232, "6  Runtime (Rust, wasm)", "State, each, resources. Says what changed", "rust"],
   [20, 396, "7  Host (DOM)", "Applies those changes to the page", "plain"], [290, 396, "8  Components", "solidUI kit now. Plain DOM. Other registries later", "host"], [560, 396, "9  UI", "What the user sees and clicks", "plain"],
 ];
-const FLOW_ARROWS = [["220,92 288,92"], ["490,92 558,92"], ["660,128 660,230"], ["558,268 492,268"], ["288,268 222,268"], ["120,304 120,394"], ["222,432 288,432"], ["492,432 558,432"],
+const FLOW_ARROWS: ([string] | [string, number] | [string, number, string])[] = [["220,92 288,92"], ["490,92 558,92"], ["660,128 660,230"], ["558,268 492,268"], ["288,268 222,268"], ["120,304 120,394"], ["222,432 288,432"], ["492,432 558,432"],
   ["390,144 390,130", 1], ["492,180 610,180 610,230", 1], ["762,268 784,268 784,24 390,24 390,54", 1, "errors with a JSON Pointer and a hint: fix loop"]];
 const flowchart = () => `<figure class="flow"><div class="flow-box"><svg viewBox="0 0 800 490" role="img" aria-label="From prompt to UI: the prompt goes to an AI agent that writes AGUI JSON, the Rust compiler checks it against the registry and sends errors back to the agent, the artifact runs on the Rust runtime, a DOM host applies the changes using the registry's components, and the UI appears."><defs><marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>${FLOW_ARROWS.map(([p, d, t]) => `<polyline points="${p}" fill="none" stroke-width="1.5"${d ? ' stroke-dasharray="5 4"' : ""} marker-end="url(#flow-arrow)"/>${t ? `<text x="590" y="17" text-anchor="middle" font-size="11">${t}</text>` : ""}`).join("")}${FLOW_BOXES.map(([x, y, t, d, k]) => `<g class="fb ${k}"><rect x="${x}" y="${y}" width="200" height="72" rx="8" stroke-width="1.5"/><text x="${x + 12}" y="${y + 24}" font-size="13" font-weight="600">${t}</text><foreignObject x="${x + 8}" y="${y + 30}" width="184" height="40"><p>${d}</p></foreignObject></g>`).join("")}</svg></div><figcaption><span><b>Solid border</b> the parts AGUI ships (compiler, artifact, runtime)</span><span><b>Dashed border</b> the parts the host chooses (registry, components)</span><span>Dashed arrows: what flows in from the side, and errors going back</span></figcaption></figure>`;
-function md(src) {
+function md(src: string): string {
   const L = src.split(/\r?\n/);
   let o = "", i = 0;
   while (i < L.length) {
     const s = L[i].trim();
     if (!s) { i++; continue; }
     if (s.startsWith("```")) {
-      const info = s.slice(3).trim(); const b = []; i++;
+      const info = s.slice(3).trim(); const b: string[] = []; i++;
       while (i < L.length && !L[i].trim().startsWith("```")) b.push(L[i++]);
       i++;
       if (info.startsWith("agui-flow")) o += flowchart();
       else if (info.startsWith("agui-live")) {
-        const opt = {}; for (const m of info.matchAll(/(\w+)=(\S+)/g)) opt[m[1]] = m[2];
+        const opt: Record<string, string> = {}; for (const m of info.matchAll(/(\w+)=(\S+)/g)) opt[m[1]] = m[2];
         lives.push({ code: b.join("\n"), title: opt.title, mock: opt.mock, reg: opt.reg || "solidui" });
         o += `<div data-live="${lives.length - 1}" data-kind="doc"></div>`;
       } else o += `<div class="code"><div class="cb"><button class="cbtn" type="button">Copy</button></div><pre><code>${highlight(b.join("\n"), info.split(/\s/)[0])}</code></pre></div>`;
@@ -66,15 +83,15 @@ function md(src) {
     const h = s.match(/^(#{1,3})\s+(.*)$/);
     if (h) { if (h[1].length > 1) o += `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`; i++; continue; }
     if (s.startsWith("|") && L[i + 1]?.trim().startsWith("|")) {
-      const c = (r) => r.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((x) => x.trim());
-      const hd = c(s); i += 2; const rows = [];
+      const c = (r: string) => r.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((x) => x.trim());
+      const hd = c(s); i += 2; const rows: string[][] = [];
       while (i < L.length && L[i].trim().startsWith("|")) rows.push(c(L[i++]));
       o += `<div class="tw"><table><thead><tr>${hd.map((x) => `<th>${inline(x)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((x) => `<td>${inline(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
       continue;
     }
-    if (s.startsWith(">")) { const p = []; while (i < L.length && L[i].trim().startsWith(">")) p.push(L[i++].trim().replace(/^>\s?/, "")); { const t = p.join(" "), kind = /^\**(warning|caution|careful|never|danger)/i.test(t) ? "amber" : /^\**(tip|short answer|good to know)/i.test(t) ? "green" : /^\**(honest|limit|not yet|caveat)/i.test(t) ? "rose" : "blue"; o += `<aside class="note" data-hue="${kind}">${inline(t)}</aside>`; } continue; }
-    if (/^[-*]\s+/.test(s)) { const it = []; while (i < L.length && /^[-*]\s+/.test(L[i].trim())) it.push(L[i++].trim().replace(/^[-*]\s+/, "")); o += `<ul>${it.map((x) => `<li>${inline(x)}</li>`).join("")}</ul>`; continue; }
-    if (/^\d+\.\s+/.test(s)) { const it = []; while (i < L.length && /^\d+\.\s+/.test(L[i].trim())) it.push(L[i++].trim().replace(/^\d+\.\s+/, "")); o += `<ol>${it.map((x) => `<li>${inline(x)}</li>`).join("")}</ol>`; continue; }
+    if (s.startsWith(">")) { const p: string[] = []; while (i < L.length && L[i].trim().startsWith(">")) p.push(L[i++].trim().replace(/^>\s?/, "")); { const t = p.join(" "), kind = /^\**(warning|caution|careful|never|danger)/i.test(t) ? "amber" : /^\**(tip|short answer|good to know)/i.test(t) ? "green" : /^\**(honest|limit|not yet|caveat)/i.test(t) ? "rose" : "blue"; o += `<aside class="note" data-hue="${kind}">${inline(t)}</aside>`; } continue; }
+    if (/^[-*]\s+/.test(s)) { const it: string[] = []; while (i < L.length && /^[-*]\s+/.test(L[i].trim())) it.push(L[i++].trim().replace(/^[-*]\s+/, "")); o += `<ul>${it.map((x) => `<li>${inline(x)}</li>`).join("")}</ul>`; continue; }
+    if (/^\d+\.\s+/.test(s)) { const it: string[] = []; while (i < L.length && /^\d+\.\s+/.test(L[i].trim())) it.push(L[i++].trim().replace(/^\d+\.\s+/, "")); o += `<ol>${it.map((x) => `<li>${inline(x)}</li>`).join("")}</ol>`; continue; }
     const p = [s]; i++;
     while (i < L.length && L[i].trim() && !/^(#|```|\||>|[-*]\s|\d+\.\s)/.test(L[i].trim())) p.push(L[i++].trim());
     o += `<p>${inline(p.join(" "))}</p>`;
@@ -88,14 +105,16 @@ function md(src) {
   const skill = fs.readFileSync(path.join(root, "skills/agui/SKILL.md"), "utf8").split("---").slice(2).join("---").replace(/^\s+/, "").replace("# Writing AGUI", "# Agent skill: Writing AGUI");
   fs.writeFileSync(path.join(here, "content/agent-skill.md"), "---\ntitle: Agent skill (SKILL.md)\ndescription: The exact text an AI agent reads to write AGUI. Copy it into your agent. Same file as skills/agui/SKILL.md.\ngroup: For AI agents\norder: 20\n---\n\n" + skill);
 }
-const pages = fs.readdirSync(path.join(here, "content")).filter((f) => f.endsWith(".md")).map((f) => {
+const pages: Page[] = fs.readdirSync(path.join(here, "content")).filter((f) => f.endsWith(".md")).map((f) => {
   const raw = read(`content/${f}`); const m = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
-  const g = (k) => m[1].match(new RegExp(`^${k}:\\s*(.+)$`, "m"))?.[1].trim();
+  if (!m) throw new Error(`content/${f} has no front matter (--- title: ... ---)`);
+  // a missing field reads as undefined, as it always did in the .mjs version
+  const g = (k: string) => m[1].match(new RegExp(`^${k}:\\s*(.+)$`, "m"))?.[1].trim() as string;
   return { slug: f.replace(/\.md$/, ""), title: g("title"), desc: g("description"), group: g("group"), order: +g("order"), body: m[2] };
 }).sort((a, b) => a.order - b.order);
 
-const gallery = JSON.parse(read("data/gallery.json"));
-const REGS = {
+const gallery: Gallery = JSON.parse(read("data/gallery.json"));
+const REGS: Record<"native" | "solidui", Registry> = {
   native: { key: "native", label: "Native", registry: "minimal-ui", gallery: { groups: NATIVE.groups, items: NATIVE.items }, manifest: JSON.parse(read("data/manifest-native.json")).components,
     blurb: "The small reference registry (minimal-ui): the AGUI components drawn with plain DOM and system styling, no library. It looks like the platform's own controls." },
   solidui: { key: "solidui", label: "solidUI", registry: "solidui", gallery, manifest: JSON.parse(read("data/manifest.json")).components,
@@ -104,13 +123,13 @@ const REGS = {
 const groups = ["Start here", "Tutorials", "Reference", "For AI agents"];
 // ---- component sets: every solidUI library component (catalog) and the AGUI registry components, grouped in the same categories ----
 const CATS = ["Inputs & Controls", "Layout & Surfaces", "Overlays & Floating", "Navigation & Disclosure", "Data & Feedback", "Icons & Utilities", "AI", "Wasm", "WebGPU", "Accessibility"];
-const catalog = JSON.parse(read("data/solid-catalog.json"));
-const AGUI_CAT = { Button: 0, Checkbox: 0, Select: 0, Switch: 0, Input: 0, MultiSelect: 0, DatePicker: 0, TimePicker: 0, Stack: 1, Column: 1, Row: 1, Grid: 1, Card: 1, Divider: 1, Heading: 1, Text: 1, Modal: 2, Tooltip: 2, Tabs: 3, Accordion: 3, Navbar: 1, Hero: 1, Section: 1, Feature: 1, PricingPlan: 1, Testimonial: 1, CallToAction: 1, SidebarListItem: 1, SidebarEmptyState: 1, Table: 4, Badge: 4, Avatar: 4, Image: 4, EmptyState: 4, Progress: 4, Spinner: 4, Skeleton: 4, Copyable: 4, StatusDot: 4 };
-const CAT_OF_AGUI_ALIAS = { ResizableSplit: "Resizable", Badge: "Pills", Skeleton: "Skeleton & Presets", Toast: "Sooner", FileUpload: "UploadMedia" };
-const COVERED_BY = {};
-const slugify = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const aguiNames = (r) => r.gallery.items.map((i) => i.name);
-const ENTRIES = { solidui: [], native: [] };
+const catalog: CatalogEntry[] = JSON.parse(read("data/solid-catalog.json"));
+const AGUI_CAT: Record<string, number> = { Button: 0, Checkbox: 0, Select: 0, Switch: 0, Input: 0, MultiSelect: 0, DatePicker: 0, TimePicker: 0, Stack: 1, Column: 1, Row: 1, Grid: 1, Card: 1, Divider: 1, Heading: 1, Text: 1, Modal: 2, Tooltip: 2, Tabs: 3, Accordion: 3, Navbar: 1, Hero: 1, Section: 1, Feature: 1, PricingPlan: 1, Testimonial: 1, CallToAction: 1, SidebarListItem: 1, SidebarEmptyState: 1, Table: 4, Badge: 4, Avatar: 4, Image: 4, EmptyState: 4, Progress: 4, Spinner: 4, Skeleton: 4, Copyable: 4, StatusDot: 4 };
+const CAT_OF_AGUI_ALIAS: Record<string, string> = { ResizableSplit: "Resizable", Badge: "Pills", Skeleton: "Skeleton & Presets", Toast: "Sooner", FileUpload: "UploadMedia" };
+const COVERED_BY: Record<string, string> = {};
+const slugify = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const aguiNames = (r: Registry) => r.gallery.items.map((i) => i.name);
+const ENTRIES: Record<string, Entry[]> = { solidui: [], native: [] };
 {
   const aguiSolid = new Set(aguiNames(REGS.solidui)), used = new Set();
   for (const cat of CATS) {
@@ -123,22 +142,22 @@ const ENTRIES = { solidui: [], native: [] };
   }
   for (const cat of CATS) for (const n of aguiNames(REGS.native)) if (CATS[AGUI_CAT[n]] === cat) ENTRIES.native.push({ key: slugify(n), name: n, cat, agui: n });
 }
-const hrefOf = (set, aguiName) => { const e = ENTRIES[set].find((x) => x.agui === aguiName); return `#/components/${set}/${e.key}`; };
+const hrefOf = (set: string, aguiName: string) => { const e = ENTRIES[set].find((x) => x.agui === aguiName); return `#/components/${set}/${e!.key}`; };
 const nSolid = ENTRIES.solidui.length, nNative = ENTRIES.native.length;
 
-const I = {
+const I: Record<string, string> = {
   home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', play: '<path d="m6 3 14 9-14 9z"/>', book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',
   grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>', bot: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M9 14h.01M15 14h.01"/>',
   chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', sidebar: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
 };
-const ic = (n, s = 15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
-const GHUE = { "Start here": "green", Tutorials: "blue", Reference: "amber", "For AI agents": "violet" };
+const ic = (n: string, s = 15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+const GHUE: Record<string, string> = { "Start here": "green", Tutorials: "blue", Reference: "amber", "For AI agents": "violet" };
 const CHUE = ["blue", "teal", "rose", "violet", "amber", "green", "violet", "teal", "rose", "blue"];
-const GICON = { "Start here": "home", Tutorials: "book", Reference: "list", "For AI agents": "bot" };
+const GICON: Record<string, string> = { "Start here": "home", Tutorials: "book", Reference: "list", "For AI agents": "bot" };
 
 let nav = "", html = "";
-const q = (...a) => esc(a.join(" ").toLowerCase());
-const navLink = (href, v, title, icon, pill, extra = "", tone = "") => `<a href="${href}" data-v="${v}" data-title="${esc(title)}" data-q="${q(title)}" ${extra}>${icon ? ic(icon, 17) : ""}<span class="t">${esc(title)}</span>${pill != null ? `<span class="pill ${tone}">${pill}</span>` : ""}</a>`;
+const q = (...a: string[]) => esc(a.join(" ").toLowerCase());
+const navLink = (href: string, v: string, title: string, icon: string | null, pill: string | number | null, extra = "", tone = "") => `<a href="${href}" data-v="${v}" data-title="${esc(title)}" data-q="${q(title)}" ${extra}>${icon ? ic(icon, 17) : ""}<span class="t">${esc(title)}</span>${pill != null ? `<span class="pill ${tone}">${pill}</span>` : ""}</a>`;
 const nComp = nSolid + nNative;
 const nGuides = pages.length;
 
@@ -156,12 +175,12 @@ for (const g of groups) {
 }
 
 // overview (home)
-const cardPage = (p) => `<a class="card" data-hue="${GHUE[p.group]}" href="#/${p.slug}" data-q="${q(p.title, p.desc)}"><div class="h"><b>${esc(p.title)}</b><span class="pill">guide</span></div><p>${esc(p.desc)}</p><span class="p">#/${p.slug} →</span></a>`;
+const cardPage = (p: Page) => `<a class="card" data-hue="${GHUE[p.group]}" href="#/${p.slug}" data-q="${q(p.title, p.desc)}"><div class="h"><b>${esc(p.title)}</b><span class="pill">guide</span></div><p>${esc(p.desc)}</p><span class="p">#/${p.slug} →</span></a>`;
 let ov = `<section class="page" data-page="overview" data-title="Overview"><div class="ph"><div class="row"><div><div class="stats">${nComp} components · 2 component sets · ${nGuides} guides · 17 functions · 8 actions</div><h1>AGUI</h1><p class="d">A JSON UI language that AI agents write, a Rust compiler that checks it and explains every mistake, and a Rust runtime that runs it, in your own components. Documentation, every component with live preview, and a playground.</p></div><input class="filter" data-filter placeholder="Filter guides and components…" aria-label="Filter"></div></div>`;
 for (const g of groups) { const ps = pages.filter((x) => x.group === g); ov += `<div class="sech"><h2>${g}</h2><span>${ps.length}</span></div><div class="grid-c">${ps.map(cardPage).join("")}</div>`; }
 for (const r of Object.values(REGS)) {
   const es = ENTRIES[r.key];
-  ov += `<div class="sech"><h2>${r.label} components <span class="chip ${r.key}">${r.registry}</span></h2><span>${es.length}</span></div><div class="grid-c">${es.map((e) => `<a class="card" data-hue="${CHUE[CATS.indexOf(e.cat)]}" href="#/components/${r.key}/${e.key}" data-q="${q(e.name, e.cd?.summary ?? "", e.cat, r.label)}"><div class="h"><b>${esc(e.name)}</b><span class="pill">${e.agui ? "live" : "docs"}</span></div><p>${esc(e.cd?.summary ?? r.manifest[e.agui]?.semantics ?? "")}</p><span class="p">${esc(e.cat)} →</span></a>`).join("")}</div>`;
+  ov += `<div class="sech"><h2>${r.label} components <span class="chip ${r.key}">${r.registry}</span></h2><span>${es.length}</span></div><div class="grid-c">${es.map((e) => `<a class="card" data-hue="${CHUE[CATS.indexOf(e.cat)]}" href="#/components/${r.key}/${e.key}" data-q="${q(e.name, e.cd?.summary ?? "", e.cat, r.label)}"><div class="h"><b>${esc(e.name)}</b><span class="pill">${e.agui ? "live" : "docs"}</span></div><p>${esc(e.cd?.summary ?? r.manifest[e.agui as string]?.semantics ?? "")}</p><span class="p">${esc(e.cat)} →</span></a>`).join("")}</div>`;
 }
 html += ov + "</section>";
 
@@ -169,9 +188,9 @@ for (const g of groups) for (const p of pages.filter((x) => x.group === g)) {
   html += `<section class="page" data-page="${p.slug}" data-cat="${g}" data-title="${esc(p.title)}"><div class="ph"><div class="stats" data-hue="${GHUE[g]}">${g}</div><h1>${esc(p.title)}</h1><p class="d">${esc(p.desc)}</p></div><div class="prose">${md(p.body)}</div></section>`;
 }
 // ---- benchmarks (numbers measured in this repo; sources are named on the page) ----
-const bars = (rows, unit, note, hi = false) => { const max = Math.max(...rows.flatMap((r) => [r.a, r.b])); return `<div class="bench"><h3 class="bh">${rows[0].title}</h3>${note ? `<p class="muted bn">${note}</p>` : ""}${rows.map((r) => `<div class="brow"><div class="bl">${r.label}</div><div class="bb"><div class="bt"><i class="bar a ${(hi ? r.a >= r.b : r.a <= r.b) ? "win" : ""}" style="width:${(r.a / max * 100).toFixed(1)}%"></i><span>${r.fa ?? r.a} ${unit}</span></div><div class="bt"><i class="bar b ${(hi ? r.b > r.a : r.b < r.a) ? "win" : ""}" style="width:${(r.b / max * 100).toFixed(1)}%"></i><span>${r.fb ?? r.b} ${unit}</span></div></div></div>`).join("")}</div>`; };
-const legend = (a, b) => `<div class="blegend"><span><i class="bar a"></i>${a}</span><span><i class="bar b"></i>${b}</span><span class="muted">Shorter bar = better (less)</span></div>`;
-const bp = `<section class="page" data-page="benchmarks" data-cat="Start here" data-title="Benchmarks" data-path="eval/README.md · tools/bench-runtime.mjs"><div class="ph"><div class="stats">measured in this repository</div><h1>Benchmarks</h1><p class="d">Does AGUI really save tokens, time and money? And how does the runtime behave in the browser? Every number on this page was measured by a script in this repository. Where AGUI is not better, this page says so.</p></div>
+const bars = (rows: Bar[], unit: string, note?: string, hi = false) => { const max = Math.max(...rows.flatMap((r) => [r.a, r.b])); return `<div class="bench"><h3 class="bh">${rows[0].title}</h3>${note ? `<p class="muted bn">${note}</p>` : ""}${rows.map((r) => `<div class="brow"><div class="bl">${r.label}</div><div class="bb"><div class="bt"><i class="bar a ${(hi ? r.a >= r.b : r.a <= r.b) ? "win" : ""}" style="width:${(r.a / max * 100).toFixed(1)}%"></i><span>${r.fa ?? r.a} ${unit}</span></div><div class="bt"><i class="bar b ${(hi ? r.b > r.a : r.b < r.a) ? "win" : ""}" style="width:${(r.b / max * 100).toFixed(1)}%"></i><span>${r.fb ?? r.b} ${unit}</span></div></div></div>`).join("")}</div>`; };
+const legend = (a: string, b: string) => `<div class="blegend"><span><i class="bar a"></i>${a}</span><span><i class="bar b"></i>${b}</span><span class="muted">Shorter bar = better (less)</span></div>`;
+const bp = `<section class="page" data-page="benchmarks" data-cat="Start here" data-title="Benchmarks" data-path="eval/README.md · tools/bench-runtime.ts"><div class="ph"><div class="stats">measured in this repository</div><h1>Benchmarks</h1><p class="d">Does AGUI really save tokens, time and money? And how does the runtime behave in the browser? Every number on this page was measured by a script in this repository. Where AGUI is not better, this page says so.</p></div>
 <div class="prose"><h2 class="rh">In plain words</h2>
 <ul><li><b>Tokens</b> are the pieces of text an AI model reads and writes. You pay for them, and writing them takes time. Fewer tokens means a cheaper and faster answer.</li><li><b>Speed</b> here is how long the browser takes to build a screen and to react to a click. It is measured in milliseconds (1 ms = a thousandth of a second).</li><li><b>Memory</b> is how much of the browser's JavaScript heap the screen uses, in MB.</li></ul>
 <aside class="note" data-hue="green"><b>Short answer.</b> AGUI clearly wins on what an AI agent pays: about <b>half the output tokens</b>, about a third lower cost and about 30% less waiting, with every screen checked by the compiler. The browser runtime is in the <b>same range as a plain JavaScript renderer</b>: a little faster to start, a little slower on huge bursts, and it uses more memory. AGUI does not claim to be a faster UI engine than React or Solid, and no benchmark here compares against them.</aside></div>
@@ -188,7 +207,7 @@ ${bars([{ title: "Per task, average (lower is better)", label: "Output tokens (w
 <div class="prose"><h2 class="rh">2. Correctness: does the screen actually work?</h2><p>A smaller test with the Haiku model: 15 UI scenarios, 3 runs each, then a script clicks and types in a real browser and checks what happens (source: README, Evidence).</p></div>
 <div class="blegend"><span><i class="bar a"></i>AGUI</span><span><i class="bar b"></i>HTML + JS</span><span class="muted">Longer bar = better (more correct)</span></div>
 ${bars([{ title: "Scenarios that behave correctly, out of 45 (higher is better)", label: "Correct behaviour", a: 39, b: 45, fa: "45 (AGUI)", fb: "39 (HTML + JS)" }].map((r) => ({ ...r, a: 45 - 45 + 45, b: 39, fa: "45 / 45", fb: "39 / 45" })), "", "Here a longer bar is better. In this test AGUI used about 27% fewer output tokens as well.", true)}
-<div class="prose"><h2 class="rh">3. Speed and memory in the browser</h2><p>One screen with 10,000 text nodes and 1,000 pieces of state, in headless Chrome, median of 7 runs, script time only (no layout or painting). It compares the Rust runtime (wasm) with <code>tools/preview/render.js</code>, a <b>simple reference renderer written in JavaScript, not a tuned one</b>. Command: <code>node tools/bench-runtime.mjs 10000 7</code>. Measured on this machine today (2026-12-17).</p></div>
+<div class="prose"><h2 class="rh">3. Speed and memory in the browser</h2><p>One screen with 10,000 text nodes and 1,000 pieces of state, in headless Chrome, median of 7 runs, script time only (no layout or painting). It compares the Rust runtime (wasm) with <code>tools/preview/render.js</code>, a <b>simple reference renderer written in JavaScript, not a tuned one</b>. Command: <code>node tools/bench-runtime.ts 10000 7</code>. Measured on this machine today (2026-12-17).</p></div>
 ${legend("JS reference renderer", "AGUI (Rust wasm runtime)")}
 ${bars([{ title: "Browser work (lower is better)", label: "Build the 10,000-node screen", a: 72.6, b: 62.3 }, { label: "1,000 state changes from one click", a: 8.7, b: 12.8 }, { label: "One click, one state change", a: 0.1, b: 0.2 }], "ms")}
 ${bars([{ title: "Memory (lower is better)", label: "JS heap after build and clicks", a: 7.6, b: 11.3 }], "MB", "This counts the JavaScript heap only. The wasm module's own memory is separate and is not included.")}
@@ -203,8 +222,8 @@ ${bars([{ title: "Memory (lower is better)", label: "JS heap after build and cli
 <h2 class="rh">Run it yourself</h2></div>
 <div class="code"><div class="cb"><button class="cbtn" type="button">Copy</button></div><pre><code>cargo build --release
 ./packages/web/build.sh
-node tools/bench-runtime.mjs 10000 7      # speed + memory in Chrome
-node eval/run.mjs --limit 3               # tokens, cost, time (needs the claude CLI)</code></pre></div>
+node tools/bench-runtime.ts 10000 7      # speed + memory in Chrome
+node eval/run.ts --limit 3               # tokens, cost, time (needs the claude CLI)</code></pre></div>
 </div></section>`;
 
 html += bp;
@@ -222,9 +241,9 @@ html += `<section class="page" data-page="components" data-cat="Components" data
 <tr><td>Good for</td><td>Apps with no component library, tests, a registry to copy from</td><td>Real product UI on top of an existing library</td></tr></tbody></table></div>
 <aside class="note">Both use the same language: state, bindings, expressions, actions, lists and API calls are identical. Only the component names, props and look differ. A document written for <code>solidui</code> will not compile against <code>minimal-ui</code> (the error says so), because the registry is what an agent is allowed to use.</aside></div></div></section>`;
 
-const codeBlock = (code, lang = "js") => `<div class="code"><div class="cb"><button class="cbtn" type="button">Copy</button></div><pre><code>${highlight(code, lang)}</code></pre></div>`;
-const md1 = (t) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>");
-const TYPE_CHIPS = (props) => props.slice(0, 6).map((p) => `<span class="chipx">${esc(p.name)}: ${esc(p.type.length > 26 ? p.type.slice(0, 24) + "…" : p.type)}</span>`).join("");
+const codeBlock = (code: string, lang = "js") => `<div class="code"><div class="cb"><button class="cbtn" type="button">Copy</button></div><pre><code>${highlight(code, lang)}</code></pre></div>`;
+const md1 = (t: string) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>");
+const TYPE_CHIPS = (props: CatalogEntry["props"]) => props.slice(0, 6).map((p) => `<span class="chipx">${esc(p.name)}: ${esc(p.type.length > 26 ? p.type.slice(0, 24) + "…" : p.type)}</span>`).join("");
 const COPY_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const LIVE_SITE = "https://solid-ui-eta.vercel.app/components/";
 
@@ -249,29 +268,31 @@ for (const r of Object.values(REGS)) {
       // ---- the component page ----
       const other = REGS[r.key === "native" ? "solidui" : "native"], otherE = e.agui ? ENTRIES[other.key].find((x) => x.agui === e.agui) : null;
       const allow = lc?.children?.allow;
-      const childRule = allow === undefined || allow === "none" ? "cannot contain other components" : allow === "any" ? "can contain any components" : "can contain: " + [].concat(allow).join(", ");
+      const childRule = allow === undefined || allow === "none" ? "cannot contain other components" : allow === "any" ? "can contain any components" : "can contain: " + ([] as string[]).concat(allow).join(", ");
       const solidMan = r.key === "native" ? "registry/minimal-ui/manifest.json" : "vendor/solidui/manifest.json";
       let livePart;
-      if (it) { const controls = lprops.filter(([n, p]) => (p.enum || p.type === "boolean") && !["open", "checked", "value", "indeterminate", "align"].includes(n)).slice(0, 3).map(([n, p]) => ({ prop: n, options: p.enum ?? [false, true], def: p.default })); lives.push({ code: it.code, title: it.name, reg: r.key, controls }); livePart = `<div data-live="${lives.length - 1}" data-kind="comp"></div><template class="cat"><div class="gap"><div class="cat-item"><div class="cat-name mono">${esc(e.agui)}</div><p>${esc(lc.semantics ?? "")}</p><div class="chips">${lprops.map(([n, p]) => `<span class="chipx">${n}: ${p.enum ? "enum" : p.type ?? "any"}${p.required ? "" : "?"}</span>`).join("")}${evs.map(([n]) => `<span class="chipx ev">on ${n}</span>`).join("")}</div></div>${e.cd ? `<div class="nh2">Usage in solidUI (TypeScript)</div>${codeBlock(e.cd.usageCode)}` : ""}</div></template>`; }
+      if (it) { const controls = lprops.filter(([n, p]) => (p.enum || p.type === "boolean") && !["open", "checked", "value", "indeterminate", "align"].includes(n)).slice(0, 3).map(([n, p]) => ({ prop: n, options: p.enum ?? [false, true], def: p.default })); lives.push({ code: it.code, title: it.name, reg: r.key, controls }); livePart = `<div data-live="${lives.length - 1}" data-kind="comp"></div><template class="cat"><div class="gap"><div class="cat-item"><div class="cat-name mono">${esc(e.agui!)}</div><p>${esc(lc!.semantics ?? "")}</p><div class="chips">${lprops.map(([n, p]) => `<span class="chipx">${n}: ${p.enum ? "enum" : p.type ?? "any"}${p.required ? "" : "?"}</span>`).join("")}${evs.map(([n]) => `<span class="chipx ev">on ${n}</span>`).join("")}</div></div>${e.cd ? `<div class="nh2">Usage in solidUI (TypeScript)</div>${codeBlock(e.cd.usageCode)}` : ""}</div></template>`; }
       else {
+        // no live example: this is a solidUI library component, so it has a catalog entry
+        const cd = e.cd!;
         const jc = e.cd?.jsonCode ? (typeof e.cd.jsonCode === "string" ? e.cd.jsonCode : JSON.stringify(e.cd.jsonCode, null, 2)) : null;
-        livePart = `<div class="stabs"><div class="tabbar"><div class="tabs"><button class="on" type="button">JSON</button><button type="button">Catalog</button><button type="button">Preview Catalog</button></div><span class="hint"><a href="${LIVE_SITE}${e.cd.slug}" target="_blank" rel="noopener">Open in solidUI ↗</a> &nbsp; &lt;${esc(e.name)} /&gt;</span></div>
+        livePart = `<div class="stabs"><div class="tabbar"><div class="tabs"><button class="on" type="button">JSON</button><button type="button">Catalog</button><button type="button">Preview Catalog</button></div><span class="hint"><a href="${LIVE_SITE}${cd.slug}" target="_blank" rel="noopener">Open in solidUI ↗</a> &nbsp; &lt;${esc(e.name)} /&gt;</span></div>
 <div class="panel sp">${jc ? `<div class="jnote">This is the JSON the solidUI JSON renderer reads. It is not an AGUI document: AGUI documents use <code>kind</code> and <code>name</code> (see the components that show <b>live in AGUI</b>).</div>${codeBlock(jc, "json")}` : `<div class="empty-note"><b>No JSON example yet.</b><p>${esc(e.name)} is part of the solidUI library but has no AGUI registry entry under this name, so there is no AGUI JSON document for it.</p>${COVERED_BY[e.name] ? `<p>${COVERED_BY[e.name]}</p>` : ""}</div>`}</div>
-<div class="panel sp" hidden><div class="nh2" style="padding:12px 16px 0">Usage in solidUI (TypeScript)</div>${codeBlock(e.cd.usageCode)}</div>
-<div class="panel sp" hidden><div class="empty-note"><b>Not in the AGUI registry yet</b><p>A live preview here needs a registry entry: a short description of ${esc(e.name)}'s props, plus a plain-DOM or solidUI implementation. Until then this page documents the real component: how to import it, how it behaves and every prop.</p><p><a class="btn-o" href="${LIVE_SITE}${e.cd.slug}" target="_blank" rel="noopener">See it running on the solidUI site ↗</a></p></div></div></div>`;
+<div class="panel sp" hidden><div class="nh2" style="padding:12px 16px 0">Usage in solidUI (TypeScript)</div>${codeBlock(cd.usageCode)}</div>
+<div class="panel sp" hidden><div class="empty-note"><b>Not in the AGUI registry yet</b><p>A live preview here needs a registry entry: a short description of ${esc(e.name)}'s props, plus a plain-DOM or solidUI implementation. Until then this page documents the real component: how to import it, how it behaves and every prop.</p><p><a class="btn-o" href="${LIVE_SITE}${cd.slug}" target="_blank" rel="noopener">See it running on the solidUI site ↗</a></p></div></div></div>`;
       }
       const reqs = lprops.filter(([, p]) => p.required).map(([n]) => n), opts = lprops.filter(([, p]) => !p.required).map(([n]) => n);
       const aguiNotes = lc ? [
         `In an AGUI document: ${reqs.length ? `set <code>${reqs.join("</code>, <code>")}</code> (required)` : "no prop is required"}${opts.length ? `${reqs.length ? "; optional: " : "; optional props: "}<code>${opts.join("</code>, <code>")}</code>` : ""}. Props can be plain values, bindings to state or expressions.`,
         `In an AGUI document ${e.agui} ${childRule}.`,
-        ...(evs.length ? evs.map(([n, ev]) => `AGUI event <code>${n}</code>: ${esc(ev.description ?? "")}${Object.keys(ev.payload ?? {}).length ? ` Read it with <code>{"bind": "event.${Object.keys(ev.payload)[0]}"}</code>.` : ""}`) : [`${e.agui} sends no events in AGUI.`]),
+        ...(evs.length ? evs.map(([n, ev]) => `AGUI event <code>${n}</code>: ${esc(ev.description ?? "")}${Object.keys(ev.payload ?? {}).length ? ` Read it with <code>{"bind": "event.${Object.keys(ev.payload!)[0]}"}</code>.` : ""}`) : [`${e.agui} sends no events in AGUI.`]),
         ...(otherE ? [`Also in ${other.label}: <a href="#/components/${other.key}/${otherE.key}">${esc(otherE.name)} (${other.label})</a>, with its own look.`] : []),
       ] : [];
       const notes = [...(e.cd ? e.cd.details.map(md1) : [esc(lc?.semantics ?? "")]), ...aguiNotes];
       const snippet = e.agui ? `{ "kind": "component", "name": "${e.agui}" }` : null;
       const importSec = `<div class="notes"><div class="nh"><h2 class="rh"><span>Import</span></h2><i style="font-style:normal">Click icon to copy</i></div><div class="nb" style="padding:14px 18px">${e.cd ? `<div class="impl"><code>${highlight(e.cd.importStatement, "js")}</code><button class="cbtn imp-copy" type="button" aria-label="Copy" data-copy="${esc(e.cd.importStatement)}">${COPY_SVG}</button></div><div class="chips" style="margin-top:12px">${e.cd.exports.map((x) => `<span class="chipx g">${esc(x)}</span>`).join("")}</div>` : ""}${snippet ? `<div class="lab2">In an AGUI document</div><div class="impl"><code>${esc(snippet)}</code><button class="cbtn imp-copy" type="button" aria-label="Copy" data-copy='${esc(snippet)}'>${COPY_SVG}</button></div>` : ""}</div></div>`;
       const detailSec = `<div class="notes"><div class="nh"><h2 class="rh" data-count="${notes.length}"><span>Details &amp; Behavior</span></h2><span class="pill">${notes.length} notes</span><i style="margin-left:auto;font-style:normal;font-family:var(--font-mono);font-size:12px;color:var(--color-text-tertiary)">${esc(e.cat)}</i></div><div class="nb">${notes.map((n, k) => `<div class="nr"><span class="n">${k + 1}</span><span>${n}</span></div>`).join("")}<div class="three" style="margin:14px 0 4px"><div class="box"><small>Reactivity</small><b>${r.key === "native" ? "Rust runtime" : "Solid 2.0 Fine-Grained"}</b><span>${r.key === "native" ? "Changes only the props that changed; no page re-render." : "Reads props lazily in JSX and memos without destructuring."}</span></div><div class="box"><small>Theming</small><b>${r.key === "native" ? "System look" : "7 Presets · Dark &amp; Light"}</b><span>${r.key === "native" ? "Plain DOM with system fonts and controls." : "Uses semantic CSS variables and _CN merging."}</span></div><div class="box"><small>Source path</small><b class="mono" style="font-size:12.5px;word-break:break-all">${esc(e.cd?.sourcePath ?? solidMan)}</b><span>${e.cd ? `${e.cd.exports.length} exported symbols.` : "components." + e.agui}</span></div></div></div></div>`;
-      const apiTable = (rows, head) => `<div class="tw" style="border:0;border-radius:0"><table><thead><tr><th>${head}</th><th>Type</th><th>Default</th><th>Description</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+      const apiTable = (rows: string[], head: string) => `<div class="tw" style="border:0;border-radius:0"><table><thead><tr><th>${head}</th><th>Type</th><th>Default</th><th>Description</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
       const catRows = (e.cd?.props ?? []).map((p) => `<tr><td class="mono">${esc(p.name)}</td><td class="mono ty">${esc(p.type)}</td><td class="mono">${p.defaultVal ? esc(p.defaultVal) : "–"}</td><td>${md1(p.description)}</td></tr>`);
       const aguiRows = lprops.map(([n, p]) => `<tr><td class="mono">${n}${p.required ? " *" : ""}</td><td class="mono ty">${esc(p.enum ? p.enum.map((x) => JSON.stringify(x)).join(" | ") : p.type ?? "")}</td><td class="mono">${p.default === undefined ? "–" : esc(JSON.stringify(p.default))}</td><td>${esc(p.description ?? "")}</td></tr>`);
       const apiCount = catRows.length || aguiRows.length;
@@ -338,7 +359,7 @@ fs.copyFileSync(path.join(root, "skills/agui/SKILL.md"), path.join(dist, "SKILL.
 fs.copyFileSync(path.join(root, "skills/agui/IMAGES.md"), path.join(dist, "IMAGES.md"));
 fs.copyFileSync(path.join(root, "skills/agui/LAYOUT.md"), path.join(dist, "LAYOUT.md"));
 fs.copyFileSync(path.join(root, "registry/core/components.json"), path.join(dist, "core.json"));
-const abs = (u) => SITE_URL + u;
+const abs = (u: string) => SITE_URL + u;
 const llms = `# AGUI
 
 > AGUI is a versioned JSON UI language that AI agents write. A Rust compiler checks it against a component registry and returns errors with a JSON Pointer and a hint, so the agent can fix its own mistakes; a Rust runtime (wasm) draws the result.

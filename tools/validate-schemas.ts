@@ -6,17 +6,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import Ajv2020 from "ajv/dist/2020.js";
+import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p), "utf8"));
+const read = (p: string) => JSON.parse(fs.readFileSync(path.join(root, p), "utf8"));
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const vSpec = ajv.compile(read("spec/ui-spec.schema.json"));
 const vManifest = ajv.compile(read("spec/registry-manifest.schema.json"));
 
 let bad = 0;
-const fail = (m) => { bad++; console.log("FAIL", m); };
-const show = (v) => JSON.stringify((v.errors || []).slice(0, 3).map((e) => `${e.instancePath} ${e.message}`));
+const fail = (m: string) => { bad++; console.log("FAIL", m); };
+const show = (v: ValidateFunction) => JSON.stringify((v.errors || []).slice(0, 3).map((e) => `${e.instancePath} ${e.message}`));
 
 for (const r of ["minimal-ui", "solidui"]) if (!vManifest(read(r === "solidui" ? "vendor/solidui/manifest.json" : `registry/${r}/manifest.json`))) fail(`manifest ${r}: ` + show(vManifest));
 // the schema is strict on purpose (it is also what a model is held to): these must be rejected
@@ -41,7 +41,7 @@ for (const f of fs.readdirSync(path.join(root, "tests/conformance")).sort()) {
   const ok = vSpec(fx.input);
   if (fx.expect.length === 0) {
     if (!ok) fail(`${f}: compiler accepts it but schema rejects: ${show(vSpec)}`); else accepted++;
-  } else if (fx.expect.every((c) => structural.has(c))) {
+  } else if (fx.expect.every((c: string) => structural.has(c))) {
     if (ok) fail(`${f}: structural error ${fx.expect} but schema accepts it`); else rejected++;
   }
 }

@@ -710,9 +710,9 @@ Models make the same few mistakes (lost brackets, wrong prop names, state that d
 | **Browser SDK tests** (20) | Real Chrome: mount, click, update, dispose, two apps sharing one wasm | `node packages/web/test.mjs` |
 | **React example test** | AGUI drives React components in real Chrome | `node packages/web/examples/react/test.mjs` |
 | **MCP protocol test** (15) | The MCP server speaks the protocol and refuses bad input | `node tools/mcp/test.ts` |
-| **Schema check** | The JSON Schemas agree with the compiler | `node tools/validate-schemas.mjs` |
-| **Skill check** | Every example in the skill compiles | `node tools/check-skill.mjs` |
-| **Evals** | How well real models do (validity, behaviour, safety, cost) | `node eval/run.mjs` |
+| **Schema check** | The JSON Schemas agree with the compiler | `node tools/validate-schemas.ts` |
+| **Skill check** | Every example in the skill compiles | `node tools/check-skill.ts` |
+| **Evals** | How well real models do (validity, behaviour, safety, cost) | `node eval/run.ts` |
 
 ---
 
@@ -782,8 +782,8 @@ Write its manifest (names, props, events) and its adapter (see `packages/web/exa
 2. Add the rule to the compiler, with its diagnostic code in `spec/diagnostics.md`.
 3. Add conformance fixtures (good and bad cases) in `tests/conformance`.
 4. Teach the runtime (if it changes behaviour) and add runtime tests.
-5. Update the JSON Schema in `spec/` and run `node tools/validate-schemas.mjs`.
-6. Update `skills/agui/SKILL.md` and run `node tools/check-skill.mjs`.
+5. Update the JSON Schema in `spec/` and run `node tools/validate-schemas.ts`.
+6. Update `skills/agui/SKILL.md` and run `node tools/check-skill.ts`.
 7. Rebuild the wasm (`packages/web/build.sh`) and run `node packages/web/test-compiler.mjs`.
 8. Bump the spec version if documents that were valid change meaning.
 

@@ -133,11 +133,11 @@ Every route uses the same compiler, so results are the same.
 |---|---|---|
 | **Claude Code** | The skill + the CLI | `cp skills/agui/SKILL.md ~/.claude/skills/agui/` and put `agui` on your `PATH` |
 | **Claude Desktop, Cursor, any MCP client** | MCP server (`agui_language`, `agui_components`, `agui_check`) | `claude mcp add agui -- node /abs/path/agui/tools/mcp/server.ts`, or add that command to the client's MCP config |
-| **ChatGPT API, OpenRouter, any hosted model** | Loop script | `AGUI_LLM_URL=https://api.openai.com/v1 AGUI_LLM_MODEL=gpt-4o-mini AGUI_LLM_KEY=... node tools/agent-loop.mjs "a login form" -o login.json` |
-| **Local model** (Ollama, LM Studio, llama.cpp) | Same loop script, no key | `AGUI_LLM_URL=http://localhost:11434/v1 AGUI_LLM_MODEL=llama3.1 node tools/agent-loop.mjs "a todo list"` |
+| **ChatGPT API, OpenRouter, any hosted model** | Loop script | `AGUI_LLM_URL=https://api.openai.com/v1 AGUI_LLM_MODEL=gpt-4o-mini AGUI_LLM_KEY=... node tools/agent-loop.ts "a login form" -o login.json` |
+| **Local model** (Ollama, LM Studio, llama.cpp) | Same loop script, no key | `AGUI_LLM_URL=http://localhost:11434/v1 AGUI_LLM_MODEL=llama3.1 node tools/agent-loop.ts "a todo list"` |
 | **Your own agent code** | Call the CLI | `agui check - --json`, send `diagnostics` back to the model |
 
-`tools/agent-loop.mjs` speaks the OpenAI chat-completions protocol, so it works with OpenAI, Ollama, LM Studio, llama.cpp, vLLM, OpenRouter, Groq and others. It prints one line per round (`round 0: 1 error(s): UI2001`, `round 1: valid`). It was tested here against a fake server only, not against a live OpenAI or Ollama endpoint. The browser version of ChatGPT cannot run local programs and can only attach remote MCP servers; use the loop script, or paste `skills/agui/SKILL.md` and the answer by hand. Small local models need more fix rounds (`AGUI_MAX_FIX=4`) and may not finish large screens: the compiler makes mistakes cheap, it does not make a weak model smarter.
+`tools/agent-loop.ts` speaks the OpenAI chat-completions protocol, so it works with OpenAI, Ollama, LM Studio, llama.cpp, vLLM, OpenRouter, Groq and others. It prints one line per round (`round 0: 1 error(s): UI2001`, `round 1: valid`). It was tested here against a fake server only, not against a live OpenAI or Ollama endpoint. The browser version of ChatGPT cannot run local programs and can only attach remote MCP servers; use the loop script, or paste `skills/agui/SKILL.md` and the answer by hand. Small local models need more fix rounds (`AGUI_MAX_FIX=4`) and may not finish large screens: the compiler makes mistakes cheap, it does not make a weak model smarter.
 
 Keep agents inside your limits with `AGUI_ALLOW_HOSTS=api.example.com` or `AGUI_DENY_EXTERNAL=1`. These work for the CLI, the MCP server and the loop script. Details: [`tools/mcp/README.md`](tools/mcp/README.md).
 
@@ -234,7 +234,7 @@ Small tests, run with the `claude` CLI. Read them as evidence, not proof (detail
 
 ## Documentation
 
-- **The docs site** is in this repository: `./packages/web/build.sh && node site/build.mjs && node site/serve.mjs`, then open `http://localhost:4300` (details in [`site/README.md`](site/README.md); `site/dist` is static and can be hosted anywhere). The same pages are in solidUI at `/agui-docs`. It has: introduction, get started, how it works, tutorials (first UI, state, functions, show/hide, lists, API calls, components, embedding), reference (document format, expressions, actions, CLI, error codes, safety), an agents page, a page on connecting external registries, a page for **each of the 24 components** with editable JSON and live preview, and a **playground**. In solidUI, reach it from the *AGUI* item in the homepage navbar.
+- **The docs site** is in this repository: `./packages/web/build.sh && node site/build.ts && node site/serve.ts`, then open `http://localhost:4300` (details in [`site/README.md`](site/README.md); `site/dist` is static and can be hosted anywhere). The same pages are in solidUI at `/agui-docs`. It has: introduction, get started, how it works, tutorials (first UI, state, functions, show/hide, lists, API calls, components, embedding), reference (document format, expressions, actions, CLI, error codes, safety), an agents page, a page on connecting external registries, a page for **each of the 24 components** with editable JSON and live preview, and a **playground**. In solidUI, reach it from the *AGUI* item in the homepage navbar.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): every part explained from zero, for beginners.
 - [`docs/REGISTRY.md`](docs/REGISTRY.md): writing, pinning and linting a registry.
 - [`spec/diagnostics.md`](spec/diagnostics.md): the language rules and every error code.
@@ -255,9 +255,9 @@ node packages/web/test-ssr.mjs               # server HTML equals the browser DO
 node packages/web/test-compiler.mjs          # wasm compiler agrees with the Rust compiler on every fixture
 node packages/web/examples/react/test.mjs    # the React host example
 node tools/mcp/test.ts                      # MCP protocol checks
-node tools/check-skill.mjs                   # the examples in the skill compile
-node tools/studio/server.mjs                 # local prompt-to-preview Studio (uses the claude CLI)
-node eval/run.mjs --limit 3                  # agent eval (uses the claude CLI)
+node tools/check-skill.ts                   # the examples in the skill compile
+node tools/studio/server.ts                 # local prompt-to-preview Studio (uses the claude CLI)
+node eval/run.ts --limit 3                  # agent eval (uses the claude CLI)
 node tools/sync-solidui.ts --to ../solidUI  # push the wasm runtime, compiler and skill into solidUI
 node tools/vendor-solidui.ts --from ../solidUI  # pull solidUI's own registry here as a pinned copy (vendor/solidui)
 node tools/pull-solidui.ts --from ../solidUI    # the whole pull: manifest regenerated and copied, kit rebuilt, site data refreshed, then checked that manifest and kit name the same components (writes vendor/solidui/pull.json)

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node tools/preview/make-wasm.mjs <artifact.json> <out.html>
+// node tools/preview/make-wasm.ts <artifact.json> <out.html>
 // One self-contained page that runs the Rust runtime (wasm, inlined) and the web host with the registry's implementation.
 // Build the wasm first: packages/web/build.sh
 import fs from "node:fs";
@@ -7,11 +7,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const web = path.resolve(here, "../../packages/web");
-export function pageFor(artifactText) {
+export function pageFor(artifactText: string): string {
   const art = JSON.parse(artifactText);
   const reg = Object.keys(art.pins.registry)[0];
   const implName = reg === "solidui" ? "AguiWebSolidUi" : "AguiWebMinimalUi";
-  const read = (p) => fs.readFileSync(path.join(web, p), "utf8");
+  const read = (p: string) => fs.readFileSync(path.join(web, p), "utf8");
   const wasm = fs.readFileSync(path.join(web, "pkg/agui_runtime_bg.wasm")).toString("base64");
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,8 +28,8 @@ window.__AGUI_READY__ = AguiWeb.mount(document.getElementById("agui-root"), arti
 </script></body></html>
 `;
 }
-if (process.argv[1] && process.argv[1].endsWith("make-wasm.mjs")) {
+if (process.argv[1] && process.argv[1].endsWith("make-wasm.ts")) {
   const [a, out] = process.argv.slice(2);
-  if (!a || !out) { console.error("usage: make-wasm.mjs <artifact.json> <out.html>"); process.exit(2); }
+  if (!a || !out) { console.error("usage: make-wasm.ts <artifact.json> <out.html>"); process.exit(2); }
   fs.writeFileSync(out, pageFor(fs.readFileSync(a, "utf8")));
 }

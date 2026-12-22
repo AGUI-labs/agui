@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// node tools/studio/server.mjs [--port 8787] [--model sonnet]
-// Local server for solidUI's /agui/studio: POST /generate {prompt, registry?} streams NDJSON events (see generate.mjs).
+// node tools/studio/server.ts [--port 8787] [--model sonnet]
+// Local server for solidUI's /agui/studio: POST /generate {prompt, registry?} streams NDJSON events (see generate.ts).
 // Dev only: it listens on 127.0.0.1, accepts requests from localhost pages only, and the model runs with no tools.
 import http from "node:http";
-import { generate } from "./generate.mjs";
+import { generate } from "./generate.ts";
 
-const arg = (n, d) => { const i = process.argv.indexOf(n); return i > -1 ? process.argv[i + 1] : d; };
+const arg = (n: string, d: string): string => { const i = process.argv.indexOf(n); return i > -1 ? process.argv[i + 1] : d; };
 const PORT = Number(arg("--port", "8787")), MODEL = arg("--model", "sonnet");
 const REGISTRIES = ["solidui", "minimal-ui"];
-const localOrigin = (o) => /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(o || "");
+const localOrigin = (o: string | undefined) => /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(o || "");
 let busy = 0; // each request starts a model process: keep it to a few at once
 
 http.createServer(async (req, res) => {
@@ -33,6 +33,6 @@ http.createServer(async (req, res) => {
   try {
     for await (const ev of generate({ prompt, reg, model: MODEL, signal: ac.signal })) res.write(JSON.stringify(ev) + "\n");
   } catch (e) {
-    res.write(JSON.stringify({ type: "done", ok: false, error: String(e.message || e) }) + "\n");
+    res.write(JSON.stringify({ type: "done", ok: false, error: String((e as Error)?.message || e) }) + "\n");
   } finally { busy--; res.end(); }
 }).listen(PORT, "127.0.0.1", () => console.log(`agui studio server on http://127.0.0.1:${PORT} (model ${MODEL})`));

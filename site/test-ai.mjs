@@ -242,7 +242,7 @@ eq(Object.entries(LEVELS).map(([k, v]) => [k, v.fixes]), [["low", 1], ["medium",
 // ---- the real page in Chrome, with the model replaced by canned answers
 import { execFileSync } from "node:child_process";
 import puppeteer from "../tools/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js";
-execFileSync("node", [path.join(here, "build.mjs")], { stdio: "ignore" });
+execFileSync("node", [path.join(here, "build.ts")], { stdio: "ignore" });
 const dist = path.join(here, "dist");
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".md": "text/markdown", ".svg": "image/svg+xml" };
 const server = http.createServer((req, res) => {

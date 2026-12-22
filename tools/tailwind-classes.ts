@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Turns a Tailwind v4 theme into the class vocabulary an AI may use in an element's `class`, and the CSS for exactly those classes.
 //
-//   node tools/tailwind-classes.mjs <theme.css> --tailwind <path to the tailwindcss package> --into <source.json> --css-out <file.css>
+//   node tools/tailwind-classes.ts <theme.css> --tailwind <path to the tailwindcss package> --into <source.json> --css-out <file.css>
 //
 // Why: Tailwind makes CSS at build time from class names it finds in source files. A class the AI writes in an AGUI document is never in
 // the host's source, so its CSS does not exist and the class silently does nothing. Here the vocabulary is fixed up front: every
@@ -16,9 +16,9 @@ const SIZES = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16];
 const FRACS = ["1/2", "1/3", "2/3", "1/4", "3/4"];
 
 /** Every class name worth offering, before Tailwind says which ones exist. */
-export function candidates(themeCss) {
-  const out = new Set();
-  const tokens = (ns) => [...themeCss.matchAll(new RegExp(`--${ns}-([a-zA-Z0-9-]+)\\s*:`, "g"))].map((m) => m[1]);
+export function candidates(themeCss: string): string[] {
+  const out = new Set<string>();
+  const tokens = (ns: string) => [...themeCss.matchAll(new RegExp(`--${ns}-([a-zA-Z0-9-]+)\\s*:`, "g"))].map((m) => m[1]);
   // Colours: the semantic names (danger, primary, bg-surface, text-secondary...), not the numbered shades or hover/active states, which would
   // triple the list. A text colour is never a "-bg"/"-border" token and a border colour is never a "-text" one.
   const colors = [...new Set(tokens("color"))].filter((c) => !/-(\d+|hover|active)$/.test(c) && !/^(sidebar|code)-/.test(c));
@@ -50,11 +50,11 @@ export function candidates(themeCss) {
   return [...out];
 }
 
-const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\/:]/g, "\\$&");
-const cssEsc = (s) => s.replace(/[^a-zA-Z0-9_-]/g, "\\$&");
+const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/:]/g, "\\$&");
+const cssEsc = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, "\\$&");
 
 /** Which candidates Tailwind turns into a rule, and the CSS for them all. */
-export async function build({ themeCss, tailwindDir }) {
+export async function build({ themeCss, tailwindDir }: { themeCss: string; tailwindDir: string }): Promise<{ classes: string[]; css: string }> {
   const { compile } = await import(pathToFileURL(path.join(tailwindDir, "dist/lib.mjs")).href);
   // Only the @theme blocks: other rules in the file (a light theme override...) would be copied into the output.
   const themeOnly = [...themeCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/@theme\b[^{]*\{[^}]*\}/g)].map((m) => m[0]).join("\n");
@@ -62,7 +62,7 @@ export async function build({ themeCss, tailwindDir }) {
   const extra = [["spacing", "0.25rem"], ["color-white", "#fff"], ["color-black", "#000"]].filter(([n]) => !new RegExp(`--${n}\\s*:`).test(themeOnly));
   const base = `${themeOnly}\n@theme { ${extra.map(([n, v]) => `--${n}: ${v};`).join(" ")} }\n@tailwind utilities;`;
   const c = await compile(base);
-  const good = [];
+  const good: string[] = [];
   for (const cand of candidates(themeCss)) {
     if (!/^[a-zA-Z0-9_:/.-]+$/.test(cand)) continue;
     if (new RegExp(`\\.${escRe(cssEsc(cand))}[\\s{:,]`).test(c.build([cand]))) good.push(cand);
@@ -78,10 +78,10 @@ export async function build({ themeCss, tailwindDir }) {
 
 async function main() {
   const a = process.argv.slice(2);
-  const flag = (n) => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : null; };
+  const flag = (n: string) => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : null; };
   const file = a.find((x) => !x.startsWith("--") && ![flag("--tailwind"), flag("--into"), flag("--css-out")].includes(x));
   const tw = flag("--tailwind"), into = flag("--into"), cssOut = flag("--css-out");
-  if (!file || !tw || !into) { console.error("usage: node tools/tailwind-classes.mjs <theme.css> --tailwind <tailwindcss dir> --into <source.json> [--css-out file.css]"); process.exit(2); }
+  if (!file || !tw || !into) { console.error("usage: node tools/tailwind-classes.ts <theme.css> --tailwind <tailwindcss dir> --into <source.json> [--css-out file.css]"); process.exit(2); }
   const { classes, css } = await build({ themeCss: fs.readFileSync(file, "utf8"), tailwindDir: path.resolve(tw) });
   const manifest = JSON.parse(fs.readFileSync(into, "utf8"));
   manifest.styles = { classes };

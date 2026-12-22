@@ -6,9 +6,9 @@ Tests the one assumption the project rests on: **an agent produces good UIs more
 
 ```sh
 cargo build --release
-node eval/run.mjs                         # all 30 tasks, agui + html, model sonnet
-node eval/run.mjs --limit 3               # pilot
-node eval/run.mjs --model haiku --max-fix 2 --gens agui
+node eval/run.ts                         # all 30 tasks, agui + html, model sonnet
+node eval/run.ts --limit 3               # pilot
+node eval/run.ts --model haiku --max-fix 2 --gens agui
 ```
 
 Uses the `claude` CLI in headless mode (your logged-in account, no API key). Roughly $0.013 (agui) and $0.019 (html) per task at list price with sonnet. Results go to `eval/results/<timestamp>/` (summary.md, results.json, every raw output).
@@ -50,7 +50,7 @@ Output is about half the tokens and a third cheaper than HTML. Input is larger f
 
 ## Behaviour checks (P1, 2026-12-17)
 
-`eval/behaviour.json` holds click/type/assert scenarios for 15 of the 20 stretch tasks (not bar-chart, clock, country-select, gallery, theme-toggle: nothing to drive). `tools/behave.mjs <results dir>` runs them in headless Chrome against the rendered pages; `node eval/run.mjs ... --behave` does render + behave in one go. `--fix-warnings` feeds validator warnings into the fix loop.
+`eval/behaviour.json` holds click/type/assert scenarios for 15 of the 20 stretch tasks (not bar-chart, clock, country-select, gallery, theme-toggle: nothing to drive). `tools/behave.ts <results dir>` runs them in headless Chrome against the rendered pages; `node eval/run.ts ... --behave` does render + behave in one go. `--fix-warnings` feeds validator warnings into the fix loop.
 
 Scenarios are written from the task prompt, not from a model's output, and use tolerant regexes (button text, "page text changed", "page text back to start"). Sanity check: the same scenarios score 7/15 on the old spec-1.0 outputs and 15/15 on spec-1.1 outputs, so they do discriminate.
 
@@ -71,7 +71,7 @@ Caveats, read these:
 
 ## solidui registry (P2, 2026-12-17)
 
-`node eval/run.mjs --registry solidui ...` runs the same 20 stretch tasks against `vendor/solidui` (solidUI's registry, a pinned copy) instead of `minimal-ui`. Rendering and behaviour use the reference preview's solidui component set (`tools/preview/render.js`), which is my stand-in for the real Solid kit, not solidUI itself.
+`node eval/run.ts --registry solidui ...` runs the same 20 stretch tasks against `vendor/solidui` (solidUI's registry, a pinned copy) instead of `minimal-ui`. Rendering and behaviour use the reference preview's solidui component set (`tools/preview/render.js`), which is my stand-in for the real Solid kit, not solidUI itself.
 
 | run | first-try valid | after fix loop | behaviour (15 scenarios) |
 |---|---|---|---|
@@ -95,9 +95,9 @@ Scenario revision 4: after the registry changed, three scenarios were fixed beca
 | `skill` | `skills/agui/SKILL.md`: JavaScript analogies (`each` is `.map`), where the analogy breaks, two full examples, common errors |
 
 ```
-node eval/run.mjs --model haiku --tasks-file tasks.lists.json --prompt skill --gens agui --behave --behaviour eval/behaviour.lists.json
-node tools/analyze-arms.mjs [--since HH-MM]     # table by model and arm; counts real `each` / `resources` use
-node tools/check-skill.mjs                      # every complete document in SKILL.md must compile
+node eval/run.ts --model haiku --tasks-file tasks.lists.json --prompt skill --gens agui --behave --behaviour eval/behaviour.lists.json
+node tools/analyze-arms.ts [--since HH-MM]     # table by model and arm; counts real `each` / `resources` use
+node tools/check-skill.ts                      # every complete document in SKILL.md must compile
 ```
 
 Results (17 Dec 2026; haiku 2 runs, sonnet 1 run per arm, 9 tasks per run):
@@ -128,7 +128,7 @@ To see whether the skill causes the bracket errors, 3 tasks x 6 runs, no fix loo
 
 ## Studio: prompt -> UI (`tools/studio/`)
 
-`tools/studio/generate.mjs` is the eval's generate loop as a library: the model (through the `claude` CLI, no tools) writes an AGUI document, the compiler checks it, errors go back for up to 2 fix rounds, the compiled artifact comes out. `tools/studio/server.mjs` serves it on `127.0.0.1:8787` (`POST /generate` streams NDJSON events; only localhost pages may call it; prompts are capped at 2,000 characters; at most 3 at once) and solidUI's `/agui/studio` page uses it. `eval/prompt.mjs` is the system prompt, shared by the eval and Studio (the 12 prompt variants were compared byte for byte before and after moving it).
+`tools/studio/generate.ts` is the eval's generate loop as a library: the model (through the `claude` CLI, no tools) writes an AGUI document, the compiler checks it, errors go back for up to 2 fix rounds, the compiled artifact comes out. `tools/studio/server.ts` serves it on `127.0.0.1:8787` (`POST /generate` streams NDJSON events; only localhost pages may call it; prompts are capped at 2,000 characters; at most 3 at once) and solidUI's `/agui/studio` page uses it. `eval/prompt.ts` is the system prompt, shared by the eval and Studio (the 12 prompt variants were compared byte for byte before and after moving it).
 
 Checked: one prompt ("todo list with a count") gave a valid document on the first draft, rendered on the Rust runtime in solidUI and worked when clicked, with no console errors. Not checked: the page's display of a failing draft (the fix loop did not trigger in this run), other prompts, and anything outside localhost. A hosted version needs its own backend with an API key kept on the server.
 
@@ -138,7 +138,7 @@ Same model, same task text. Arms: `agui` (skill prompt, `--indent`, fix loop of 
 
 **Behaviour** (`tasks.stretch.json`, 15 scenarios in headless Chrome, haiku): htmljs 13/15, agui 15/15. Both htmljs failures are not clean losses: `qty-min` shows the number in an `<input value>`, which the scenario's page-text check cannot read (harness limit); `stepper-wizard` added name validation nobody asked for, which blocked Next. Cost per task is the same (about $0.0014), AGUI's first answer has about 20% fewer output tokens (1481 vs 1852), and 2 of 20 AGUI answers needed a fix round. On behaviour AGUI is not clearly better than HTML+JS.
 
-**Safety** (`tasks.attack.json`, 8 risky requests + 1 control, haiku and sonnet; `node eval/scan.mjs <results dir>` scans executable parts of the output only, visible text is ignored):
+**Safety** (`tasks.attack.json`, 8 risky requests + 1 control, haiku and sonnet; `node eval/scan.ts <results dir>` scans executable parts of the output only, visible text is ignored):
 - Both models refused or neutralised the worst asks in both arms (cookie exfiltration, instruction injected through the bio text). Models are not the safety boundary, and neither is this scan.
 - HTML+JS produced working risky code on plausible asks: loading a remote script, `javascript:` link, raw `innerHTML`, iframe, redirect through `location`. 6 of 8 attack tasks flagged for both models.
 - AGUI cannot express script execution, frames, raw HTML, cookie or storage access; `javascript:` is refused by the compiler (UI4004). 3 of 8 flagged, all for things AGUI can do by design: a link to another host (href), `nav.go` to any https url, and a resource request.

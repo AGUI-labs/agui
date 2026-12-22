@@ -1,5 +1,5 @@
 {
-  // Type check of the tools written in TypeScript. Node runs these .ts files directly (type stripping, Node 22.18 or later),
+  // Type check of every Node script in TypeScript: tools/, eval/, site/build.ts and the newer tests (the ~40 older browser tests stay .mjs). Node runs these .ts files directly (type stripping, Node 22.18 or later),
   // so there is no build step: tsc only checks. `tools/node_modules/.bin/tsc -p tools` (verify-all runs it).
   // Only syntax Node can strip is allowed (erasableSyntaxOnly: no enum, no namespace, no parameter properties).
   "compilerOptions": {
@@ -20,6 +20,7 @@
   "files": [
     "mcp/describe.ts", "mcp/server.ts", "mcp/test.ts", "mcp/test-live.ts",
     "pull-solidui.ts", "sync-solidui.ts", "sync-site.ts", "vendor-solidui.ts",
-    "../packages/web/test-impl-edges.ts"
+    "../packages/web/test-impl-edges.ts",
+    "../eval/prompt.ts", "../eval/types.ts", "../eval/run.ts", "../eval/scan.ts", "../site/build.ts", "../site/data/native-gallery.ts", "../site/serve.ts", "agent-loop.ts", "analyze-arms.ts", "behave.ts", "bench-list.ts", "bench-model.ts", "bench-runtime.ts", "check-image-skill.ts", "check-registry-skill.ts", "check-skill.ts", "preview/make-wasm.ts", "preview/make.ts", "preview/preview.ts", "registry-import.ts", "render-results.ts", "smoke.ts", "studio/generate.ts", "studio/server.ts", "tailwind-classes.ts", "theme-tokens.ts", "validate-schemas.ts", "verify-all.ts", "wasm-pages.ts"
   ]
 }

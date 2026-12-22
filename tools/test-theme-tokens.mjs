@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { applyTokens, fromTailwindConfig, parseThemeCss, readTheme } from "./theme-tokens.mjs";
+import { applyTokens, fromTailwindConfig, parseThemeCss, readTheme } from "./theme-tokens.ts";
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");

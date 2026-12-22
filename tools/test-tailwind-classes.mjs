@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
-import { build, candidates } from "./tailwind-classes.mjs";
+import { build, candidates } from "./tailwind-classes.ts";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tw = path.join(root, "../solidUI/node_modules/tailwindcss");
 let fails = 0;

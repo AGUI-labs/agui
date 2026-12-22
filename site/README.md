@@ -4,8 +4,8 @@ A static website with the whole documentation: install, tutorials, reference, co
 
 ```sh
 ./packages/web/build.sh     # once: builds the wasm runtime and compiler (see the main README for the tools it needs)
-node site/build.mjs         # writes site/dist
-node site/serve.mjs         # http://localhost:4300   (node site/serve.mjs 8080 for another port)
+node site/build.ts         # writes site/dist
+node site/serve.ts         # http://localhost:4300   (node site/serve.ts 8080 for another port)
 ```
 
 `site/dist` is plain static files (about 1 MB). Host it anywhere: GitHub Pages, Netlify, Vercel, S3, nginx. It uses `#/page` addresses, so no server rewrite rules are needed. It must be served over http(s), not opened as a `file://` page, because browsers do not load wasm from files.
@@ -15,7 +15,7 @@ node site/serve.mjs         # http://localhost:4300   (node site/serve.mjs 8080 
 | `content/*.md` | The pages. Frontmatter: `title`, `description`, `group`, `order`. A fenced block starting with `agui-live` becomes an editable example (`mock=weather` picks a fake API) |
 | `data/` | `manifest.json` (the registry), `gallery.json` (one example per component), `lists.json` (list and API demos). Refresh them with `node tools/sync-site.ts` (it pulls solidUI's registry into `vendor/solidui` first) |
 | `src/` | `style.css` and `app.js` (routing, live examples, playground) |
-| `build.mjs`, `serve.mjs` | Build and local server |
+| `build.ts`, `serve.ts` | Build and local server |
 
 The same pages also exist inside solidUI at `/agui-docs`. `site/content` is the copy that ships with AGUI.
 
@@ -25,4 +25,4 @@ The same pages also exist inside solidUI at `/agui-docs`. `site/content` is the 
 
 ## Two component sets
 
-The sidebar has two accordions (opening one closes the other): **solidUI** (all components of the solidUI library (89 entries now) in six categories, taken from solidUI's own catalog in `data/solid-catalog.json`; the ones in the AGUI registry, 73 today, also run live) and **Native** (29 AGUI components drawn with plain DOM, `src/native.css`). Every component page has JSON / Catalog / Preview Catalog tabs, Import, Details & Behavior and API & Props. Components without an AGUI registry entry show their real import, notes and props and say so. There is also a Benchmarks page (numbers from `eval/` and `tools/bench-runtime.mjs`) and a Playground. Refresh the catalog with `bun` from solidUI's `src/inspector/catalog.ts`.
+The sidebar has two accordions (opening one closes the other): **solidUI** (all components of the solidUI library (89 entries now) in six categories, taken from solidUI's own catalog in `data/solid-catalog.json`; the ones in the AGUI registry, 73 today, also run live) and **Native** (29 AGUI components drawn with plain DOM, `src/native.css`). Every component page has JSON / Catalog / Preview Catalog tabs, Import, Details & Behavior and API & Props. Components without an AGUI registry entry show their real import, notes and props and say so. There is also a Benchmarks page (numbers from `eval/` and `tools/bench-runtime.ts`) and a Playground. Refresh the catalog with `bun` from solidUI's `src/inspector/catalog.ts`.

@@ -76,7 +76,7 @@ A prop can accept a **name from the theme** and nothing else, so "make the butto
 `tokens: "color"` means the enum must be exactly names of the manifest's `color.<name>` tokens; `agui registry check` fails an enum value that is not one, so the list cannot drift from the theme.
 
 ```
-node tools/theme-tokens.mjs path/to/theme.css --into manifest.json --only primary-,danger,success --apply Button.color
+node tools/theme-tokens.ts path/to/theme.css --into manifest.json --only primary-,danger,success --apply Button.color
 ```
 
 Reads Tailwind v4 CSS (`@theme`, also `@theme inline`; read as text only) or a Tailwind v3 config (JavaScript: it is run to be read, so only a file you trust). `--only` keeps the names that start with a prefix (200 colors make a poor prompt), `--apply Component.prop` sets the token prop. Values with `url()` and anything outside `@theme` are left out.
@@ -92,8 +92,8 @@ Tailwind makes its CSS at build time from the class names it finds in your sourc
 ```
 
 - When a manifest lists `styles.classes`, the compiler checks every name in an `element`'s `class`: a name that is not listed is **UI2016**, with the closest real name as `didYouMean`. A `class` that is not a literal string (a binding) is UI2016 too. A manifest without `styles` does not check `class`.
-- The AI Playground and `tools/bench-model.mjs` put the list in the model's prompt, grouped (`bg-{danger,primary}`), so the model starts from real names.
-- The host must ship CSS for exactly that list. Generate both from a Tailwind v4 theme: `node tools/tailwind-classes.mjs theme.css --tailwind node_modules/tailwindcss --into registry/<name>/source.json --css-out src/agui-classes.css`. Every candidate (theme colours, radius, text sizes, spacing, layout, a few states) is run through Tailwind's own `compile().build()`; only names that produce a rule are kept, arbitrary values (`w-[13px]`, `bg-[url(...)]`) are never listed, and colours stay `var(--color-…)` so the host's theme switch keeps working. The solidUI host imports the CSS in `src/agui/solidHost.tsx`.
+- The AI Playground and `tools/bench-model.ts` put the list in the model's prompt, grouped (`bg-{danger,primary}`), so the model starts from real names.
+- The host must ship CSS for exactly that list. Generate both from a Tailwind v4 theme: `node tools/tailwind-classes.ts theme.css --tailwind node_modules/tailwindcss --into registry/<name>/source.json --css-out src/agui-classes.css`. Every candidate (theme colours, radius, text sizes, spacing, layout, a few states) is run through Tailwind's own `compile().build()`; only names that produce a rule are kept, arbitrary values (`w-[13px]`, `bg-[url(...)]`) are never listed, and colours stay `var(--color-…)` so the host's theme switch keeps working. The solidUI host imports the CSS in `src/agui/solidHost.tsx`.
 - `style` (plain declarations, see UI2015) stays available for one-off values a class list cannot hold.
 
 ## Composite components: a design system written in JSON
@@ -161,7 +161,7 @@ The manifest says what an AI may write. `implementations` says which of **your**
 
 ## Let an AI write the manifest
 
-The skill `skills/agui-registry/SKILL.md` teaches an AI the format, the rules and the mistakes the checker reports. `node tools/registry-import.mjs <link> --id my-ds` builds a draft from a `custom-elements.json` or a TypeScript catalog exactly, or with `--ai` from docs and types, and runs the checker on it (the model is shown the checker's errors until the manifest is valid). Read the result before you publish it: the checker proves the shape, not that a prop exists.
+The skill `skills/agui-registry/SKILL.md` teaches an AI the format, the rules and the mistakes the checker reports. `node tools/registry-import.ts <link> --id my-ds` builds a draft from a `custom-elements.json` or a TypeScript catalog exactly, or with `--ai` from docs and types, and runs the checker on it (the model is shown the checker's errors until the manifest is valid). Read the result before you publish it: the checker proves the shape, not that a prop exists.
 
 ## What to check before you publish
 

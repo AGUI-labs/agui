@@ -79,10 +79,10 @@ A library whose own name differs (`onValueChange`, `isDisabled`) keeps it in `im
 
 ```sh
 agui registry check manifest.json            # R1, R3 to R5, R9 to R19
-node tools/validate-schemas.mjs              # the schema itself, and what it must reject
+node tools/validate-schemas.ts              # the schema itself, and what it must reject
 ```
 
-`skills/agui-registry/SKILL.md` is the same rules written for a model to follow, with examples that `tools/check-registry-skill.mjs` runs through the checker.
+`skills/agui-registry/SKILL.md` is the same rules written for a model to follow, with examples that `tools/check-registry-skill.ts` runs through the checker.
 
 
 ## Hooks: letting a document recolour components

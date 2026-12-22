@@ -6,7 +6,7 @@ tools/node_modules/
 tools/preview/out/
 eval/results/
 
-# generated site output (node site/build.mjs)
+# generated site output (node site/build.ts)
 site/dist/
 site/dist-*/
 dist-agui-kit/
