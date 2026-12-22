@@ -33,7 +33,9 @@ Build the compiler first for every route: `cargo build --release` (see [Get star
 
 ## Claude Code (or any agent with a shell)
 
-Copy the skill so Claude Code finds it, then ask for a UI:
+In a project made with `agui init` there is nothing to set up: the skill is already in `.claude/skills/agui/`, and `CLAUDE.md` and `AGENTS.md` tell the agent to check every change. Open the folder and ask for a UI.
+
+To use AGUI in any other folder, copy the skill so Claude Code finds it everywhere:
 
 ```sh
 mkdir -p ~/.claude/skills/agui

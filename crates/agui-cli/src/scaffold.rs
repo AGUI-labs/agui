@@ -9,7 +9,8 @@ use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
-const MANIFEST: &str = include_str!("../../../registry/minimal-ui/manifest.json");
+// The design system a new project starts with: solidUI's registry (pinned in vendor/solidui), drawn by the real solidUI components.
+const MANIFEST: &str = include_str!("../../../vendor/solidui/manifest.json");
 
 // the first screen: the logo, a hello and one line on what to do next, and a button that counts (so there is state to see).
 // Keep the Button at /root/children/3: the getting-started guide changes it to "Buton" to show an error.
@@ -20,15 +21,15 @@ const DOC: &str = r#"{
     "count": { "type": "number", "initial": 0 }
   },
   "root": {
-    "kind": "component", "name": "Stack", "props": { "direction": "column", "gap": "md" },
+    "kind": "component", "name": "Column", "props": { "gap": "md" },
     "children": [
       { "kind": "component", "name": "Image", "props": { "src": "/agui/logo.png", "alt": "AGUI logo" } },
-      { "kind": "component", "name": "Heading", "props": { "content": "Hello AGUI", "level": 1 } },
+      { "kind": "component", "name": "Heading", "props": { "text": "Hello AGUI", "level": 1 } },
       { "kind": "component", "name": "Text",
-        "props": { "content": "This screen is ui.json, checked by the AGUI compiler. Change it and save: the page updates by itself." } },
+        "props": { "text": "This screen is ui.json, checked by the AGUI compiler and drawn with solidUI. Change it and save: the page updates by itself." } },
       { "kind": "component", "name": "Button", "props": { "label": "Click me" },
         "on": { "press": [{ "action": "state.update", "target": "count", "op": "inc" }] } },
-      { "kind": "component", "name": "Text", "props": { "size": "sm", "content": { "fn": "concat", "args": ["Clicks: ", { "bind": "state.count" }] } } }
+      { "kind": "component", "name": "Text", "props": { "text": { "fn": "concat", "args": ["Clicks: ", { "bind": "state.count" }] } } }
     ]
   }
 }
@@ -43,14 +44,48 @@ const CONFIG: &str = r#"{
 "#;
 
 const README: &str = "# My AGUI project\n\n\
-`ui.json` is the interface, written in AGUI. `registry/manifest.json` lists the components it may use (the Native kit; swap in another manifest or an https link in `agui.json`).\n\n\
+`ui.json` is the interface, written in AGUI. `registry/manifest.json` lists the components it may use: solidUI's design system (86 components, drawn by the real solidUI components in `agui dev` and `agui build`). Swap in another manifest or an https link in `agui.json`.\n\n\
 ```sh\n\
 agui dev       # a local server: open http://localhost:4400, the page updates every time ui.json is saved\n\
 agui test      # ui.json must compile with no errors and no warnings, and its first screen must run (exit code 1 if not)\n\
 agui build     # dist/: index.html, the artifact and the runtime, ready for any static host\n\
 agui check ui.json   # only check: errors come back with a path and a fix\n\
 ```\n\n\
-`agui dev --port 8080` picks the port; `agui dev --host 0.0.0.0` opens it to other devices on your network. Ask an AI agent to change `ui.json` and run `agui check` after each change.\n";
+`agui dev --port 8080` picks the port; `agui dev --host 0.0.0.0` opens it to other devices on your network. \n\n\
+## With an AI agent\n\n\
+The AGUI skill is already here, in `.claude/skills/agui/`: Claude Code finds it by itself. `AGENTS.md` tells Codex, Cursor, Copilot and other agents to read it and to check every change; `CLAUDE.md` and `GEMINI.md` bring the same notes to Claude Code and Gemini CLI, and `.claude/settings.json` lets Claude Code run `agui check`, `agui test` and `agui build` without asking. Open this folder in your agent and ask, for example, *\"Add a settings page to ui.json\"*: it writes AGUI, runs `agui check` and fixes its own mistakes.\n";
+
+// The AGUI skill, so the AI agent working in the project knows the language from the first prompt. Taken from skills/agui
+// in this repository when agui is built, so it always matches this version of the compiler. Claude Code finds it in
+// .claude/skills; AGENTS.md (read by Codex, Cursor, Gemini CLI, Copilot and others) points every other agent to it.
+const SKILL: [(&str, &str); 3] = [
+    (".claude/skills/agui/SKILL.md", include_str!("../../../skills/agui/SKILL.md")),
+    (".claude/skills/agui/LAYOUT.md", include_str!("../../../skills/agui/LAYOUT.md")),
+    (".claude/skills/agui/IMAGES.md", include_str!("../../../skills/agui/IMAGES.md")),
+];
+
+const AGENTS: &str = "# AGUI project: notes for AI agents
+
+The screen is `ui.json`, written in AGUI: a JSON UI language that a compiler checks. It is not HTML, JSX or JavaScript.
+
+1. Before you write or change `ui.json`, read the AGUI guide: `.claude/skills/agui/SKILL.md` (layout: `LAYOUT.md`; pictures and designs: `IMAGES.md`, in the same folder).
+2. Use only the components in `registry/manifest.json` (the registry named in `agui.json`), with the props it lists.
+3. After every change run `agui check ui.json` and fix every error with its hint (`did you mean`, `allowed`). The path in the error (like `/root/children/3/name`) says where the mistake is.
+4. When the user is happy, `agui test` must pass: no errors, no warnings, and the first screen runs.
+
+`agui dev` shows the screen at http://localhost:4400 and updates it on every save. `agui build` writes the site to `dist/`.
+";
+
+// Claude Code reads CLAUDE.md in every session and Gemini CLI reads GEMINI.md; both import AGENTS.md, so the check loop
+// applies even when the skill is not loaded. The settings let Claude Code run the agui checks without asking each time.
+const CLAUDE_MD: &str = "@AGENTS.md\n";
+const GEMINI_MD: &str = "@./AGENTS.md\n";
+const CLAUDE_SETTINGS: &str = r#"{
+  "permissions": {
+    "allow": ["Bash(agui check:*)", "Bash(agui test:*)", "Bash(agui build:*)"]
+  }
+}
+"#;
 
 pub fn init(args: &[String]) -> Result<ExitCode, String> {
     let dir = args.first().filter(|a| !a.starts_with('-')).ok_or("usage: agui init <folder>")?;
@@ -59,11 +94,15 @@ pub fn init(args: &[String]) -> Result<ExitCode, String> {
         return Err(format!("{dir} already has an agui.json or ui.json: nothing was changed"));
     }
     std::fs::create_dir_all(root.join("registry")).map_err(|e| format!("cannot create {dir}: {e}"))?;
-    for (name, text) in [("ui.json", DOC), ("agui.json", CONFIG), ("README.md", README), ("registry/manifest.json", MANIFEST)] {
+    std::fs::create_dir_all(root.join(".claude/skills/agui")).map_err(|e| format!("cannot create {dir}: {e}"))?;
+    let files = [("ui.json", DOC), ("agui.json", CONFIG), ("README.md", README), ("registry/manifest.json", MANIFEST), ("AGENTS.md", AGENTS),
+        ("CLAUDE.md", CLAUDE_MD), ("GEMINI.md", GEMINI_MD), (".claude/settings.json", CLAUDE_SETTINGS)];
+    for (name, text) in files.into_iter().chain(SKILL) {
         std::fs::write(root.join(name), text).map_err(|e| format!("cannot write {name}: {e}"))?;
     }
     crate::banner::print();
-    eprintln!("  {} {dir}/ with ui.json, agui.json, registry/manifest.json and README.md\n", crate::banner::purple("Created"));
+    eprintln!("  {} {dir}/ with ui.json, agui.json, registry/manifest.json and README.md", crate::banner::purple("Created"));
+    eprintln!("  {} the AGUI skill (.claude/skills/agui) and AGENTS.md, CLAUDE.md, GEMINI.md: AI agents know AGUI from the first prompt\n", crate::banner::purple("Added  "));
     eprintln!("  Next:\n    cd {dir}\n    agui dev      {}\n", crate::banner::dim("then open the address it prints"));
     Ok(ExitCode::SUCCESS)
 }

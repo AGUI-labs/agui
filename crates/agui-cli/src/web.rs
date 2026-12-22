@@ -20,6 +20,13 @@ pub const ASSETS: &[(&str, &str, &[u8])] = &[
     // the look of the Native kit (registry minimal-ui), the components `agui init` starts with
     ("agui/logo.png", "image/png", include_bytes!("../../../docs/assets/agui-logo.png")),
     ("agui/native.css", "text/css", include_bytes!("../../../site/src/native.css")),
+    // the real solidUI components (registry solidui, what `agui init` starts with), bundled from the solidUI repo by tools/sync-site.ts,
+    // and the fonts their CSS asks for at /fonts
+    ("agui/kit/agui-kit.js", "text/javascript", include_bytes!("../../../site/kit/agui-kit.js")),
+    ("agui/kit/agui-kit.css", "text/css", include_bytes!("../../../site/kit/agui-kit.css")),
+    ("fonts/allo-variable-friendly-latin.woff2", "font/woff2", include_bytes!("../../../site/fonts/allo-variable-friendly-latin.woff2")),
+    ("fonts/allo-variable-friendly.woff2", "font/woff2", include_bytes!("../../../site/fonts/allo-variable-friendly.woff2")),
+    ("fonts/PaperMono-Variable.woff2", "font/woff2", include_bytes!("../../../site/fonts/PaperMono-Variable.woff2")),
 ];
 
 /// The page: mounts `artifact` (a file next to it) with the plain-DOM components of its registry. `dev` adds the part that asks the
@@ -28,18 +35,20 @@ pub fn page(artifact: &str, dev: bool) -> String {
     let dev_part = if dev { DEV_SCRIPT } else { "" };
     format!(
         r#"<!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-preset="ink" class="dark">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AGUI app</title>
-<link rel="stylesheet" href="./agui/native.css">
 <link rel="icon" href="./agui/logo.png">
 <style>
 :root[data-theme=dark]{{--n-bg:#0e0a0c;--n-fill:#1b1519;--n-line:#2e262b}}
-html,body{{background:#0e0a0c}}body{{padding:0}}
+:root{{--color-bg-base:#0e0a0c}}html,body{{background:#0e0a0c;margin:0}}body{{padding:0;color-scheme:dark}}
 #app{{max-width:520px;min-height:calc(100vh - 80px);margin:40px auto;padding:0 20px;display:flex;flex-direction:column;justify-content:center}}
-#app>[data-dir=column]{{align-items:center;text-align:center}}
-#app .figure img[src$="agui/logo.png"]{{width:96px;margin:0 auto 8px;border:0;border-radius:0}}
+#app>[data-dir=column],#app>div>.flex-col{{align-items:center}}
+#app>[data-dir=column] :is(h1,h2,p):not([class*=border] *,.card *),#app>div>.flex-col :is(h1,h2,p):not([class*=border] *){{text-align:center}}
+#app figure:has(img[src$="agui/logo.png"])>div{{border:0;background:none}}
+#app img[src$="agui/logo.png"]{{width:96px;height:auto;margin:0 auto 8px;border:0;border-radius:0;background:none}}
+#app h1.text-xl{{font-size:30px;line-height:1.2}}
 #app .figure figcaption:empty{{display:none}}
 #agui-note{{max-width:520px;margin:40px auto;padding:0 20px;color:var(--n-mut)}}
 </style>
@@ -47,18 +56,20 @@ html,body{{background:#0e0a0c}}body{{padding:0}}
 <body>
 <div id="app"></div>
 <script type="module">
-import {{ mount, minimalUi, solidUi }} from "./agui/index.mjs";
+import {{ mount, minimalUi }} from "./agui/index.mjs";
 const root = document.getElementById("app");
 let app;
+const css = (href) => document.querySelector(`link[href="${{href}}"]`) ? Promise.resolve() : new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.onload = l.onerror = ok; document.head.append(l); }});
 // shows the artifact; the components follow the registry it was built for
 async function show() {{
   const r = await fetch("./{artifact}", {{ cache: "no-store" }});
   if (!r.ok) return false;
   const artifact = await r.json();
   const reg = Object.keys(artifact.pins?.registry ?? {{}})[0];
-  const kit = reg === "minimal-ui" ? minimalUi : reg === "solidui" ? solidUi : null;
+  // solidui: the real solidUI components and their CSS; minimal-ui: the plain-DOM Native kit
+  const kit = reg === "solidui" ? (await css("./agui/kit/agui-kit.css"), (await import("./agui/kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("./agui/native.css"), minimalUi) : null;
   app?.dispose(); app = undefined; root.replaceChildren();
-  if (!kit) {{ root.textContent = `This page has components for the registries minimal-ui and solidui; the document uses "${{reg}}". Mount the artifact in your own app with that registry's components (see packages/web in the AGUI repository).`; return true; }}
+  if (!kit) {{ root.textContent = `This page has components for the registries solidui and minimal-ui; the document uses "${{reg}}". Mount the artifact in your own app with that registry's components (see packages/web in the AGUI repository).`; return true; }}
   app = await mount(root, artifact, kit);
   return true;
 }}

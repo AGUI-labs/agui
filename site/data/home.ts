@@ -142,28 +142,28 @@ ok: 6 nodes -> dist/ui.artifact.json (sha256:d87d56dc…)
   watching ui.json, registry/manifest.json: the page updates on every save` },
   { cmd: "agui check", title: "Find the mistake", href: "#/reference-diagnostics", text: "Check one document. Every error says where it is in the JSON and how to fix it, so an AI agent can correct itself.",
     out: `$ agui check bad.json
-error[UI2001]: Component 'Buton' is not in registry 'minimal-ui'
+error[UI2001]: Component 'Buton' is not in registry 'solidui'
   --> /root/children/3/name
   = did you mean "Button"?
 
 1 error(s). Nothing written.` },
   { cmd: "agui test", title: "Test it in CI", href: "#/reference-cli", text: "The document must compile with no errors and no warnings, and its first screen must run. Exit code 1 if not.",
     out: `$ agui test
-ok   ui.json compiles against minimal-ui@0.1.0: no errors, no warnings
-ok   ui.json runs: the first screen has 8 element(s)
+ok   ui.json compiles against solidui@0.7.0: no errors, no warnings
+ok   ui.json runs: the runtime built the first screen
 
 2 passed, 0 failed` },
   { cmd: "agui build", title: "Ship it", href: "#/reference-cli", text: "Write a dist/ folder with the page, the checked document and the runtime. Put it on any static web host.",
     out: `$ agui build
 ok: 6 nodes -> dist/ui.artifact.json (sha256:d87d56dc…)
-ok: built dist/ (12 files, 599 KB): index.html, ui.artifact.json and agui/ (the runtime).
+ok: built dist/ (17 files, 2981 KB): index.html, ui.artifact.json and agui/ (the runtime).
     Host the folder on any static server, for example: npx serve dist` },
-  { cmd: "agui ssr", title: "First screen as HTML", href: "#/reference-cli", text: "Run a built document once and write its first screen as HTML, so the page shows something before any script loads.",
-    out: `$ agui ssr dist/ui.artifact.json -o first.html
+  { cmd: "agui ssr", title: "First screen as HTML", href: "#/reference-cli", text: "Run a built document once and write its first screen as HTML, so the page shows something before any script loads. For now it works with the Native components (registry minimal-ui), not yet with solidUI.",
+    out: `$ agui ssr native.artifact.json -o first.html
 ok: 458 bytes of HTML -> first.html` },
   { cmd: "agui registry check", title: "Check your components", href: "#/registries", text: "Is your list of components something an AI can rely on? Wrong types, bad defaults and missing descriptions are reported.",
     out: `$ agui registry check registry/manifest.json
-minimal-ui@0.1.0: 29 component(s), 0 example(s) checked, 0 error(s), 0 warning(s)` },
+solidui@0.7.0: 86 component(s), 0 example(s) checked, 0 error(s), 0 warning(s)` },
 ];
 
 /** Where AGUI meets the AI the reader already uses. */

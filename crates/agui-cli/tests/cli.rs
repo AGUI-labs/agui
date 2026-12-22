@@ -208,7 +208,7 @@ fn test_passes_a_new_project_and_runs_its_first_screen() {
     let d = project("test-ok");
     let (code, out, err) = agui_in(&d, &["test"]);
     assert_eq!(code, 0, "{out}{err}");
-    assert!(out.contains("ok   ui.json compiles against minimal-ui@") && out.contains("ok   ui.json runs: the first screen has"), "{out}");
+    assert!(out.contains("ok   ui.json compiles against solidui@") && out.contains("ok   ui.json runs: the runtime built the first screen"), "{out}");
     assert!(err.contains("2 passed, 0 failed"), "{err}");
 }
 
@@ -235,13 +235,13 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
     let d = project("site");
     let (code, _, err) = agui_in(&d, &["build"]);
     assert_eq!(code, 0, "{err}");
-    for f in ["index.html", "ui.artifact.json", "agui/index.mjs", "agui/src/host.js", "agui/pkg-esm/agui_runtime.js", "agui/pkg-esm/agui_runtime_bg.wasm", "agui/native.css"] {
+    for f in ["index.html", "ui.artifact.json", "agui/index.mjs", "agui/src/host.js", "agui/pkg-esm/agui_runtime.js", "agui/pkg-esm/agui_runtime_bg.wasm", "agui/native.css", "agui/kit/agui-kit.js", "agui/kit/agui-kit.css", "fonts/PaperMono-Variable.woff2"] {
         assert!(d.join("dist").join(f).is_file(), "dist/{f} is missing");
     }
     let page = std::fs::read_to_string(d.join("dist/index.html")).unwrap();
     assert!(page.contains("./agui/index.mjs") && page.contains("./ui.artifact.json") && !page.contains("__agui/status"), "the built page has no dev part");
     let art: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("dist/ui.artifact.json")).unwrap()).unwrap();
-    assert!(art.pointer("/pins/registry/minimal-ui").is_some());
+    assert!(art.pointer("/pins/registry/solidui").is_some(), "a new project uses solidUI's design system");
     // the wasm in the site is the one in packages/web
     let wasm = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../packages/web/pkg-esm/agui_runtime_bg.wasm")).unwrap();
     assert_eq!(std::fs::read(d.join("dist/agui/pkg-esm/agui_runtime_bg.wasm")).unwrap(), wasm);
@@ -295,7 +295,8 @@ fn dev_serves_the_page_and_rebuilds_on_save() {
         assert!(log.contains(&format!("Local:    http://localhost:{port}/")), "{log}");
         let (status, page) = get(port, "/");
         assert!(status.contains("200") && page.contains("./agui/index.mjs") && page.contains("/__agui/status"), "{status}");
-        assert!(get(port, "/ui.artifact.json").1.contains("\"minimal-ui\""));
+        assert!(get(port, "/ui.artifact.json").1.contains("\"solidui\""));
+        assert!(get(port, "/agui/kit/agui-kit.js").0.contains("200") && get(port, "/fonts/allo-variable-friendly.woff2").0.contains("200"));
         assert!(get(port, "/agui/pkg-esm/agui_runtime_bg.wasm").0.contains("200"));
         assert!(get(port, "/agui.json").0.contains("404") && get(port, "/../ui.json").0.contains("404"));
         let v0: serde_json::Value = serde_json::from_str(&get(port, "/__agui/status").1).unwrap();

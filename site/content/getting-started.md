@@ -88,8 +88,13 @@ cd my-app
 |---|---|
 | `ui.json` | The screen: the AGUI logo, "Hello AGUI", one line on what to do next, and a button that counts. This is the AGUI document you edit |
 | `agui.json` | The settings: which document, which components, where the result goes, which servers it may call |
-| `registry/manifest.json` | The list of components the screen may use (the Native set). It has no code |
+| `registry/manifest.json` | The list of components the screen may use: solidUI's design system (86 components). It has no code; `agui dev` and `agui build` draw them with the real solidUI components |
 | `README.md` | These steps, for later |
+| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Notes for AI agents: read the AGUI guide, use only these components, run `agui check` after every change |
+| `.claude/skills/agui/` | The AGUI skill (the guide to the language). Claude Code finds it by itself; `AGENTS.md` points other agents to it |
+| `.claude/settings.json` | Lets Claude Code run `agui check`, `agui test` and `agui build` without asking each time |
+
+Open the folder in Claude Code, Codex, Cursor or Gemini CLI and ask for a change, like *"add a field for the user's name and greet them"*: the agent already knows AGUI and checks its own work.
 
 ## Step 3: Run it
 
@@ -120,7 +125,7 @@ Now change `"Hello AGUI"` in `ui.json` to something else and save. The page upda
 In `ui.json`, change `"Button"` to `"Buton"` and save. The terminal and the page both show the error (a warning that follows from it comes after):
 
 ```
-error[UI2001]: Component 'Buton' is not in registry 'minimal-ui'
+error[UI2001]: Component 'Buton' is not in registry 'solidui'
   --> /root/children/3/name
   = did you mean "Button"?
 ```
@@ -144,7 +149,7 @@ agui build    # writes dist/: index.html, the checked screen and the runtime
 npx serve dist      # or: bunx serve dist
 ```
 
-To use other components, change the registry in `agui.json` to another manifest file or an `https://` link. The dev page draws the Native set; to draw another set's components, show the screen in your own app as in *Show it in your own web page* below. Every option is in the [CLI reference](reference-cli.md).
+To use other components, change the registry in `agui.json` to another manifest file or an `https://` link. The dev page draws solidUI (registry `solidui`) and the Native set (registry `minimal-ui`); to draw another set's components, show the screen in your own app as in *Show it in your own web page* below. Every option is in the [CLI reference](reference-cli.md).
 
 ## Check one file
 

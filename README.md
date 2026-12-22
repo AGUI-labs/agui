@@ -133,7 +133,7 @@ agui dev
 Open **http://localhost:4400**. Change some text in `ui.json` and save: the page updates by itself. Make a mistake on purpose (write `Buton` instead of `Button`) and save: the error shows in the terminal **and** on the page:
 
 ```
-error[UI2001]: Component 'Buton' is not in registry 'minimal-ui'
+error[UI2001]: Component 'Buton' is not in registry 'solidui'
   --> /root/children/3/name
   = did you mean "Button"?
 ```
