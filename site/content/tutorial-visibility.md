@@ -71,4 +71,4 @@ The `Modal` component has its own boolean `open` prop, and a `close` event for t
 
 ## Next
 
-[Lists](/agui-docs/tutorial-lists) shows how to repeat part of the screen for every item of an array.
+[Lists](tutorial-lists.md) shows how to repeat part of the screen for every item of an array.

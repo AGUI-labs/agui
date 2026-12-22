@@ -93,7 +93,7 @@ A handler may list many actions. They run in order, and each sees what the ones 
 }
 ```
 
-All eight actions are in the [actions reference](/agui-docs/reference-actions).
+All eight actions are in the [actions reference](reference-actions.md).
 
 ## 4. Several values as one: an object
 
@@ -157,4 +157,4 @@ They are warnings, not errors: the document still runs, but it is probably not w
 
 ## Next
 
-[Functions](/agui-docs/tutorial-functions) computes values from state. [Show and hide](/agui-docs/tutorial-visibility) makes parts of the screen appear only when a condition is true. The [actions reference](/agui-docs/reference-actions) lists all eight actions.
+[Functions](tutorial-functions.md) computes values from state. [Show and hide](tutorial-visibility.md) makes parts of the screen appear only when a condition is true. The [actions reference](reference-actions.md) lists all eight actions.

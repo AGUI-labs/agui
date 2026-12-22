@@ -55,8 +55,8 @@ Some components hold children. `Card` and `Column` do. `Column` places its child
 
 The point of AGUI is that mistakes are cheap. Change `"Row"` to `"Rwo"`, then `"variant": "primary"` to `"variant": "big"`, then add a prop `"colour": "red"` to the Button. Each one gives a different error with a path and a fix.
 
-> A component only accepts the props its registry lists, with the types it lists. That is why an AI cannot invent `"colour"`. Open the page of any [component](/agui-docs/components) to see exactly what it accepts.
+> A component only accepts the props its registry lists, with the types it lists. That is why an AI cannot invent `"colour"`. Open the page of any [component](#/components) to see exactly what it accepts.
 
 ## Next
 
-[State and actions](/agui-docs/tutorial-state) makes the card react to clicks. Then [Functions](/agui-docs/tutorial-functions) and [Lists](/agui-docs/tutorial-lists).
+[State and actions](tutorial-state.md) makes the card react to clicks. Then [Functions](tutorial-functions.md) and [Lists](tutorial-lists.md).

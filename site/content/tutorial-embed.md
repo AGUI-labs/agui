@@ -58,7 +58,7 @@ Serve the folder over http (for example `npx serve .`). wasm does not load from 
 await mount(root, artifact, { ...solidUi, Rating: myRating });
 ```
 
-How to write one is in [Components: use and create](/agui-docs/tutorial-components).
+How to write one is in [Components: use and create](tutorial-components.md).
 
 ## 4. Check in the browser too
 
@@ -123,7 +123,7 @@ await mount(root, nextArtifact, myKit);
 - **Check before you mount.** Run `agui check` or `agui build` on the server or in CI, or use the compiler wasm in the browser. Never mount raw agent output.
 - **Pin the registry.** The artifact carries the registry version and hash.
 - **Inlining the artifact in HTML?** Escape `<` as `\u003c` so a string cannot close the script tag.
-- **In a Solid app with the solidUI kit,** server HTML is not available yet; pass the artifact with `getHydrationWriter()` and `takeHydrationValue()` around `<WasmAGUI/>`. See [Use AGUI with solidUI](#/solidui).
+- **In a Solid app with the solidUI kit,** server HTML is not available yet; pass the artifact with `getHydrationWriter()` and `takeHydrationValue()` around `<WasmAGUI/>`. See [Use AGUI with solidUI](solidui.md).
 
 ## What happens at runtime
 
@@ -131,4 +131,4 @@ The runtime keeps the state. When an event arrives, it runs the actions, marks t
 
 ## Next
 
-[Registries](/agui-docs/registries) shows how to publish and pin the registry your app uses. [Use AGUI with solidUI](/agui-docs/solidui) is a full worked example.
+[Registries](registries.md) shows how to publish and pin the registry your app uses. [Use AGUI with solidUI](solidui.md) is a full worked example.

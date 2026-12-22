@@ -42,7 +42,7 @@ The `semantics` line is for the agent: it says what the component is for. The co
 
 ## Step 2: The agent writes a document
 
-The agent receives the person's request, the registry, and a short instruction file called the [skill](/agui-docs/agent-skill). It answers with a document:
+The agent receives the person's request, the registry, and a short instruction file called the [skill](agent-skill.md). It answers with a document:
 
 ```agui-live title=pricing rows=26
 {
@@ -113,7 +113,7 @@ The **host** is the thin layer that listens. It turns those instructions into re
 
 - AGUI contains no buttons. The registry says a `Button` exists. Your host supplies the one that draws it.
 - The same document can run on plain DOM, on solidUI, or on your own React or Solid components. The agent never sees which.
-- See [Components: use and create](/agui-docs/tutorial-components).
+- See [Components: use and create](tutorial-components.md).
 
 ## Step 5: A click
 
@@ -128,10 +128,10 @@ Nothing was sent to a server, and no agent code ran. If the document had a `reso
 
 ## Words used on this page
 
-**Registry**, **document**, **artifact**, **runtime**, **host**, **binding**, **action**: all are defined in the [glossary](/agui-docs/glossary).
+**Registry**, **document**, **artifact**, **runtime**, **host**, **binding**, **action**: all are defined in the [glossary](glossary.md).
 
 ## Next
 
-- [Your first UI](/agui-docs/tutorial-first-ui) builds a document step by step.
-- [Registries](/agui-docs/registries) shows how to turn your own component library into a registry.
-- [Safety](/agui-docs/safety) lists what a document can and cannot do.
+- [Your first UI](tutorial-first-ui.md) builds a document step by step.
+- [Registries](registries.md) shows how to turn your own component library into a registry.
+- [Safety](safety.md) lists what a document can and cannot do.

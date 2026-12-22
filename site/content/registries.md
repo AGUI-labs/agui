@@ -78,7 +78,7 @@ The rules are numbered in `spec/registry-rules.md`: what a manifest must contain
 agui registry check my-ui/manifest.json --examples my-ui/examples.json
 ```
 
-`registry check` reports wrong types, bad defaults, enums that do not match, and children rules naming unknown components. With `--examples` every example must compile and every component must appear in at least one example. A registry that passes is something an agent can rely on. The manifest format and the rules that make one good for agents are in [Components: use and create](#/tutorial-components).
+`registry check` reports wrong types, bad defaults, enums that do not match, and children rules naming unknown components. With `--examples` every example must compile and every component must appear in at least one example. A registry that passes is something an agent can rely on. The manifest format and the rules that make one good for agents are in [Components: use and create](tutorial-components.md).
 
 ## 6. The browser compiler takes a manifest too
 
@@ -113,8 +113,8 @@ import { myComponents } from "./my-ui.js";      // { Button: ({props, emit}) => 
 await mount(document.getElementById("app"), artifact, myComponents);
 ```
 
-How to write one: [Components: use and create](#/tutorial-components) and [Run AGUI in your own app](#/tutorial-embed). The repository has a complete React example (`packages/web/examples/react`).
+How to write one: [Components: use and create](tutorial-components.md) and [Run AGUI in your own app](tutorial-embed.md). The repository has a complete React example (`packages/web/examples/react`).
 
 ## Next
 
-[Use AGUI with solidUI](/agui-docs/solidui) shows one registry from end to end. [Use AGUI with an AI agent](/agui-docs/ai-agents) shows how an agent reads it.
+[Use AGUI with solidUI](solidui.md) shows one registry from end to end. [Use AGUI with an AI agent](ai-agents.md) shows how an agent reads it.

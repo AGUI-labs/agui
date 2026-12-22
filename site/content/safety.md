@@ -51,4 +51,4 @@ In the repository's eval (`eval/README.md`), 8 risky prompts were given to two m
 
 ## Next
 
-[CLI reference](/agui-docs/reference-cli) has the flags for allowed hosts. [Error codes](/agui-docs/reference-diagnostics) lists the security errors (UI4xxx).
+[CLI reference](reference-cli.md) has the flags for allowed hosts. [Error codes](reference-diagnostics.md) lists the security errors (UI4xxx).

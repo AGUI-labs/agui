@@ -56,6 +56,7 @@ const steps: Step[] = [
   ["web: Navbar and Hero buttons are readable in any theme, preset and Box (browser)", ...node("packages/web/test-landing-buttons.mjs")],
   ["web: wasm compiler = CLI", ...node("packages/web/test-compiler.mjs")],
   ["skill: examples compile", ...node("tools/check-skill.ts")],
+  ["docs: home page examples compile, links between pages work on GitHub and the site", ...node("tools/check-docs.ts")],
   ["picture skill: every component it names exists", ...node("tools/check-image-skill.ts")],
   ["skill: registry skill", ...node("tools/check-registry-skill.ts")],
   ["schemas validate", ...node("tools/validate-schemas.ts")],

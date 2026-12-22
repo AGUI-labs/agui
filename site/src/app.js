@@ -579,45 +579,64 @@ function buildAi() {
   fresh.onclick = () => { current = null; fresh.hidden = true; ex.hidden = false; chat.replaceChildren(); status = notice; say("", ""); ta.placeholder = "Describe the screen you want, or attach a picture with +…"; body.innerHTML = noDoc; showPreview(null); showTab("prompt"); };
 }
 
-// ---- routing, crumbs, right rail ----
+// ---- routing: sections, crumbs, previous / next, right rail ----
+// Every page says which section it is in (data-sec). The home page and the playgrounds have none: they use the whole width.
+/** @type {Record<string, string>} */
+const SEC_LABEL = { start: "Get started", tutorials: "Tutorials", reference: "Reference", agents: "AI agents", components: "Components" };
+const DOC_SECS = ["start", "tutorials", "reference", "agents"];
 const links = $$(".nav a[data-v]");
-const order = /** @type {string[]} */ (links.filter((a) => !a.dataset.skip).map((a) => a.dataset.v));
+/** the reading order of the guides, across sections, for Previous and Next */
+const order = /** @type {string[]} */ (links.filter((a) => DOC_SECS.includes(a.dataset.sec || "")).map((a) => a.dataset.v));
+const allOrder = /** @type {string[]} */ (links.map((a) => a.dataset.v));
 const chevron = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>';
-const homeIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>';
+const titleOf = (/** @type {string} */ v) => /** @type {HTMLElement} */ (links.find((a) => a.dataset.v === v)).dataset.title || v;
+const firstOf = (/** @type {string} */ sec) => /** @type {HTMLElement} */ ($(`#tabrow a[data-tab="${sec}"]`)).getAttribute("href") || "#/";
 function route() {
   let v = location.hash.replace(/^#\/?/, "") || "overview";
   if (!$(`[data-page="${v}"]`)) v = "notfound";
   const page = $(`[data-page="${v}"]`);
   $$(".page").forEach((p) => p.classList.toggle("on", p === page));
-  links.forEach((a) => { const on = a.dataset.v === v; a.classList.toggle("on", on); if (on) { const dd = a.closest("details"); $$("details.acc>summary").forEach((sm) => sm.classList.toggle("on", !!dd && sm.parentElement === dd)); if (!dd) a.scrollIntoView({ block: "nearest" }); } });
+  const sec = page.dataset.sec || "", wide = !sec;
+  document.body.classList.toggle("wide", wide); document.body.classList.toggle("home-on", v === "overview"); document.body.dataset.sec = sec || "tools"; $("#nav").dataset.cur = sec || "tools";
+  $$("#tabrow a").forEach((a) => a.classList.toggle("on", a.dataset.tab === sec));
+  const top = DOC_SECS.includes(sec) ? "docs" : sec === "components" ? "components" : v;
+  $$(".tnav a").forEach((a) => a.classList.toggle("on", a.dataset.top === top));
+  links.forEach((a) => { const on = a.dataset.v === v; a.classList.toggle("on", on); if (on) { const dd = a.closest("details"); $$("details.acc>summary").forEach((sm) => sm.classList.toggle("on", !!dd && sm.parentElement === dd)); if (!dd && !wide) a.scrollIntoView({ block: "nearest" }); } });
   const title = page.dataset.title || "Not found", cat = page.dataset.cat;
-  $("#crumbs").innerHTML = `<a href="#/overview" aria-label="Overview">${homeIcon}</a>${cat ? chevron + `<span>${cat}</span>` : ""}${chevron}<b>${title}</b>`;
-  // previous / next in sidebar order
+  // crumbs: Section > (group) > Page
+  $("#crumbs").innerHTML = wide ? "" : `<a href="${firstOf(sec)}">${SEC_LABEL[sec]}</a>${cat && cat !== SEC_LABEL[sec] ? chevron + `<span>${cat}</span>` : ""}${chevron}<b>${title}</b>`;
+  // previous / next, in reading order (the guides only; component pages have their own arrows)
   const i = order.indexOf(v), pn = $("#pn"); pn.replaceChildren();
-  if (i >= 0 && v !== "overview") {
-    const mk = (/** @type {string} */ x, /** @type {string} */ lab) => { const a = el("a", "", lab); a.href = "#/" + x; return a; }, t = (/** @type {string} */ x) => /** @type {HTMLElement} */ (links.find((a) => a.dataset.v === x)).dataset.title;
-    const pv = order[i - 1], nx = order[i + 1];
-    pn.append(pv && pv !== "overview" ? mk(pv, "← " + t(pv)) : el("span"), nx ? mk(nx, t(nx) + " →") : el("span"));
+  if (i >= 0) {
+    const mk = (/** @type {string | undefined} */ x, /** @type {string} */ lab, /** @type {string} */ cls) => { if (!x) return el("span"); const a = el("a", cls); a.href = "#/" + x; a.append(el("small", "", lab), el("b", "", titleOf(x))); return a; };
+    pn.append(mk(order[i - 1], "Previous", "pv"), mk(order[i + 1], "Next", "nx"));
+  }
+  // edit on GitHub / read as Markdown
+  const pf = $("#pfoot"); pf.replaceChildren();
+  if (page.dataset.src) {
+    const a = el("a", "", "Edit this page on GitHub"); a.href = "https://github.com/AGUI-labs/agui/edit/main/" + page.dataset.src; a.target = "_blank"; a.rel = "noopener";
+    const m = el("a", "", "View as Markdown"); m.href = "docs/" + v + ".md"; m.target = "_blank";
+    pf.append(a, m);
   }
   // right rail: on this page + quick info
   const rail = $("#rail"); rail.replaceChildren();
   const heads = $$(".prose h2, .sech h2, h2.rh, .cat-grp.rh", page);
-  if (heads.length > 1) {
-    const h5 = el("h5", "", "On this page"); h5.append(el("span", "pill", String(heads.length))); rail.append(h5);
+  if (heads.length > 1 && !wide) {
+    const h5 = el("h5", "", "On this page"); rail.append(h5);
     const label = (/** @type {HTMLElement} */ h) => ([...h.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim() || h.querySelector("span")?.textContent || h.textContent).trim();
     heads.forEach((h, k) => { const a = el("a", h.tagName === "H3" ? "l3" : "", label(h)); if (h.dataset.count) a.append(el("span", "pill", h.dataset.count)); a.href = "javascript:void 0"; a.onclick = () => h.scrollIntoView({ behavior: "smooth", block: "start" }); if (k === 0) a.classList.add("on"); rail.append(a); });
   }
-  $("#fpath").textContent = page.dataset.path || ""; $("#fpath").hidden = !page.dataset.path;
   const pnb = $(".pnb", page);
   if (pnb && page.dataset.set) {
-    const mine = order.filter((x) => x.startsWith(`components/${page.dataset.set}/`)), k = mine.indexOf(v), arrow = (/** @type {string} */ d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${d}"/></svg>`;
+    const mine = allOrder.filter((x) => x.startsWith(`components/${page.dataset.set}/`)), k = mine.indexOf(v), arrow = (/** @type {string} */ d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${d}"/></svg>`;
     pnb.innerHTML = ""; const mk = (/** @type {string | undefined} */ x, /** @type {string} */ d, /** @type {string} */ lab) => { const b = el("a", "sq"); b.setAttribute("aria-label", lab); b.innerHTML = arrow(d); if (x) b.href = "#/" + x; else b.classList.add("off"); pnb.append(b); };
     mk(mine[k - 1], "m15 18-6-6 6-6", "Previous component"); mk(mine[k + 1], "m9 18 6-6-6-6", "Next component");
   }
   const qi = $(".railx", page); if (qi) { const d = el("div", "qi"); d.innerHTML = qi.innerHTML; rail.append(d); }
   $("#app").classList.remove("open");
   $("#scroll").scrollTo(0, 0);
-  document.title = title + " | AGUI";
+  document.title = v === "overview" ? title : title + " | AGUI";
+  if (v === "overview") startHeroDemo();
   if (v === "playground" && !pgStarted) { pgStarted = true; buildPlayground(); }
   document.body.classList.toggle("ai-on", v === "ai");
   if (v === "ai" && !aiStarted) { aiStarted = true; buildAi(); }
@@ -628,22 +647,72 @@ addEventListener("hashchange", route);
 $("#scroll").addEventListener("scroll", () => {
   const page = $(".page.on"); if (!page) return;
   const heads = $$(".prose h2, .sech h2, h2.rh, .cat-grp.rh", page), rl = $$("#rail a"); if (!rl.length) return;
-  let cur = 0; heads.forEach((h, k) => { if (h.getBoundingClientRect().top < 140) cur = k; });
+  let cur = 0; heads.forEach((h, k) => { if (h.getBoundingClientRect().top < 160) cur = k; });
   rl.forEach((a, k) => a.classList.toggle("on", k === cur));
 }, { passive: true });
+
+// ---- home page: install boxes and the write / check / run demo ----
+$$(".inst").forEach((box) => {
+  const tabs = $$(".inst-tabs button", box), pres = $$("pre[data-os]", box), copy = $(".inst-copy", box);
+  tabs.forEach((b) => (b.onclick = () => { tabs.forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", String(x === b)); }); pres.forEach((p) => (p.hidden = p.dataset.os !== b.dataset.os)); }));
+  copy.onclick = async () => {
+    const pre = pres.find((p) => !p.hidden), text = (pre?.textContent || "").split("\n").map((l) => l.replace(/^[$>] /, "")).join("\n");
+    try { await navigator.clipboard.writeText(text); copy.classList.add("done"); } catch { copy.classList.add("fail"); }
+    setTimeout(() => copy.classList.remove("done", "fail"), 1400);
+  };
+});
+let heroStarted = false;
+function startHeroDemo() {
+  const box = $("#hero-demo"); if (heroStarted || !box) return; heroStarted = true;
+  const tabs = $$(".demo-tabs button", box), panes = $$(".demo-pane", box);
+  /** @type {Frame | undefined} */
+  let frame;
+  let checked = false;
+  const show = async (/** @type {string} */ step) => {
+    tabs.forEach((b) => { b.classList.toggle("on", b.dataset.step === step); b.setAttribute("aria-selected", String(b.dataset.step === step)); });
+    panes.forEach((p) => (p.hidden = p.dataset.step !== step));
+    if (step === "check" && !checked) {
+      checked = true; const into = $(".demo-diag", box); into.textContent = "Checking…";
+      const r = await compile(SITE.hero.typo, "solidui"); const v = el("div", "verdict " + (r.ok ? "ok" : "bad"), verdictText(r)), list = el("div", "diags"); renderReport(r, list); into.replaceChildren(v, list);
+    }
+    if (step === "run" && !frame) {
+      const slot = $(".demo-run", box); const r = await compile(SITE.hero.code, "solidui");
+      if (r.ok && r.artifact) { frame = makeFrame(ALL_MOCKS, false, "solidui", true); slot.append(frame.el); frame.run(r.artifact); } else renderReport(r, slot);
+    }
+  };
+  tabs.forEach((b) => (b.onclick = () => show(/** @type {string} */ (b.dataset.step))));
+}
 route();
 
-// ---- search + filters ----
-const search = /** @type {HTMLInputElement} */ ($("#q"));
+// ---- search: a list of matching pages and components under the box ----
+const search = /** @type {HTMLInputElement} */ ($("#q")), qres = $("#qres");
+const pool = $$(".nav a[data-q]").filter((a, k, all) => all.findIndex((b) => b.dataset.v === a.dataset.v) === k);
+/** @type {HTMLAnchorElement[]} */
+let hits = [];
+let pick = 0;
+const kindOf = (/** @type {HTMLElement} */ a) => a.dataset.sec ? (a.dataset.sec === "tools" ? "AGUI" : SEC_LABEL[a.dataset.sec]) : a.dataset.grp === "native" ? "Native component" : "solidUI component";
+const closeSearch = () => { qres.hidden = true; search.setAttribute("aria-expanded", "false"); };
+const paint = () => hits.forEach((h, k) => { h.classList.toggle("on", k === pick); h.setAttribute("aria-selected", String(k === pick)); });
 search.addEventListener("input", () => {
   const q = search.value.trim().toLowerCase();
-  $$(".nav a[data-q]").forEach((a) => a.classList.toggle("hide", !!q && !/** @type {string} */ (a.dataset.q).includes(q)));
-  $("#nav").classList.toggle("searching", !!q); /** @type {HTMLDetailsElement[]} */ ($$("details.acc")).forEach((d) => (d.open = !!q));
-  $$(".nav .sec").forEach((h) => { const own = h.dataset.grp; const any = $$(`.nav a[data-grp="${own}"]:not(.hide)`).length; h.classList.toggle("hide", !!q && !any && own !== "registry"); });
-  $$(".nav .cat").forEach((h) => { let n = h.nextElementSibling, any = false; while (n && !n.classList.contains("cat")) { if (n.matches("a:not(.hide)")) any = true; n = n.nextElementSibling; } h.classList.toggle("hide", !!q && !any); });
+  if (!q) { closeSearch(); return; }
+  const found = pool.filter((a) => /** @type {string} */ (a.dataset.q).includes(q));
+  found.sort((a, b) => Number(!(a.dataset.title || "").toLowerCase().startsWith(q)) - Number(!(b.dataset.title || "").toLowerCase().startsWith(q)));
+  hits = found.slice(0, 10).map((a) => { const r = el("a", "qhit"); r.href = /** @type {string} */ (a.getAttribute("href")); r.setAttribute("role", "option"); r.append(el("span", "", a.dataset.title || ""), el("small", "", kindOf(a))); r.onclick = () => { search.value = ""; closeSearch(); search.blur(); }; return r; });
+  pick = 0; qres.replaceChildren(...(hits.length ? hits : [el("div", "qnone", "Nothing found for “" + search.value.trim() + "”")])); paint();
+  qres.hidden = false; search.setAttribute("aria-expanded", "true");
 });
-search.addEventListener("keydown", (e) => { if (e.key === "Enter") { const a = $(".nav a[data-q]:not(.hide)"); if (a) { location.hash = /** @type {string} */ (a.getAttribute("href")); search.blur(); } } });
-addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); search.focus(); search.select(); } });
+search.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (hits.length) { pick = (pick + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; paint(); hits[pick].scrollIntoView({ block: "nearest" }); } }
+  else if (e.key === "Enter") { const h = hits[pick]; if (h && !qres.hidden) { location.hash = /** @type {string} */ (h.getAttribute("href")); search.value = ""; closeSearch(); search.blur(); } }
+  else if (e.key === "Escape") { search.value = ""; closeSearch(); search.blur(); }
+});
+search.addEventListener("focus", () => { if (search.value.trim()) search.dispatchEvent(new Event("input")); });
+document.addEventListener("click", (e) => { if (!(/** @type {Element} */ (e.target)).closest(".tsearch")) closeSearch(); });
+addEventListener("keydown", (e) => {
+  const typing = /** @type {Element | null} */ (document.activeElement)?.matches("input, textarea, select, [contenteditable]");
+  if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey)) { e.preventDefault(); search.focus(); search.select(); }
+});
 $$("[data-filter]").forEach((inp) => inp.addEventListener("input", () => { const q = /** @type {HTMLInputElement} */ (inp).value.trim().toLowerCase(); $$(".page.on .card[data-q], .page.on .cat-wrap[data-q]").forEach((c) => c.classList.toggle("hide", !!q && !/** @type {string} */ (c.dataset.q).includes(q))); }));
 
 // ---- chrome ----
@@ -651,8 +720,6 @@ const root = document.documentElement;
 const saved = (() => { try { return localStorage.getItem("agui-theme"); } catch { return null; } })();
 root.dataset.theme = saved || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); root.dataset.preset = "ink";
 $("#theme").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("agui-theme", root.dataset.theme); } catch {} frames.forEach((f) => f.theme()); };
-$("#toggle").onclick = () => $("#app").classList.toggle("collapsed");
-$("#reopen").onclick = () => $("#app").classList.remove("collapsed");
 $("#menu").onclick = () => $("#app").classList.toggle("open");
 $(".scrim").onclick = () => $("#app").classList.remove("open");
 document.addEventListener("click", (e) => { const ib = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest(".imp-copy")); if (ib) { navigator.clipboard?.writeText(/** @type {string} */ (ib.dataset.copy)); ib.classList.add("done"); setTimeout(() => ib.classList.remove("done"), 1200); } });

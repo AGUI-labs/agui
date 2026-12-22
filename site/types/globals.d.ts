@@ -16,6 +16,8 @@ declare global {
       samples: { reg: string; name: string; code: string }[];
       /** Mock API answers by name, for previews that fetch. */
       mocks: Record<string, Record<string, unknown>>;
+      /** The home page's demo: the document, and the same one with a typo. */
+      hero: { code: string; typo: string };
     };
   }
 }

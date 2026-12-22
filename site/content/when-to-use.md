@@ -23,7 +23,7 @@ The trade-off: the agent can only build what your registry lists. If a component
 ## When is something else better?
 
 - **You want the agent to ship a whole custom web app**, with its own code and styling. AGUI is the opposite: no code, only your components.
-- **You need a UI streamed in small pieces over a live connection.** AGUI checks one whole document today. A message protocol with streaming and updates is on the [roadmap](/agui-docs/roadmap).
+- **You need a UI streamed in small pieces over a live connection.** AGUI checks one whole document today. A message protocol with streaming and updates is on the [roadmap](roadmap.md).
 - **You need native mobile screens now.** AGUI draws on the web today. Its runtime is Rust compiled to WebAssembly, so other hosts are possible, but none are built yet.
 
 ## How does AGUI compare?
@@ -55,10 +55,10 @@ json-render also builds UI from JSON against a developer-defined catalog, with m
 
 ## Can I start without deciding?
 
-Yes. The [playground](#/playground) needs nothing installed, and [Get started](/agui-docs/getting-started) takes about ten minutes. An AGUI document is plain JSON, so nothing you write there is locked in.
+Yes. The [playground](#/playground) needs nothing installed, and [Get started](getting-started.md) takes about ten minutes. An AGUI document is plain JSON, so nothing you write there is locked in.
 
 ## Next
 
-- [Get started](/agui-docs/getting-started)
-- [How AGUI works](/agui-docs/concepts)
-- [Safety](/agui-docs/safety): exactly what a document can and cannot do
+- [Get started](getting-started.md)
+- [How AGUI works](concepts.md)
+- [Safety](safety.md): exactly what a document can and cannot do

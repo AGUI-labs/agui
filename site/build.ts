@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { highlight } from "./src/hl.js";
+import { HERO, HERO_TYPO, FEATURES, REGISTRY_ERROR, COMMANDS, AGENTS, STATS, COMPARE } from "./data/home.ts";
 
 // ---- what the build reads: the registry manifests, the galleries and solidUI's component catalog ----
 type PropSpec = { type?: string; enum?: unknown[]; required?: boolean; default?: unknown; description?: string };
@@ -42,7 +43,10 @@ MOCKS.lists = lists.mocks ?? {};
 // requests that send data are keyed "METHOD url" (the preview answers the demo; a real host talks to a real server)
 MOCKS.send = { "POST https://api.example.com/login": { delayMs: 600, body: { data: { token: "demo-token-123" } } }, "POST https://api.example.com/subscribe": { delayMs: 500, body: { ok: true } } };
 
+// Pages link to each other as files (tutorial-state.md), so the same link works on GitHub and here, where it becomes a #/route.
 const link = (l: string, h: string) => {
+  const file = h.match(/^([\w-]+)\.md(#[\w-]+)?$/);
+  if (file) return `<a href="#/${file[1]}">${l}</a>`;
   const comp = h.match(/^\/agui-docs\/components\/(\w+)$/), page = h.match(/^\/agui-docs\/([\w-]+)$/);
   if (comp) return `<a href="#/components/solidui/${comp[1]}">${l}</a>`;
   if (page) return `<a href="#/${page[1]}">${l}</a>`;
@@ -151,46 +155,91 @@ const I: Record<string, string> = {
   chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', sidebar: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
 };
 const ic = (n: string, s = 15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
-const GHUE: Record<string, string> = { "Start here": "green", Tutorials: "blue", Reference: "amber", "For AI agents": "violet" };
+const COPY_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const CHUE = ["blue", "teal", "rose", "violet", "amber", "green", "violet", "teal", "rose", "blue"];
-const GICON: Record<string, string> = { "Start here": "home", Tutorials: "book", Reference: "list", "For AI agents": "bot" };
+// The docs are split in sections, like tabs: the row under the top bar picks one, and the sidebar lists only that section's pages.
+const SECTIONS: { key: string; label: string; icon: string; groups: string[] }[] = [
+  { key: "start", label: "Get started", icon: "home", groups: ["Start here"] },
+  { key: "tutorials", label: "Tutorials", icon: "book", groups: ["Tutorials"] },
+  { key: "reference", label: "Reference", icon: "list", groups: ["Reference"] },
+  { key: "agents", label: "AI agents", icon: "bot", groups: ["For AI agents"] },
+  { key: "components", label: "Components", icon: "grid", groups: [] },
+];
+const SEC_OF: Record<string, string> = Object.fromEntries(SECTIONS.flatMap((s) => s.groups.map((g) => [g, s.key])));
+const SEC_LABEL: Record<string, string> = Object.fromEntries(SECTIONS.map((s) => [s.key, s.label]));
 
 let nav = "", html = "";
 const q = (...a: string[]) => esc(a.join(" ").toLowerCase());
 const navLink = (href: string, v: string, title: string, icon: string | null, pill: string | number | null, extra = "", tone = "") => `<a href="${href}" data-v="${v}" data-title="${esc(title)}" data-q="${q(title)}" ${extra}>${icon ? ic(icon, 17) : ""}<span class="t">${esc(title)}</span>${pill != null ? `<span class="pill ${tone}">${pill}</span>` : ""}</a>`;
 const nComp = nSolid + nNative;
-const nGuides = pages.length;
 
-nav += navLink("#/overview", "overview", "Overview", "home", nComp + nGuides);
-nav += navLink("#/playground", "playground", "Playground", "play", "Lab", "", "amber");
-nav += navLink("#/ai", "ai", "AI Playground", "bot", "AI", "", "amber");
-nav += navLink("#/components", "components", "Native vs solidUI", "grid", "2", "", "green");
-nav += navLink("#/benchmarks", "benchmarks", "Benchmarks", "chart", "Data", "", "teal");
-nav += `<div class="sec" data-grp="registry"><span>Component registry</span><span class="pill">2</span></div>@@ACC@@`;
+// the home page and the two playgrounds have no sidebar: their links are here for search and the phone menu
+nav += `<div class="sec" data-sec="tools"><span>AGUI</span></div>`;
+nav += navLink("#/", "overview", "Home", "home", null, 'data-sec="tools"');
+nav += navLink("#/playground", "playground", "Playground", "play", null, 'data-sec="tools"');
+nav += navLink("#/ai", "ai", "AI Playground", "bot", null, 'data-sec="tools"');
+for (const s of SECTIONS.filter((x) => x.groups.length)) {
+  for (const g of s.groups) {
+    nav += `<div class="sec" data-sec="${s.key}"><span>${g}</span></div>`;
+    for (const p of pages.filter((x) => x.group === g)) nav += navLink(`#/${p.slug}`, p.slug, p.title, null, null, `data-grp="${g}" data-sec="${s.key}"`);
+  }
+  if (s.key === "start") nav += navLink("#/benchmarks", "benchmarks", "Benchmarks", null, null, 'data-sec="start"');
+}
+nav += `<div class="sec" data-sec="components"><span>Components</span></div>`;
+nav += navLink("#/components", "components", "Native vs solidUI", null, null, 'data-sec="components"');
+nav += `@@ACC@@`;
 let navAcc = "";
-for (const g of groups) {
-  const ps = pages.filter((x) => x.group === g);
-  nav += `<div class="sec" data-hue="${GHUE[g]}" data-grp="${g}"><span>${g}</span><span class="pill">${ps.length}</span></div>`;
-  for (const p of ps) nav += navLink(`#/${p.slug}`, p.slug, p.title, null, null, `data-grp="${g}"`);
-}
+const firstOf = (key: string) => key === "components" ? "components" : pages.find((p) => SEC_OF[p.group] === key)!.slug;
+const tabrow = SECTIONS.map((s) => `<a href="#/${firstOf(s.key)}" data-tab="${s.key}">${ic(s.icon, 15)}<span>${s.label}</span></a>`).join("");
 
-// overview (home)
-const cardPage = (p: Page) => `<a class="card" data-hue="${GHUE[p.group]}" href="#/${p.slug}" data-q="${q(p.title, p.desc)}"><div class="h"><b>${esc(p.title)}</b><span class="pill">guide</span></div><p>${esc(p.desc)}</p><span class="p">#/${p.slug} →</span></a>`;
-let ov = `<section class="page" data-page="overview" data-title="Overview"><div class="ph"><div class="row"><div><div class="stats">${nComp} components · 2 component sets · ${nGuides} guides · 17 functions · 8 actions</div><h1>AGUI</h1><p class="d">A JSON UI language that AI agents write, a Rust compiler that checks it and explains every mistake, and a Rust runtime that runs it, in your own components. Documentation, every component with live preview, and a playground.</p></div><input class="filter" data-filter placeholder="Filter guides and components…" aria-label="Filter"></div></div>`;
-for (const g of groups) { const ps = pages.filter((x) => x.group === g); ov += `<div class="sech"><h2>${g}</h2><span>${ps.length}</span></div><div class="grid-c">${ps.map(cardPage).join("")}</div>`; }
-for (const r of Object.values(REGS)) {
-  const es = ENTRIES[r.key];
-  ov += `<div class="sech"><h2>${r.label} components <span class="chip ${r.key}">${r.registry}</span></h2><span>${es.length}</span></div><div class="grid-c">${es.map((e) => `<a class="card" data-hue="${CHUE[CATS.indexOf(e.cat)]}" href="#/components/${r.key}/${e.key}" data-q="${q(e.name, e.cd?.summary ?? "", e.cat, r.label)}"><div class="h"><b>${esc(e.name)}</b><span class="pill">${e.agui ? "live" : "docs"}</span></div><p>${esc(e.cd?.summary ?? r.manifest[e.agui as string]?.semantics ?? "")}</p><span class="p">${esc(e.cat)} →</span></a>`).join("")}</div>`;
-}
-html += ov + "</section>";
+// ---- the home page ----
+const installBox = (id: string) => `<div class="inst" data-inst="${id}"><div class="inst-code"><pre data-os="unix"><span class="pr">$</span> curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+<span class="pr">$</span> cargo install --git https://github.com/AGUI-labs/agui agui-cli</pre><pre data-os="win" hidden><span class="pr">&gt;</span> winget install Rustlang.Rustup
+<span class="pr">&gt;</span> cargo install --git https://github.com/AGUI-labs/agui agui-cli</pre><button class="inst-copy" type="button" aria-label="Copy the install commands">${COPY_ICON}</button></div>
+<div class="inst-foot"><div class="inst-tabs" role="tablist"><button type="button" class="on" data-os="unix" role="tab" aria-selected="true">macOS &amp; Linux</button><button type="button" data-os="win" role="tab" aria-selected="false">Windows</button></div><span>Installs Rust, then the <code>agui</code> command</span></div></div>`;
+const featureCode = (f: (typeof FEATURES)[number]) => f.ok === false ? `<pre class="term">${esc(REGISTRY_ERROR).replace(/^(\$ .*)$/m, '<span class="pr">$1</span>').replace(/(error\[UI2001\])/, '<span class="err">$1</span>')}</pre>` : `<pre><code>${highlight(f.code, "json")}</code></pre>`;
+const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const home = `<section class="page home" data-page="overview" data-title="AGUI: let AI build screens, safely">
+<div class="hero"><div class="hero-l">
+<a class="eyebrow" href="#/roadmap"><b>v0.1</b> Early release: the language, compiler and runtime work today ${ARROW}</a>
+<h1>AI writes the screen.<br>AGUI <em>checks</em> it.<br>Your app shows it.</h1>
+<p class="lead">AGUI is a small JSON language for user interfaces. An AI agent writes a screen as JSON. The AGUI compiler checks it and says exactly what to fix. Then your app draws it with your own components, and no code from the AI ever runs.</p>
+${installBox("hero")}
+<div class="cta"><a class="btn-p" href="#/getting-started">Quickstart ${ARROW}</a><a class="btn-s" href="#/introduction">Read the docs</a></div>
+</div>
+<div class="hero-r"><div class="demo" id="hero-demo"><div class="demo-tabs" role="tablist"><button type="button" class="on" data-step="write" role="tab" aria-selected="true"><i>1</i>Write</button><button type="button" data-step="check" role="tab" aria-selected="false"><i>2</i>Check</button><button type="button" data-step="run" role="tab" aria-selected="false"><i>3</i>Run</button></div>
+<div class="demo-pane" data-step="write"><p class="demo-cap">An AI agent writes the screen as JSON: a card, a number and a button.</p><pre><code>${highlight(HERO, "json")}</code></pre></div>
+<div class="demo-pane" data-step="check" hidden><p class="demo-cap">The AI misspelled one word (<code>primry</code>). The compiler stops the screen before it runs, says where the mistake is, and suggests the fix.</p><div class="demo-diag"></div></div>
+<div class="demo-pane" data-step="run" hidden><p class="demo-cap">The checked screen runs in the page with real components. Press the button.</p><div class="demo-run"></div></div>
+<div class="demo-foot">This is the real AGUI compiler and runtime, running in your browser.</div></div></div>
+</div>
+<div class="band"><div class="band-h"><h2>One tool. Four commands.</h2><p>The <code>agui</code> command makes a project, runs it, tests it and builds it. There is nothing else to set up.</p></div>
+<div class="cmds">${COMMANDS.map((c) => `<div class="cmd"><h3><code>${c.cmd}</code></h3><p>${esc(c.text)}</p><pre>${c.lines.map((l) => `<span class="pr">$</span> ${esc(l)}`).join("\n")}</pre></div>`).join("")}</div>
+<a class="more" href="#/reference-cli">Every command and option ${ARROW}</a></div>
+<div class="band"><div class="band-h"><h2>A screen is data, not code.</h2><p>Still, it can remember values, react to clicks, show lists, load data and check forms. Each example below is a whole screen.</p></div>
+<div class="feats">${FEATURES.map((f) => `<div class="feat"><div class="feat-t"><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p><a href="${f.href}">Learn how ${ARROW}</a></div><div class="feat-c"><div class="fname">${esc(f.file)}</div>${featureCode(f)}</div></div>`).join("")}</div></div>
+<div class="band"><div class="band-h"><h2>Works with the AI you already use.</h2><p>Any model that can write JSON can write AGUI. The agent reads one skill file, and the compiler tells it how to fix its mistakes.</p></div>
+<div class="agents">${AGENTS.map((a) => `<a class="agent" href="${a.href}"><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p><span>${esc(a.cta)} ${ARROW}</span></a>`).join("")}</div></div>
+<div class="band"><div class="band-h"><h2>Tested with real AI models.</h2><p>The same tasks, written once as AGUI and once as HTML. Every number comes from a script in this repository.</p></div>
+<div class="stats4">${STATS.map((s) => `<div class="stat"><b>${s.value}</b><span>${esc(s.label)}</span><small>${esc(s.note)}</small></div>`).join("")}</div>
+<a class="more" href="#/benchmarks">How we measured, and where AGUI is not better ${ARROW}</a></div>
+<div class="band"><div class="band-h"><h2>What changes when the AI writes AGUI.</h2><p>Instead of asking the AI for React or HTML code.</p></div>
+<div class="tw cmp"><table><thead><tr><th></th><th>AI writes HTML or React</th><th>AI writes AGUI</th></tr></thead><tbody>${COMPARE.map(([a, b, c]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join("")}</tbody></table></div>
+<a class="more" href="#/when-to-use">When AGUI is a good fit, and when it is not ${ARROW}</a></div>
+<div class="band end"><div class="band-h"><h2>Make your first screen in five minutes.</h2><p>Install Rust and the <code>agui</code> command, then run <code>agui init my-app</code>.</p></div>
+${installBox("end")}
+<div class="cta"><a class="btn-p" href="#/getting-started">Quickstart ${ARROW}</a><a class="btn-s" href="#/playground">Try it in the browser</a></div></div>
+</section>`;
+html += home;
 
 for (const g of groups) for (const p of pages.filter((x) => x.group === g)) {
-  html += `<section class="page" data-page="${p.slug}" data-cat="${g}" data-title="${esc(p.title)}"><div class="ph"><div class="stats" data-hue="${GHUE[g]}">${g}</div><h1>${esc(p.title)}</h1><p class="d">${esc(p.desc)}</p></div><div class="prose">${md(p.body)}</div></section>`;
+  const src = p.slug === "agent-skill" ? "skills/agui/SKILL.md" : `site/content/${p.slug}.md`;
+  html += `<section class="page doc" data-page="${p.slug}" data-cat="${SEC_LABEL[SEC_OF[g]]}" data-sec="${SEC_OF[g]}" data-title="${esc(p.title)}" data-src="${src}"><div class="ph"><h1>${esc(p.title)}</h1><p class="d">${esc(p.desc)}</p></div><div class="prose">${md(p.body)}</div></section>`;
 }
 // ---- benchmarks (numbers measured in this repo; sources are named on the page) ----
 const bars = (rows: Bar[], unit: string, note?: string, hi = false) => { const max = Math.max(...rows.flatMap((r) => [r.a, r.b])); return `<div class="bench"><h3 class="bh">${rows[0].title}</h3>${note ? `<p class="muted bn">${note}</p>` : ""}${rows.map((r) => `<div class="brow"><div class="bl">${r.label}</div><div class="bb"><div class="bt"><i class="bar a ${(hi ? r.a >= r.b : r.a <= r.b) ? "win" : ""}" style="width:${(r.a / max * 100).toFixed(1)}%"></i><span>${r.fa ?? r.a} ${unit}</span></div><div class="bt"><i class="bar b ${(hi ? r.b > r.a : r.b < r.a) ? "win" : ""}" style="width:${(r.b / max * 100).toFixed(1)}%"></i><span>${r.fb ?? r.b} ${unit}</span></div></div></div>`).join("")}</div>`; };
 const legend = (a: string, b: string) => `<div class="blegend"><span><i class="bar a"></i>${a}</span><span><i class="bar b"></i>${b}</span><span class="muted">Shorter bar = better (less)</span></div>`;
-const bp = `<section class="page" data-page="benchmarks" data-cat="Start here" data-title="Benchmarks" data-path="eval/README.md · tools/bench-runtime.ts"><div class="ph"><div class="stats">measured in this repository</div><h1>Benchmarks</h1><p class="d">Does AGUI really save tokens, time and money? And how does the runtime behave in the browser? Every number on this page was measured by a script in this repository. Where AGUI is not better, this page says so.</p></div>
+const bp = `<section class="page" data-page="benchmarks" data-cat="Get started" data-sec="start" data-title="Benchmarks" data-path="eval/README.md · tools/bench-runtime.ts"><div class="ph"><div class="stats">measured in this repository</div><h1>Benchmarks</h1><p class="d">Does AGUI really save tokens, time and money? And how does the runtime behave in the browser? Every number on this page was measured by a script in this repository. Where AGUI is not better, this page says so.</p></div>
 <div class="prose"><h2 class="rh">In plain words</h2>
 <ul><li><b>Tokens</b> are the pieces of text an AI model reads and writes. You pay for them, and writing them takes time. Fewer tokens means a cheaper and faster answer.</li><li><b>Speed</b> here is how long the browser takes to build a screen and to react to a click. It is measured in milliseconds (1 ms = a thousandth of a second).</li><li><b>Memory</b> is how much of the browser's JavaScript heap the screen uses, in MB.</li></ul>
 <aside class="note" data-hue="green"><b>Short answer.</b> AGUI clearly wins on what an AI agent pays: about <b>half the output tokens</b>, about a third lower cost and about 30% less waiting, with every screen checked by the compiler. The browser runtime is in the <b>same range as a plain JavaScript renderer</b>: a little faster to start, a little slower on huge bursts, and it uses more memory. AGUI does not claim to be a faster UI engine than React or Solid, and no benchmark here compares against them.</aside></div>
@@ -231,7 +280,7 @@ html += `<section class="page" data-page="playground" data-title="Playground"><d
 
 html += `<section class="page" data-page="ai" data-title="AI Playground"><div class="ph"><div class="stats">prompt in, AGUI JSON and a live UI out</div><h1>AI Playground</h1><p class="d">Describe a screen in words. A model writes the AGUI JSON, the real compiler checks it, and when it finds a mistake the model gets the errors and fixes its own document. You get the preview and the JSON.</p></div><div id="ai-host"></div></section>`;
 
-html += `<section class="page" data-page="components" data-cat="Components" data-title="Native vs solidUI"><div class="ph"><div class="stats">2 component sets</div><h1>Native vs solidUI</h1><p class="d">AGUI ships two component sets. A document is written for one of them, and the compiler checks it against that set. Pick the one that matches the look you want.</p></div><div class="gap">
+html += `<section class="page" data-page="components" data-cat="Components" data-sec="components" data-title="Native vs solidUI"><div class="ph"><div class="stats">2 component sets</div><h1>Native vs solidUI</h1><p class="d">AGUI ships two component sets. A document is written for one of them, and the compiler checks it against that set. Pick the one that matches the look you want.</p></div><div class="gap">
 <div class="two">${Object.values(REGS).map((r) => `<a class="setcard" href="#/components/${r.key}"><span class="chip ${r.key}">${r.label}</span><b>${ENTRIES[r.key].length} components</b><p>${esc(r.blurb)}</p><div class="mini">${ENTRIES[r.key].slice(0, 14).map((e) => `<code>${e.name}</code>`).join(" ")} …</div></a>`).join("")}</div>
 <div class="prose"><h2>How they differ</h2><div class="tw"><table><thead><tr><th></th><th>Native (<code>minimal-ui</code>)</th><th>solidUI (<code>solidui</code>)</th></tr></thead><tbody>
 <tr><td>Components listed</td><td>${nNative}, all drawn live</td><td>${nSolid}, the whole solidUI library; ${REGS.solidui.gallery.items.length} of them drawn live through AGUI</td></tr>
@@ -249,9 +298,9 @@ const LIVE_SITE = "https://solid-ui-eta.vercel.app/components/";
 
 for (const r of Object.values(REGS)) {
   const es = ENTRIES[r.key];
-  navAcc += `<details class="acc" data-set="${r.key}"><summary><span class="sumt">${r.key === "solidui" ? `<svg width="16" height="16" viewBox="0 0 32 32" fill="none" aria-hidden="true"><defs><linearGradient id="sulg" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="var(--color-primary-500)"/><stop offset="100%" stop-color="var(--color-primary-700)"/></linearGradient></defs><rect x="1.5" y="1.5" width="29" height="29" rx="7.5" fill="url(#sulg)"/><path d="M 21.5 11 C 21.5 8.8 19.2 7.5 16 7.5 C 12.6 7.5 10.5 9.2 10.5 11.7 C 10.5 14.3 13 15.4 16 16.2 C 19.2 17 21.7 18.2 21.7 21 C 21.7 23.6 19.3 25 15.8 25 C 12.5 25 10.3 23.7 10.3 21.5" stroke="#fcfaf5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22.5" cy="9.5" r="1.4" fill="#fcfaf5" fill-opacity=".85"/></svg>` : ic("grid", 16)}<span>${r.label}</span></span><span class="pill ${r.key === "native" ? "teal" : "green"}">${es.length}</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>`;
+  navAcc += `<details class="acc" data-set="${r.key}" data-sec="components"><summary><span class="sumt">${r.key === "solidui" ? `<svg width="16" height="16" viewBox="0 0 32 32" fill="none" aria-hidden="true"><defs><linearGradient id="sulg" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="var(--color-primary-500)"/><stop offset="100%" stop-color="var(--color-primary-700)"/></linearGradient></defs><rect x="1.5" y="1.5" width="29" height="29" rx="7.5" fill="url(#sulg)"/><path d="M 21.5 11 C 21.5 8.8 19.2 7.5 16 7.5 C 12.6 7.5 10.5 9.2 10.5 11.7 C 10.5 14.3 13 15.4 16 16.2 C 19.2 17 21.7 18.2 21.7 21 C 21.7 23.6 19.3 25 15.8 25 C 12.5 25 10.3 23.7 10.3 21.5" stroke="#fcfaf5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22.5" cy="9.5" r="1.4" fill="#fcfaf5" fill-opacity=".85"/></svg>` : ic("grid", 16)}<span>${r.label}</span></span><span class="pill ${r.key === "native" ? "teal" : "green"}">${es.length}</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>`;
   navAcc += navLink(`#/components/${r.key}`, `components/${r.key}`, `${r.label} overview`, null, es.length, `data-grp="${r.key}" hidden`, "");
-  let ovp = `<section class="page" data-page="components/${r.key}" data-cat="Components" data-title="${r.label} overview"><div class="ph"><div class="row"><div><div class="stats">${es.length} components · ${new Set(es.map((e) => e.cat)).size} categories · registry ${r.registry}</div><h1>${r.label} components</h1><p class="d">${esc(r.blurb)}</p></div><input class="filter" data-filter placeholder="Filter ${r.label} components…" aria-label="Filter"></div></div><div class="catalog">`;
+  let ovp = `<section class="page" data-page="components/${r.key}" data-cat="Components" data-sec="components" data-title="${r.label} overview"><div class="ph"><div class="row"><div><div class="stats">${es.length} components · ${new Set(es.map((e) => e.cat)).size} categories · registry ${r.registry}</div><h1>${r.label} components</h1><p class="d">${esc(r.blurb)}</p></div><input class="filter" data-filter placeholder="Filter ${r.label} components…" aria-label="Filter"></div></div><div class="catalog">`;
   for (const cat of CATS) {
     const inCat = es.filter((e) => e.cat === cat); if (!inCat.length) continue;
     navAcc += `<div class="cat" data-hue="${CHUE[CATS.indexOf(cat)]}" data-grp="${r.key}"><span>${cat}</span><span class="pill">${inCat.length}</span></div>`;
@@ -298,7 +347,7 @@ for (const r of Object.values(REGS)) {
       const apiCount = catRows.length || aguiRows.length;
       const apiSec = `<div class="notes"><div class="nh"><h2 class="rh" data-count="${apiCount}"><span>API &amp; Props</span></h2><i></i></div>${catRows.length ? apiTable(catRows, "Prop / Member") : ""}${aguiRows.length ? `<div class="nh2">${catRows.length ? "Props an AGUI document can set" : "Props"}</div>${apiTable(aguiRows, "Prop")}<p class="muted" style="padding:0 18px 12px;margin:0">* required. A prop can also be a binding to state or an expression.</p>` : ""}${apiCount ? "" : `<p class="muted" style="padding:14px 18px">${esc(e.name)} has no documented props.</p>`}</div>`;
       const prevNext = es.indexOf(e);
-      html += `<section class="page" data-page="components/${r.key}/${e.key}" data-cat="${r.label} components" data-title="${esc(e.name)}" data-path="${esc(e.cd?.sourcePath ?? solidMan)}" data-set="${r.key}"><div class="ph"><div class="row"><div><div class="stats" data-hue="${CHUE[CATS.indexOf(e.cat)]}">${esc(e.cat)} · ${r.label}</div><h1>${esc(e.name)}</h1><p class="d">${md1(summary)}</p></div><div class="pnb"></div></div></div>
+      html += `<section class="page" data-page="components/${r.key}/${e.key}" data-cat="${r.label} components" data-sec="components" data-title="${esc(e.name)}" data-path="${esc(e.cd?.sourcePath ?? solidMan)}" data-set="${r.key}"><div class="ph"><div class="row"><div><div class="stats" data-hue="${CHUE[CATS.indexOf(e.cat)]}">${esc(e.cat)} · ${r.label}</div><h1>${esc(e.name)}</h1><p class="d">${md1(summary)}</p></div><div class="pnb"></div></div></div>
 <h2 class="rh sr"><span>Preview &amp; Code</span></h2>${livePart}
 <div class="gap" style="margin-top:20px">${importSec}${detailSec}${apiSec}</div>
 <div class="railx" hidden><h6>Quick info</h6><div>Category <b>${esc(e.cat)}</b></div>${e.cd ? `<div>Exports <b>${e.cd.exports.length}</b></div><div>Props <b>${e.cd.props.length}</b></div>` : `<div>Props <b>${lprops.length}</b></div>`}<div>Live in AGUI <b>${e.agui ? "yes" : "not yet"}</b></div></div></section>`;
@@ -308,7 +357,7 @@ for (const r of Object.values(REGS)) {
   navAcc += `</details>`;
   html += ovp + `</div></section>`;
 }
-html += `<section class="page" data-page="notfound" data-title="Not found"><div class="ph"><h1>Page not found</h1><p class="d">There is no such page. <a href="#/overview">Back to the overview</a>.</p></div></section>`;
+html += `<section class="page" data-page="notfound" data-title="Not found"><div class="ph"><h1>Page not found</h1><p class="d">There is no such page. <a href="#/">Back to the home page</a>.</p></div></section>`;
 
 const samples = [
   { reg: "solidui", name: "Start with a typo", code: '{\n  "specVersion": "1",\n  "root": {\n    "kind": "component",\n    "name": "Buton",\n    "props": { "label": "Press me" }\n  }\n}' },
@@ -318,6 +367,18 @@ const samples = [
   ...REGS.native.gallery.items.map((i) => ({ reg: "native", name: `${i.name} (component)`, code: i.code })),
 ];
 
+const GITHUB = "https://github.com/AGUI-labs/agui";
+const GH_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4.4 18.3 4.7 18.3 4.7c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>';
+const FOOT_COLS: [string, [string, string][]][] = [
+  ["Docs", [["Introduction", "#/introduction"], ["Get started", "#/getting-started"], ["Tutorials", "#/tutorial-first-ui"], ["Reference", "#/reference-document"], ["Error codes", "#/reference-diagnostics"]]],
+  ["Try it", [["Playground", "#/playground"], ["AI Playground", "#/ai"], ["Components", "#/components"], ["Benchmarks", "#/benchmarks"]]],
+  ["For AI agents", [["Use AGUI with an AI agent", "#/ai-agents"], ["Agent skill", "#/agent-skill"], ["llms.txt", "llms.txt"], ["MCP server", `${GITHUB}/tree/main/tools/mcp`]]],
+  ["Project", [["GitHub", GITHUB], ["Roadmap", "#/roadmap"], ["Contributing", `${GITHUB}/blob/main/CONTRIBUTING.md`], ["License (Apache-2.0)", `${GITHUB}/blob/main/LICENSE`]]],
+];
+const footer = `<footer class="foot"><div class="foot-in"><div class="foot-brand"><a class="brand" href="#/"><img class="logo" width="28" height="28" src="${ICON}" alt="" aria-hidden="true">AGUI</a><p>A JSON UI language for AI agents: a compiler that checks every screen, and a runtime that draws it with your components.</p><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a></div>
+${FOOT_COLS.map(([h, ls]) => `<div class="foot-col"><h4>${h}</h4>${ls.map(([t, u]) => `<a href="${u}"${u.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}>${esc(t)}</a>`).join("")}</div>`).join("")}</div>
+<div class="foot-bar"><span>AGUI is open source under the Apache License 2.0.</span><span class="mono">v0.1 · early</span></div></footer>`;
+
 const page = `<!DOCTYPE html>
 <html lang="en" data-theme="dark" data-preset="ink"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AGUI: JSON UI language for AI agents</title>
@@ -325,15 +386,16 @@ const page = `<!DOCTYPE html>
 <link rel="icon" href="${ICON}">
 <link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="style.css">
 </head><body>
+<header class="topbar"><button class="ibtn" id="menu" aria-label="Menu">${ic("menu")}</button><a class="brand" href="#/"><img class="logo" width="28" height="28" src="${ICON}" alt="" aria-hidden="true">AGUI</a>
+<nav class="tnav" aria-label="Main"><a href="#/introduction" data-top="docs">Docs</a><a href="#/components" data-top="components">Components</a><a href="#/playground" data-top="playground">Playground</a><a href="#/ai" data-top="ai">AI Playground</a></nav>
+<div class="tsearch"><label class="search">${ic("search", 15)}<input id="q" placeholder="Search docs and components…" aria-label="Search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qres"><kbd>/</kbd></label><div class="qres" id="qres" role="listbox" hidden></div></div>
+<div class="tr"><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a><button class="ibtn" id="theme" aria-label="Toggle theme">${ic("sun")}</button><a class="btn-install" href="#/getting-started">Install</a></div></header>
+<nav class="tabrow" id="tabrow" aria-label="Sections">${tabrow}</nav>
 <div class="app" id="app">
-<aside class="side"><div class="side-head"><a class="brand" href="#/overview"><img class="logo" width="28" height="28" src="${ICON}" alt="" aria-hidden="true">AGUI</a><button class="ibtn" id="toggle" aria-label="Collapse sidebar">${ic("sidebar")}</button></div>
-<div class="side-search"><label class="search">${ic("search", 14)}<input id="q" placeholder="Search docs and components…" aria-label="Search"><kbd>⌘K</kbd></label></div>
-<nav class="nav" id="nav" aria-label="Documentation">${nav.replace("@@ACC@@", navAcc)}</nav></aside>
+<aside class="side"><nav class="nav" id="nav" aria-label="Documentation">${nav.replace("@@ACC@@", navAcc)}</nav></aside>
 <div class="scrim"></div>
-<div class="col"><header class="top"><div class="l"><button class="ibtn" id="reopen" aria-label="Show sidebar" style="display:none">${ic("sidebar")}</button><button class="ibtn" id="menu" aria-label="Menu" style="display:none">${ic("menu")}</button><nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav></div>
-<div class="r"><span class="fpath" id="fpath"></span><button class="ibtn" id="theme" aria-label="Toggle theme">${ic("sun")}</button></div></header>
-<main id="scroll"><div class="shell"><div class="body">${html}<div class="pn" id="pn"></div></div><aside class="rail" id="rail"></aside></div></main></div></div>
-<script>window.SITE=${JSON.stringify({ lives, samples, mocks: MOCKS }).replace(/</g, "\\u003c")}</script>
+<div class="col"><main id="scroll"><div class="shell"><div class="body"><nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>${html}<div class="pn" id="pn"></div><div class="pfoot" id="pfoot"></div></div><aside class="rail" id="rail"></aside></div>${footer}</main></div></div>
+<script>window.SITE=${JSON.stringify({ lives, samples, mocks: MOCKS, hero: { code: HERO, typo: HERO_TYPO } }).replace(/</g, "\\u003c")}</script>
 <script type="module" src="app.js"></script>
 </body></html>`;
 

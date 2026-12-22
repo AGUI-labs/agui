@@ -148,12 +148,12 @@ The button: `"on": { "press": [ { "action": "mutation.run", "mutation": "signIn"
 ## Limits (on purpose)
 
 - `https://` only, no custom headers, 15 seconds then it gives up. A resource is GET only and sends no cookies. A failed request keeps the previous value and sets `error`.
-- A URL placeholder can never carry a password-like value (UI3020), and you can restrict which servers a document may contact (UI4006). See [Safety](/agui-docs/safety).
+- A URL placeholder can never carry a password-like value (UI3020), and you can restrict which servers a document may contact (UI4006). See [Safety](safety.md).
 - Browsers enforce CORS: the server must allow your page to read its answer.
 
 ## Next
 
-[Safety](/agui-docs/safety) explains which servers a document may talk to and how you control that. [Components: use and create](/agui-docs/tutorial-components) shows how to add your own.
+[Safety](safety.md) explains which servers a document may talk to and how you control that. [Components: use and create](tutorial-components.md) shows how to add your own.
 
 ## Keep what the user does while a list loads
 

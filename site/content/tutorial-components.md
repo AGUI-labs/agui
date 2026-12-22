@@ -25,7 +25,7 @@ The AI only ever sees the description. That is why one document can run on any f
 
 ## Use a component
 
-Look it up in the [component list](/agui-docs/components), copy its JSON, and put it in the tree. Each page has a live editor.
+Look it up in the [component list](#/components), copy its JSON, and put it in the tree. Each page has a live editor.
 
 ```agui-live title=use rows=26
 {
@@ -98,11 +98,11 @@ You can write the same component as a React or Solid component and wrap it. The 
 
 ## Create a component, step 3: connect and test
 
-1. Mount a document that uses it, with your implementation: `mount(root, artifact, { ...solidUi, ...implementation })`. See [Run AGUI in your own app](/agui-docs/tutorial-embed).
+1. Mount a document that uses it, with your implementation: `mount(root, artifact, { ...solidUi, ...implementation })`. See [Run AGUI in your own app](tutorial-embed.md).
 2. Pin the registry so agents always see the same version: use the link with `#sha256=<hash>` that `agui check` prints in its report.
 
 > Today solidUI's registry has 73 components. A shadcn (React) registry is planned: it needs only a manifest and a React implementation, because the compiler and runtime do not change.
 
 ## Next
 
-[Run AGUI in your own app](/agui-docs/tutorial-embed) mounts a document in your page. [Registries](/agui-docs/registries) shows how to publish yours.
+[Run AGUI in your own app](tutorial-embed.md) mounts a document in your page. [Registries](registries.md) shows how to publish yours.

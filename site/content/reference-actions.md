@@ -45,7 +45,7 @@ An event handler is a list of actions, run in order. Each sees the writes of the
 
 ## Next
 
-[Expressions reference](/agui-docs/reference-expressions) covers the functions that compute values. The [State and actions](/agui-docs/tutorial-state) tutorial uses them one at a time.
+[Expressions reference](reference-expressions.md) covers the functions that compute values. The [State and actions](tutorial-state.md) tutorial uses them one at a time.
 
 ## Lists and objects an event carries
 

@@ -61,7 +61,7 @@ The dev server answers only the page, the artifact, the runtime files and `/__ag
 
 ## Server rendering
 
-`agui ssr` runs a built artifact once and writes its first screen as HTML, for server rendering. It supports the Native kit (registry `minimal-ui`); an artifact for another registry is refused with a message. Nothing is fetched: a resource that starts on mount shows its loading state, and the CLI lists it on stderr (or under `pending` with `--json`). See [Run AGUI in your own app](#/tutorial-embed).
+`agui ssr` runs a built artifact once and writes its first screen as HTML, for server rendering. It supports the Native kit (registry `minimal-ui`); an artifact for another registry is refused with a message. Nothing is fetched: a resource that starts on mount shows its loading state, and the CLI lists it on stderr (or under `pending` with `--json`). See [Run AGUI in your own app](tutorial-embed.md).
 
 ## The JSON report
 
@@ -89,4 +89,4 @@ The dev server answers only the page, the artifact, the runtime files and `/__ag
 
 ## Next
 
-[Get started](/agui-docs/getting-started) uses the commands step by step. [Error codes](/agui-docs/reference-diagnostics) explains what they print.
+[Get started](getting-started.md) uses the commands step by step. [Error codes](reference-diagnostics.md) explains what they print.

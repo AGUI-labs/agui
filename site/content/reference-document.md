@@ -61,4 +61,4 @@ Depth 64, 100,000 nodes, expression depth 16, document size is up to you. The co
 
 ## Next
 
-[Actions reference](/agui-docs/reference-actions) and [Expressions reference](/agui-docs/reference-expressions) cover the two things a document can run. [Error codes](/agui-docs/reference-diagnostics) lists what the compiler can say.
+[Actions reference](reference-actions.md) and [Expressions reference](reference-expressions.md) cover the two things a document can run. [Error codes](reference-diagnostics.md) lists what the compiler can say.

@@ -29,7 +29,7 @@ How you give it those two things depends on the agent. All routes use the same c
 | **Local model** (Ollama, LM Studio, llama.cpp, vLLM) | The loop script | The local server's address |
 | **Your own agent code** | Call `agui check - --json` | Any language that can run a program |
 
-Build the compiler first for every route: `cargo build --release` (see [Get started](/agui-docs/getting-started)).
+Build the compiler first for every route: `cargo build --release` (see [Get started](getting-started.md)).
 
 ## Claude Code (or any agent with a shell)
 
@@ -122,8 +122,8 @@ AGUI_ALLOW_HOSTS=api.example.com,*.example.org node tools/agent-loop.ts "weather
 AGUI_DENY_EXTERNAL=1 node tools/agent-loop.ts "a form"        # no external server at all
 ```
 
-This works for the CLI, the MCP server and the loop script, because they all call the same compiler. See [Safety](/agui-docs/safety).
+This works for the CLI, the MCP server and the loop script, because they all call the same compiler. See [Safety](safety.md).
 
 ## Next
 
-Try the same loop without installing anything in the [AI Playground](#/ai). The [agent skill](/agui-docs/agent-skill) is the exact text an agent reads.
+Try the same loop without installing anything in the [AI Playground](#/ai). The [agent skill](agent-skill.md) is the exact text an agent reads.

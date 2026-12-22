@@ -1,83 +1,138 @@
 ---
 title: Get started
-description: Install AGUI (the agui command or a clone of the repository), check your first document, break it on purpose, and run it in a web page. About ten minutes.
+description: Install the agui command, make a project, run it in your browser, break it on purpose and fix it. About ten minutes, no API key needed.
 group: Start here
 order: 2
 ---
 
 # Get started
 
-By the end of this page you will have checked an AGUI document with the real compiler, read an error the way an AI agent reads it, and shown the result in a web page. Nothing here needs an API key.
+In ten minutes you will install AGUI, make a small project, see it in your browser, make a mistake on purpose and read the error the way an AI agent reads it. Nothing here needs an API key.
 
-> **Just want to look?** Open the [playground](#/playground) and edit a document in your browser. It needs nothing installed. Come back here when you want to use AGUI in your own project.
+> **Just want to look?** Open the [playground](#/playground) and edit a screen in your browser. It needs nothing installed. Come back here when you want AGUI on your computer.
 
-## How AGUI fits into your app
+## What you need
 
-AGUI has a part for the agent's side and a part for your page:
+- **Rust**, which builds the `agui` command. The first step below installs it.
+- **A terminal.** On macOS and Linux use the Terminal app; on Windows use PowerShell.
+- **Access to the `AGUI-labs/agui` repository on GitHub.** It is private for now, and nothing is on npm or crates.io yet.
 
-| Part | What it does | Where it runs |
-|---|---|---|
-| **Registry** (a JSON file) | Lists the components an agent may use | Read by the agent and the compiler |
-| **Compiler** (`agui` command) | Checks a document and explains mistakes | Your computer, a server or CI. Also in the browser as wasm |
-| **Runtime** (wasm) | Keeps state and works out what to change | The browser |
-| **Host and components** | Turn the runtime's instructions into real buttons and cards | The browser, using your UI library |
+You do **not** need Node, Chrome or an AI model to make and check screens.
 
-## What you will learn
+## Step 1: Install
 
-1. **Install the `agui` tool** and check it runs.
-2. **Check a document**, then break it and read the error.
-3. **Build an artifact**: the checked, frozen form the runtime runs.
-4. **Show it in a web page** with the browser SDK.
+First install Rust. On macOS and Linux:
 
-Pick the path that matches today:
+```sh
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
 
-| I want to... | Use | Needs |
-|---|---|---|
-| Try AGUI now | The [playground](#/playground) | Nothing |
-| Check or build documents (by hand, in scripts, with an AI) | The `agui` command | Rust |
-| See an AGUI UI in a browser, or put one in my own web app | The example app and the browser SDK (`packages/web`, called `@agui/web`) | Rust, and Node or Bun |
+On Windows, run `winget install Rustlang.Rustup` or download the installer from [rustup.rs](https://rustup.rs). AGUI needs a recent stable Rust (it is developed on 1.97).
 
-## Step 1: Install the tool
-
-The compiler is written in Rust. There are two ways to get it: install only the `agui` command, or clone the whole repository (the compiler, a ready example web app, these docs and the tests). Both need access to the `AGUI-labs/agui` repository on GitHub, which is private for now. Nothing is on crates.io or npm yet.
-
-First install Rust: on macOS and Linux run `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`, on Windows use the installer from [rustup.rs](https://rustup.rs). AGUI needs a recent stable Rust (it is developed on 1.97). Open a new terminal afterwards and check it with `cargo --version`.
-
-### Way 1: only the `agui` command
+Open a **new** terminal, so it finds Rust, and install the `agui` command:
 
 ```sh
 cargo install --git https://github.com/AGUI-labs/agui agui-cli
-agui        # prints its usage
 ```
 
-Cargo builds it (about a minute) and puts it in `~/.cargo/bin`, which rustup added to your `PATH`. Then start a project with `agui init`, like `bun create` (see *Start from a project* below).
+Cargo builds it (about a minute) and puts it in `~/.cargo/bin`. Check that it works:
 
-### Way 2: clone the repository
+```sh
+agui        # prints its help
+```
+
+> **`agui: command not found`?** Open a new terminal: the Rust installer adds `~/.cargo/bin` to your `PATH`, and only new terminals see it. **`cargo install --git` cannot read the repository?** Ask for access, or try `CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install --git ...` so cargo uses your own git login.
+
+To get a newer version later, run the same `cargo install` line with `--force` at the end.
+
+### Or: build it from a copy of the repository
+
+Use this way if you want the examples, these docs and the tests too:
 
 ```sh
 git clone https://github.com/AGUI-labs/agui.git
 cd agui
 cargo build --release
 export PATH="$PWD/target/release:$PATH"   # this terminal only
-agui                                      # prints its usage
+agui                                      # prints its help
 ```
 
-The commands on this page use paths inside the repository (such as `vendor/solidui/manifest.json`), so run them in the `agui` folder. If you used Way 1, clone it too, or point `--registry` at your own manifest.
+## Step 2: Make a project
 
-> **`agui: command not found`?** Open a new terminal (Way 1) or run the `export PATH=...` line again (Way 2). **`cargo install --git` cannot read the repository?** Ask for access, or try `CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install --git ...` so cargo uses your own git login.
+```sh
+agui init my-app
+cd my-app
+```
 
-You do **not** need Node, wasm tools or Chrome just to check and build documents. These are optional:
+`agui init` makes a small project that works at once, like `bun create`:
 
-| Tool | Needed for | Install |
-|---|---|---|
-| **Node.js 22.18 or newer**, or **Bun** | The example web app and these docs on your computer (both work with either). Node also runs the helper tools, tests, the MCP server and Studio | [nodejs.org](https://nodejs.org), [bun.sh](https://bun.sh) |
-| `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli` (same version as the `wasm-bindgen` crate, 0.2.130 today) | Rebuilding the browser runtime and compiler after you change the Rust code (the repository already has them built) | the two commands |
-| **Google Chrome** | The browser tests (`node packages/web/test.mjs`) | [google.com/chrome](https://google.com/chrome) |
-| **The `claude` CLI** | Running the eval and Studio against a real model | [claude.com/claude-code](https://claude.com/claude-code) |
+| File | What it is |
+|---|---|
+| `ui.json` | The screen: a name field, a greeting and a counter. This is the AGUI document you edit |
+| `agui.json` | The settings: which document, which components, where the result goes, which servers it may call |
+| `registry/manifest.json` | The list of components the screen may use (the Native set). It has no code |
+| `README.md` | These steps, for later |
 
-## Step 2: Check a document
+## Step 3: Run it
 
-Save this as `counter.json`:
+```sh
+agui dev
+```
+
+It prints where your screen runs:
+
+```
+  AGUI dev server
+  Local:    http://localhost:4400/
+  Network:  use --host 0.0.0.0 to open it to other devices
+
+  watching ui.json, registry/manifest.json: the page updates on every save (Ctrl-C to stop)
+```
+
+Open **http://localhost:4400** in your browser. Type your name and press the button: that is your `ui.json`, running.
+
+Now change some text in `ui.json` and save. The page updates by itself.
+
+- If port 4400 is taken, `agui dev` uses the next free one and says so. Pick one yourself with `agui dev --port 8080`.
+- To open it on your phone, start it with `agui dev --host 0.0.0.0` and open the `Network:` address it prints. Both devices must be on the same Wi-Fi.
+- Press Ctrl-C to stop it.
+
+## Step 4: Make a mistake on purpose
+
+In `ui.json`, change `"Button"` to `"Buton"` and save. The terminal and the page both show the error (a warning that follows from it comes after):
+
+```
+error[UI2001]: Component 'Buton' is not in registry 'minimal-ui'
+  --> /root/children/3/name
+  = did you mean "Button"?
+```
+
+This is the whole idea of AGUI. The error says **where** the mistake is (`/root/children/3/name`, a path inside the JSON) and **how to fix it** (`Button`). An AI agent reads the same message and fixes its own mistake. The page keeps showing the last version that worked.
+
+Change it back to `"Button"` and save. The error goes away.
+
+## Step 5: Test it and build it
+
+When you are happy with your screen:
+
+```sh
+agui test     # no errors, no warnings, and the first screen runs (exit code 1 if not, for CI)
+agui build    # writes dist/: index.html, the checked screen and the runtime
+```
+
+`dist/` is a normal folder of static files. Try it on your computer, then put it on any static web host:
+
+```sh
+npx serve dist      # or: bunx serve dist
+```
+
+To use other components, change the registry in `agui.json` to another manifest file or an `https://` link. The dev page draws the Native set; to draw another set's components, show the screen in your own app as in *Show it in your own web page* below. Every option is in the [CLI reference](reference-cli.md).
+
+## Check one file
+
+You do not need a project to check a document. `agui check` reads one file and prints every problem. This is what AI agents use.
+
+The commands below use files inside the repository, so run them in a copy of it (see *Or: build it from a copy of the repository*), or point `--registry` at your own manifest. Save this as `counter.json`:
 
 ```json
 {
@@ -95,7 +150,7 @@ Save this as `counter.json`:
 }
 ```
 
-The compiler checks a document against a **registry**, the list of components it may use. Two registries ship with AGUI. Check against the solidUI one:
+The compiler checks a document against a **registry**, the list of components it may use. Two registries come with AGUI. Check against the solidUI one:
 
 ```sh
 agui check counter.json --registry vendor/solidui/manifest.json
@@ -105,7 +160,7 @@ agui check counter.json --registry vendor/solidui/manifest.json
 ok: no errors (0 warning(s))
 ```
 
-Now break it. Change `"Button"` to `"Buton"` and run it again:
+Break it the same way (`"Buton"`) and run it again:
 
 ```
 error[UI2001]: Component 'Buton' is not in registry 'solidui'
@@ -116,9 +171,7 @@ error[UI2001]: Component 'Buton' is not in registry 'solidui'
 1 error(s). Nothing written.
 ```
 
-The exit code is 1, so scripts and CI notice. This is the whole idea: the error says **where** (`/root/children/1/name`) and **what to do** (`Button`). An AI agent reads the same message and fixes its own mistake.
-
-Handy variations:
+The exit code is 1, so scripts and CI notice. A few useful variations:
 
 ```sh
 # read the document from stdin (for scripts and AI agents)
@@ -134,11 +187,7 @@ agui check counter.json --registry "https://your-site.com/agui/manifest.json#sha
 agui check counter.json --registry vendor/solidui/manifest.json --allow-host api.example.com
 ```
 
-Every option is in the [CLI reference](/agui-docs/reference-cli).
-
-## Step 3: Build an artifact
-
-`check` only validates. `build` also writes the **artifact**, the checked and frozen version the runtime runs:
+`check` only checks. `build` also writes the **artifact**, the checked and frozen version the runtime runs:
 
 ```sh
 agui build counter.json --registry vendor/solidui/manifest.json --strip -o counter.artifact.json
@@ -148,11 +197,20 @@ agui build counter.json --registry vendor/solidui/manifest.json --strip -o count
 ok: 3 nodes -> counter.artifact.json (sha256:af89bf45...)
 ```
 
-The hash is a fingerprint. If anyone changes the artifact, the fingerprint changes.
+The hash is a fingerprint: if anyone changes the artifact, the fingerprint changes.
 
-## Step 4: Show it in a web page
+## Show it in your own web page
 
-The fastest way to see AGUI in a browser is the example app in the repository. Its screens are AGUI documents in `examples/web-app/src/screens/`; the build checks and compiles them and copies in the browser runtime:
+AGUI has a part for the agent's side and a part for your page:
+
+| Part | What it does | Where it runs |
+|---|---|---|
+| **Registry** (a JSON file) | Lists the components an agent may use | Read by the agent and the compiler |
+| **Compiler** (`agui` command) | Checks a document and explains mistakes | Your computer, a server or CI. Also in the browser as wasm |
+| **Runtime** (wasm) | Keeps state and works out what to change | The browser |
+| **Host and components** | Turn the runtime's instructions into real buttons and cards | The browser, using your UI library |
+
+The fastest way to see this in a real app is the example in the repository. Its screens are AGUI documents in `examples/web-app/src/screens/`; the build checks them and copies in the browser runtime. It needs **Node.js 22.18 or newer**, or **Bun**:
 
 ```sh
 node examples/web-app/build.mjs        # or: bun examples/web-app/build.mjs
@@ -161,15 +219,7 @@ npx serve examples/web-app/dist -s     # or: bunx serve examples/web-app/dist -s
 
 Open the address it prints (usually `http://localhost:3000`): a counter, and an **About** button that moves to a second screen. Edit `home.json`, build again and reload.
 
-To put AGUI in your own page, use the browser SDK in `packages/web`. It holds the Rust runtime (as wasm, already built in the repository) and a small DOM host. Rebuild the wasm only after you change the Rust code:
-
-```sh
-rustup target add wasm32-unknown-unknown
-cargo install wasm-bindgen-cli --version 0.2.130
-./packages/web/build.sh
-```
-
-Then, in a page served over http (wasm cannot load from a `file://` address):
+To put AGUI in your own page, use the browser SDK in `packages/web` (called `@agui/web`). It holds the Rust runtime (as wasm, already built in the repository) and a small DOM host. In a page served over http (wasm cannot load from a `file://` address):
 
 ```html
 <div id="app"></div>
@@ -180,32 +230,16 @@ Then, in a page served over http (wasm cannot load from a `file://` address):
 </script>
 ```
 
-`solidUi` is a ready set of plain-DOM components for the solidui registry. To draw with your own React or Solid components instead, see [Run AGUI in your own app](/agui-docs/tutorial-embed) and [Components](/agui-docs/tutorial-components).
+`solidUi` is a ready set of plain-DOM components for the solidui registry. To draw with your own React or Solid components instead, see [Run AGUI in your own app](tutorial-embed.md) and [Components](tutorial-components.md).
 
-## Start from a project
+### Optional tools
 
-`agui init my-app` writes a small project that compiles at once, like `bun create`: `ui.json` (a name field, a greeting and a counter), `agui.json` (which document, which registry, where the artifact goes, allowed hosts), the Native kit's `registry/manifest.json` and a README. Then run it in one of three modes:
-
-```sh
-cd my-app
-agui dev      # dev mode: a local server at http://localhost:4400, the page updates on every save
-agui test     # test mode: no errors, no warnings, and the first screen runs (exit code 1 if not)
-agui build    # build mode: dist/ with index.html, the artifact and the runtime, ready to host
-```
-
-`agui dev` prints where it runs:
-
-```
-  AGUI dev server
-  Local:    http://localhost:4400/
-  Network:  use --host 0.0.0.0 to open it to other devices
-
-  watching ui.json, registry/manifest.json: the page updates on every save (Ctrl-C to stop)
-```
-
-Open that address. A mistake shows in the terminal and over the page, and the page keeps the last version that worked. If port 4400 is taken it uses the next free one and says so; `agui dev --port 8080` picks one, and `--host 0.0.0.0` opens it to a phone on the same network. Every option is in the [CLI reference](/agui-docs/reference-cli).
-
-Swap the registry in `agui.json` for another manifest file or an `https://` link to use a different component library. The dev page draws the Native kit; to show another registry's components, mount the artifact in your own app as in Step 4.
+| Tool | Needed for | Install |
+|---|---|---|
+| **Node.js 22.18 or newer**, or **Bun** | The example web app and these docs on your computer (both work with either). Node also runs the helper tools, tests, the MCP server and Studio | [nodejs.org](https://nodejs.org), [bun.sh](https://bun.sh) |
+| `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli` (same version as the `wasm-bindgen` crate, 0.2.130 today) | Rebuilding the browser runtime and compiler after you change the Rust code (the repository already has them built): then run `./packages/web/build.sh` | the two commands |
+| **Google Chrome** | The browser tests (`node packages/web/test.mjs`) | [google.com/chrome](https://google.com/chrome) |
+| **The `claude` CLI** | Running the eval and Studio against a real model | [claude.com/claude-code](https://claude.com/claude-code) |
 
 ## If something goes wrong
 
@@ -218,14 +252,11 @@ Swap the registry in `agui.json` for another manifest file or an `https://` link
 | The page does not open on your phone | Start it with `agui dev --host 0.0.0.0` and open the `Network:` address it prints. Both devices must be on the same network |
 | `node site/build.ts` fails with a syntax error | Node is older than 22.18. Update it, or use `bun site/build.ts` |
 | A blank page, or a wasm error in the browser console | The page was opened as a file. Serve it over http (`agui dev`, `npx serve`, `bunx serve`) |
-| `agui check` says `UI2001` (or another `UI` code) | That is the compiler doing its job: read the path and the hint. Every code is in the [error codes](/agui-docs/reference-diagnostics) |
-
-## Other fast paths
-
-- **Let an AI write the document.** Open the [AI Playground](#/ai), paste your own API key, and describe a screen. The key stays in your browser tab.
-- **Teach your own agent.** Give it the [agent skill](/agui-docs/agent-skill) and a registry. [Use AGUI with an AI agent](/agui-docs/ai-agents) shows how, including the MCP server.
-- **Bring your own design system.** [Registries](/agui-docs/registries) explains how to turn a component library into a registry.
+| `agui check` says `UI2001` (or another `UI` code) | That is the compiler doing its job: read the path and the hint. Every code is in the [error codes](reference-diagnostics.md) |
 
 ## Next
 
-Work through the tutorials in order. Each one has an example you can edit and run on the page: [Your first UI](/agui-docs/tutorial-first-ui), [State and actions](/agui-docs/tutorial-state), [Functions](/agui-docs/tutorial-functions), [Show and hide](/agui-docs/tutorial-visibility), [Lists](/agui-docs/tutorial-lists), [API calls](/agui-docs/tutorial-api).
+- **Learn the language, one idea at a time.** Each tutorial has an example you can edit and run on the page: [Your first UI](tutorial-first-ui.md), [State and actions](tutorial-state.md), [Functions](tutorial-functions.md), [Show and hide](tutorial-visibility.md), [Lists](tutorial-lists.md), [API calls](tutorial-api.md).
+- **Let an AI write the screen.** Open the [AI Playground](#/ai), paste your own API key, and describe a screen. The key stays in your browser tab.
+- **Teach your own agent.** Give it the [agent skill](agent-skill.md) and a registry. [Use AGUI with an AI agent](ai-agents.md) shows how, including the MCP server.
+- **Bring your own design system.** [Registries](registries.md) explains how to turn a component library into a registry.

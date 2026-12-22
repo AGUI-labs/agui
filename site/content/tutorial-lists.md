@@ -86,7 +86,7 @@ The four list actions: `list.append` (add to the end), `list.remove` (by `index`
 
 ## Lists you give to a component
 
-A few components take a fixed array as a prop, like `Select.options` (`["Free", "Pro"]`) and `Table.columns` / `Table.rows`. Those arrays are written straight in the document; see [Select](/agui-docs/components/Select) and [Table](/agui-docs/components/Table).
+A few components take a fixed array as a prop, like `Select.options` (`["Free", "Pro"]`) and `Table.columns` / `Table.rows`. Those arrays are written straight in the document; see [Select](#/components/solidui/select) and [Table](#/components/solidui/table).
 
 ## Which ones are chosen: a set prop
 
@@ -105,4 +105,4 @@ An array state there is an error (UI2006, with the fix: declare it as a set). A 
 
 ## Next
 
-[API calls](/agui-docs/tutorial-api) fills a list from a server.
+[API calls](tutorial-api.md) fills a list from a server.

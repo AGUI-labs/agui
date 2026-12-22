@@ -54,4 +54,4 @@ The complete table, with every hint field, is in `spec/diagnostics.md` in the re
 
 ## Next
 
-[CLI reference](/agui-docs/reference-cli) shows how to get the errors as JSON. [Glossary](/agui-docs/glossary) defines the words used here.
+[CLI reference](reference-cli.md) shows how to get the errors as JSON. [Glossary](glossary.md) defines the words used here.

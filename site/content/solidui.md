@@ -45,7 +45,7 @@ agui check doc.json --registry "https://solid-ui-eta.vercel.app/agui/manifest.js
 ok: no errors (0 warning(s))
 ```
 
-(Version `solidui@0.3.0`. If the hash ever stops matching, AGUI refuses the file, which means the library changed and you should look before you trust it. More on pinning in [Connect an external registry](#/registries).)
+(Version `solidui@0.3.0`. If the hash ever stops matching, AGUI refuses the file, which means the library changed and you should look before you trust it. More on pinning in [Connect an external registry](registries.md).)
 
 The 73 components are on the [components page](#/components). Here is a document written for exactly that registry. It is the kind of thing an agent produces from "a settings card with a notifications switch and a plan picker":
 
@@ -120,7 +120,7 @@ import { myKit } from "./my-ui-adapter.js";  // { Button: ..., Card: ..., ... }
 await mount(document.getElementById("app"), artifact, myKit);
 ```
 
-7. **Give the link to your agents** ([Use AGUI with an AI agent](#/ai-agents)). They now build UI in your components.
+7. **Give the link to your agents** ([Use AGUI with an AI agent](ai-agents.md)). They now build UI in your components.
 
 ## What changes in your existing library
 
@@ -149,4 +149,4 @@ cd ../agui && node site/build.ts
 
 ## Next
 
-[Registries](/agui-docs/registries) covers publishing and pinning. [Safety](/agui-docs/safety) lists what a document can never do.
+[Registries](registries.md) covers publishing and pinning. [Safety](safety.md) lists what a document can never do.
