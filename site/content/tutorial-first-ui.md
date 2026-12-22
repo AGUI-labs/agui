@@ -31,7 +31,7 @@ The smallest useful document is `specVersion` and a `root`. Here the root is a `
 
 ## Put components inside each other
 
-Some components hold children. `Card` and `Stack` do. `Stack` places its children in a column, `Row` in a line.
+Some components hold children. `Card` and `Column` do. `Column` places its children one under another, `Row` in a line, and `Stack` puts them on top of each other in layers (a badge over a picture's corner).
 
 ```agui-live title=profile rows=34
 {

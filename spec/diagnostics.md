@@ -127,6 +127,8 @@ An expression is `{"fn": name, "args": [operand, ...]}`. An operand is a string,
 | `length` | 1 string, array or set | number |
 | `has` | 2: a set state, a value of its item type | boolean |
 | `if` | boolean, then, else (same type) | that type |
+| `before`, `after` | 2 dates as text (`YYYY-MM-DD`, optional `THH:MM` or `THH:MM:SS`); a literal must be a real date (UI3011) | boolean, false when either is empty or not a date |
+| `matches` | text, a literal pattern of at most 200 characters that compiles (UI3011) | boolean: the whole text matches (anchored at both ends; linear time, no look-around) |
 
 Typing: state bindings take the declared state type; `event.<field>` is untyped (accepted anywhere a type is expected). A string prop accepts any scalar; a number or boolean prop needs that type. Event bindings are allowed only in action values.
 

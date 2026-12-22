@@ -240,8 +240,9 @@ fn tone(p: &Map<String, Value>) -> Option<&'static str> {
     if let Some(c) = s(p, "color") {
         return lightness(c).map(|l| if l < 0.5 { "onLight" } else { "onDark" });
     }
-    // a fill that is the theme's own surface: text goes back to the theme's colours, whatever Box it sits in
-    if s(p, "gradientFrom").is_none() && matches!(s(p, "background"), Some("base" | "surface" | "surface2" | "surface3")) {
+    // a fill that is the theme's own surface (brandSoft too: light in a light theme, dark in a dark one): text goes back to the
+    // theme's colours, whatever Box it sits in
+    if s(p, "gradientFrom").is_none() && matches!(s(p, "background"), Some("base" | "surface" | "surface2" | "surface3" | "brandSoft")) {
         return Some("theme");
     }
     let ends: Vec<&str> = if s(p, "gradientFrom").is_some() { let mut v = vec![s(p, "gradientFrom")?]; if let Some(m) = s(p, "gradientVia") { v.push(m); } v.push(s(p, "gradientTo")?); v } else { vec![s(p, "background")?] };

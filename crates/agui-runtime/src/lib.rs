@@ -113,7 +113,7 @@ fn fmt_num(n: f64) -> String {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Func {
-    Eq, Neq, Gt, Gte, Lt, Lte, Not, And, Or, Add, Sub, Mul, Min, Max, Concat, Length, Has, If,
+    Eq, Neq, Gt, Gte, Lt, Lte, Not, And, Or, Add, Sub, Mul, Min, Max, Concat, Length, Has, If, Before, After,
 }
 
 fn func(name: &str) -> Option<Func> {
@@ -121,6 +121,7 @@ fn func(name: &str) -> Option<Func> {
         "eq" => Func::Eq, "neq" => Func::Neq, "gt" => Func::Gt, "gte" => Func::Gte, "lt" => Func::Lt, "lte" => Func::Lte,
         "not" => Func::Not, "and" => Func::And, "or" => Func::Or, "add" => Func::Add, "sub" => Func::Sub, "mul" => Func::Mul,
         "min" => Func::Min, "max" => Func::Max, "concat" => Func::Concat, "length" => Func::Length, "has" => Func::Has, "if" => Func::If,
+        "before" => Func::Before, "after" => Func::After,
         _ => return None,
     })
 }
@@ -137,6 +138,8 @@ enum Expr {
     /// one field of an object state: `state.user.name`
     StateField(usize, String),
     Call(Func, Vec<Expr>),
+    /// `matches`: the whole text against a pattern (compiled once, anchored at both ends)
+    Matches(Box<Expr>, regex_lite::Regex),
 }
 
 impl Expr {
@@ -148,6 +151,7 @@ impl Expr {
                 }
             }
             Expr::Call(_, a) => a.iter().for_each(|e| e.deps(out)),
+            Expr::Matches(e, _) => e.deps(out),
             _ => {}
         }
     }
@@ -155,6 +159,7 @@ impl Expr {
         match self {
             Expr::Item(_) | Expr::Index => true,
             Expr::Call(_, a) => a.iter().any(|e| e.uses_item()),
+            Expr::Matches(e, _) => e.uses_item(),
             _ => false,
         }
     }
@@ -665,6 +670,7 @@ impl Runtime {
                 }
                 Val::from_json(cur)
             }
+            Expr::Matches(e, re) => Val::Bool(re.is_match(&self.eval(e, payload, scope).text())),
             Expr::Call(Func::If, a) => {
                 if self.eval(&a[0], payload, scope).truthy() { self.eval(&a[1], payload, scope) } else { self.eval(&a[2], payload, scope) }
             }
@@ -690,6 +696,10 @@ impl Runtime {
                         Val::List(l) => Val::Num(l.len() as f64),
                         Val::Json(j) if j.starts_with('[') => Val::Num(serde_json::from_str::<Vec<Value>>(j).map(|a| a.len()).unwrap_or(0) as f64),
                         other => Val::Num(other.text().chars().count() as f64),
+                    },
+                    Func::Before | Func::After => match (agui_types::date_key(&v[0].text()), agui_types::date_key(&v[1].text())) {
+                        (Some(a), Some(b)) => Val::Bool(if matches!(f, Func::Before) { a < b } else { a > b }),
+                        _ => Val::Bool(false),
                     },
                     Func::Has => match &v[0] {
                         Val::List(l) => Val::Bool(l.iter().any(|x| Val::from_json(x) == v[1])),
@@ -1699,6 +1709,12 @@ fn compile(v: &Value, st: &HashMap<String, usize>, scope: Option<&str>) -> Resul
         };
     }
     if let Some(name) = v.get("fn").and_then(|f| f.as_str()) {
+        if name == "matches" {
+            let args = v.get("args").and_then(|a| a.as_array()).filter(|a| a.len() == 2).ok_or("matches needs 2 args")?;
+            let pat = args[1].as_str().ok_or("the pattern of matches must be text")?;
+            let re = regex_lite::Regex::new(&format!("^(?:{pat})$")).map_err(|e| format!("bad pattern: {e}"))?;
+            return Ok(Expr::Matches(Box::new(compile(&args[0], st, scope)?), re));
+        }
         let f = func(name).ok_or_else(|| format!("unknown function '{name}'"))?;
         let args = v.get("args").and_then(|a| a.as_array()).ok_or("expression without args")?;
         return Ok(Expr::Call(f, args.iter().map(|a| compile(a, st, scope)).collect::<Result<_, _>>()?));

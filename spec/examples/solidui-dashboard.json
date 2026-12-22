@@ -2,7 +2,7 @@
   "specVersion": "1",
   "state": { "email": { "type": "string", "initial": "" } },
   "root": {
-    "kind": "component", "name": "Stack",
+    "kind": "component", "name": "Column",
     "children": [
       { "kind": "component", "name": "Heading", "props": { "text": "Team overview" } },
       {

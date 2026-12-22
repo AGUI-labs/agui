@@ -54,7 +54,7 @@ The `Modal` component has its own boolean `open` prop, and a `close` event for t
   "specVersion": "1",
   "state": { "open": { "type": "boolean", "initial": false } },
   "root": {
-    "kind": "component", "name": "Stack", "children": [
+    "kind": "component", "name": "Column", "children": [
       { "kind": "component", "name": "Button", "props": { "label": "Delete project", "variant": "danger" },
         "on": { "press": [{ "action": "state.set", "target": "open", "value": true }] } },
       { "kind": "component", "name": "Modal", "props": { "open": { "bind": "state.open" }, "title": "Are you sure?" },

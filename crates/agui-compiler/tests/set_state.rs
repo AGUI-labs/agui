@@ -99,7 +99,7 @@ fn numbers_that_are_equal_are_one_member() {
 
 #[test]
 fn set_replace_takes_the_whole_selection_as_text() {
-    let table = |action: Value| json!({"kind": "component", "name": "Stack", "children": [
+    let table = |action: Value| json!({"kind": "component", "name": "Column", "children": [
         text(json!({"fn": "length", "args": [{"bind": "state.picked"}]})),
         {"kind": "component", "name": "VirtualizedTable", "props": {"columns": [{"key": "id", "label": "Id"}], "rows": [{"id": "a"}], "selectable": true}, "on": {"select": [action]}}]});
     assert!(codes(picked(), table(json!({"action": "set.replace", "target": "picked", "value": {"bind": "event.keys"}}))).is_empty());

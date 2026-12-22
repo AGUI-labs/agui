@@ -10,7 +10,9 @@
   const box = (cls) => ({ props }) => { const e = h("div", cls); return make(e, { gap: (v) => (e.dataset.gap = v), columns: (v) => (e.style.gridTemplateColumns = `repeat(${v}, minmax(0, 1fr))`) }, props, { mount: e }); };
   const field = (props, label, control) => { const w = h("label", "field"); const l = w.appendChild(h("span", "field-label")); w.appendChild(control); return [w, l]; };
   const impl = {
-    Column: box("stack"), Stack: box("stack"), Row: box("row"), Grid: box("grid"),
+    Column: box("stack"), Row: box("row"), Grid: box("grid"),
+    // layers: every child in one grid cell; the first fills it, the others are placed by align (native.css)
+    Stack: ({ props }) => { const e = h("div", "layers"); e.dataset.align = "center"; return make(e, { align: (v) => (e.dataset.align = typeof v === "string" ? v : "center") }, props); },
     Card: ({ props }) => {
       const e = h("section", "card"), title = e.appendChild(h("h3", "card-title")), sub = e.appendChild(h("p", "text")), body = e.appendChild(h("div", "card-body"));
       return make(e, { title: (v) => (title.textContent = str(v)), subtitle: (v) => (sub.textContent = str(v)) }, props, { mount: body });

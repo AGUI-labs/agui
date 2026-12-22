@@ -42,6 +42,8 @@ const steps = [
   ["web: list and object event payloads (table selection, upload) with the solidUI kit in Chrome", ...node("packages/web/test-event-payloads.mjs")],
   ["web: resource mergeBy keeps rows the user adds or edits while the list loads, in Chrome", ...node("packages/web/test-resource-merge.mjs")],
   ["web: nested state (Footer columns with their links from state, nested object fields) with the solidUI kit in Chrome", ...node("packages/web/test-nested-state.mjs")],
+  ["web: before / after / matches (date range and code pattern errors, Save disabled) in Chrome", ...node("packages/web/test-date-pattern.mjs")],
+  ["web: Stack is layers (solidUI kit and plain DOM): front child placed by align inside the back one; Column still vertical, in Chrome", ...node("packages/web/test-stack-layers.mjs")],
   ["web: Navbar and Hero buttons are readable in any theme, preset and Box (browser)", ...node("packages/web/test-landing-buttons.mjs")],
   ["web: wasm compiler = CLI", ...node("packages/web/test-compiler.mjs")],
   ["skill: examples compile", ...node("tools/check-skill.mjs")],

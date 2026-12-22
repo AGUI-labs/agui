@@ -20,7 +20,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -65,21 +65,21 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:3d40c505cfdbfe8f66b2e1e34ca4e31890c10cf025ac9318a3679bff47c8ec20"
+    "contentHash": "sha256:952a3c52b91f0d93d81f15f3da3ca51a323f11559e4f653dde1c1ef2edef227d"
    }
   },
   {
    "name": "Stack",
    "group": "Layout",
-   "about": "Deprecated: use Column. Today it is the same vertical layout; later Stack will put children on top of each other.",
-   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Stack\",\n    \"props\": {\n      \"gap\": \"md\"\n    },\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": \"First\"\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": \"Second\"\n        }\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Text\",\n        \"props\": {\n          \"text\": \"Third\"\n        }\n      }\n    ]\n  }\n}",
+   "about": "Layers: the first child is the back, the others sit on top of it, placed by align. Here a badge on a panel's corner.",
+   "code": "{\n  \"specVersion\": \"1\",\n  \"root\": {\n    \"kind\": \"component\",\n    \"name\": \"Stack\",\n    \"props\": {\n      \"align\": \"topRight\"\n    },\n    \"children\": [\n      {\n        \"kind\": \"component\",\n        \"name\": \"Box\",\n        \"props\": {\n          \"background\": \"brandSoft\",\n          \"padding\": \"xl\",\n          \"radius\": \"lg\"\n        },\n        \"children\": [\n          {\n            \"kind\": \"component\",\n            \"name\": \"Heading\",\n            \"props\": {\n              \"text\": \"Summer sale\",\n              \"level\": 3\n            }\n          },\n          {\n            \"kind\": \"component\",\n            \"name\": \"Text\",\n            \"props\": {\n              \"text\": \"Up to 40% off every plan.\"\n            }\n          }\n        ]\n      },\n      {\n        \"kind\": \"component\",\n        \"name\": \"Badge\",\n        \"props\": {\n          \"label\": \"New\"\n        }\n      }\n    ]\n  }\n}",
    "artifact": {
     "artifactVersion": "1",
     "pins": {
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -89,42 +89,54 @@
       "name": "Stack",
       "parent": null,
       "props": {
-       "gap": "md"
+       "align": "topRight"
       },
       "source": "/root"
      },
      {
-      "key": "@/root/children/0",
-      "kind": "component",
-      "name": "Text",
+      "key": "@/root/children/0/~Box",
+      "kind": "element",
+      "name": "div",
       "parent": 0,
       "props": {
-       "text": "First"
+       "data-agui-tone": "theme",
+       "style": "box-sizing:border-box;min-width:0;display:flex;flex-direction:column;padding:2rem;background:var(--agui-brandSoft, #eef2ff);border-radius:0.75rem"
       },
-      "source": "/root/children/0"
+      "source": "/root/children/0/~Box"
+     },
+     {
+      "key": "@/root/children/0/children/0",
+      "kind": "component",
+      "name": "Heading",
+      "parent": 1,
+      "props": {
+       "level": 3,
+       "text": "Summer sale"
+      },
+      "source": "/root/children/0/children/0"
+     },
+     {
+      "key": "@/root/children/0/children/1",
+      "kind": "component",
+      "name": "Text",
+      "parent": 1,
+      "props": {
+       "text": "Up to 40% off every plan."
+      },
+      "source": "/root/children/0/children/1"
      },
      {
       "key": "@/root/children/1",
       "kind": "component",
-      "name": "Text",
+      "name": "Badge",
       "parent": 0,
       "props": {
-       "text": "Second"
+       "label": "New"
       },
       "source": "/root/children/1"
-     },
-     {
-      "key": "@/root/children/2",
-      "kind": "component",
-      "name": "Text",
-      "parent": 0,
-      "props": {
-       "text": "Third"
-      },
-      "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:ea3b52c782ba6ffd5f56f1dd03834f78c2c851274cbbb4823f1ca049df505cf4"
+    "contentHash": "sha256:737e52e659daa225886f2acca2ab1c967f749136818a2d3547d66d3f8d585040"
    }
   },
   {
@@ -138,7 +150,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -183,7 +195,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:844c0d7b00a8b89a0c59dd81073f1b5d9ec751c2ab5f891a818b8f48c0956771"
+    "contentHash": "sha256:ec84c238da19c697dc48ba805dc6fcfc5698274f8c7d8fadb7861558f7896fb2"
    }
   },
   {
@@ -197,7 +209,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -293,7 +305,7 @@
       "source": "/root/children/3/children/0"
      }
     ],
-    "contentHash": "sha256:6b29926010ee8d52a9108fa8084787fec0ede582ebb1a7e1bf646322f46ec234"
+    "contentHash": "sha256:aca5294c6f3269a274d8fd845c4f77fe385c8c06fa05a1799d1b9381608a8b8e"
    }
   },
   {
@@ -307,7 +319,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -347,7 +359,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:737cc10ca142742bac6af16eef1f4381376bfac70adbbf76bdb0ab8ae8164aeb"
+    "contentHash": "sha256:4800c7c5d64935b109198a6676c212e4dc657f5ab7aced5e7add3596a33399de"
    }
   },
   {
@@ -361,7 +373,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -403,7 +415,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:7c95a59f5b2e2ed430d58523f1202fed825fab25cfaec884e7b22b0df93fea95"
+    "contentHash": "sha256:07304d37925a189e6240142f8210b02b27d9fb155521d743ebf9a1fba3e60dfb"
    }
   },
   {
@@ -417,7 +429,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -474,7 +486,7 @@
       "source": "/root/children/1/children/0"
      }
     ],
-    "contentHash": "sha256:d58cf95ac4f6b988fad4dde7ce74ccf7bad317ebc01caa5c5addfadeb7ea668a"
+    "contentHash": "sha256:3ca3aa6bb5ee41122d8ff1110ee08e6dac12c7362e2f3cdc14ffca490bc567ad"
    }
   },
   {
@@ -488,7 +500,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -580,7 +592,7 @@
       "source": "/root/children/1/children/1"
      }
     ],
-    "contentHash": "sha256:d99a1e756dbe048fc9f9b2d7a7031201d324c5b929533ac8ac8ecd0fadb55770"
+    "contentHash": "sha256:469d0e12fde71724704af3ccebb1a21dc4201eef16a978388b7b098dbb431a1e"
    }
   },
   {
@@ -594,7 +606,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -734,7 +746,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:faa230a3b7d9d343b5919e106643436c03913126ed3de76ea7a5f2ea80207ad3"
+    "contentHash": "sha256:04a77dcdf58d8b201e47bd0e3e3edb73ecfa6f55e384ffb8a51318f4fcff8511"
    }
   },
   {
@@ -748,7 +760,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -793,7 +805,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:fb27d411135ff9b6304d089433c81c830bc7cd8a8975df3d0589f6c057cf5de7"
+    "contentHash": "sha256:c499fa47f3b255b914e16b4e8bd546214db3daab5bd9021e7c6d9e651db21f52"
    }
   },
   {
@@ -807,7 +819,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -885,7 +897,7 @@
       "source": "/root/children/0"
      }
     ],
-    "contentHash": "sha256:01cde3bfe1d7227289c8c61cbdf431165fa3b943b2f1a54aacb9bd2030f5ef0d"
+    "contentHash": "sha256:d840c286509137feab3190697b512b749d373f79576a98eb48b453d6772026ef"
    }
   },
   {
@@ -899,7 +911,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -914,7 +926,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:ed748189b2f3ba27afed8b40540f6e9c547076b6873e81b54d9ad64debcd9d11"
+    "contentHash": "sha256:c5d5d9374ecea69140fdcf1dff755ccc235d3e4aae018872a9e5da5b0ed20591"
    }
   },
   {
@@ -928,7 +940,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -976,7 +988,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:09f5c02e1487ce9d0332004b234cfe7baed9698e7d508ea56395cd488be6805d"
+    "contentHash": "sha256:12405f3ebadac79771cde44251abcbfc25e33703f84e01ea4ac1ea00fd251021"
    }
   },
   {
@@ -990,7 +1002,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -1058,7 +1070,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:45c9352003690cd050a8e2536180bb9ded7d1e46621b71a652a4a6d58a123831"
+    "contentHash": "sha256:56c4c8c229d2672067f96524b096895eaf8acf10d53170a9e8d7d37f6a500f65"
    }
   },
   {
@@ -1072,7 +1084,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -1107,7 +1119,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:83d19e826e1acc1c137a8c5fe14cdf1c02dab795d4c0f27b63be94aaf0d9c153"
+    "contentHash": "sha256:033b75817edbe70975ea83565c54f7b7a03897355994d6d758b6b67c63701151"
    }
   },
   {
@@ -1121,7 +1133,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -1169,7 +1181,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:d0cd8f905c3132816f1adafbabcecd49955ee713cb9f4a3b8b774a235eebec5c"
+    "contentHash": "sha256:9f348cb0b57df3e11290bde8aaad5de0ad4cef51620cd99ef5b122cfa7ffc0ad"
    }
   },
   {
@@ -1183,7 +1195,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -1202,7 +1214,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:41add1c47a8a74a3130808368e50c8c6b195193faa25a3b19105812f1ba52ca9"
+    "contentHash": "sha256:c3c2c6d4571468ba77586443ce64b27a79e236f3619d7e7636c68208798944d7"
    }
   },
   {
@@ -1216,7 +1228,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -1232,7 +1244,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:0ed69c3a1a9aede037638ba5ddceb8cd7408f7d3df53437dbc409e10e38e1d19"
+    "contentHash": "sha256:483cf9d89faea42b2358315fb3859d03754b7fae66007cccc01b3e98d4c77214"
    }
   },
   {
@@ -1246,7 +1258,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -1350,7 +1362,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:db858e500d222a5864e0675df4c02a02d989169276e773f43b0f6eccbef16793"
+    "contentHash": "sha256:0adb9efce0e5083c3965653b9f74eb77f1df12e5c3fa3eef5b2f00c094129907"
    }
   },
   {
@@ -1364,7 +1376,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -1540,7 +1552,7 @@
       "source": "/root/children/3"
      }
     ],
-    "contentHash": "sha256:b5fe562d47e35ef349a2d11e15e1394bbece0f51e9b931fddeac46d15621048e"
+    "contentHash": "sha256:f7dd3d0bb7c649ec903fabdf27b71c301c06c0d6f1387bad18dda1782cfebf09"
    }
   },
   {
@@ -1554,7 +1566,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -1621,7 +1633,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:b432a8d734f297cd33dec34cdab88cf3d227b0564b9000e413212329acc73bac"
+    "contentHash": "sha256:a123ecc13e4405d36d0ff567cff85c7127ec2e7763d9c0bee5f5c7be6062f123"
    }
   },
   {
@@ -1635,7 +1647,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -1700,7 +1712,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:bc45fdecd63aa3acdee9831dc0a0203f4f3be9e5d7f58a3376da9aeafc326fb7"
+    "contentHash": "sha256:37827dabac1707009b45ea9dcf7dbaae3fb1a45537e18d3ca616680269bbacfc"
    }
   },
   {
@@ -1714,7 +1726,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -1783,7 +1795,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:f8d5449ba4e31bb3b6a078ba35874fb21694f9bfc792f9639950abb8fe96c616"
+    "contentHash": "sha256:50974beb37b9829d3786b358416de4a5c94c93edc375622adee7f93fd7421e65"
    }
   },
   {
@@ -1797,7 +1809,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -1900,7 +1912,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:135da85375053cf9ee5b9e1ebfa2605fc5c84b40c8ba073247355a883a618920"
+    "contentHash": "sha256:4578627f6fa28b37dcd746c4dbe4f022c3db28a9fc405a328f3bc9c33c49d578"
    }
   },
   {
@@ -1914,7 +1926,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -1995,7 +2007,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:0a1bb33c45c4e2ef9b35263125d54456283b94f8fef9f30a0ce6e55a6b777f3b"
+    "contentHash": "sha256:2a044a3d93d7f080fc8442876144d4f259a93bcb38cad9de81514281869177ce"
    }
   },
   {
@@ -2009,7 +2021,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -2044,7 +2056,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:bf84ad4e3eba4c26ae58e7c7195dbcfefa99cb584bc69f7e0952be05c9809e5c"
+    "contentHash": "sha256:2b4452dd99ea22226fd15f191199ca09d9f14e44b496afaa9c46fe15425e0bed"
    }
   },
   {
@@ -2058,7 +2070,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -2133,7 +2145,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:55833430b68b8dafc013e56c8fed97dfc2ccb2c164ae5f7dde9e31ef8df65e3e"
+    "contentHash": "sha256:907e4739a3bb7651a8ca7142fd9a3be99e2132ae51cc6e48820f4eecd3265eb4"
    }
   },
   {
@@ -2147,7 +2159,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -2177,7 +2189,7 @@
       "source": "/root/children/0"
      }
     ],
-    "contentHash": "sha256:6bf01a37fbd88915a4bbe26a11b5ae745b55377df97d14f89c93275ddc2a7bb2"
+    "contentHash": "sha256:d04bb0f7da9c4b2d549ec52681544d086068c96b1cce1022eeddb59cdc43a039"
    }
   },
   {
@@ -2191,7 +2203,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -2291,7 +2303,7 @@
       "source": "/root/children/1/children/1"
      }
     ],
-    "contentHash": "sha256:c2c2000ffe8ecb439d4bdeaa8232f16d5b7fad38c4d88b2675bc3636d1102ae3"
+    "contentHash": "sha256:a3e5ea3da39118a6bd5d60c20cfa4fd96103c89ca3e60048be2ab91f48feb91e"
    }
   },
   {
@@ -2305,7 +2317,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -2352,7 +2364,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:71e4796149a1da38a195dafea0718c40b343546779e58bb4e2e5f358c529835a"
+    "contentHash": "sha256:57bc484d7c1033de13a97fbb4ea44a72804e57c4f315f72a2d2d7d0a66683ecf"
    }
   },
   {
@@ -2366,7 +2378,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -2472,7 +2484,7 @@
       "source": "/root/children/3"
      }
     ],
-    "contentHash": "sha256:ac3c4dd185a7061fc9a7a1008090e25e8603881d34ef1ad6d8fcb5180c533b01"
+    "contentHash": "sha256:9ab63db0bd89b884f79a09e32f6ebcbcaca070ae4a005ea40617a12406fa842a"
    }
   },
   {
@@ -2486,7 +2498,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -2537,7 +2549,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:a2979822a805a2fb88d34c4d148b4b282c60cfaf1cef16cbae71ae00d527a723"
+    "contentHash": "sha256:89b1c4c63233692f56bd3103646f4e4591c659484a90259b206efd0fff2679cf"
    }
   },
   {
@@ -2551,7 +2563,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -2567,7 +2579,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:6114cc85eafa103fe09c6ecd63f2f2f91d155b7613f2bf0a89598051f8bb0c91"
+    "contentHash": "sha256:4a0fccfd1b875a955641f65b6a2def1c9a332b8b9b79deaa84a6979c3c92de5d"
    }
   },
   {
@@ -2581,7 +2593,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -2653,7 +2665,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:a4c255e0af6819f47cfcd9c3320961140584c181a9036b11318af87d1cde3532"
+    "contentHash": "sha256:486d23af666b023594d2cdfadac3aeb36fe186a58daf5b887b8d61d95b5ebe7f"
    }
   },
   {
@@ -2667,7 +2679,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -2731,7 +2743,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:c3fe7992050665d9dbd61c319e43f0b3f1bd379905a89730957135475a8f8f9a"
+    "contentHash": "sha256:607a0c601ba57aa4776af48332d2c320bdaa8e1f286ea09b5b85396f359e5b0f"
    }
   },
   {
@@ -2745,7 +2757,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -2825,7 +2837,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:3920c0c545971eeeada61d8df4214d22f736b2b1627eab0b0b43c225f147493b"
+    "contentHash": "sha256:c7c3c275a80f48bb6ec50d2a910aea3f09826a454d1d9518555581feeddbabd8"
    }
   },
   {
@@ -2839,7 +2851,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -2861,7 +2873,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:e3df9ef91bf1fd57e0726c7b582ab714739f446add9a006dd31e2d615080ef48"
+    "contentHash": "sha256:363873b4572f6138e6ec5849f910ee2c4535df8d32df6838c9655d3bbeb0d2bd"
    }
   },
   {
@@ -2875,7 +2887,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -2915,7 +2927,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:bb51c2fbbf0bd41df7d5f46b72377a87d4d4b46bc0b4a93dfb5a8f05d54df52d"
+    "contentHash": "sha256:b36bceaca39dff665364e3edf48f4346b7e0d38561298ed43eaf57d1ba326036"
    }
   },
   {
@@ -2929,7 +2941,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -2948,7 +2960,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:090a4b781186a78df034f1b12b5fab39a047d74d8558906e63890aa804593c62"
+    "contentHash": "sha256:7c93f4f19c63e933668af63727438b2013c9b5dd130fc384caad74f9cfc24d4f"
    }
   },
   {
@@ -2962,7 +2974,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -3032,7 +3044,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:1c8b423029fa8693ff99dc8e0aee710dc958b4a9047758f53641083396d4b7f8"
+    "contentHash": "sha256:322691c9d753fa654e75192585b3e07167ec54db16a52b262b6af2979bd952c9"
    }
   },
   {
@@ -3046,7 +3058,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -3076,7 +3088,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:f8573c58ee15771347d9a48598ad36e18b124cf652f270e5d726540a3b1c04a2"
+    "contentHash": "sha256:94e8567926b5cbd9e77e037377772acd91935626149c0766c9cd2db871a04ad7"
    }
   },
   {
@@ -3090,7 +3102,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -3159,7 +3171,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:228d5809c62193bc598dea6d299bca73c3cc7ac9a5a184acd2272524e90ab4c7"
+    "contentHash": "sha256:a486e1491b9784649d4b3455b21b46b5ff165926b51595566f42de3eabd0cfa1"
    }
   },
   {
@@ -3173,7 +3185,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -3200,7 +3212,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:6cba8cf3503675f56cb646990b142d201589701c48b3e50147281cab3f00fd39"
+    "contentHash": "sha256:4120c7fc097aa33e0be63dbfabade3fb2a71ebf4390f8f582b477500873a2303"
    }
   },
   {
@@ -3214,7 +3226,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -3291,7 +3303,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:b3f6d1e633cc056e573a991a793333a5b69fcabb894c41f7f58f5c148a2c16e1"
+    "contentHash": "sha256:5969f4af1ce433f539e9e34eb1e388729cba8311db609a7551f7166f59c6c82c"
    }
   },
   {
@@ -3305,7 +3317,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -3366,7 +3378,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:6c73527f38607caaa02379ea6377914f9e018500cb2c41f2737ffa77499e1883"
+    "contentHash": "sha256:a81c41a98498d20bd6c6fe1f66d81d341efb33f3ef27c6b0b0a9d88a010a2952"
    }
   },
   {
@@ -3380,7 +3392,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -3396,7 +3408,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:5cb07b6104eadc0fa3961dcde07f8d8077f93884d7f5e353cd6adb8614b37371"
+    "contentHash": "sha256:abb5250052010ea56e01be9b6f565fb33667c6d26fb4ca2ebd0afeb67da96cf2"
    }
   },
   {
@@ -3410,7 +3422,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -3429,7 +3441,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:a47c2062f0f8a9169955300da8e642dfd8c67156de212587aef1bafcd7e4e8b0"
+    "contentHash": "sha256:b80f3b3df81005573ed1f2fa0bd06634fc18c68cafb95e88695603dd08926162"
    }
   },
   {
@@ -3443,7 +3455,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -3544,7 +3556,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:8783fa2ab696c823693bbc440116e3fd4d300fc04825142ce2f2a73b17ee0d93"
+    "contentHash": "sha256:d39ca8cb2494b4be69b6b4f2e401dc6f1b36e7c870aebaf525f28efc33e31d64"
    }
   },
   {
@@ -3558,7 +3570,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -3576,7 +3588,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:49f06d6de2e8d65382f867403aab224c95073ac18bb9b5ad2438df3863e662dc"
+    "contentHash": "sha256:6326750d5d793a2207717c00918c3709965620db5f7bbb94e502e30a4e2947f4"
    }
   },
   {
@@ -3590,7 +3602,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -3651,7 +3663,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:ca7ad77f047d205885cd4530f8429b5745c89a20028f6d9d6d1f40723877ba26"
+    "contentHash": "sha256:56c7200d025704ccd535cee558361a140994a716f18d57fe9b2779abd648ad3c"
    }
   },
   {
@@ -3665,7 +3677,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -3740,7 +3752,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:143ab0793d55897f1ad3483e96b903ddc326f33675052ee2edc90c54247f2ec1"
+    "contentHash": "sha256:9dc1b489c84f29817a4e22d03869bd9eab1ac3379a8a0e976764ae3989639eb1"
    }
   },
   {
@@ -3754,7 +3766,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -3848,7 +3860,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:d8c1ed1e29b62bb9776957211458197c7f1c8ae4869e5c360a63392cdbd7b947"
+    "contentHash": "sha256:cc5486c415bc7392578a9074fe404c9e860c21769698917d3ff7e4116c7fc242"
    }
   },
   {
@@ -3862,7 +3874,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -3961,7 +3973,7 @@
       "source": "/root/children/1/children/1"
      }
     ],
-    "contentHash": "sha256:21c2942af382b535f21024d36f558964a5cfcd088942a4118baa088afc417223"
+    "contentHash": "sha256:0ab0340d961721d7cb14c3b7403178c9240230df6c7da1eb7fab321043c032a4"
    }
   },
   {
@@ -3975,7 +3987,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -4105,7 +4117,7 @@
       "source": "/root/children/4"
      }
     ],
-    "contentHash": "sha256:37b0e47771726a2b383c749a3a72ef669d52538659019b1afd5923cc3293514a"
+    "contentHash": "sha256:bdbf0a9ed9b8bc710815783cab896c5936ba793eae73768c7a4f5d295d4b63d4"
    }
   },
   {
@@ -4119,7 +4131,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -4151,7 +4163,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:121a28fa3015bdb8c70eebfbcc91f3f2419aa8fd6c1d34471a318ecfe803d755"
+    "contentHash": "sha256:6b6c923ee2ed9d458c74e3766c063ef343f432d064a646141cf0cb6145b94883"
    }
   },
   {
@@ -4165,7 +4177,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -4229,7 +4241,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:12b1e1a09e859f5cc4b65582db809c2c5eacca936bdc5c0fc0c484fc4418cab9"
+    "contentHash": "sha256:79842d8b1eddd2a65a632604a1792ed82f4c7af4333b7e11bd9d49aa23ed55cf"
    }
   },
   {
@@ -4243,7 +4255,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -4461,7 +4473,7 @@
       "source": "/root/children/5"
      }
     ],
-    "contentHash": "sha256:8780b9b47d625d41eb17e2d8e59f23aee444b95d9ddd63dd26a9ca9bbaa03687"
+    "contentHash": "sha256:33b5c3db2a39e2c929cd1b78210acd87d8a6389f1ba122a87c894c58dd7544e6"
    }
   },
   {
@@ -4475,7 +4487,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -4527,7 +4539,7 @@
       "source": "/root/children/2"
      }
     ],
-    "contentHash": "sha256:fd54103dde36fe8541abeab3498bb6eca76763e65cba35a8faa9d9ea65f952ff"
+    "contentHash": "sha256:3a507cca2f457ce94cda54bf17484e7d48075fa5395fc815f6e703c3139a68b7"
    }
   },
   {
@@ -4541,7 +4553,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -4646,7 +4658,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:3802e6531d14b261435855e1af8572d94587e7545e1ea80695a5147f991a2a90"
+    "contentHash": "sha256:b072caa41efe8df9474b731cf33dfe3e6b8954354d6e1ddda12129a6043efb61"
    }
   },
   {
@@ -4660,7 +4672,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -4677,7 +4689,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:e0cf59fbac7c3bbd5ceffdbfb3d2b6973a1884897ea0caf61db11094d099bf22"
+    "contentHash": "sha256:e9e6e05b0be9356317b30171d9e88bb7066aca41ad87915f916cd7ba3fb6f88c"
    }
   },
   {
@@ -4691,7 +4703,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -4760,7 +4772,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:df7e5e87d5cac8b6cbcf8ecc2ece36e43d6b816d37ce6d880937ac370374f9b3"
+    "contentHash": "sha256:17fb112dc22664ad9a5202055d192908c210362516caf42704b1196f734102c6"
    }
   },
   {
@@ -4774,7 +4786,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -4820,7 +4832,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:3d711764eaf51b7b346a932e35ba96a40acb16ed589cb7ee7ec31d2a3b760682"
+    "contentHash": "sha256:c0f33124f53a98f6c59f4201b10e0598af68ac009a13233dbfc82768fb880141"
    }
   },
   {
@@ -4834,7 +4846,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -4933,7 +4945,7 @@
       "source": "/root/children/1/children/1"
      }
     ],
-    "contentHash": "sha256:83d6d7fcea27e94631215c0ffa12b569ff7f1bc036df4fda10a23457373e5968"
+    "contentHash": "sha256:3c2c2ac4c656b26ea8758dd87db4ccd2547bba3703e5ca416524b3d38ad2d573"
    }
   },
   {
@@ -4947,7 +4959,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -5039,7 +5051,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:b20a3f0029cb333f3764e706449b6c095d1ac7ad1184964c08b70138658e9b4a"
+    "contentHash": "sha256:6a74de1b57651d72b715e2cbc6e65a9dbb0de8328f6e2eb405ffbdf2634a9bfe"
    }
   },
   {
@@ -5053,7 +5065,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -5145,7 +5157,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:d9cc8accf2efb093865047596c985d38bdc8c9db6ad9424ba3093ff0b03cb712"
+    "contentHash": "sha256:083e1209be2948e3b1a4666ccae40f90baa05dabe3e331a88fc50a7dee6ced22"
    }
   },
   {
@@ -5159,7 +5171,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -5179,7 +5191,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:cdd28c4b6352a003b12ee2c1c65380b3c044539106c6c279f3acbb89e6cf484b"
+    "contentHash": "sha256:14ceedfdefca0c15174d34db7ba8b6e89943e88fb69ccb15c5993e6efacbf867"
    }
   },
   {
@@ -5193,7 +5205,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -5231,7 +5243,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:c83fa49386ad4fd28f9e3711b7e119377e89d7abcd4701d0ec93cfbd6c768364"
+    "contentHash": "sha256:d2de32eda821d6178a98aefd5e6c486a06d94d41aa8984fef8e278211ff4a075"
    }
   },
   {
@@ -5245,7 +5257,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -5264,7 +5276,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:b0c0b2f3b8cfb0e0937179b5f274b94c25f3075e26e53837a5078ea1c9e841fc"
+    "contentHash": "sha256:279590f21d70ad9e2a8dceffc882575f43fca8338940b9915e01c2f89e204251"
    }
   },
   {
@@ -5278,7 +5290,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -5357,7 +5369,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:947fdf240df3cf9a489bc7a76063a6aaa7fc65e9a3a7356a6d1df2c3103d1d34"
+    "contentHash": "sha256:158cd78370d64bb8a2d11e8bca83cd00f242d72db10bc727b06aa7491212fd2d"
    }
   },
   {
@@ -5371,7 +5383,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -5489,7 +5501,7 @@
       "source": "/root/children/3"
      }
     ],
-    "contentHash": "sha256:1b4b3839499428501029f716e268d18bd7618483d3628ce80c36eb0c03172c6c"
+    "contentHash": "sha256:a74eae8713207dc2db8288701042d071a6c2b8d9fe522af96087f028caa2249c"
    }
   },
   {
@@ -5503,7 +5515,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -5610,7 +5622,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:2dc3cfa6b1d22a63a2d66e4736382faf1f1d04d45c0b05f0c452e516fb9f65c4"
+    "contentHash": "sha256:932b7aefa8c69f7f1ffb8e78f007aab45a4f8b389e16a0804210c8874a719341"
    }
   },
   {
@@ -5624,7 +5636,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -5722,7 +5734,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:e74d9da4d0ae9d1478da096587fa42f09f4118a257364edbb9b0e86f3799dc8e"
+    "contentHash": "sha256:fdc81d1e640e279aa0d018c32bee90c481f6d12d01daa4947e8fdf1c9dbd2f45"
    }
   },
   {
@@ -5736,7 +5748,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -5754,7 +5766,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:23abff41af7ebcccb6d1d5af1d7a0ca2562b5f29f490e0aa411d66f126bf5637"
+    "contentHash": "sha256:c285dfa4bc7b44759acafe47694ba8b150652745be3f317eb81fe8dc59bfa192"
    }
   },
   {
@@ -5768,7 +5780,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -5830,7 +5842,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:0da9d64eb5b9843a00e7858bf0487689b5f964fa506830fa3efbc970d7bff688"
+    "contentHash": "sha256:d0de08def7f5635b413edf14bf08d2051433c2cbf2d43236eeaad79832f11c0e"
    }
   },
   {
@@ -5844,7 +5856,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -5902,7 +5914,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:67291d09d736e130a12b904090b6013a6594462f4c48f187443a244928e68a13"
+    "contentHash": "sha256:6186b8ba7ec08bfd6cd3ab6beeb5221ecda8f7ec7e15502b0929367562c1dfac"
    }
   },
   {
@@ -5916,7 +5928,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -5977,7 +5989,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:62bb70121db8195384341606201c9341a5d0ace194e6ee20e98601fea810698a"
+    "contentHash": "sha256:3ddaaf000cddcc75c3aa6999f47dee7e0065e9c29a7f56513fb0f3bfc1b8a4f5"
    }
   },
   {
@@ -5991,7 +6003,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -6053,7 +6065,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:bc1533ba0306b7c1e762d27e748f729fe3266a7e19d1a25907d090abcccd6240"
+    "contentHash": "sha256:b8ef354170e7695c011ad35237ca0e6323e8433de1056e1c0fe50238a13bf69b"
    }
   },
   {
@@ -6067,7 +6079,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -6147,7 +6159,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:7607ebec9046d714fdfc0f762548828a125c16211371ae44019272de6f89469b"
+    "contentHash": "sha256:41777b25a2304d8a8879c2474ea3251303ab450bf012d22d3d18493f42afaa44"
    }
   },
   {
@@ -6161,7 +6173,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -6208,7 +6220,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:3ae6c7763b8596df20ab82221bea6f6f2fd59f960a07475cfe980d943fb519e7"
+    "contentHash": "sha256:9e2d5cc9cea380c5aacf12b7919779924b610e8bccd4e05fc330f7b8a825966b"
    }
   },
   {
@@ -6222,7 +6234,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -6291,7 +6303,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:74d8318025c07053e5fce300e7c1b778cf6fe42f8dd94482c4b0249128efa434"
+    "contentHash": "sha256:c98c745df14c7ebd90d1f21a153dc38e9a393ca918dc5ac41736032f84d96538"
    }
   },
   {
@@ -6305,7 +6317,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -6422,7 +6434,7 @@
       "source": "/root/children/4/children/0"
      }
     ],
-    "contentHash": "sha256:fc6cafa53d6ca27aaaa18212768a7d42464b55db3f94c2dd9ec64689f408e2fd"
+    "contentHash": "sha256:82871deea5cb97ba07417e7413978e49619ef9b17bfbd073a1178af6f0c038f5"
    }
   },
   {
@@ -6436,7 +6448,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -6515,7 +6527,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:468b8fa33d4b4c4bee5ab9a51a592a5f54a8fa25752d8e02bcadd4c2f381c0db"
+    "contentHash": "sha256:24f65dc85622719bda5ade31e13f93228d60f4bbaae0c713451b154b414480d3"
    }
   },
   {
@@ -6529,7 +6541,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -6607,7 +6619,7 @@
       "source": "/root/children/1/children/0"
      }
     ],
-    "contentHash": "sha256:9c9bdc8a5f5c1c592de423dc0d575b9e1d16d92c6c8dd2da49fdf47b28ce3600"
+    "contentHash": "sha256:f7f3b623b8b92bbbb0ff2f87cf06e7b6f77e608457ba8b8f32cc3acc6e35c9a5"
    }
   },
   {
@@ -6621,7 +6633,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -6646,7 +6658,7 @@
       "source": "/root/children/0"
      }
     ],
-    "contentHash": "sha256:06bd602d838fb99034753b989136ed523909b4982bc42d79035ced3b121398c0"
+    "contentHash": "sha256:7285e4d0abc029dba1cff794be2249cf62a0881c4a0211f6f4c45053c58b87f6"
    }
   },
   {
@@ -6660,7 +6672,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "nodes": [
@@ -6687,7 +6699,7 @@
       "source": "/root"
      }
     ],
-    "contentHash": "sha256:fb0f5fe311e665f5160d7a1ab6487877993caf6559b99a2c492a3f6dcf8e8f11"
+    "contentHash": "sha256:4a01eac2bf91e805e2d32ff49565c0c73e125dd8d5e0d1154a0e2a0def975189"
    }
   },
   {
@@ -6701,7 +6713,7 @@
      "spec": "1",
      "compiler": "0.1.0",
      "registry": {
-      "solidui": "0.7.0#sha256:81456cd33ebd33281fc1dfe992f801043781f97acd62f984f2c4148167c5b56a"
+      "solidui": "0.7.0#sha256:087993c5e44c9bf8522fe7f10c92ebbc412e44c3b1ec0ae33f494503dad81e94"
      }
     },
     "state": {
@@ -6784,7 +6796,7 @@
       "source": "/root/children/1"
      }
     ],
-    "contentHash": "sha256:1307b624a0fcbe66bb48ab878ed1155cef34a307917b132bee0ae9309f915bf9"
+    "contentHash": "sha256:eba5c9ba5bbb40a6069a548604ff4e1923fb4c7b0b321d6e56d41c48a2fec9c0"
    }
   }
  ]

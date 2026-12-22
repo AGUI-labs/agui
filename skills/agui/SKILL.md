@@ -19,7 +19,7 @@ Always reply with ONE JSON document, no markdown fences, no commentary. Check it
 
 ## Nodes
 
-Layout names: if the component list has `Column`, use it for a vertical layout and `Row` for a horizontal one. `Stack` is deprecated there (the compiler warns, UI2017) and will later mean layers on top of each other. When a registry has no `Column`, `Stack` is its vertical container.
+Layout names: if the component list has `Column`, use it for a vertical layout and `Row` for a horizontal one. In a registry with `Column`, `Stack` means **layers**: its children sit on top of each other (the first is the back and fills the area, the others are placed in front of it by `align`: a badge on a card's corner, a caption over a picture). Never use it for a list. When a registry has no `Column`, `Stack` is its vertical container.
 
 - component: `{ "kind": "component", "name": "<registry component>", "props": {...}, "on": {...}, "children": [...] }`
 - element: `{ "kind": "element", "tag": "div", ... }` (plain HTML tag; prefer components)
@@ -38,7 +38,7 @@ Use only components, props and events that the registry lists. Unknown fields on
 
 `{ "fn": "gt", "args": [{ "bind": "state.count" }, 0] }` is `count > 0`.
 
-Functions: `eq neq` (same type), `gt gte lt lte` (numbers), `not and or`, `add sub mul min max`, `concat` (any values to a string), `length` (a string, or an array), `if` (cond, then, else of the same type).
+Functions: `eq neq` (same type), `gt gte lt lte` (numbers), `not and or`, `add sub mul min max`, `concat` (any values to a string), `length` (a string, or an array), `before after` (two dates as text `"2026-12-31"`; false when one is empty), `matches` (text, a literal pattern the whole text must match; no look-around), `if` (cond, then, else of the same type).
 
 `"visible": <boolean | binding | expression>` on a node is `cond && <Node/>`: the node exists only while it is true. A fragment cannot have it. Props that are booleans (`disabled`) accept expressions.
 
@@ -88,7 +88,7 @@ todos.map((todo, index) => <Row>{todo.title}</Row>)
 - **Objects.** For values that belong together (a profile, an address, settings) declare `{ "type": "object", "fields": { "name": "string", "age": "number", "admin": "boolean" }, "initial": { "name": "Asha" } }` (fields are `string`, `number`, `boolean`, or a nested list or object; a field left out of `initial` starts empty). Read a field with `{ "bind": "state.user.name" }`; change one with `state.set` or `state.update` and a dotted target: `"target": "user.name"`. The whole object cannot be shown or set, only its fields.
 - **Nested state.** A field of an object, or of a list's rows, can be a list or an object, declared like a state: `"links": { "type": "array", "items": { "fields": { "label": "string", "href": "string" } } }`, `"owner": { "type": "object", "fields": { "name": "string" } }` (up to 4 levels). Use it to give a component nested data from state (`"columns": { "bind": "state.cols" }` on Footer, whose columns each hold links); inside `each` bind `col.links` to a list prop. Read through dots (`state.site.owner.name`); change a text/number/yes-no field at any depth (`"target": "site.owner.name"`); `list.append` a whole row with its nested list. A nested list or object is not changed in one step.
 - **Sets.** A table's selection (`select` gives `selected`, the list of the chosen rows' ids) goes into a set in one step: `{ "action": "set.replace", "target": "picked", "value": { "bind": "event.selected" } }`; bind the same set to the table's `selected` prop (`"selected": { "bind": "state.picked" }`) so a Clear button (`set.clear`) unticks the rows too. A prop whose type is `set` takes only a set state (not an array state). text with commas works too (`separator` if it is not a comma). A list from an event into an array state: `list.replace`. An event object (an upload's `first`) fills an object state with `state.set`, or read one field: `event.first.name`. For "which ones are picked" (selected rows, chosen tags) declare `{ "type": "set", "items": "string", "initial": [] }` (items `string` or `number`, no duplicates). Change it with `set.add`, `set.remove`, `set.toggle` (all take `target` and `value`) and `set.clear`; ask with `{ "fn": "has", "args": [{ "bind": "state.picked" }, value] }` and count with `length`. A set cannot be shown, repeated with `each` or filled by a resource; use an array state for those.
-- **The `each` has no element of its own.** It is like a fragment. To get a row, put a `Stack` (or any container) as the template child. Several template children are repeated one after the other.
+- **The `each` has no element of its own.** It is like a fragment. To get a row, put a `Row` or `Column` (or any container) as the template child. Several template children are repeated one after the other.
 - **Item fields are read-only in the template.** Change them with `list.set`, which needs the position `{ "bind": "index" }` inside an `each`, or `where` anywhere else: `"where": { "id": { "bind": "event.id" } }` picks the first item whose `id` equals the event's `id` (use it for events like a Kanban `move`, which have no position). Give `index` or `where`, never both.
 - **`list.append` needs every field** of an object item, each an operand: `"value": { "title": { "bind": "state.draft" }, "done": false }`. For plain-value items it is just the value.
 - **Emptiness is `length` = 0:** `"visible": { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.todos" }] }, 0] }` shows an "Nothing here" text only for an empty list.
@@ -148,7 +148,7 @@ Read a prop's type in the registry literally. `array of {key*:string, label*:str
   "specVersion": "1",
   "state": { "agree": { "type": "boolean", "initial": false } },
   "root": {
-    "kind": "component", "name": "Stack",
+    "kind": "component", "name": "Column",
     "children": [
       { "kind": "component", "name": "Table",
         "props": {
@@ -201,7 +201,7 @@ Only when the registry's field components list these props (check the component 
 - Several rules, each with its own message: `checks`, a list checked in order; the first rule that fails shows its message. `{"rule": "required", "message": "Email is required"}`, `{"rule": "email", "message": "Enter a valid email"}`, `{"rule": "minLength", "value": 8, "message": "At least 8 characters"}`, `{"rule": "pattern", "pattern": "(?=.*[0-9]).+", "message": "Add a number"}`. Rules: `required`, `email`, `url`, `tel`, `number`, `min` and `max` (with `value`), `minLength` and `maxLength` (with `value`), `pattern`. An empty field only fails `required`. Use `checks` when messages differ; use the plain props plus one `message` when one text will do.
 - Password strength is one `pattern`: `"pattern": "(?=.*[A-Z])(?=.*[0-9]).{8,}"` plus a `message` that says the rule.
 - A rule that compares two fields goes in `error` (shown at once when it is not empty). Confirm password: on the second Input set `"error": {"fn":"if","args":[{"fn":"and","args":[{"fn":"gt","args":[{"fn":"length","args":[{"bind":"state.confirm"}]},0]},{"fn":"neq","args":[{"bind":"state.password"},{"bind":"state.confirm"}]}]},"Passwords do not match",""]}`.
-- A date range: a DatePicker's `min` and `max` are `YYYY-MM-DD` text and can be bound to state. The end date is `{"min": {"bind":"state.start"}, "message": "End cannot be before the start"}`. Dates are text: never compare them with `lt` or `gt` (UI3011, those take numbers); use `min` and `max` on the DatePicker.
+- A date range: a DatePicker's `min` and `max` are `YYYY-MM-DD` text and can be bound to state. The end date is `{"min": {"bind":"state.start"}, "message": "End cannot be before the start"}`. Dates are text: never compare them with `lt` or `gt` (UI3011, those take numbers); compare two dates with `{"fn":"before","args":[{"bind":"state.start"},{"bind":"state.end"}]}` (or `after`), or use `min` and `max` on the DatePicker.
 - A number field: use `"inputType": "number"` and bind it to a number state; then `gte`, `lte`, `lt` and `gt` work on it.
 - `change` and `blur` events carry `valid` (true when the field passes its own rules). To disable Submit until the form is good, store `event.valid` in one boolean state per field with `state.set`, then `"disabled": {"fn":"not","args":[{"fn":"and","args":[{"bind":"state.emailOk"},{"bind":"state.passwordOk"}]}]}`. Cross-field rules go into that `and` too, for example `eq` of the two passwords.
 
@@ -249,7 +249,7 @@ A playlist: songs added from a field, removed one by one.
         "children": [
           {
             "kind": "component",
-            "name": "Stack",
+            "name": "Column",
             "children": [
               {
                 "kind": "component",
@@ -402,7 +402,7 @@ Prices loaded from a server, with loading and retry.
   },
   "root": {
     "kind": "component",
-    "name": "Stack",
+    "name": "Column",
     "children": [
       {
         "kind": "component",

@@ -39,7 +39,11 @@ ok(/- Footer:.*columns\*:array of \{title\*:string, links\*:array of \{label\*:s
   const withPic = systemPrompt("SKILL", { components: {} }, "solidui", "PICTURE RULES"), without = systemPrompt("SKILL", { components: {} }, "solidui");
   ok(withPic.includes("PICTURE RULES") && withPic.indexOf("SKILL") < withPic.indexOf("PICTURE RULES") && !without.includes("PICTURE RULES"), "systemPrompt: the picture skill is added only when a picture is attached");
 }
-ok(!/^- Stack:/m.test(reg) && /^- Column:/m.test(reg), "compactRegistry: the AI is offered Column, not the deprecated Stack");
+ok(/^- Column:/m.test(reg) && /^- Stack:.*layers/m.test(reg), "compactRegistry: the AI is offered Column for lists and Stack as layers");
+{
+  const dep = compactRegistry({ components: { Old: { semantics: "old one", props: {}, deprecated: "use New" }, New: { semantics: "new one", props: {} } } });
+  ok(!/^- Old:/m.test(dep) && /^- New:/m.test(dep), "compactRegistry: a deprecated component is not offered");
+}
 const sys = systemPrompt("# Skill text", manifest, "solidui");
 ok(sys.startsWith("# Skill text") && sys.includes('"registry": "solidui"') && sys.includes("- Card:"), "systemPrompt has the skill, the registry id and the components");
 { // keys: where they go and how

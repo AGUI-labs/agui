@@ -25,6 +25,8 @@ Form: `{ "fn": "<name>", "args": [operand, ...] }`. Operands are values, binding
 | `concat` | 2 or more of any type | string |
 | `length` | 1 string or 1 array state | number |
 | `if` | boolean, then, else (same type) | that type |
+| `before`, `after` | 2 dates as text, `"2026-12-31"` or `"2026-12-31T09:30"` | boolean (false when either date is empty or not a real date) |
+| `matches` | text, and a pattern written literally (at most 200 characters) | boolean: the **whole** text matches. No look-around (`(?=...)`); `\\d`, `[A-Z]`, `{3}`, `|`, `?`, `*`, `+` work |
 
 ## Typing
 

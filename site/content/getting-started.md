@@ -76,7 +76,7 @@ Save this as `counter.json`:
   "specVersion": "1",
   "state": { "count": { "type": "number", "initial": 0 } },
   "root": {
-    "kind": "component", "name": "Stack",
+    "kind": "component", "name": "Column",
     "children": [
       { "kind": "component", "name": "Text",
         "props": { "text": { "fn": "concat", "args": ["Count: ", { "bind": "state.count" }] } } },

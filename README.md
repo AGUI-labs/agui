@@ -48,7 +48,7 @@ A counter, with no JavaScript in it:
   "specVersion": "1",
   "state": { "count": { "type": "number", "initial": 0 } },
   "root": {
-    "kind": "component", "name": "Stack",
+    "kind": "component", "name": "Column",
     "children": [
       { "kind": "component", "name": "Text",
         "props": { "text": { "fn": "concat", "args": ["Count: ", { "bind": "state.count" }] } } },
@@ -191,7 +191,7 @@ Rating: ({ props, emit }) => {
 | Registry | Components | Implementations |
 |---|---|---|
 | `minimal-ui` | 29 | plain DOM |
-| `solidui` | 29 (Stack, Row, Grid, Card, Heading, Text, Badge, Divider, Button, Input, Checkbox, Switch, Select, DatePicker, Progress, Spinner, Skeleton, Avatar, Image, EmptyState, Tooltip, Modal, Accordion, Table) | plain DOM, Solid 2.0 |
+| `solidui` | 29 (Column, Stack (layers), Row, Grid, Card, Heading, Text, Badge, Divider, Button, Input, Checkbox, Switch, Select, DatePicker, Progress, Spinner, Skeleton, Avatar, Image, EmptyState, Tooltip, Modal, Accordion, Table) | plain DOM, Solid 2.0 |
 | `react-demo` | 3 | React 19 (`packages/web/examples/react`) |
 
 Registries are pinned by hash (`#sha256=`), so an agent always sees the version you tested. A shadcn (React) registry is a later option: it needs only a manifest and a React implementation. See [`docs/REGISTRY.md`](docs/REGISTRY.md).

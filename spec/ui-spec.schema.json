@@ -1029,7 +1029,10 @@
             "concat",
             "length",
             "if",
-            "has"
+            "has",
+            "before",
+            "after",
+            "matches"
           ]
         },
         "args": {

@@ -103,3 +103,36 @@ pub struct Artifact {
     pub nodes: Vec<ArtNode>,
     pub content_hash: String,
 }
+
+/// A date as text, "YYYY-MM-DD" with an optional "THH:MM" or "THH:MM:SS" (a space works too). Returns a sortable key.
+pub fn date_key(s: &str) -> Option<(u32, u32, u32, u32, u32, u32)> {
+    let s = s.trim();
+    let (d, t) = match s.find(['T', ' ']) {
+        Some(i) => (&s[..i], Some(&s[i + 1..])),
+        None => (s, None),
+    };
+    let p: Vec<&str> = d.split('-').collect();
+    if p.len() != 3 || p[0].len() != 4 || p[1].len() != 2 || p[2].len() != 2 {
+        return None;
+    }
+    let (y, m, day) = (p[0].parse::<u32>().ok()?, p[1].parse::<u32>().ok()?, p[2].parse::<u32>().ok()?);
+    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    let days = [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if !(1..=12).contains(&m) || day == 0 || day > days[(m - 1) as usize] {
+        return None;
+    }
+    let (mut hh, mut mm, mut ss) = (0, 0, 0);
+    if let Some(t) = t {
+        let q: Vec<&str> = t.trim_end_matches('Z').split(':').collect();
+        if !(2..=3).contains(&q.len()) || q.iter().any(|x| x.len() != 2) {
+            return None;
+        }
+        hh = q[0].parse().ok()?;
+        mm = q[1].parse().ok()?;
+        ss = q.get(2).map_or(Some(0), |x| x.parse().ok())?;
+        if hh > 23 || mm > 59 || ss > 59 {
+            return None;
+        }
+    }
+    Some((y, m, day, hh, mm, ss))
+}

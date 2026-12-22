@@ -311,7 +311,16 @@ const FUNCS: &[(&str, usize, Option<usize>, Option<Ty>, Ty)] = &[
     ("length", 1, Some(1), None, Ty::Num),
     ("has", 2, Some(2), None, Ty::Bool),
     ("if", 3, Some(3), None, Ty::Any),
+    // dates as text, "2026-12-22" or "2026-12-22T09:30": an empty or unreadable date makes both false
+    ("before", 2, Some(2), Some(Ty::Str), Ty::Bool),
+    ("after", 2, Some(2), Some(Ty::Str), Ty::Bool),
+    // the whole text against a pattern written literally (like a form field's pattern)
+    ("matches", 2, Some(2), Some(Ty::Str), Ty::Bool),
 ];
+
+/// The longest pattern `matches` accepts.
+const MAX_PATTERN: usize = 200;
+
 
 pub struct CompileResult {
     pub diagnostics: Vec<Diagnostic>,
@@ -936,6 +945,10 @@ impl<'a> Ctx<'a> {
                         if let Some(s) = closest(pname, comp.props.keys().map(|k| k.as_str())) {
                             hint["didYouMean"] = json!(s);
                         }
+                        // Stack used to be the vertical container: where the registry has Column, Stack means layers now
+                        if name == "Stack" && self.reg.components.contains_key("Column") && !comp.props.contains_key("gap") {
+                            hint["use"] = json!("Column for children one under another (Stack puts them on top of each other, in layers)");
+                        }
                         self.err_hint("UI2004", format!("Prop '{pname}' is not defined on {name}"), pp, hint);
                     }
                     Some(schema) => {
@@ -1442,6 +1455,25 @@ impl<'a> Ctx<'a> {
             }
         }
         match name {
+            "before" | "after" => {
+                for (i, a) in args.iter().enumerate() {
+                    if let Some(t) = a.as_str() {
+                        if agui_types::date_key(t).is_none() {
+                            self.err_hint("UI3011", format!("'{t}' is not a date: write it as \"YYYY-MM-DD\" or \"YYYY-MM-DDTHH:MM\""), format!("{ptr}/args/{i}"), json!({"example": "2026-12-31"}));
+                        }
+                    }
+                }
+            }
+            "matches" if args.len() == 2 => match args[1].as_str() {
+                None => self.err_hint("UI3011", "The pattern of 'matches' must be written literally as text", format!("{ptr}/args/1"), json!({"example": {"fn": "matches", "args": [{"bind": "state.code"}, "[A-Z]{3}-[0-9]{4}"]}})),
+                Some(p) if p.len() > MAX_PATTERN => self.err_hint("UI3011", format!("The pattern is longer than {MAX_PATTERN} characters"), format!("{ptr}/args/1"), json!({})),
+                Some(p) => {
+                    if let Err(e) = regex_lite::Regex::new(p) {
+                        let why = e.to_string().lines().last().unwrap_or("").trim().to_string();
+                        self.err_hint("UI3011", format!("'{p}' is not a valid pattern: {why}"), format!("{ptr}/args/1"), json!({"note": "the whole text must match, like a form field's pattern; use \\d for a digit, [A-Z] for a capital"}));
+                    }
+                }
+            },
             "has" if tys.len() == 2 => {
                 let head = args[0].get("bind").and_then(|b| b.as_str()).and_then(|b| b.strip_prefix("state.")).unwrap_or("");
                 if !self.set_states.contains(head) {

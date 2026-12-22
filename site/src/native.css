@@ -48,3 +48,19 @@ select.input{padding-right:24px}
 /* component stage: centre the content like solidUI */
 html.stage .stack:not([data-dir=row]){align-items:center}html.stage .card-body{align-items:center}
 .avatar{background:var(--n-blue);color:var(--n-on)}
+
+/* Stack: children in layers. All share one grid cell; the first is the back layer and fills it, the others sit in front, placed by align. */
+.layers { display: grid; position: relative; }
+.layers > * { grid-area: 1 / 1; min-width: 0; }
+/* every layer is its own stacking context, so a raised piece inside the back layer (an image overlay, z-10) never covers the front */
+.layers > :first-child { place-self: stretch; z-index: 0; }
+.layers > :not(:first-child) { z-index: 1; place-self: center; }
+.layers[data-align="top"] > :not(:first-child) { place-self: start center; }
+.layers[data-align="bottom"] > :not(:first-child) { place-self: end center; }
+.layers[data-align="topLeft"] > :not(:first-child) { place-self: start start; }
+.layers[data-align="topRight"] > :not(:first-child) { place-self: start end; }
+.layers[data-align="bottomLeft"] > :not(:first-child) { place-self: end start; }
+.layers[data-align="bottomRight"] > :not(:first-child) { place-self: end end; }
+.layers[data-align="fill"] > :not(:first-child) { place-self: stretch; }
+/* a layer at an edge or a corner keeps a little room from it */
+.layers:is([data-align^="top"], [data-align^="bottom"]) > :not(:first-child) { margin: 0.5rem; }

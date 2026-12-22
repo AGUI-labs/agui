@@ -12,7 +12,7 @@
         "Stack": {
           "slug": null,
           "props": {
-            "gap": "$class"
+            "align": "$class"
           },
           "note": "drawn by the AGUI kit itself (src/agui/components.tsx), no library component"
         },
@@ -1078,23 +1078,34 @@
       ]
     },
     "Stack": {
-      "semantics": "Lays out children vertically with even spacing. The default container.",
+      "semantics": "Puts its children on top of each other, in layers: the first child is the back layer and fills the whole area; each next child sits in front of it, placed by align (a picture with a caption over it, a badge on a card's corner, text over a coloured panel). The area is as big as the largest child. NOT a list: for children one under another use Column, side by side use Row.",
       "props": {
-        "gap": {
+        "align": {
           "type": "string",
-          "description": "Space between children.",
+          "description": "Where the front layers (every child after the first) sit on the back one.",
           "enum": [
-            "sm",
-            "md",
-            "lg"
+            "center",
+            "top",
+            "bottom",
+            "topLeft",
+            "topRight",
+            "bottomLeft",
+            "bottomRight",
+            "fill"
           ],
-          "default": "md"
+          "default": "center"
         }
       },
       "children": {
         "allow": "any"
       },
-      "deprecated": "use Column for a vertical layout. Stack is going to mean layers on top of each other later"
+      "synonyms": [
+        "layers",
+        "overlay",
+        "zstack",
+        "on top of each other",
+        "layered"
+      ]
     },
     "Row": {
       "semantics": "Lays out children horizontally; wraps on small screens. For buttons, badges and short groups.",

@@ -23,7 +23,7 @@ order: 5
   "specVersion": "1",
   "state": { "count": { "type": "number", "initial": 0 } },
   "root": {
-    "kind": "component", "name": "Stack", "children": [
+    "kind": "component", "name": "Column", "children": [
       { "kind": "component", "name": "Heading", "props": { "text": { "bind": "state.count" }, "level": 2 } },
       { "kind": "component", "name": "Row", "children": [
         { "kind": "component", "name": "Button", "props": { "label": "-1" },
@@ -54,7 +54,7 @@ Components tell the runtime what happened through **events**. An `Input` has a `
   "specVersion": "1",
   "state": { "name": { "type": "string", "initial": "" } },
   "root": {
-    "kind": "component", "name": "Stack", "children": [
+    "kind": "component", "name": "Column", "children": [
       { "kind": "component", "name": "Input",
         "props": { "label": "Your name", "value": { "bind": "state.name" } },
         "on": { "change": [{ "action": "state.set", "target": "name", "value": { "bind": "event.value" } }] } },
@@ -79,7 +79,7 @@ A handler may list many actions. They run in order, and each sees what the ones 
     "taps": { "type": "number", "initial": 0 }
   },
   "root": {
-    "kind": "component", "name": "Stack", "children": [
+    "kind": "component", "name": "Column", "children": [
       { "kind": "component", "name": "Switch", "props": { "label": "Lights", "checked": { "bind": "state.on" } },
         "on": { "change": [{ "action": "state.set", "target": "on", "value": { "bind": "event.checked" } }] } },
       { "kind": "component", "name": "Button", "props": { "label": "Flip" },

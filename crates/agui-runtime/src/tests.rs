@@ -563,7 +563,7 @@ fn a_placeholder_for_an_unknown_state_is_rejected_when_the_runtime_loads() {
 fn people_table() -> H {
     let doc = r#"{"specVersion":"1","meta":{"registry":"solidui"},
       "state":{"people":{"type":"array","items":{"fields":{"name":"string","team":"string"}},"initial":[{"name":"Asha","team":"Design"}]}},
-      "root":{"kind":"component","name":"Stack","children":[
+      "root":{"kind":"component","name":"Column","children":[
         {"kind":"component","name":"Table","props":{"columns":[{"key":"name","label":"Name"},{"key":"team","label":"Team"}],"rows":{"bind":"state.people"}}},
         {"kind":"component","name":"Button","props":{"label":"Add"},"on":{"press":[{"action":"list.append","target":"people","value":{"name":"Dev","team":"Backend"}}]}},
         {"kind":"component","name":"Button","props":{"label":"Clear"},"on":{"press":[{"action":"list.clear","target":"people"}]}}]}}"#;
@@ -608,7 +608,7 @@ fn a_bound_array_does_not_pile_up_in_memory_over_many_changes() {
     let rows: Vec<String> = (0..2000).map(|i| format!(r#"{{"name":"user number {i}","team":"team {}"}}"#, i % 7)).collect();
     let doc = format!(r#"{{"specVersion":"1","meta":{{"registry":"solidui"}},
       "state":{{"people":{{"type":"array","items":{{"fields":{{"name":"string","team":"string"}}}},"initial":[{}]}}}},
-      "root":{{"kind":"component","name":"Stack","children":[
+      "root":{{"kind":"component","name":"Column","children":[
         {{"kind":"component","name":"Table","props":{{"columns":[{{"key":"name","label":"Name"}}],"rows":{{"bind":"state.people"}}}}}},
         {{"kind":"component","name":"Button","props":{{"label":"Add"}},"on":{{"press":[{{"action":"list.append","target":"people","value":{{"name":"x","team":"y"}}}}]}}}}]}}}}"#, rows.join(","));
     let mut h = H::new(runtime(&doc, "solidui"));
@@ -634,7 +634,7 @@ fn board() -> H {
       "state":{"cards":{"type":"array","items":{"fields":{"id":"string","column":"string","n":"number"}},"initial":[
           {"id":"a","column":"todo","n":1},{"id":"b","column":"todo","n":2},{"id":"b","column":"todo","n":3}]},
         "pick":{"type":"string","initial":"b"}},
-      "root":{"kind":"component","name":"Stack","children":[
+      "root":{"kind":"component","name":"Column","children":[
         {"kind":"component","name":"Table","props":{"columns":[{"key":"id","label":"Id"},{"key":"column","label":"Column"}],"rows":{"bind":"state.cards"}}},
         {"kind":"component","name":"Button","props":{"label":"Move"},"on":{"press":[{"action":"list.set","target":"cards","where":{"id":{"bind":"state.pick"}},"field":"column","value":"done"}]}},
         {"kind":"component","name":"Button","props":{"label":"Remove"},"on":{"press":[{"action":"list.remove","target":"cards","where":{"id":{"bind":"state.pick"},"n":3}}]}},
@@ -678,7 +678,7 @@ fn where_that_matches_nothing_changes_nothing() {
 fn selection() -> H {
     let doc = r#"{"specVersion":"1","meta":{"registry":"solidui"},
       "state":{"picked":{"type":"set","items":"string","initial":["a"]},"id":{"type":"string","initial":"b"},"count":{"type":"number","initial":0}},
-      "root":{"kind":"component","name":"Stack","children":[
+      "root":{"kind":"component","name":"Column","children":[
         {"kind":"component","name":"Text","props":{"text":{"fn":"if","args":[{"fn":"has","args":[{"bind":"state.picked"},"b"]},"b picked","b not picked"]}}},
         {"kind":"component","name":"Text","props":{"text":{"fn":"concat","args":[{"fn":"length","args":[{"bind":"state.picked"}]}," picked"]}}},
         {"kind":"component","name":"Button","props":{"label":"Toggle"},"on":{"press":[{"action":"set.toggle","target":"picked","value":{"bind":"state.id"}}]}},
@@ -724,7 +724,7 @@ fn remove_of_a_missing_value_and_clear_behave() {
 fn a_number_set_never_holds_null_or_nan() {
     let doc = r#"{"specVersion":"1","meta":{"registry":"solidui"},
       "state":{"nums":{"type":"set","items":"number","initial":[1]},"shown":{"type":"number","initial":0}},
-      "root":{"kind":"component","name":"Stack","children":[
+      "root":{"kind":"component","name":"Column","children":[
         {"kind":"component","name":"Text","props":{"text":{"fn":"concat","args":[{"bind":"state.shown"},{"fn":"length","args":[{"bind":"state.nums"}]}]}}},
         {"kind":"component","name":"Input","props":{"label":"n"},"on":{"change":[{"action":"set.add","target":"nums","value":{"bind":"event.value"}},{"action":"state.set","target":"shown","value":{"fn":"length","args":[{"bind":"state.nums"}]}}]}}]}}"#;
     let mut h = H::new(runtime(doc, "solidui"));
@@ -1016,4 +1016,25 @@ fn a_field_inside_a_nested_object_is_set_and_updated() {
     let b = find(&h, "Button", 0);
     let ops = h.press(b).join("\n");
     assert!(ops.contains("\"Acme|Ravi|32\""), "{ops}");
+}
+
+#[test]
+fn before_after_and_matches() {
+    let doc = r#"{"specVersion":"1","state":{"start":{"type":"string","initial":"2026-12-22"},"end":{"type":"string","initial":""},"code":{"type":"string","initial":"ABC-1234"}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"content":{"fn":"concat","args":[
+          {"fn":"before","args":[{"bind":"state.start"},{"bind":"state.end"}]},"|",
+          {"fn":"after","args":[{"bind":"state.start"},"2026-12-21T23:59"]},"|",
+          {"fn":"matches","args":[{"bind":"state.code"},"[A-Z]{3}-\\d{4}"]}]}}},
+        {"kind":"component","name":"Input","props":{"label":"End"},"on":{"change":[{"action":"state.set","target":"end","value":{"bind":"event.value"}}]}},
+        {"kind":"component","name":"Input","props":{"label":"Code"},"on":{"change":[{"action":"state.set","target":"code","value":{"bind":"event.value"}}]}}]}}"#;
+    let mut h = H::new(runtime(doc, "minimal-ui"));
+    let m = h.mount().join("\n");
+    assert!(m.contains("\"false|true|true\""), "an empty end date is false: {m}");
+    let end = find(&h, "Input", 0);
+    h.rt.dispatch(end, "change", r#"{"value":"2027-01-05"}"#);
+    let code = find(&h, "Input", 1);
+    h.rt.dispatch(code, "change", r#"{"value":"xABC-1234"}"#);
+    let ops = h.ops().join("\n");
+    assert!(ops.contains("\"true|true|false\""), "the whole text must match: {ops}");
 }
