@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// node tools/pull-solidui.mjs [--from ../solidUI]     pull solidUI's registry and components into this repo, then check they agree
-// node tools/pull-solidui.mjs --check                 only check (no solidUI checkout needed); verify-all runs this
-// node tools/pull-solidui.mjs --watch                 pull once, then pull again whenever solidUI's built manifest changes (run `bun run agui:watch` in solidUI so it is rebuilt on save)
+// node tools/pull-solidui.ts [--from ../solidUI]     pull solidUI's registry and components into this repo, then check they agree
+// node tools/pull-solidui.ts --check                 only check (no solidUI checkout needed); verify-all runs this
+// node tools/pull-solidui.ts --watch                 pull once, then pull again whenever solidUI's built manifest changes (run `bun run agui:watch` in solidUI so it is rebuilt on save)
 //
 // A registry has two halves that must move together:
 //   metadata        vendor/solidui/manifest.json   what each component is, its props and events (compiler and AI read this)
 //   implementation  site/kit/agui-kit.js + .css    the real components that draw it (the browser runs this)
-// Pull = regenerate solidUI's manifest, copy it to vendor/, rebuild the kit, refresh the site data (tools/sync-site.mjs does all of that),
+// Pull = regenerate solidUI's manifest, copy it to vendor/, rebuild the kit, refresh the site data (tools/sync-site.ts does all of that),
 // then check the two halves describe the same components, and write vendor/solidui/pull.json (which solidUI commit, which hashes).
 // If the manifest names a component the kit cannot draw ("No implementation for X"), or the other way round, this fails.
 import { spawnSync } from "node:child_process";
@@ -17,7 +17,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const check = process.argv.includes("--check");
 const from = path.resolve(process.argv.includes("--from") ? process.argv[process.argv.indexOf("--from") + 1] : path.join(root, "../solidUI"));
-const sha = (f) => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+const sha = (f: string) => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
 if (process.argv.includes("--watch")) {
   // each pull is a fresh run of this script; a rebuilt manifest with the same content (the pull itself rebuilds it) is not a change
   const me = fileURLToPath(import.meta.url), args = process.argv.slice(2).filter((a) => a !== "--watch");
@@ -26,7 +26,7 @@ if (process.argv.includes("--watch")) {
   const pulled = () => { try { return JSON.parse(fs.readFileSync(path.join(root, "vendor/solidui/pull.json"), "utf8")).manifestSha256; } catch { return ""; } };
   pull();
   console.log(`watching ${manifest}; Ctrl-C stops`);
-  let timer = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   fs.watch(path.dirname(manifest), (_e, file) => {
     if (file !== "manifest.json") return;
     clearTimeout(timer);
@@ -34,13 +34,13 @@ if (process.argv.includes("--watch")) {
   });
   await new Promise(() => {});
 }
-const git = (...a) => { const r = spawnSync("git", a, { cwd: from, encoding: "utf8" }); return r.status === 0 ? r.stdout.trim() : null; };
+const git = (...a: string[]): string | null => { const r = spawnSync("git", a, { cwd: from, encoding: "utf8" }); return r.status === 0 ? r.stdout.trim() : null; };
 let fails = 0;
-const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
+const ok = (c: boolean, m: string) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 
 if (!check) {
   if (!fs.existsSync(path.join(from, "src/agui"))) { console.error(`not a solidUI checkout: ${from}`); process.exit(1); }
-  const r = spawnSync("node", [path.join(root, "tools/sync-site.mjs"), "--from", from], { stdio: "inherit" });
+  const r = spawnSync("node", [path.join(root, "tools/sync-site.ts"), "--from", from], { stdio: "inherit" });
   if (r.status) { console.error("sync-site failed, nothing was checked"); process.exit(r.status); }
 }
 
@@ -66,6 +66,6 @@ if (fs.existsSync(pullFile)) {
   const info = JSON.parse(fs.readFileSync(pullFile, "utf8"));
   ok(info.manifestSha256 === sha(vendorManifest), "pull.json matches the vendored manifest (it has not been edited or replaced by hand)");
   ok(info.kitSha256 === sha(kitFile), "pull.json matches the kit in site/kit (the kit and the manifest came from one pull)");
-} else if (check) ok(false, "vendor/solidui/pull.json is missing: run node tools/pull-solidui.mjs once");
+} else if (check) ok(false, "vendor/solidui/pull.json is missing: run node tools/pull-solidui.ts once");
 console.log(fails ? `${fails} failed` : "all ok");
 process.exit(fails ? 1 : 0);

@@ -49,7 +49,7 @@ Some apps cannot run commands. They can talk to an **MCP server**, a small progr
 Claude Code:
 
 ```sh
-claude mcp add agui -- node /absolute/path/to/agui/tools/mcp/server.mjs
+claude mcp add agui -- node /absolute/path/to/agui/tools/mcp/server.ts
 ```
 
 Claude Desktop, Cursor and others: add a server to the client's MCP settings (the file is usually called `claude_desktop_config.json` or `mcp.json`):
@@ -59,7 +59,7 @@ Claude Desktop, Cursor and others: add a server to the client's MCP settings (th
   "mcpServers": {
     "agui": {
       "command": "node",
-      "args": ["/absolute/path/to/agui/tools/mcp/server.mjs"],
+      "args": ["/absolute/path/to/agui/tools/mcp/server.ts"],
       "env": { "AGUI_ALLOW_HOSTS": "api.example.com" }
     }
   }

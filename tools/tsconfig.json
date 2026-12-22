@@ -1,0 +1,25 @@
+{
+  // Type check of the tools written in TypeScript. Node runs these .ts files directly (type stripping, Node 22.18 or later),
+  // so there is no build step: tsc only checks. `tools/node_modules/.bin/tsc -p tools` (verify-all runs it).
+  // Only syntax Node can strip is allowed (erasableSyntaxOnly: no enum, no namespace, no parameter properties).
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "target": "es2024",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowJs": true,
+    "checkJs": false,
+    "lib": ["es2024", "dom"],
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  "files": [
+    "mcp/describe.ts", "mcp/server.ts", "mcp/test.ts", "mcp/test-live.ts",
+    "pull-solidui.ts", "sync-solidui.ts", "sync-site.ts", "vendor-solidui.ts",
+    "../packages/web/test-impl-edges.ts"
+  ]
+}

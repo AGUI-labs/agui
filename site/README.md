@@ -13,7 +13,7 @@ node site/serve.mjs         # http://localhost:4300   (node site/serve.mjs 8080 
 | Path | What it is |
 |---|---|
 | `content/*.md` | The pages. Frontmatter: `title`, `description`, `group`, `order`. A fenced block starting with `agui-live` becomes an editable example (`mock=weather` picks a fake API) |
-| `data/` | `manifest.json` (the registry), `gallery.json` (one example per component), `lists.json` (list and API demos). Refresh them with `node tools/sync-site.mjs` (it pulls solidUI's registry into `vendor/solidui` first) |
+| `data/` | `manifest.json` (the registry), `gallery.json` (one example per component), `lists.json` (list and API demos). Refresh them with `node tools/sync-site.ts` (it pulls solidUI's registry into `vendor/solidui` first) |
 | `src/` | `style.css` and `app.js` (routing, live examples, playground) |
 | `build.mjs`, `serve.mjs` | Build and local server |
 
@@ -21,7 +21,7 @@ The same pages also exist inside solidUI at `/agui-docs`. `site/content` is the 
 
 ## Previews use the real solidUI components
 
-`kit/agui-kit.js` and `kit/agui-kit.css` are a standalone build of solidUI's Solid kit (about 200 KB gzip). Each preview is an iframe (`src/preview.html`) that loads it with the AGUI runtime. The steps to rebuild the kit are on the "Use AGUI with solidUI" page. `node tools/sync-site.mjs` rebuilds it, and refreshes `data/` (manifest, gallery, lists, solidUI catalog), in one go; `node site/test-previews.mjs` checks that every registry component draws.
+`kit/agui-kit.js` and `kit/agui-kit.css` are a standalone build of solidUI's Solid kit (about 200 KB gzip). Each preview is an iframe (`src/preview.html`) that loads it with the AGUI runtime. The steps to rebuild the kit are on the "Use AGUI with solidUI" page. `node tools/sync-site.ts` rebuilds it, and refreshes `data/` (manifest, gallery, lists, solidUI catalog), in one go; `node site/test-previews.mjs` checks that every registry component draws.
 
 ## Two component sets
 

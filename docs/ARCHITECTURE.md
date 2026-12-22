@@ -688,7 +688,7 @@ There is simply no way to write these in AGUI:
 | **Studio** | Prompt in, UI out: model writes JSON, compiler checks, the fix loop sends errors back (up to 2 rounds), then it renders. Local server (`127.0.0.1`), no model tools, prompt up to 2,000 characters | `tools/studio` and solidUI `/agui/studio` |
 | **Playground** | Paste JSON into a page; the **wasm compiler** checks it live and shows hints; valid documents run | solidUI `/agui/playground` |
 | **Eval harness** | Runs many tasks through a model, checks validity, fix rounds, cost, behaviour (clicks in headless Chrome) and safety; compares AGUI with plain HTML+JS | `eval/` |
-| **Sync script** | Copies the runtime, compiler wasm and skill into the solidUI repo (the registry is solidUI's own; `tools/vendor-solidui.mjs` pulls a pinned copy here) | `tools/sync-solidui.mjs` |
+| **Sync script** | Copies the runtime, compiler wasm and skill into the solidUI repo (the registry is solidUI's own; `tools/vendor-solidui.ts` pulls a pinned copy here) | `tools/sync-solidui.ts` |
 
 ### The fix loop in numbers
 
@@ -709,7 +709,7 @@ Models make the same few mistakes (lost brackets, wrong prop names, state that d
 | **wasm parity** | Browser compiler equals CLI on all fixtures and 20 hashes | `node packages/web/test-compiler.mjs` |
 | **Browser SDK tests** (20) | Real Chrome: mount, click, update, dispose, two apps sharing one wasm | `node packages/web/test.mjs` |
 | **React example test** | AGUI drives React components in real Chrome | `node packages/web/examples/react/test.mjs` |
-| **MCP protocol test** (15) | The MCP server speaks the protocol and refuses bad input | `node tools/mcp/test.mjs` |
+| **MCP protocol test** (15) | The MCP server speaks the protocol and refuses bad input | `node tools/mcp/test.ts` |
 | **Schema check** | The JSON Schemas agree with the compiler | `node tools/validate-schemas.mjs` |
 | **Skill check** | Every example in the skill compiles | `node tools/check-skill.mjs` |
 | **Evals** | How well real models do (validity, behaviour, safety, cost) | `node eval/run.mjs` |

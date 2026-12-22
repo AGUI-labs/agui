@@ -124,7 +124,7 @@ To see whether the skill causes the bracket errors, 3 tasks x 6 runs, no fix loo
 
 ## solidUI's /agui pages
 
-`node tools/sync-solidui.mjs --to ../solidUI` pushes the wasm runtime, DOM host, compiler wasm and the skill into solidUI. The registry itself (manifest, examples, gallery) is solidUI's: change it there (`bun run agui:registry`), then `node tools/vendor-solidui.mjs --from ../solidUI` here. Run sync-solidui after changing the runtime, compiler or `SKILL.md`.
+`node tools/sync-solidui.ts --to ../solidUI` pushes the wasm runtime, DOM host, compiler wasm and the skill into solidUI. The registry itself (manifest, examples, gallery) is solidUI's: change it there (`bun run agui:registry`), then `node tools/vendor-solidui.ts --from ../solidUI` here. Run sync-solidui after changing the runtime, compiler or `SKILL.md`.
 
 ## Studio: prompt -> UI (`tools/studio/`)
 
@@ -164,7 +164,7 @@ The skill's own examples were already indented, so the bracket gap that showed u
 
 ## MCP with a real client (17 Dec 2026)
 
-`claude -p ... --mcp-config` with `tools/mcp/server.mjs`: the server connected, the model called `agui_language`, `agui_components` and `agui_check`, and its final document passed `agui check`. One prompt, haiku, $0.005.
+`claude -p ... --mcp-config` with `tools/mcp/server.ts`: the server connected, the model called `agui_language`, `agui_components` and `agui_check`, and its final document passed `agui check`. One prompt, haiku, $0.005.
 
 ## Host policy by default in Studio
 

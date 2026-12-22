@@ -62,7 +62,7 @@ You do **not** need Node, wasm tools or Chrome just to check and build documents
 
 | Tool | Needed for | Install |
 |---|---|---|
-| **Node.js 20 or newer** | The helper tools, tests, the MCP server, Studio | [nodejs.org](https://nodejs.org) |
+| **Node.js 22.18 or newer** | The helper tools, tests, the MCP server, Studio (Node runs the `.ts` tools directly) | [nodejs.org](https://nodejs.org) |
 | `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli` (same version as the `wasm-bindgen` crate, 0.2.130 today) | Building the browser runtime and compiler | the two commands |
 | **Google Chrome** | The browser tests (`node packages/web/test.mjs`) | [google.com/chrome](https://google.com/chrome) |
 | **The `claude` CLI** | Running the eval and Studio against a real model | [claude.com/claude-code](https://claude.com/claude-code) |

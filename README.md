@@ -78,7 +78,7 @@ AGUI is built from source with Rust. Nothing is published to crates.io or npm ye
 | You need | For | Get it |
 |---|---|---|
 | **Rust** (stable, developed on 1.97) | The compiler and CLI: required | [rustup.rs](https://rustup.rs) |
-| **Node.js 20+** | MCP server, agent loop, Studio, tests | [nodejs.org](https://nodejs.org) |
+| **Node.js 22.18+** | MCP server, agent loop, Studio, tests (it runs the `.ts` tools directly) | [nodejs.org](https://nodejs.org) |
 | `wasm32` target and `wasm-bindgen-cli` 0.2.130 | Building the browser runtime and browser compiler | `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli --version 0.2.130` |
 | **Google Chrome** | Browser tests only | [google.com/chrome](https://google.com/chrome) |
 
@@ -132,7 +132,7 @@ Every route uses the same compiler, so results are the same.
 | Agent | How | Setup |
 |---|---|---|
 | **Claude Code** | The skill + the CLI | `cp skills/agui/SKILL.md ~/.claude/skills/agui/` and put `agui` on your `PATH` |
-| **Claude Desktop, Cursor, any MCP client** | MCP server (`agui_language`, `agui_components`, `agui_check`) | `claude mcp add agui -- node /abs/path/agui/tools/mcp/server.mjs`, or add that command to the client's MCP config |
+| **Claude Desktop, Cursor, any MCP client** | MCP server (`agui_language`, `agui_components`, `agui_check`) | `claude mcp add agui -- node /abs/path/agui/tools/mcp/server.ts`, or add that command to the client's MCP config |
 | **ChatGPT API, OpenRouter, any hosted model** | Loop script | `AGUI_LLM_URL=https://api.openai.com/v1 AGUI_LLM_MODEL=gpt-4o-mini AGUI_LLM_KEY=... node tools/agent-loop.mjs "a login form" -o login.json` |
 | **Local model** (Ollama, LM Studio, llama.cpp) | Same loop script, no key | `AGUI_LLM_URL=http://localhost:11434/v1 AGUI_LLM_MODEL=llama3.1 node tools/agent-loop.mjs "a todo list"` |
 | **Your own agent code** | Call the CLI | `agui check - --json`, send `diagnostics` back to the model |
@@ -254,15 +254,15 @@ node packages/web/test.mjs                   # real Chrome: SDK checks
 node packages/web/test-ssr.mjs               # server HTML equals the browser DOM for all 29 Native components; hydration keeps input
 node packages/web/test-compiler.mjs          # wasm compiler agrees with the Rust compiler on every fixture
 node packages/web/examples/react/test.mjs    # the React host example
-node tools/mcp/test.mjs                      # MCP protocol checks
+node tools/mcp/test.ts                      # MCP protocol checks
 node tools/check-skill.mjs                   # the examples in the skill compile
 node tools/studio/server.mjs                 # local prompt-to-preview Studio (uses the claude CLI)
 node eval/run.mjs --limit 3                  # agent eval (uses the claude CLI)
-node tools/sync-solidui.mjs --to ../solidUI  # push the wasm runtime, compiler and skill into solidUI
-node tools/vendor-solidui.mjs --from ../solidUI  # pull solidUI's own registry here as a pinned copy (vendor/solidui)
-node tools/pull-solidui.mjs --from ../solidUI    # the whole pull: manifest regenerated and copied, kit rebuilt, site data refreshed, then checked that manifest and kit name the same components (writes vendor/solidui/pull.json)
-node tools/pull-solidui.mjs --check               # only the check, no solidUI checkout needed (verify-all runs it)
-node tools/pull-solidui.mjs --watch               # pull now, then again whenever solidUI rebuilds its manifest (in solidUI: bun run agui:watch rebuilds it on every save)
+node tools/sync-solidui.ts --to ../solidUI  # push the wasm runtime, compiler and skill into solidUI
+node tools/vendor-solidui.ts --from ../solidUI  # pull solidUI's own registry here as a pinned copy (vendor/solidui)
+node tools/pull-solidui.ts --from ../solidUI    # the whole pull: manifest regenerated and copied, kit rebuilt, site data refreshed, then checked that manifest and kit name the same components (writes vendor/solidui/pull.json)
+node tools/pull-solidui.ts --check               # only the check, no solidUI checkout needed (verify-all runs it)
+node tools/pull-solidui.ts --watch               # pull now, then again whenever solidUI rebuilds its manifest (in solidUI: bun run agui:watch rebuilds it on every save)
 ```
 
 The helper tools need `cd tools && npm install` once (ajv, puppeteer-core).
