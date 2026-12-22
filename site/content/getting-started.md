@@ -165,6 +165,17 @@ Then, in a page served over http (wasm cannot load from a `file://` address):
 
 `solidUi` is a ready set of plain-DOM components for the solidui registry. To draw with your own React or Solid components instead, see [Run AGUI in your own app](/agui-docs/tutorial-embed) and [Components](/agui-docs/tutorial-components).
 
+## Start from a project
+
+`agui init my-app` writes a small project that compiles at once: `ui.json` (a name field, a greeting and a counter), `agui.json` (which document, which registry, where the artifact goes, allowed hosts), the Native kit's `registry/manifest.json` and a README. Then:
+
+```sh
+cd my-app
+agui dev     # checks and builds dist/ui.artifact.json now and every time you save ui.json
+```
+
+Errors come back with a path and a fix, and nothing is written until the document is clean. Swap the registry in `agui.json` for another manifest file or an `https://` link to use a different component library. To show the artifact in a page, use the runtime from Step 4. `agui dev` rebuilds the artifact; it does not serve a page.
+
 ## Other fast paths
 
 - **Let an AI write the document.** Open the [AI Playground](#/ai), paste your own API key, and describe a screen. The key stays in your browser tab.

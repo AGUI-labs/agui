@@ -110,6 +110,9 @@ agui build counter.json --registry vendor/solidui/manifest.json --strip -o count
 # lint a registry (and require every example in it to compile)
 agui registry check vendor/solidui/manifest.json --examples ../solidUI/src/agui/gallery.json
 
+# a starter project (ui.json, agui.json, the Native kit manifest); in it, agui dev rebuilds dist/ui.artifact.json on every save
+agui init my-app && cd my-app && agui dev
+
 # the first screen as HTML for server rendering (Native kit); the browser mounts over it with { hydrate: true }
 agui ssr counter.artifact.json -o counter.html
 

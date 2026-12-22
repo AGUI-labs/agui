@@ -1,6 +1,7 @@
 use agui_compiler::{compile, compile_with, CompileOptions};
 use agui_registry::InMemory;
 use agui_types::Diagnostic;
+mod scaffold;
 mod source;
 use std::process::ExitCode;
 
@@ -31,6 +32,8 @@ registry check   is this manifest something agents can rely on? Errors: wrong ty
         children rules naming unknown components. Warnings: missing descriptions. With --examples <file> (a list of
         {name, doc} or {name, code}, like vendor/solidui/gallery.json) every example must compile and every component must be
         used by at least one example.
+init    agui init <folder>: a small project (ui.json, agui.json, the Native kit manifest) that compiles at once
+dev     agui dev [--once]: in a project folder, check and build the document again every time it is saved
 ssr     agui ssr <artifact.json | -> [-o <out.html>] [--json]
         Runs a built artifact once and writes the first screen as HTML (Native kit, registry minimal-ui). The browser then
         mounts the same artifact over it (mount(..., {replace: true})). Nothing is fetched: a resource that starts on mount
@@ -61,7 +64,7 @@ fn allowed_hosts(args: &[String]) -> Vec<String> {
     hosts
 }
 
-fn run(args: &[String]) -> Result<ExitCode, String> {
+pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     let cmd = args.first().map(|s| s.as_str()).ok_or("missing command")?;
     if cmd == "registry" {
         return registry_check(&args[1..]);
@@ -72,6 +75,12 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
     }
     if cmd == "ssr" {
         return ssr(&args[1..]);
+    }
+    if cmd == "init" {
+        return scaffold::init(&args[1..]);
+    }
+    if cmd == "dev" {
+        return scaffold::dev(&args[1..]);
     }
     if cmd != "check" && cmd != "build" {
         return Err(format!("unknown command '{cmd}'"));

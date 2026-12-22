@@ -37,6 +37,7 @@ const steps = [
   ["registry: solidUI manifest and kit describe the same components, from one pull", "node", ["tools/pull-solidui.mjs", "--check"]],
   ["web: every registry component's text is readable on its background in all themes (browser)", ...node("packages/web/test-component-contrast.mjs")],
   ["web: Box font, three-colour gradient and pattern in real Chrome", ...node("packages/web/test-box-look.mjs")],
+  ["cli: agui init and agui dev make a working starter project (Chrome)", ...node("packages/web/test-starter.mjs")],
   ["web: Navbar and Hero buttons are readable in any theme, preset and Box (browser)", ...node("packages/web/test-landing-buttons.mjs")],
   ["web: wasm compiler = CLI", ...node("packages/web/test-compiler.mjs")],
   ["skill: examples compile", ...node("tools/check-skill.mjs")],

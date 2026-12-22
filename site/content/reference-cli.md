@@ -17,6 +17,8 @@ agui check <doc.json | -> [--registry <manifest | link>] [--offline] [--allow-ho
 agui build <doc.json | -> [--registry <manifest | link>] [--offline] [--allow-host <host>]... [--strip] [--pretty] -o <artifact.json>
 agui registry check <manifest | link> [--examples <file.json>] [--offline] [--json]
 agui ssr <artifact.json | -> [-o <out.html>] [--json]
+agui init <folder>
+agui dev [--once]
 ```
 
 The exit code is 1 when there are errors, 0 otherwise.
@@ -32,6 +34,8 @@ The exit code is 1 when there are errors, 0 otherwise.
 | `--strip` | (build) drop the source map and generated keys: use it for what ships to the runtime |
 | `--pretty` | (build) indented artifact |
 | `--examples` | (registry check) every example must compile and every component must be used by one |
+
+`agui init <folder>` writes a starter project (`ui.json`, `agui.json`, `registry/manifest.json`, `README.md`) and refuses a folder that already has an `agui.json` or `ui.json`. `agui dev`, run inside such a folder, reads `agui.json` (`document`, `registry`, `out`, `allowHosts`), builds the artifact, and builds again each time the document is saved; `--once` builds once and exits (1 on errors).
 
 `agui ssr` runs a built artifact once and writes its first screen as HTML, for server rendering. It supports the Native kit (registry `minimal-ui`); an artifact for another registry is refused with a message. Nothing is fetched: a resource that starts on mount shows its loading state, and the CLI lists it on stderr (or under `pending` with `--json`). See [Run AGUI in your own app](#/tutorial-embed).
 
