@@ -792,6 +792,75 @@
           "type": "object",
           "required": [
             "action",
+            "target",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "list.replace"
+            },
+            "target": {
+              "type": "string"
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  }
+                },
+                {
+                  "$ref": "#/$defs/binding"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "target",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "set.replace"
+            },
+            "target": {
+              "type": "string"
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/binding"
+                },
+                {
+                  "$ref": "#/$defs/expr"
+                }
+              ]
+            },
+            "separator": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 3
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
             "target"
           ],
           "additionalProperties": false,

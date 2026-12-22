@@ -3517,9 +3517,10 @@
           }
         },
         "select": {
-          "description": "Fired when the selection changes. keys is the chosen rows' ids (or row numbers), separated by commas.",
+          "description": "Fired when the selection changes. selected is the list of the chosen rows' ids (or row numbers): put it in state with set.replace or list.replace. keys is the same list as text separated by commas.",
           "payload": {
-            "keys": "string"
+            "keys": "string",
+            "selected": "string[]"
           }
         }
       },
@@ -4078,10 +4079,17 @@
       },
       "events": {
         "add": {
-          "description": "Fired when the person drops or chooses files. names is their file names, separated by commas.",
+          "description": "Fired when the person drops or chooses files. files is the list of their names, names the same as text separated by commas, first the first file as an object (first.name, first.size in bytes).",
           "payload": {
             "count": "number",
-            "names": "string"
+            "names": "string",
+            "files": "string[]",
+            "first": {
+              "fields": {
+                "name": "string",
+                "size": "number"
+              }
+            }
           }
         },
         "remove": {

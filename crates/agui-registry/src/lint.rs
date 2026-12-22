@@ -177,8 +177,11 @@ pub fn lint(m: &Manifest) -> Vec<Finding> {
                 match p.as_object() {
                     Some(o) => {
                         for (f, t) in o {
-                            if !matches!(t.as_str(), Some("string" | "number" | "boolean")) {
-                                err(format!("{eat}.payload.{f}"), "payload fields are 'string', 'number' or 'boolean'".into());
+                            let scalar = |t: &Value| matches!(t.as_str(), Some("string" | "number" | "boolean"));
+                            let ok = matches!(t.as_str(), Some("string" | "number" | "boolean" | "string[]" | "number[]"))
+                                || t.get("fields").and_then(|x| x.as_object()).is_some_and(|fs| !fs.is_empty() && fs.values().all(scalar) && t.as_object().is_some_and(|m| m.len() == 1));
+                            if !ok {
+                                err(format!("{eat}.payload.{f}"), "payload fields are 'string', 'number', 'boolean', 'string[]', 'number[]' or an object {\"fields\": {name: 'string' | 'number' | 'boolean'}}".into());
                             }
                         }
                     }

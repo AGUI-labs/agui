@@ -141,12 +141,18 @@
                 },
                 "payload": {
                   "type": "object",
-                  "description": "Fields the event carries: field -> string, number or boolean.",
+                  "description": "Fields the event carries: field -> string, number, boolean, string[], number[], or an object {\"fields\": {name: string | number | boolean}}.",
                   "additionalProperties": {
-                    "enum": [
-                      "string",
-                      "number",
-                      "boolean"
+                    "oneOf": [
+                      { "enum": ["string", "number", "boolean", "string[]", "number[]"] },
+                      {
+                        "type": "object",
+                        "required": ["fields"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "fields": { "type": "object", "minProperties": 1, "additionalProperties": { "enum": ["string", "number", "boolean"] } }
+                        }
+                      }
                     ]
                   }
                 }

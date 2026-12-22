@@ -26,7 +26,8 @@ An event handler is a list of actions, run in order. Each sees the writes of the
 | `list.remove` | `target`, and `index` (usually `{ "bind": "index" }`) or `where` |
 | `list.set` | `target`, `index` or `where`, `value`, and `field` for object items |
 | `list.clear` | `target` |
-| `set.replace` | `target` (a set state), `value` (text), `separator` (optional, default `,`) | The whole set at once from one text split at the separator: trimmed, empty parts dropped, each member once (for a number set, parts that are not numbers are dropped). For a table's selection: `{ "action": "set.replace", "target": "picked", "value": { "bind": "event.keys" } }` |
+| `set.replace` | `target` (a set state), `value` (an event's list, or text), `separator` (optional, default `,`) | The whole set at once: an event's list (`{ "bind": "event.selected" }`) is taken as it is; text is split at the separator. Parts are trimmed, empty parts dropped, each member kept once (for a number set, parts that are not numbers are dropped). `{ "action": "set.replace", "target": "picked", "value": { "bind": "event.selected" } }` |
+| `list.replace` | `target` (an array state of `"string"` or `"number"` items), `value` (an event's list, or a literal list) | The whole list at once, in order, repeats kept, each value converted to the item type: `{ "action": "list.replace", "target": "files", "value": { "bind": "event.files" } }`. A list of objects is changed with `list.append`, `list.set` and `list.remove`. |
 | `set.add`, `set.remove`, `set.toggle` | `target` (a set state), `value` (one string or number, like the set's items) |
 | `set.clear` | `target` |
 | `nav.go` | `to`: an `https:` URL, `mailto:`, a `/relative` path or an `#anchor` |
@@ -45,3 +46,10 @@ An event handler is a list of actions, run in order. Each sees the writes of the
 ## Next
 
 [Expressions reference](/agui-docs/reference-expressions) covers the functions that compute values. The [State and actions](/agui-docs/tutorial-state) tutorial uses them one at a time.
+
+## Lists and objects an event carries
+
+Most events carry plain fields (`event.value`, `event.id`). Some carry a list or an object; the manifest names their type (`"selected": "string[]"`, `"first": {"fields": {"name": "string", "size": "number"}}`).
+
+- A list goes into state with `set.replace` or `list.replace`, or is counted with `{ "fn": "length", "args": [{ "bind": "event.selected" }] }`. It cannot be shown as text directly (UI3016).
+- An object fills an object state whole with `state.set` (`{ "action": "state.set", "target": "file", "value": { "bind": "event.first" } }`): every field of the state must be in the event's object with the same type (UI3006 otherwise); fields the state does not declare are left out. One field is read as `event.first.name`, with its type checked like any other value.

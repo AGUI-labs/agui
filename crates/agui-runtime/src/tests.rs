@@ -874,3 +874,34 @@ fn set_replace_splits_text_into_unique_members() {
     h.press(find(&h, "Button", 2));
     assert_eq!(h.rt.state_value("picked"), Some(Val::List(vec![])), "empty text empties the set");
 }
+
+#[test]
+fn lists_and_objects_from_an_event_payload() {
+    let mut m: Value = serde_json::from_str(&std::fs::read_to_string(root().join("registry/minimal-ui/manifest.json")).unwrap()).unwrap();
+    m["components"]["Picker"] = serde_json::json!({"semantics": "t", "props": {}, "children": {"allow": "none"},
+        "events": {"pick": {"description": "d", "payload": {"selected": "string[]", "ids": "number[]", "file": {"fields": {"name": "string", "size": "number"}}}}}});
+    let reg = InMemory(Manifest::from_str(&m.to_string()).unwrap());
+    let doc = r#"{"specVersion":"1","state":{"chosen":{"type":"array","items":"string","initial":["old"]},"nums":{"type":"array","items":"number","initial":[]},
+      "picked":{"type":"set","items":"string","initial":[]},"f":{"type":"object","fields":{"name":"string","size":"number"}},"label":{"type":"string","initial":""},"n":{"type":"number","initial":0}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"content":{"fn":"concat","args":[{"fn":"length","args":[{"bind":"state.chosen"}]},{"fn":"length","args":[{"bind":"state.nums"}]},{"fn":"length","args":[{"bind":"state.picked"}]},{"bind":"state.f.name"},{"bind":"state.label"},{"bind":"state.n"}]}}},
+        {"kind":"component","name":"Picker","on":{"pick":[
+          {"action":"list.replace","target":"chosen","value":{"bind":"event.selected"}},
+          {"action":"list.replace","target":"nums","value":{"bind":"event.ids"}},
+          {"action":"set.replace","target":"picked","value":{"bind":"event.selected"}},
+          {"action":"state.set","target":"f","value":{"bind":"event.file"}},
+          {"action":"state.set","target":"label","value":{"bind":"event.file.name"}},
+          {"action":"state.set","target":"n","value":{"fn":"length","args":[{"bind":"event.selected"}]}}]}}]}}"#;
+    let r = compile(doc, &reg);
+    let mut rt = Runtime::new(r.artifact.unwrap_or_else(|| panic!("{:?}", r.diagnostics))).unwrap();
+    rt.mount_all();
+    let picker = rt.art.nodes.iter().position(|n| n.name.as_deref() == Some("Picker")).unwrap();
+    rt.dispatch(picker, "pick", r#"{"selected":["a","b","a"],"ids":[3,"7",1],"file":{"name":"cv.pdf","size":"120","extra":true}}"#);
+    assert_eq!(rt.state_value("chosen"), Some(Val::List(vec!["a".into(), "b".into(), "a".into()])), "a list keeps order and repeats");
+    assert_eq!(rt.state_value("nums"), Some(Val::List(vec![serde_json::json!(3), serde_json::json!(7), serde_json::json!(1)])), "converted to numbers");
+    assert_eq!(rt.state_value("picked"), Some(Val::List(vec!["a".into(), "b".into()])), "a set keeps each once");
+    let Some(Val::Json(f)) = rt.state_value("f") else { panic!() };
+    assert_eq!(serde_json::from_str::<Value>(&f).unwrap(), serde_json::json!({"name": "cv.pdf", "size": 120}), "declared fields only, converted");
+    assert_eq!(rt.state_value("label"), Some(Val::Str("cv.pdf".into())));
+    assert_eq!(rt.state_value("n"), Some(Val::Num(3.0)));
+}

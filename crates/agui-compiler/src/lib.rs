@@ -19,7 +19,7 @@ const ELEMENT_TAGS: &[&str] = &[
     "div", "section", "article", "header", "footer", "main", "nav", "aside", "span", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "a",
     "img", "button", "label", "table", "thead", "tbody", "tr", "th", "td", "strong", "em", "code", "pre", "hr", "br",
 ];
-const ACTIONS: &[&str] = &["state.set", "state.update", "nav.go", "resource.refetch", "mutation.run", "list.append", "list.remove", "list.set", "list.clear", "set.add", "set.remove", "set.toggle", "set.replace", "set.clear"];
+const ACTIONS: &[&str] = &["state.set", "state.update", "nav.go", "resource.refetch", "mutation.run", "list.append", "list.remove", "list.set", "list.replace", "list.clear", "set.add", "set.remove", "set.toggle", "set.replace", "set.clear"];
 const SET_ACTIONS: &[(&str, &[&str])] = &[
     ("set.add", &["target", "value"]),
     ("set.remove", &["target", "value"]),
@@ -31,6 +31,7 @@ const LIST_ACTIONS: &[(&str, &[&str])] = &[
     ("list.append", &["target", "value"]),
     ("list.remove", &["target", "index", "where"]),
     ("list.set", &["target", "index", "where", "field", "value"]),
+    ("list.replace", &["target", "value"]),
     ("list.clear", &["target"]),
 ];
 const UPDATE_OPS: &[&str] = &["inc", "dec", "toggle"];
@@ -62,6 +63,27 @@ const ACTION_DEFS: &[ActionDef] = &[
     ActionDef { name: "resource.refetch", params: &[("resource", P::Resource, true)] },
     ActionDef { name: "mutation.run", params: &[("mutation", P::Mutation, true)] },
 ];
+
+/// A manifest event's payload as field -> type. A field is "string", "number", "boolean", "string[]", "number[]", or an object
+/// `{"fields": {"name": "string", ...}}`, listed as "object" with its fields as "f.name".
+fn payload_types(p: Option<&Value>) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    for (k, t) in p.and_then(|p| p.as_object()).into_iter().flatten() {
+        match t {
+            Value::String(t) => {
+                out.insert(k.clone(), t.clone());
+            }
+            Value::Object(o) => {
+                out.insert(k.clone(), "object".to_string());
+                for (f, ft) in o.get("fields").and_then(|f| f.as_object()).into_iter().flatten() {
+                    out.insert(format!("{k}.{f}"), ft.as_str().unwrap_or("string").to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
 
 /// Events on plain elements and the payload fields they carry.
 fn element_events() -> Vec<(String, Vec<String>)> {
@@ -303,6 +325,10 @@ struct Ctx<'a> {
     scope: Option<Scope>,
     /// set right before the one operand that may be an array state (`each.of`, the argument of `length`)
     allow_list: bool,
+    /// payload field -> type for the handler being checked ("string", "number", "boolean", "string[]", "number[]", "object"; "f.sub" for a field of an object)
+    ev_types: HashMap<String, String>,
+    /// the same per event of the component being checked, set before `check_on`
+    ev_types_by_event: HashMap<String, HashMap<String, String>>,
     /// type of the `value` parameter of the action currently being checked
     value_ty: Ty,
     allowed_hosts: Vec<String>,
@@ -334,6 +360,8 @@ impl<'a> Ctx<'a> {
             set_states: HashSet::new(),
             scope: None,
             allow_list: false,
+            ev_types: HashMap::new(),
+            ev_types_by_event: HashMap::new(),
             value_ty: Ty::Any,
             allowed_hosts: vec![],
             deny_external: false,
@@ -673,12 +701,17 @@ impl<'a> Ctx<'a> {
         }
         let errors_before = self.diags.iter().filter(|d| d.is_error()).count();
         let props = self.check_component_props(comp, &name, obj, ptr);
-        let events: Vec<(String, Vec<String>)> = comp
-            .events
-            .iter()
-            .map(|(k, v)| (k.clone(), v.get("payload").and_then(|p| p.as_object()).map(|m| m.keys().cloned().collect()).unwrap_or_default()))
-            .collect();
+        let mut events: Vec<(String, Vec<String>)> = vec![];
+        self.ev_types_by_event.clear();
+        for (k, v) in &comp.events {
+            let types = payload_types(v.get("payload"));
+            let mut names: Vec<String> = types.keys().cloned().collect();
+            names.sort();
+            events.push((k.clone(), names));
+            self.ev_types_by_event.insert(k.clone(), types);
+        }
         let on = self.check_on(obj, ptr, events);
+        self.ev_types_by_event.clear();
         self.check_children_rule(comp, &name, obj, ptr);
         if core_box {
             // a Box is a macro too: its props are tokens and checked colours, so they must be written literally
@@ -1073,7 +1106,28 @@ impl<'a> Ctx<'a> {
             let path = v.get("bind").and_then(|b| b.as_str()).unwrap_or("");
             if let Some(field) = path.strip_prefix("event.") {
                 return match ev {
-                    Ev::Fields(p) if p.iter().any(|f| f == field) => Ty::Any,
+                    // plain fields stay loose (text typed into a field may go into a number state: the runtime converts it);
+                    // a field of an event's object is typed, and lists and objects are checked
+                    Ev::Fields(p) if p.iter().any(|f| f == field) => match self.ev_types.get(field).map(|t| t.as_str()) {
+                        Some("string") if field.contains('.') => Ty::Str,
+                        Some("number") if field.contains('.') => Ty::Num,
+                        Some("boolean") if field.contains('.') => Ty::Bool,
+                        Some("string[]" | "number[]") => {
+                            if !std::mem::take(&mut self.allow_list) {
+                                self.err_hint("UI3016", format!("event.{field} is a list: it cannot be shown or compared directly"), ptr, json!({"use": ["set.replace or list.replace to keep it in state", "{\"fn\": \"length\", \"args\": [{\"bind\": \"event.FIELD\"}]}".replace("FIELD", field)]}));
+                                return Ty::Any;
+                            }
+                            Ty::List
+                        }
+                        Some("object") => {
+                            if !std::mem::take(&mut self.allow_list) {
+                                self.err_hint("UI3016", format!("event.{field} is an object: read one of its fields, event.{field}.<field>"), ptr, json!({"fields": self.ev_types.keys().filter_map(|k| k.strip_prefix(&format!("{field}."))).collect::<Vec<_>>()}));
+                                return Ty::Any;
+                            }
+                            Ty::Any
+                        }
+                        _ => Ty::Any,
+                    },
                     Ev::Fields(p) => {
                         self.err_hint("UI3007", format!("This event does not carry '{field}'"), ptr, json!({"available": p, "note": "event.<field> reads the payload of the event this handler is attached to"}));
                         Ty::Any
@@ -1576,6 +1630,30 @@ impl<'a> Ctx<'a> {
             }
         };
         match name {
+            "list.replace" => {
+                // the whole list at once from an event's list (a table's `selected`, an upload's `files`) or a literal list of plain values
+                need(self, "value");
+                if matches!(items, Some(ItemTy::Object(_))) {
+                    self.err_hint("UI3006", "list.replace fills a list of plain values (items \"string\" or \"number\"); a list of objects is changed with list.append, list.set and list.remove", format!("{ap}/target"), json!({}));
+                }
+                if let Some(v) = obj.get("value") {
+                    let vp = format!("{ap}/value");
+                    match v {
+                        Value::Array(a) if a.iter().all(|x| x.is_string() || x.is_number() || x.is_boolean()) => {}
+                        v if is_binding(v) && v.get("bind").and_then(|b| b.as_str()).is_some_and(|b| b.starts_with("event.")) => {
+                            self.allow_list = true;
+                            let t = self.check_operand(v, &vp, ev, 0);
+                            self.allow_list = false;
+                            let f = v["bind"].as_str().unwrap_or("").trim_start_matches("event.");
+                            let declared = self.ev_types.get(f).cloned();
+                            if t != Ty::List && (t != Ty::Any || declared.is_some_and(|d| !d.ends_with("[]"))) {
+                                self.err_hint("UI3006", format!("list.replace needs a list, but event.{f} is not one"), vp, json!({"example": {"bind": "event.selected"}, "note": "text with commas goes into a set with set.replace"}));
+                            }
+                        }
+                        _ => self.err_hint("UI3006", "list.replace takes an event's list ({\"bind\": \"event.selected\"}) or a literal list of plain values", vp, json!({"example": {"action": "list.replace", "target": "chosen", "value": {"bind": "event.selected"}}})),
+                    }
+                }
+            }
             "list.append" => {
                 need(self, "value");
                 if let Some(v) = obj.get("value") {
@@ -1678,7 +1756,10 @@ impl<'a> Ctx<'a> {
                 if !(is_binding(v) || is_expr(v) || v.is_string()) {
                     self.err_hint("UI3006", "set.replace takes text: {\"bind\": \"event.keys\"} or a string such as \"a,b\"", vp, json!({"example": {"action": "set.replace", "target": "picked", "value": {"bind": "event.keys"}}}));
                 } else if is_binding(v) || is_expr(v) {
+                    // an event's list (string[] / number[]) is taken as it is; text is split at the separator
+                    self.allow_list = is_binding(v);
                     self.check_operand(v, &vp, ev, 0);
+                    self.allow_list = false;
                 }
             } else {
                 self.err_hint("UI3005", "Action 'set.replace' is missing required parameter 'value'", ap, json!({"missing": "value"}));
@@ -2042,6 +2123,7 @@ impl<'a> Ctx<'a> {
                     None
                 }
             };
+            self.ev_types = self.ev_types_by_event.get(ev).cloned().unwrap_or_default();
             match actions.as_array() {
                 None => self.err("UI3002", "Event handlers must be an array of {\"action\": ...}", ep.clone()),
                 Some(list) => {
@@ -2052,6 +2134,7 @@ impl<'a> Ctx<'a> {
             }
             out.insert(ev.clone(), actions.clone());
         }
+        self.ev_types.clear();
         out
     }
 
@@ -2107,6 +2190,24 @@ impl<'a> Ctx<'a> {
             self.state_written.insert(target.split('.').next().unwrap_or(target).to_string());
             let field_ty = target.split_once('.').and_then(|(h, f)| self.object_fields.get(h).and_then(|fs| fs.iter().find(|(n, _)| n == f)).map(|(_, t)| t.clone()));
             if let Some(ty) = field_ty.or_else(|| self.state_types.get(target).cloned()) {
+                let from_event_object = name == "state.set"
+                    && obj.get("value").and_then(|v| v.get("bind")).and_then(|b| b.as_str()).and_then(|b| b.strip_prefix("event.")).is_some_and(|f| self.ev_types.get(f).is_some_and(|t| t == "object"));
+                if from_event_object && ty != "object" {
+                    self.err_hint("UI3006", format!("This event value is an object, but '{target}' is a {ty}: read one field, event.<name>.<field>"), format!("{ap}/value"), json!({}));
+                    return;
+                }
+                if ty == "object" && from_event_object {
+                    // the whole object from an event's object: every field of the state must come with the same type
+                    let f = obj["value"]["bind"].as_str().unwrap().strip_prefix("event.").unwrap().to_string();
+                    for (name_f, t) in self.object_fields.get(target).cloned().unwrap_or_default() {
+                        match self.ev_types.get(&format!("{f}.{name_f}")) {
+                            Some(et) if et == &t => {}
+                            Some(et) => self.err_hint("UI3006", format!("event.{f}.{name_f} is a {et} but {target}.{name_f} is a {t}"), format!("{ap}/value"), json!({"expected": t})),
+                            None => self.err_hint("UI3006", format!("event.{f} has no field '{name_f}', which '{target}' needs"), format!("{ap}/value"), json!({"eventFields": self.ev_types.keys().filter_map(|k| k.strip_prefix(&format!("{f}."))).collect::<Vec<_>>()})),
+                        }
+                    }
+                    return;
+                }
                 if ty == "object" && name.starts_with("state.") {
                     self.err_hint("UI3006", format!("'{target}' is an object state: change one field, for example \"target\": \"{target}.<field>\""), format!("{ap}/target"), json!({"fields": self.object_fields.get(target).map(|f| f.iter().map(|(n, _)| n.clone()).collect::<Vec<_>>()).unwrap_or_default()}));
                     return;
@@ -2181,7 +2282,11 @@ impl<'a> Ctx<'a> {
                         Some(p) => Ev::Fields(p),
                         None => Ev::Unknown,
                     };
+                    // state.set may take a whole object from an event (checked field by field against the target)
+                    let event_object = action == "state.set" && v.get("bind").and_then(|b| b.as_str()).and_then(|b| b.strip_prefix("event.")).is_some_and(|f| self.ev_types.get(f).is_some_and(|t| t == "object"));
+                    self.allow_list = event_object;
                     self.value_ty = self.check_operand(v, pp, ev, 0);
+                    self.allow_list = false;
                 } else if v.is_object() || v.is_array() || v.is_null() {
                     self.err("UI3006", format!("'{pname}' must be a string, number, boolean or a {{\"bind\": ...}}"), pp);
                 }

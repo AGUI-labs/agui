@@ -190,6 +190,8 @@ enum Action {
     SetOp { target: usize, op: SetOpKind, value: Expr },
     /// set.replace: the whole set from one text split at `sep` (a table's `keys`); each member once, in order
     SetReplace { target: usize, value: Expr, sep: String },
+    /// list.replace: a list of plain values from an event's list (or a literal list), each converted to the item type
+    ListReplace { target: usize, value: Expr },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -604,7 +606,17 @@ impl Runtime {
                 Val::Json(j) => serde_json::from_str::<Value>(j).ok().and_then(|o| o.get(f).map(Val::from_json)).unwrap_or(Val::Null),
                 _ => Val::Null,
             },
-            Expr::Event(f) => payload.get(f).map(Val::from_json).unwrap_or(Val::Null),
+            Expr::Event(f) => {
+                // `event.file.name`: a field of an object the event carries
+                let mut cur = payload;
+                for seg in f.split('.') {
+                    match cur.get(seg) {
+                        Some(v) => cur = v,
+                        None => return Val::Null,
+                    }
+                }
+                Val::from_json(cur)
+            }
             Expr::Index => scope.and_then(|s| self.scopes[s].as_ref()).map(|s| Val::Num(s.index as f64)).unwrap_or(Val::Null),
             Expr::Item(path) => {
                 let Some(sc) = scope.and_then(|s| self.scopes[s].as_ref()) else { return Val::Null };
@@ -640,6 +652,7 @@ impl Runtime {
                     Func::Concat => Val::Str(v.iter().map(|x| x.text()).collect()),
                     Func::Length => match &v[0] {
                         Val::List(l) => Val::Num(l.len() as f64),
+                        Val::Json(j) if j.starts_with('[') => Val::Num(serde_json::from_str::<Vec<Value>>(j).map(|a| a.len()).unwrap_or(0) as f64),
                         other => Val::Num(other.text().chars().count() as f64),
                     },
                     Func::Has => match &v[0] {
@@ -1292,6 +1305,17 @@ impl Runtime {
         match a {
             Action::Set { target, value } => {
                 let v = self.eval(value, payload, scope);
+                if self.state_ty[*target] == "object" {
+                    // a whole object from an event: only the declared fields, each converted to its type
+                    let (Some(ItemTy::Object(fields)), Val::Json(j)) = (self.state_items[*target].clone(), &v) else { return };
+                    let src: Value = serde_json::from_str(j).unwrap_or(Value::Null);
+                    let mut m = serde_json::Map::new();
+                    for (f, t) in fields {
+                        m.insert(f.clone(), coerce(&t, &src.get(&f).map(Val::from_json).unwrap_or(Val::Null)));
+                    }
+                    self.write(*target, Val::Json(Value::Object(m).to_string()));
+                    return;
+                }
                 self.write(*target, v);
             }
             Action::Update { target, op, by } => {
@@ -1373,11 +1397,26 @@ impl Runtime {
                 self.write(*target, Val::List(list));
             }
             Action::Clear { target } => self.write(*target, Val::List(vec![])),
+            Action::ListReplace { target, value } => {
+                let Some(ItemTy::Scalar(t)) = self.state_items[*target].clone() else { return };
+                let items: Vec<Value> = match self.eval(value, payload, scope) {
+                    Val::List(l) => l,
+                    Val::Json(j) => serde_json::from_str::<Vec<Value>>(&j).unwrap_or_default(),
+                    _ => return,
+                };
+                let list = items.iter().map(|x| coerce(&t, &Val::from_json(x))).collect();
+                self.write(*target, Val::List(list));
+            }
             Action::SetReplace { target, value, sep } => {
                 let Some(ItemTy::Scalar(t)) = self.state_items[*target].clone() else { return };
-                let text = self.eval(value, payload, scope).text();
+                let parts: Vec<String> = match self.eval(value, payload, scope) {
+                    // an event's list (string[] / number[]) is taken as it is
+                    Val::List(l) => l.iter().map(|x| Val::from_json(x).text()).collect(),
+                    Val::Json(j) if j.starts_with('[') => serde_json::from_str::<Vec<Value>>(&j).unwrap_or_default().iter().map(|x| Val::from_json(x).text()).collect(),
+                    other => other.text().split(sep.as_str()).map(String::from).collect(),
+                };
                 let mut list: Vec<Value> = vec![];
-                for part in text.split(sep.as_str()).map(str::trim).filter(|p| !p.is_empty()) {
+                for part in parts.iter().map(|p| p.trim()).filter(|p| !p.is_empty()) {
                     if t == "number" && !part.parse::<f64>().is_ok_and(f64::is_finite) {
                         continue;
                     }
@@ -1538,7 +1577,7 @@ fn compile(v: &Value, st: &HashMap<String, usize>, scope: Option<&str>) -> Resul
                     None => Expr::State(i),
                 })
             }
-            Some("event") => Ok(Expr::Event(parts.next().unwrap_or("").to_string())),
+            Some("event") => Ok(Expr::Event(parts.collect::<Vec<_>>().join("."))),
             _ => Err(format!("bad binding '{path}'")),
         };
     }
@@ -1628,6 +1667,7 @@ fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items:
             op: match name { "set.add" => SetOpKind::Add, "set.remove" => SetOpKind::Remove, _ => SetOpKind::Toggle },
             value: expr("value")?,
         },
+        "list.replace" => Action::ListReplace { target: target()?, value: expr("value")? },
         "set.replace" => Action::SetReplace { target: target()?, value: expr("value")?, sep: a.get("separator").and_then(|x| x.as_str()).unwrap_or(",").to_string() },
         other => return Err(format!("unknown action '{other}'")),
     })

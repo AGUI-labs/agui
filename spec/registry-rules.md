@@ -39,7 +39,7 @@ One format for every UI library. A manifest that follows these rules can be writ
 |---|---|---|
 | R15 | An event is named after the user's action, camelCase, with no `on` prefix and no framework name (`press`, `change`, `close`). | schema (camelCase), check (the `on` prefix, as a warning) |
 | R16 | An event has a `description`. | schema, check |
-| R17 | `payload` lists the fields the event carries, each `string`, `number` or `boolean` (`{"value":"string"}`). No payload means it carries nothing. | schema, check |
+| R17 | `payload` lists the fields the event carries, each `string`, `number`, `boolean`, a list `string[]` or `number[]`, or an object `{"fields": {"name": "string", ...}}` whose fields are plain types (`{"value":"string"}`, `{"selected":"string[]"}`, `{"first":{"fields":{"name":"string","size":"number"}}}`). No payload means it carries nothing. | schema, check |
 
 ## Mapping (optional)
 
