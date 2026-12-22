@@ -1,0 +1,20 @@
+{
+  // Type check of the docs site's browser code: the JS stays JS (the site has no build step for it), tsc reads the JSDoc types.
+  //   tools/node_modules/.bin/tsc -p site   (verify-all runs it)
+  // app.js imports the SDK from ./vendor/web/..., a folder that exists only in site/dist after the build. rootDirs lets tsc find those
+  // imports in site/types/vendor/web instead, where small .d.ts files describe them (the compiler's types come from packages/web).
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "target": "es2023",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": [],
+    "skipLibCheck": true,
+    "rootDirs": ["src", "types"]
+  },
+  "files": ["types/globals.d.ts", "src/hl.js", "src/ai-llm.js", "src/app.js"]
+}

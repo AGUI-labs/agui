@@ -27,6 +27,8 @@ const steps: Step[] = [
   ["web: SDK type check (strict tsc, JSDoc)", "packages/web/node_modules/.bin/tsc", ["-p", "packages/web"]],
   // the tools written in TypeScript (MCP server, pull and sync scripts, newer tests): Node runs them as they are, tsc checks them. Needs `npm install` in tools once.
   ["tools: TypeScript type check (strict tsc)", "tools/node_modules/.bin/tsc", ["-p", "tools"]],
+  // the docs site's browser code stays JS too: site/tsconfig.json checks its JSDoc (with the tools' tsc)
+  ["site: browser code type check (strict tsc, JSDoc)", "tools/node_modules/.bin/tsc", ["-p", "site"]],
   ["web: server render", ...node("packages/web/test-ssr.mjs")],
   ["web: component mapping", ...node("packages/web/test-mapping.mjs")],
   ["web: host and runtime", ...node("packages/web/test.mjs")],

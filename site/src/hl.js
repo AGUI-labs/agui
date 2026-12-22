@@ -1,5 +1,11 @@
 // Tiny syntax highlighter shared by the build (static code blocks) and the browser (editors). Colours come from solidUI's --syntax-* tokens.
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (/** @type {string} */ s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/**
+ * The code as HTML, with token spans for the language's colours.
+ * @param {string} code
+ * @param {string} [lang] json/agui (the default), sh, js/tsx/html; anything else is only escaped
+ * @returns {string}
+ */
 export function highlight(code, lang = "") {
   if (lang === "json" || lang === "agui" || lang === "") {
     const re = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|([{}\[\],:])/g;

@@ -1,20 +1,45 @@
 // AGUI docs site: hash routes, live examples (real compiler + real runtime, both wasm), playground. No framework.
 import initCompiler, { check } from "./vendor/web/compiler-esm/agui_compiler_wasm.js";
 import { highlight } from "./hl.js";
+/**
+ * Plain JS with JSDoc types: `tsc -p site` checks it (verify-all runs that). The SDK imports are typed in site/types/vendor/web.
+ * @typedef {import("./ai-llm.js").Report} Report  what the compiler says (check() as JSON)
+ * @typedef {import("./ai-llm.js").Step} Step
+ * @typedef {{ el: HTMLIFrameElement, run: (artifact: object) => void, theme: () => void }} Frame  a preview iframe
+ * @typedef {{ go: (src: string) => Promise<void>, edit: (src: string) => void, start: () => Promise<void> }} Engine
+ * @typedef {{ el: HTMLElement, get: () => string, set: (v: string) => void }} Editor
+ * @typedef {any} JsonNode  a node of a parsed AGUI document, read field by field
+ * @typedef {{ kind: "image", name: string, mime: string, data: string, url: string }} ImageShot  data is base64, url a thumbnail
+ * @typedef {{ kind: "pdf", name: string, mime: string, data: string, url?: undefined }} PdfShot
+ * @typedef {{ kind: "text", name: string, text: string, url?: undefined }} TextShot
+ * @typedef {ImageShot | PdfShot | TextShot} Shot  an attachment of the AI playground
+ */
 import { generateByPlacement, withCore, IMAGE_TYPES, LEVELS, MAX_IMAGES, MAX_PDF, MAX_TEXT, PDF_TYPE, PROVIDERS, TEXT_EXT, canReadImages, canReadPdf, expandRegistry, generate, listOpenAIModels, hasEffort, makeAsk, pickComponents, systemPrompt } from "./ai-llm.js";
 
-const SITE = window.SITE; // { lives, samples, mocks, total }
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const SITE = window.SITE; // { lives, samples, mocks }: see site/types/globals.d.ts
+/** The page's own element (route() checks the one that may be missing). @param {string} s @param {ParentNode} [r] */
+const $ = (s, r = document) => /** @type {HTMLElement} */ (r.querySelector(s));
+/** @param {string} s @param {ParentNode} [r] */
+const $$ = (s, r = document) => /** @type {HTMLElement[]} */ ([...r.querySelectorAll(s)]);
+/**
+ * @template {keyof HTMLElementTagNameMap} K
+ * @param {K} tag @param {string} [cls] @param {string | null} [text]
+ * @returns {HTMLElementTagNameMap[K]}
+ */
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const ICON_COPY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 
 // ---- compiler ----
+/** @type {Promise<unknown> | undefined} */
 let compilerReady;
+/** @type {Record<string, string>} each registry's manifest, as text */
 const manifests = {};
+/** @type {string | undefined} */
 let coreJson;
 const coreText = async () => (coreJson ??= await (await fetch("core.json")).text());
+/** @type {Record<string, string>} */
 const MANIFEST_FILE = { solidui: "manifest.json", native: "manifest-native.json" };
+/** @param {string} doc @param {string} [reg] @returns {Promise<Report>} */
 async function compile(doc, reg = "solidui") {
   compilerReady ??= initCompiler();
   await compilerReady;
@@ -26,10 +51,17 @@ const ALL_MOCKS = Object.assign({}, ...Object.values(SITE.mocks));
 // ---- preview frame (real solidUI components, or the native plain-DOM ones: see preview.html) ----
 const themeNow = () => document.documentElement.dataset.theme || "dark";
 const frames = new Set();
+/**
+ * @param {Record<string, unknown>} table the mock API answers @param {boolean | undefined} tall @param {string} reg @param {boolean} [stage]
+ * @returns {Frame}
+ */
 function makeFrame(table, tall, reg, stage) {
   const f = el("iframe", "pvframe" + (tall ? " tall" : "")); f.src = "preview.html?kit=" + reg + (stage ? "&stage=1" : ""); f.title = "Preview"; f.setAttribute("loading", "lazy");
-  let ready = false, pending;
-  const post = (m) => f.contentWindow?.postMessage(m, "*");
+  let ready = false;
+  /** @type {object | undefined} */
+  let pending;
+  const post = (/** @type {object} */ m) => f.contentWindow?.postMessage(m, "*");
+  /** @type {Frame} */
   const api = {
     el: f,
     run(artifact) {
@@ -54,6 +86,7 @@ function legend() {
   [["--j-struct", "kind / name"], ["--j-block", "props, children, state, on"], ["--j-logic", "bind, fn, action"], ["--j-comp", "component"], ["--j-ref", "state.x / event.x"], ["--j-fn", "function"], ["--j-act", "action"], ["--j-num", "number"], ["--j-bool", "true / false"], ["--j-str", "text"]].forEach(([v, t]) => { const s = el("span"), d = el("i"); d.style.background = `var(${v})`; s.append(d, t); box.append(s); });
   return box;
 }
+/** @param {string} value @param {(text: string) => void} onInput @returns {Editor} */
 function editor(value, onInput) {
   const wrap = el("div", "ed"), pre = el("pre"), ta = el("textarea");
   ta.spellcheck = false; ta.setAttribute("aria-label", "AGUI JSON"); ta.value = value;
@@ -63,11 +96,13 @@ function editor(value, onInput) {
   ta.addEventListener("keydown", (e) => { if (e.key === "Tab") { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText("  ", s, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); } });
   return { el: wrap, get: () => ta.value, set(v) { ta.value = v; paint(); } };
 }
+/** @param {HTMLElement} btn @param {string} text @param {string} [label] */
 async function copyText(btn, text, label = "Copy") {
   try { await navigator.clipboard.writeText(text); btn.innerHTML = "Copied"; } catch { btn.textContent = "Copy failed"; }
   setTimeout(() => { btn.innerHTML = `${ICON_COPY} ${label}`; }, 1400);
 }
 const copyBtn = (label = "Copy") => { const b = el("button", "cbtn"); b.type = "button"; b.innerHTML = `${ICON_COPY} ${label}`; return b; };
+/** @param {Report} r @param {HTMLElement} into */
 function renderReport(r, into) {
   into.replaceChildren();
   if (r.error) { into.append(el("div", "diag", r.error)); return; }
@@ -78,21 +113,26 @@ function renderReport(r, into) {
     into.append(b);
   }
 }
-const verdictText = (r) => (r.error ? "Error" : r.ok ? "Valid" : `${r.errors} error(s)`) + (r.warnings ? `, ${r.warnings} warning(s)` : "");
+const verdictText = (/** @type {Report} */ r) => (r.error ? "Error" : r.ok ? "Valid" : `${r.errors} error(s)`) + (r.warnings ? `, ${r.warnings} warning(s)` : "");
 
 // compile-on-edit engine shared by both layouts
+/** @param {{ code: string, reg: string, onReport: (r: Report, src: string) => void }} o @returns {Engine} */
 function engine({ code, reg, onReport }) {
-  let run = 0, timer;
-  async function go(src) {
+  let run = 0;
+  /** @type {number | undefined} */
+  let timer;
+  async function go(/** @type {string} */ src) {
     const mine = ++run;
+    /** @type {Report} */
     let r;
-    try { r = await compile(src, reg); } catch (e) { r = { error: "The compiler could not load: " + e.message, diagnostics: [] }; }
+    try { r = await compile(src, reg); } catch (e) { r = { error: "The compiler could not load: " + /** @type {Error} */ (e).message, diagnostics: [] }; }
     if (mine === run) onReport(r, src);
   }
   return { go, edit(src) { clearTimeout(timer); timer = setTimeout(() => go(src), 220); }, start: () => go(code) };
 }
 
 // ---- component page: JSON | Catalog | Preview Catalog ----
+/** @param {HTMLElement} host @param {SiteLive} o */
 function buildComponent(host, { code, title, reg }) {
   host.innerHTML = "";
   const table = ALL_MOCKS;
@@ -118,19 +158,21 @@ function buildComponent(host, { code, title, reg }) {
 
   // Catalog: this component's registry entry (from the page's <template>)
   const catPanel = el("div", "panel tabpane"); const tpl = host.nextElementSibling; const inner = el("div"); inner.style.padding = "4px 18px 18px";
-  if (tpl && tpl.tagName === "TEMPLATE") inner.append(tpl.content.cloneNode(true));
+  if (tpl && tpl.tagName === "TEMPLATE") inner.append(/** @type {HTMLTemplateElement} */ (tpl).content.cloneNode(true));
   catPanel.append(inner);
 
   // Preview Catalog: the running component
   const pvPanel = el("div", "panel stagepanel"); verdictP.classList.add("stv");
   const pvIn = el("div", "in"), box = el("div", "pvbox"); box.append(frame.el);
   // option controls (like solidUI): one segmented group per enum / boolean prop; each rewrites that prop in the example JSON
-  const ctl = el("div", "pvctl"), groups = [];
-  const nodesOf = (doc) => { const out = []; const walk = (n) => { if (n && typeof n === "object") { if (n.kind === "component" && n.name === title) out.push(n); for (const v of Object.values(n)) walk(v); } }; walk(doc); return out; };
+  const ctl = el("div", "pvctl");
+  /** @type {{ c: NonNullable<SiteLive["controls"]>[number], btns: HTMLElement[] }[]} */
+  const groups = [];
+  const nodesOf = (/** @type {JsonNode} */ doc) => { const out = /** @type {JsonNode[]} */ ([]); const walk = (/** @type {JsonNode} */ n) => { if (n && typeof n === "object") { if (n.kind === "component" && n.name === title) out.push(n); for (const v of Object.values(n)) walk(v); } }; walk(doc); return out; };
   const readDoc = () => { try { return JSON.parse(ed.get()); } catch { return null; } };
   const syncCtl = () => { const doc = readDoc(); if (!doc) return; const ns = nodesOf(doc); for (const g of groups) { const v = ns[0]?.props?.[g.c.prop]; const cur = v === undefined || (typeof v === "object" && v !== null) ? g.c.def : v; g.btns.forEach((b, i) => b.classList.toggle("on", g.c.options[i] === cur)); } };
   for (const c of (SITE.lives[hostIdx(host)].controls || [])) {
-    const g = el("div", "seg"), btns = []; g.title = c.prop; g.append(el("span", "seglab", c.prop));
+    const g = el("div", "seg"), btns = /** @type {HTMLElement[]} */ ([]); g.title = c.prop; g.append(el("span", "seglab", c.prop));
     c.options.forEach((o, i) => { const b = el("button", "", String(o)); b.type = "button"; b.onclick = () => { const doc = readDoc(); if (!doc) return; for (const n of nodesOf(doc)) { const cur = n.props?.[c.prop]; if (cur && typeof cur === "object") continue; (n.props ??= {})[c.prop] = o; } const text = JSON.stringify(doc, null, 2); ed.set(text); eng.go(text); setTimeout(syncCtl, 0); }; btns.push(b); g.append(b); });
     groups.push({ c, btns }); ctl.append(g);
   }
@@ -138,7 +180,7 @@ function buildComponent(host, { code, title, reg }) {
   pvIn.append(box); pvIn.append(verdictP); pvPanel.append(pvIn);
 
   const panels = [codePanel, catPanel, pvPanel];
-  const show = (i) => { buttons.forEach((b, j) => b.classList.toggle("on", j === i)); panels.forEach((p, j) => (p.hidden = j !== i)); };
+  const show = (/** @type {number} */ i) => { buttons.forEach((b, j) => b.classList.toggle("on", j === i)); panels.forEach((p, j) => (p.hidden = j !== i)); };
   buttons.forEach((b, i) => (b.onclick = () => show(i))); show(2);
   host.append(bar, ...panels);
 
@@ -153,15 +195,18 @@ function buildComponent(host, { code, title, reg }) {
   jcopy.onclick = () => artifactText && copyText(jcopy, artifactText);
   eng.start(); syncCtl();
 }
-function hostIdx(h) { return +h.dataset.live; }
+/** @param {HTMLElement} h */
+function hostIdx(h) { return +(/** @type {string} */ (h.dataset.live)); }
 
 // ---- documentation example: editor beside the preview ----
+/** @param {HTMLElement} host @param {SiteLive} o */
 function buildLive(host, { code, title, mock, tall, reg = "solidui" }) {
   host.innerHTML = ""; host.classList.add("live");
   const table = mock && SITE.mocks[mock] ? SITE.mocks[mock] : ALL_MOCKS;
   const bar = el("div", "bar"), fn = el("span", "fn", `${title || "example"}.json`), acts = el("span", "acts");
   const verdict = el("span", "verdict"), reset = copyBtn("Reset"), copy = copyBtn(); reset.textContent = "Reset"; acts.append(verdict, reset, copy); bar.append(fn, acts);
   const g = el("div", "g2"), out = el("div", "out"), diags = el("div", "diags"), slot = el("div"); slot.hidden = true; diags.style.margin = "0 0 10px";
+  /** @type {Frame | undefined} */
   let frame;
   const ed = editor(code, (v) => eng.edit(v));
   out.append(diags, slot);
@@ -178,13 +223,21 @@ function buildLive(host, { code, title, mock, tall, reg = "solidui" }) {
 }
 
 // lazy: start when an example is near the viewport
-const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); hydrate(e.target); } }), { root: $("#scroll"), rootMargin: "500px" }) : null;
-function hydrate(host) { if (host.dataset.done) return; host.dataset.done = "1"; const o = SITE.lives[+host.dataset.live]; (host.dataset.kind === "comp" ? buildComponent : buildLive)(host, o); }
+const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { /** @type {IntersectionObserver} */ (io).unobserve(e.target); hydrate(/** @type {HTMLElement} */ (e.target)); } }), { root: $("#scroll"), rootMargin: "500px" }) : null;
+/** @param {HTMLElement} host */
+function hydrate(host) { if (host.dataset.done) return; host.dataset.done = "1"; const o = SITE.lives[hostIdx(host)]; (host.dataset.kind === "comp" ? buildComponent : buildLive)(host, o); }
 $$("[data-live]").forEach((h) => io ? io.observe(h) : hydrate(h));
 
 // ---- playground: clean two-column layout ----
 const pgHost = $("#pg-host");
-let pgReg = "solidui", pgStarted = false, pgFrame, pgEng, pgEd;
+let pgReg = "solidui", pgStarted = false;
+/** @type {Frame | undefined} */
+let pgFrame;
+/** @type {Engine} */
+let pgEng;
+/** @type {Editor} */
+let pgEd;
+/** @type {Record<string, string>} */
 const regName = { solidui: "solidUI", native: "Native" };
 function pgSamples() { return SITE.samples.map((s, i) => ({ ...s, i })).filter((s) => s.reg === pgReg); }
 function buildPlayground() {
@@ -212,20 +265,20 @@ function buildPlayground() {
     chipsBox.replaceChildren();
     const list = pgSamples(), first = list.slice(0, 5);
     for (const s of first) { const b = el("button", "pgchip" + (s.i === cur ? " on" : ""), s.name.replace(/ \(component\)$/, "")); b.type = "button"; b.onclick = () => load(s.i); chipsBox.append(b); }
-    const more = el("select", "pgmore"); more.append(new Option("More examples…", "")); list.slice(5).forEach((s) => more.append(new Option(s.name.replace(/ \(component\)$/, ""), s.i))); more.onchange = () => more.value && load(+more.value); chipsBox.append(more);
+    const more = el("select", "pgmore"); more.append(new Option("More examples…", "")); list.slice(5).forEach((s) => more.append(new Option(s.name.replace(/ \(component\)$/, ""), String(s.i)))); more.onchange = () => more.value && load(+more.value); chipsBox.append(more);
   };
   let cur = pgSamples()[0].i, code0 = SITE.samples[cur].code;
   pgEd = editor(code0, (v) => pgEng.edit(v));
   const table = ALL_MOCKS;
-  function engineFor(src) {
+  function engineFor(/** @type {string} */ src) {
     pgEng = engine({ code: src, reg: pgReg, onReport(r) {
       verdict.className = "verdict " + (r.ok ? "ok" : "bad"); verdict.textContent = verdictText(r); renderReport(r, diags);
       if (r.ok && !r.diagnostics.length) diags.append(el("div", "pg-ok", "No problems found. This document is valid for the " + regName[pgReg] + " components."));
       const good = r.ok && r.artifact; slot.hidden = !good; empty.hidden = !!good;
-      if (good) { if (!pgFrame) { pgFrame = makeFrame(table, true, pgReg); slot.append(pgFrame.el); } pgFrame.run(r.artifact); }
+      if (good) { if (!pgFrame) { pgFrame = makeFrame(table, true, pgReg); slot.append(pgFrame.el); } pgFrame.run(/** @type {object} */ (r.artifact)); }
     } });
   }
-  function load(i) { cur = i; code0 = SITE.samples[i].code; pgEd.set(code0); engineFor(code0); pgEng.go(code0); rebuildChips(); }
+  function load(/** @type {number} */ i) { cur = i; code0 = SITE.samples[i].code; pgEd.set(code0); engineFor(code0); pgEng.go(code0); rebuildChips(); }
   reset.onclick = () => { pgEd.set(code0); pgEng.go(code0); }; copy.onclick = () => copyText(copy, pgEd.get()); run.onclick = () => pgEng.go(pgEd.get());
   edPanel.append(eh, pgEd.el); col.append(edPanel, dxPanel); grid.append(col, pvPanel); card.append(head, setRow, grid); pgHost.append(card);
   engineFor(code0); rebuildChips(); pgEng.go(code0);
@@ -238,6 +291,7 @@ let aiStarted = false, fitAi = () => {};
 const AI_BASIC = ["A login form with email, password and a Remember me switch", "A pricing card with three plans and a Choose button on each", "A todo list where I can add and remove items", "A dashboard with three metric cards and a table of recent orders", "A counter with plus, minus and reset buttons", "A signup form with name, email, a country dropdown and a terms checkbox", "A settings page with switches for notifications, dark mode and email updates", "A profile card with an avatar, name, role and a Follow button", "A product page with an image, price, description and an Add to cart button", "A FAQ with four questions, each opening to show its answer"];
 const AI_MEDIUM = ["A signup form with an error under each field: name required, a valid email, a password of at least 8 characters, and a Create account button that stays disabled until all are valid", "A shopping cart with three items, plus and minus buttons for each quantity, and the total price", "A tag picker where I can choose several tags and see how many are selected", "A page with Overview, Billing and Team tabs, each showing different content", "A newsletter box that shows Thanks, you are subscribed after I press Subscribe", "A pricing section with a Monthly and Yearly switch that changes the prices shown", "A todo list that shows how many items are left, with a Clear all button", "A three step form with Back and Next buttons and the step number shown"];
 const AI_ADVANCED = ["A login form that sends the email and password to https://api.example.com/login with POST, disables the button while waiting and shows the server's error message", "A newsletter form that sends the email to https://api.example.com/subscribe with POST, clears the box and shows Subscribed after success, or the server's message if it fails", "A prices table loaded from https://api.example.com/prices with a Reload button and loading and error messages", "A weather card that loads https://api.example.com/weather?city=Pune with buttons to switch between Pune and Delhi", "A users page with Admin and Guest buttons that load https://api.example.com/users?role=admin or ?role=guest into a list and show Loading while it fetches", "A checkout form with card number, expiry and CVV checks (digits only, right length), an order summary card and a Pay button that stays disabled until everything is valid", "An admin table of users with checkboxes to select rows, a count of selected rows and a Delete selected button", "A dashboard laid out with a top navbar, a left sidebar menu, four metric cards in a grid and a table of recent orders"];
+/** @type {[string, string[]][]} */
 const AI_PROMPT_TABS = [["Basic", AI_BASIC], ["Medium", AI_MEDIUM], ["Advanced", AI_ADVANCED]];
 const AI_EXAMPLES = ["A login form with email, password and a Remember me switch", "A pricing card with three plans and a Choose button on each", "A todo list where I can add and remove items", "A dashboard with three metric cards and a table of recent orders"];
 const ICON_UP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
@@ -245,15 +299,20 @@ const ICON_STOP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="current
 const ICON_PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 const ICON_EYE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const ICON_EYE_OFF = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19c-6.4 0-10-7-10-7a18 18 0 0 1 4.1-4.9M9.9 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a18 18 0 0 1-2.2 3.2M1 1l22 22M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+/** @type {string | undefined} */
 let skillText;
 function buildAi() {
   aiHost.replaceChildren();
-  const store = (k, v) => { try { return v === undefined ? localStorage.getItem("agui.ai." + k) : v === null ? localStorage.removeItem("agui.ai." + k) : localStorage.setItem("agui.ai." + k, v); } catch { return null; } };
+  /** Reads (no v), forgets (v null) or saves a setting of this page in localStorage. @param {string} k @param {string | null} [v] @returns {string | null} */
+  const store = (k, v) => { try { return /** @type {string | null} */ (v === undefined ? localStorage.getItem("agui.ai." + k) : v === null ? localStorage.removeItem("agui.ai." + k) : localStorage.setItem("agui.ai." + k, v)); } catch { return null; } };
   const card = el("div", "pgcard ai");
   // ---- tabs: Prompt | JSON | Preview
   const tabs = el("div", "ai-tabs"); tabs.setAttribute("role", "tablist");
-  const panes = {}, tabBtns = {};
-  const showTab = (name) => { for (const k of Object.keys(panes)) { panes[k].hidden = k !== name; tabBtns[k].classList.toggle("on", k === name); tabBtns[k].setAttribute("aria-selected", String(k === name)); } if (name === "preview" && lastArtifact) showPreview(lastArtifact); };
+  /** @type {Record<string, HTMLElement>} */
+  const panes = {};
+  /** @type {Record<string, HTMLElement>} */
+  const tabBtns = {};
+  const showTab = (/** @type {string} */ name) => { for (const k of Object.keys(panes)) { panes[k].hidden = k !== name; tabBtns[k].classList.toggle("on", k === name); tabBtns[k].setAttribute("aria-selected", String(k === name)); } if (name === "preview" && lastArtifact) showPreview(lastArtifact); };
   for (const [k, label] of [["prompt", "Prompt"], ["json", "JSON"], ["preview", "Preview"]]) { const b = el("button", "", label); b.type = "button"; b.setAttribute("role", "tab"); b.onclick = () => showTab(k); tabBtns[k] = b; tabs.append(b); panes[k] = el("div", "ai-pane"); panes[k].setAttribute("role", "tabpanel"); }
   // ---- composer
   const comp = el("div", "ai-comp");
@@ -266,11 +325,11 @@ function buildAi() {
   const shotsBar = el("div", "ai-shots"); shotsBar.hidden = true; const shotNote = el("p", "ai-shotnote"); shotNote.hidden = true; const fileIn = el("input"); fileIn.type = "file"; fileIn.accept = [...IMAGE_TYPES, PDF_TYPE, ...TEXT_EXT.map((e) => "." + e)].join(","); fileIn.multiple = true; fileIn.hidden = true; fileIn.setAttribute("aria-label", "Attach pictures");
   const ta = el("textarea"); ta.rows = 3; ta.placeholder = "Describe the screen you want, or attach a picture, PDF or file with +…"; ta.setAttribute("aria-label", "Prompt");
   const plus = el("button", "ai-sq ai-plus"); plus.type = "button"; plus.innerHTML = ICON_PLUS; plus.title = "Attach a picture, screenshot, PDF or file (you can also paste or drop one)"; plus.setAttribute("aria-label", "Attach a picture, PDF or file");
-  const sel = (cls, label) => { const s = el("select", "ai-sel " + cls); s.setAttribute("aria-label", label); return s; };
+  const sel = (/** @type {string} */ cls, /** @type {string} */ label) => { const s = el("select", "ai-sel " + cls); s.setAttribute("aria-label", label); return s; };
   const prov = sel("ai-prov", "Platform"), model = sel("ai-model", "Model"), level = sel("ai-level", "Level");
   level.title = "Level: how hard to try. Higher allows more automatic fixes, and more reasoning on GPT-5.";
   for (const [k, p] of Object.entries(PROVIDERS)) prov.append(new Option(p.label, k));
-  for (const [k, v] of Object.entries(LEVELS)) level.append(new Option("Level " + v.label, k)); level.value = store("level") && LEVELS[store("level")] ? store("level") : "medium"; level.onchange = () => store("level", level.value);
+  for (const [k, v] of Object.entries(LEVELS)) level.append(new Option("Level " + v.label, k)); level.value = store("level") && LEVELS[/** @type {string} */ (store("level"))] ? /** @type {string} */ (store("level")) : "medium"; level.onchange = () => store("level", level.value);
   const send = el("button", "ai-sq ai-send"); send.type = "button"; send.innerHTML = ICON_UP; send.setAttribute("aria-label", "Generate");
   const right = el("div", "ai-right"); right.append(prov, model, level, send);
   const foot = el("div", "ai-cf"); foot.append(plus, right);
@@ -282,6 +341,7 @@ function buildAi() {
   const keyBox = el("span", "ai-keybox"); keyBox.append(key, reveal);
   const keyF = el("div", "ai-f"); keyF.append(el("span", "", "API key"), keyBox);
   const rem = el("input"); rem.type = "checkbox"; const remL = el("label", "ai-rem"); remL.append(rem, " Remember on this device");
+  /** @type {string} */
   const reg = "solidui"; // the AI Playground writes for the solidUI registry
   const customF = el("label", "ai-f"); const custom = el("input"); custom.placeholder = "model name"; custom.spellcheck = false; customF.append(el("span", "", "Custom model name"), custom); customF.hidden = true;
   const note = el("p", "ai-note"); note.textContent = "Your key stays in this browser tab and is sent only to the platform you chose, in a request header. Nothing goes to AGUI or anyone else. Ollama needs no key. A picture, PDF or file you attach goes only to that same platform, with your prompt, and is not saved.";
@@ -294,7 +354,11 @@ function buildAi() {
   // ---- state of the selectors
   const CUSTOM = "__custom";
   const curModel = () => (model.value === CUSTOM ? custom.value.trim() : model.value);
-  const keys = {}; let keyFor;
+  /** @type {Record<string, string>} */
+  const keys = {};
+  /** @type {string} */
+  let keyFor;
+  /** @type {Record<string, { id: string, label: string }[]>} */
   const live = {}; // models the account can really use, read from the platform once a key is typed (OpenAI)
   const syncModel = () => {
     const p = PROVIDERS[prov.value], list = live[prov.value] || p.models; model.replaceChildren(...list.map((x) => new Option(x.label, x.id)), new Option("Custom…", CUSTOM));
@@ -305,13 +369,14 @@ function buildAi() {
   const syncProv = () => {
     const p = PROVIDERS[prov.value]; key.placeholder = p.keyHint || ""; keyF.hidden = remL.hidden = !p.needsKey; syncModel();
   };
-  prov.value = store("provider") && PROVIDERS[store("provider")] ? store("provider") : "anthropic"; keyFor = prov.value;
+  prov.value = store("provider") && PROVIDERS[/** @type {string} */ (store("provider"))] ? /** @type {string} */ (store("provider")) : "anthropic"; keyFor = prov.value;
   const savedKey = store("key." + prov.value); if (savedKey) { key.value = savedKey; rem.checked = true; }
   // one key per platform, so a key is never sent to a platform it does not belong to
   prov.onchange = () => { keys[keyFor] = key.value; keyFor = prov.value; const sk = store("key." + keyFor); key.value = keys[keyFor] || sk || ""; rem.checked = !!sk; store("provider", prov.value); syncProv(); loadModels(); };
   model.onchange = () => { if (model.value !== CUSTOM) store("model." + prov.value, model.value); refreshUi(); if (model.value === CUSTOM) { toggleSettings(true); custom.focus(); } };
   custom.oninput = refreshUi;
   rem.onchange = () => store("key." + prov.value, rem.checked ? key.value : null); key.oninput = () => { if (rem.checked) store("key." + prov.value, key.value); loadModels(); };
+  /** @type {number | undefined} */
   let listTimer;
   function loadModels() {
     clearTimeout(listTimer); modelNote.textContent = "";
@@ -323,34 +388,39 @@ function buildAi() {
         if (prov.value !== "openai" || key.value.trim() !== forKey || !list.length) return;
         live.openai = list; const cur = curModel(); syncModel(); if (cur && [...model.options].some((o) => o.value === cur)) { model.value = cur; refreshUi(); }
         modelNote.textContent = `${list.length} OpenAI models available to this key.`;
-      } catch (e) { modelNote.textContent = "Could not read the model list (" + (e.message || e) + "). The built-in list is shown; use Custom… for any other model name."; }
+      } catch (e) { modelNote.textContent = "Could not read the model list (" + (/** @type {Error} */ (e).message || e) + "). The built-in list is shown; use Custom… for any other model name."; }
     }, 600);
   }
-  const toggleSettings = (open) => { settings.hidden = !open; eye.setAttribute("aria-expanded", String(open)); eye.classList.toggle("on", open); eye.innerHTML = open ? ICON_EYE_OFF : ICON_EYE; eye.setAttribute("aria-label", open ? "Hide settings" : "Show settings"); };
-  eye.onclick = () => toggleSettings(settings.hidden);
+  const toggleSettings = (/** @type {boolean} */ open) => { settings.hidden = !open; eye.setAttribute("aria-expanded", String(open)); eye.classList.toggle("on", open); eye.innerHTML = open ? ICON_EYE_OFF : ICON_EYE; eye.setAttribute("aria-label", open ? "Hide settings" : "Show settings"); };
+  eye.onclick = () => toggleSettings(/** @type {boolean} */ (settings.hidden));
   eye.innerHTML = ICON_EYE;
   // ---- attachments: the + button, paste and drop. A picture is shrunk in the browser first, so a big screenshot does not become a huge request.
   // A PDF is sent as a file (to the models that read PDFs); a text file (HTML, CSS, SVG, JSON, Markdown...) is read here and goes into the prompt as data.
+  /** @type {Shot[]} */
   const shots = []; // {kind: "image"|"pdf"|"text", name, mime, data (base64), text, url (thumbnail)}
   const MAX_SIDE = 1568, MAX_RAW = 12 * 1024 * 1024;
-  const extOf = (n) => (String(n).split(".").pop() || "").toLowerCase();
-  const kindOf = (f) => (IMAGE_TYPES.includes(f.type) ? "image" : f.type === PDF_TYPE || extOf(f.name) === "pdf" ? "pdf" : TEXT_EXT.includes(extOf(f.name)) ? "text" : null);
+  const extOf = (/** @type {string} */ n) => (String(n).split(".").pop() || "").toLowerCase();
+  const kindOf = (/** @type {File} */ f) => (IMAGE_TYPES.includes(f.type) ? "image" : f.type === PDF_TYPE || extOf(f.name) === "pdf" ? "pdf" : TEXT_EXT.includes(extOf(f.name)) ? "text" : null);
+  /** @param {Blob} blob @returns {Promise<string>} */
   const toBase64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+  /** A picture, shrunk to MAX_SIDE when it is bigger. @param {File} file @returns {Promise<ImageShot>} */
   async function prepare(file) {
     const bmp = await createImageBitmap(file);
     const big = Math.max(bmp.width, bmp.height) > MAX_SIDE || file.size > 3 * 1024 * 1024 || file.type === "image/gif";
-    let blob = file, mime = file.type === "image/gif" ? "image/png" : file.type;
+    /** @type {Blob} */
+    let blob = file;
+    let mime = file.type === "image/gif" ? "image/png" : file.type;
     if (big) {
       const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height)), cv = document.createElement("canvas");
-      cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k)); cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+      cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k)); /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")).drawImage(bmp, 0, 0, cv.width, cv.height);
       mime = file.type === "image/png" || file.type === "image/gif" ? "image/png" : "image/jpeg";
-      blob = await new Promise((res) => cv.toBlob(res, mime, 0.88));
+      blob = /** @type {Blob} */ (await new Promise((res) => cv.toBlob(/** @type {BlobCallback} */ (res), mime, 0.88)));
     }
     bmp.close?.();
     return { kind: "image", name: file.name || "picture", mime, data: await toBase64(blob), url: URL.createObjectURL(blob) };
   }
   const shotWarn = () => {
-    const mid = curModel(); const need = (k) => shots.some((x) => x.kind === k);
+    const mid = curModel(); const need = (/** @type {string} */ k) => shots.some((x) => x.kind === k);
     let msg = "";
     if (mid && need("image") && !canReadImages(prov.value, mid)) msg = `${mid} cannot read pictures. Pick another model${prov.value === "ollama" ? ", for example llava" : ""}, or remove the picture.`;
     else if (mid && need("pdf") && !canReadPdf(prov.value, mid)) msg = `${mid} cannot read PDFs. Pick another model, or attach the pages as pictures.`;
@@ -367,6 +437,7 @@ function buildAi() {
     });
     shotWarn();
   };
+  /** @param {FileList | File[]} list */
   async function addFiles(list) {
     const all = [...list], files = all.filter(kindOf);
     if (!files.length) { if (all.length) say("bad", "Attach a picture (PNG, JPEG, WebP, GIF), a PDF, or a text file (HTML, CSS, SVG, JSON, Markdown, TXT)."); return; }
@@ -382,19 +453,22 @@ function buildAi() {
     drawShots();
   }
   plus.onclick = () => fileIn.click();
-  fileIn.onchange = async () => { await addFiles(fileIn.files); fileIn.value = ""; };
+  fileIn.onchange = async () => { await addFiles(/** @type {FileList} */ (fileIn.files)); fileIn.value = ""; };
   comp.addEventListener("paste", (e) => { const fs = [...(e.clipboardData?.files || [])].filter(kindOf); if (fs.length) { e.preventDefault(); addFiles(fs); } });
   comp.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); comp.classList.add("drag"); } });
-  comp.addEventListener("dragleave", (e) => { if (!comp.contains(e.relatedTarget)) comp.classList.remove("drag"); });
+  comp.addEventListener("dragleave", (e) => { if (!comp.contains(/** @type {Node | null} */ (e.relatedTarget))) comp.classList.remove("drag"); });
   comp.addEventListener("drop", (e) => { comp.classList.remove("drag"); if (e.dataTransfer?.files?.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
   // ---- prompt pane
   const ex = el("div", "ai-chips"); for (const t of AI_EXAMPLES) { const b = el("button", "pgchip", t.length > 44 ? t.slice(0, 42) + "…" : t); b.title = t; b.type = "button"; b.onclick = () => { ta.value = t; ta.focus(); }; ex.append(b); }
   // the conversation: what you asked, how it went, and the attempts behind a "Details" fold
   const chat = el("div", "ai-chat");
   const notice = el("div", "ai-status"); notice.setAttribute("role", "status"); notice.setAttribute("aria-live", "polite");
-  let status = notice, log = null;
+  let status = notice;
+  /** @type {HTMLDetailsElement} the Details fold of the current turn (startTurn sets it before anything is logged) */
+  let log = /** @type {HTMLDetailsElement} */ (/** @type {unknown} */ (null));
   const fresh = el("button", "pgchip ai-fresh", "Start over"); fresh.type = "button"; fresh.hidden = true;
   panes.prompt.append(fresh, ex, notice, chat);
+  /** @param {string} prompt @param {Shot[]} [pics] */
   const startTurn = (prompt, pics = []) => {
     ex.hidden = true; notice.textContent = ""; notice.className = "ai-status";
     const t = el("div", "ai-turn"), u = el("div", "ai-user"), bot = el("div", "ai-status"), det = el("details", "ai-log");
@@ -417,7 +491,7 @@ function buildAi() {
   const mtabs = el("div", "ai-mtabs"); mtabs.setAttribute("role", "tablist");
   const mlist = el("div", "ai-mlist");
   const closeModal = () => { modal.hidden = true; lib.focus(); };
-  const showPrompts = (idx) => {
+  const showPrompts = (/** @type {number} */ idx) => {
     [...mtabs.children].forEach((b, k) => { b.classList.toggle("on", k === idx); b.setAttribute("aria-selected", k === idx ? "true" : "false"); });
     mlist.replaceChildren();
     for (const t of AI_PROMPT_TABS[idx][1]) { const b = el("button", "ai-mitem", t); b.type = "button"; b.onclick = () => { ta.value = t; modal.hidden = true; showTab("prompt"); ta.focus(); }; mlist.append(b); }
@@ -425,7 +499,7 @@ function buildAi() {
   AI_PROMPT_TABS.forEach(([name], k) => { const b = el("button", "", name); b.type = "button"; b.setAttribute("role", "tab"); b.onclick = () => showPrompts(k); mtabs.append(b); });
   showPrompts(0);
   mbox.append(mhead, mtabs, mlist); modal.append(mbox); card.append(modal);
-  lib.onclick = () => { modal.hidden = false; mlist.firstChild.focus(); };
+  lib.onclick = () => { modal.hidden = false; /** @type {HTMLElement} */ (mlist.firstChild).focus(); };
   mclose.onclick = closeModal; modal.onclick = (e) => { if (e.target === modal) closeModal(); };
   modal.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeModal(); } });
   // the card fills the scroll area exactly: from where it starts to the bottom edge, so no empty strip is left under the prompt box
@@ -433,13 +507,28 @@ function buildAi() {
   fitAi = () => { if (!card.isConnected || !aiHost.offsetParent) return; const top = card.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop; card.style.minHeight = Math.max(380, sc.clientHeight - top) + "px"; };
   new ResizeObserver(() => fitAi()).observe(sc); addEventListener("resize", () => fitAi()); fitAi(); syncProv(); loadModels(); showTab("prompt");
   // ---- run
-  let current = null, frame, frameReg, lastArtifact = null, busy = false, ctl, imageSkillText, layoutSkillText;
-  const showDoc = (doc) => { const pretty = (() => { try { return JSON.stringify(JSON.parse(doc), null, 2); } catch { return doc; } })(); body.innerHTML = ""; const pre = el("pre"), code = el("code"); code.innerHTML = highlight(pretty); pre.append(code); body.append(pre); cbtn.onclick = () => copyText(cbtn, pretty); };
+  /** @type {string | null} */
+  let current = null;
+  /** @type {Frame | undefined} */
+  let frame;
+  /** @type {string | undefined} */
+  let frameReg;
+  /** @type {object | null | undefined} */
+  let lastArtifact = null;
+  let busy = false;
+  /** @type {AbortController | undefined} */
+  let ctl;
+  /** @type {string | undefined} */
+  let imageSkillText;
+  /** @type {string | undefined} */
+  let layoutSkillText;
+  const showDoc = (/** @type {string} */ doc) => { const pretty = (() => { try { return JSON.stringify(JSON.parse(doc), null, 2); } catch { return doc; } })(); body.innerHTML = ""; const pre = el("pre"), code = el("code"); code.innerHTML = highlight(pretty); pre.append(code); body.append(pre); cbtn.onclick = () => copyText(cbtn, pretty); };
+  /** @param {object | null | undefined} artifact */
   function showPreview(artifact) { lastArtifact = artifact; slot.hidden = !artifact; empty.hidden = !!artifact; if (!artifact) return; if (!frame || frameReg !== reg) { slot.replaceChildren(); frame = makeFrame(ALL_MOCKS, true, reg); frameReg = reg; slot.append(frame.el); } frame.run(artifact); }
-  const addStep = (s) => { log.hidden = false; log.querySelector("summary").textContent = `Details: ${s.attempt} attempt${s.attempt > 1 ? "s" : ""}`; const d = el("div", "ai-step " + (s.ok ? "ok" : "bad")); d.append(el("b", "", `Attempt ${s.attempt}`), el("span", "", s.ok ? " ✓ " + s.text : " ✗"));
+  const addStep = (/** @type {Step} */ s) => { log.hidden = false; /** @type {HTMLElement} */ (log.querySelector("summary")).textContent = `Details: ${s.attempt} attempt${s.attempt > 1 ? "s" : ""}`; const d = el("div", "ai-step " + (s.ok ? "ok" : "bad")); d.append(el("b", "", `Attempt ${s.attempt}`), el("span", "", s.ok ? " ✓ " + s.text : " ✗"));
     if (!s.ok) d.append(el("pre", "", s.text)); log.append(d); };
-  const setBusy = (b) => { busy = b; send.innerHTML = b ? ICON_STOP : ICON_UP; send.setAttribute("aria-label", b ? "Stop" : "Generate"); send.classList.toggle("busy", b); };
-  const say = (cls, t) => { status.className = "ai-status " + cls; status.textContent = t; };
+  const setBusy = (/** @type {boolean} */ b) => { busy = b; send.innerHTML = b ? ICON_STOP : ICON_UP; send.setAttribute("aria-label", b ? "Stop" : "Generate"); send.classList.toggle("busy", b); };
+  const say = (/** @type {string} */ cls, /** @type {string} */ t) => { status.className = "ai-status " + cls; status.textContent = t; };
   async function run() {
     if (busy) { ctl?.abort(); return; }
     status = notice;
@@ -469,7 +558,7 @@ function buildAi() {
         const pic = pictures[0];
         const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(pic.data), (c) => c.charCodeAt(0))], { type: pic.mime }));
         r = await generateByPlacement({ prompt: prompt === "Build the UI shown in the attachment." ? "" : prompt, images: [{ mime: pic.mime, data: pic.data }], layoutSkill: layoutSkillText, catalogText: lr.catalog(man), ask, compile: (d) => compile(d, reg),
-          readFills: (a) => { const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height; const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(bmp, 0, 0); const px = cx.getImageData(0, 0, cv.width, cv.height).data; lp.pixelFills(a, (x, y) => { const i = (y * cv.width + x) * 4; return [px[i], px[i + 1], px[i + 2]]; }, cv.width, cv.height); },
+          readFills: (a) => { const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height; const cx = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d", { willReadFrequently: true })); cx.drawImage(bmp, 0, 0); const px = cx.getImageData(0, 0, cv.width, cv.height).data; lp.pixelFills(a, (x, y) => { const i = (y * cv.width + x) * 4; return [px[i], px[i + 1], px[i + 2]]; }, cv.width, cv.height); },
           toDocument: (a) => JSON.stringify(lp.pictureDocument(a, { manifest: man, aspect: bmp.width / bmp.height })), onStage: (t) => say("", t), onStep: (st) => { addStep(st); } });
         r.placed = true;
       } else r = await generate({ expand: focus ? (d) => expandRegistry(fullManifest, focus, d) : null, prompt, current, images: sentShots.filter((x) => x.kind === "image").map(({ mime, data }) => ({ mime, data })), pdfs: sentShots.filter((x) => x.kind === "pdf").map(({ name, data }) => ({ name, data })), texts: sentShots.filter((x) => x.kind === "text").map(({ name, text }) => ({ name, text })), layoutSkill: sentShots.length && store("layoutFirst") === "1" ? layoutSkillText : "", onStage: (t) => say("", t), ask, maxFixes: LEVELS[level.value].fixes, compile: (d) => compile(d, reg), onStep: (s) => { addStep(s); say("", s.ok ? "Done." : `Attempt ${s.attempt} had errors. Asking the model to fix them…`); } });
@@ -477,11 +566,12 @@ function buildAi() {
       if (r.doc) showDoc(r.doc);
       log.open = !r.ok;
       if (r.ok) {
-        current = r.doc; fresh.hidden = false; showPreview(r.report.artifact); ta.placeholder = "Change something… (for example: make the button red, add a title)";
+        current = r.doc; fresh.hidden = false; showPreview(/** @type {Report} */ (r.report).artifact); ta.placeholder = "Change something… (for example: make the button red, add a title)";
         say("ok", r.placed ? "Placed from the picture. Ask for changes below." : r.attempts === 1 ? "Valid on the first try." : `Valid after ${r.attempts - 1} automatic fix${r.attempts > 2 ? "es" : ""}.`); showTab("preview");
       } else { showPreview(null); say("bad", `The model could not produce a valid document in ${r.attempts} attempts. The last one is on the JSON tab; the errors are below.`); }
     } catch (e) {
-      say("bad", e.name === "AbortError" ? "Stopped." : "Could not reach the model: " + (e.message || e) + (prov.value === "ollama" ? " Is Ollama running, with OLLAMA_ORIGINS allowing this page?" : ""));
+      const err = /** @type {Error} */ (e);
+      say("bad", err.name === "AbortError" ? "Stopped." : "Could not reach the model: " + (err.message || e) + (prov.value === "ollama" ? " Is Ollama running, with OLLAMA_ORIGINS allowing this page?" : ""));
     } finally { if (!sent) { if (!ta.value) ta.value = prompt === "Build the UI shown in the attachment." ? "" : prompt; if (!shots.length) { shots.push(...sentShots); drawShots(); } } setBusy(false); }
   }
   send.onclick = run;
@@ -491,7 +581,7 @@ function buildAi() {
 
 // ---- routing, crumbs, right rail ----
 const links = $$(".nav a[data-v]");
-const order = links.filter((a) => !a.dataset.skip).map((a) => a.dataset.v);
+const order = /** @type {string[]} */ (links.filter((a) => !a.dataset.skip).map((a) => a.dataset.v));
 const chevron = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>';
 const homeIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>';
 function route() {
@@ -505,7 +595,7 @@ function route() {
   // previous / next in sidebar order
   const i = order.indexOf(v), pn = $("#pn"); pn.replaceChildren();
   if (i >= 0 && v !== "overview") {
-    const mk = (x, lab) => { const a = el("a", "", lab); a.href = "#/" + x; return a; }, t = (x) => links.find((a) => a.dataset.v === x).dataset.title;
+    const mk = (/** @type {string} */ x, /** @type {string} */ lab) => { const a = el("a", "", lab); a.href = "#/" + x; return a; }, t = (/** @type {string} */ x) => /** @type {HTMLElement} */ (links.find((a) => a.dataset.v === x)).dataset.title;
     const pv = order[i - 1], nx = order[i + 1];
     pn.append(pv && pv !== "overview" ? mk(pv, "← " + t(pv)) : el("span"), nx ? mk(nx, t(nx) + " →") : el("span"));
   }
@@ -514,14 +604,14 @@ function route() {
   const heads = $$(".prose h2, .sech h2, h2.rh, .cat-grp.rh", page);
   if (heads.length > 1) {
     const h5 = el("h5", "", "On this page"); h5.append(el("span", "pill", String(heads.length))); rail.append(h5);
-    const label = (h) => ([...h.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim() || h.querySelector("span")?.textContent || h.textContent).trim();
+    const label = (/** @type {HTMLElement} */ h) => ([...h.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim() || h.querySelector("span")?.textContent || h.textContent).trim();
     heads.forEach((h, k) => { const a = el("a", h.tagName === "H3" ? "l3" : "", label(h)); if (h.dataset.count) a.append(el("span", "pill", h.dataset.count)); a.href = "javascript:void 0"; a.onclick = () => h.scrollIntoView({ behavior: "smooth", block: "start" }); if (k === 0) a.classList.add("on"); rail.append(a); });
   }
   $("#fpath").textContent = page.dataset.path || ""; $("#fpath").hidden = !page.dataset.path;
   const pnb = $(".pnb", page);
   if (pnb && page.dataset.set) {
-    const mine = order.filter((x) => x.startsWith(`components/${page.dataset.set}/`)), k = mine.indexOf(v), arrow = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${d}"/></svg>`;
-    pnb.innerHTML = ""; const mk = (x, d, lab) => { const b = el("a", "sq"); b.setAttribute("aria-label", lab); b.innerHTML = arrow(d); if (x) b.href = "#/" + x; else b.classList.add("off"); pnb.append(b); };
+    const mine = order.filter((x) => x.startsWith(`components/${page.dataset.set}/`)), k = mine.indexOf(v), arrow = (/** @type {string} */ d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${d}"/></svg>`;
+    pnb.innerHTML = ""; const mk = (/** @type {string | undefined} */ x, /** @type {string} */ d, /** @type {string} */ lab) => { const b = el("a", "sq"); b.setAttribute("aria-label", lab); b.innerHTML = arrow(d); if (x) b.href = "#/" + x; else b.classList.add("off"); pnb.append(b); };
     mk(mine[k - 1], "m15 18-6-6 6-6", "Previous component"); mk(mine[k + 1], "m9 18 6-6-6-6", "Next component");
   }
   const qi = $(".railx", page); if (qi) { const d = el("div", "qi"); d.innerHTML = qi.innerHTML; rail.append(d); }
@@ -544,17 +634,17 @@ $("#scroll").addEventListener("scroll", () => {
 route();
 
 // ---- search + filters ----
-const search = $("#q");
+const search = /** @type {HTMLInputElement} */ ($("#q"));
 search.addEventListener("input", () => {
   const q = search.value.trim().toLowerCase();
-  $$(".nav a[data-q]").forEach((a) => a.classList.toggle("hide", !!q && !a.dataset.q.includes(q)));
-  $("#nav").classList.toggle("searching", !!q); $$("details.acc").forEach((d) => (d.open = !!q));
+  $$(".nav a[data-q]").forEach((a) => a.classList.toggle("hide", !!q && !/** @type {string} */ (a.dataset.q).includes(q)));
+  $("#nav").classList.toggle("searching", !!q); /** @type {HTMLDetailsElement[]} */ ($$("details.acc")).forEach((d) => (d.open = !!q));
   $$(".nav .sec").forEach((h) => { const own = h.dataset.grp; const any = $$(`.nav a[data-grp="${own}"]:not(.hide)`).length; h.classList.toggle("hide", !!q && !any && own !== "registry"); });
   $$(".nav .cat").forEach((h) => { let n = h.nextElementSibling, any = false; while (n && !n.classList.contains("cat")) { if (n.matches("a:not(.hide)")) any = true; n = n.nextElementSibling; } h.classList.toggle("hide", !!q && !any); });
 });
-search.addEventListener("keydown", (e) => { if (e.key === "Enter") { const a = $(".nav a[data-q]:not(.hide)"); if (a) { location.hash = a.getAttribute("href"); search.blur(); } } });
+search.addEventListener("keydown", (e) => { if (e.key === "Enter") { const a = $(".nav a[data-q]:not(.hide)"); if (a) { location.hash = /** @type {string} */ (a.getAttribute("href")); search.blur(); } } });
 addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); search.focus(); search.select(); } });
-$$("[data-filter]").forEach((inp) => inp.addEventListener("input", () => { const q = inp.value.trim().toLowerCase(); $$(".page.on .card[data-q], .page.on .cat-wrap[data-q]").forEach((c) => c.classList.toggle("hide", !!q && !c.dataset.q.includes(q))); }));
+$$("[data-filter]").forEach((inp) => inp.addEventListener("input", () => { const q = /** @type {HTMLInputElement} */ (inp).value.trim().toLowerCase(); $$(".page.on .card[data-q], .page.on .cat-wrap[data-q]").forEach((c) => c.classList.toggle("hide", !!q && !/** @type {string} */ (c.dataset.q).includes(q))); }));
 
 // ---- chrome ----
 const root = document.documentElement;
@@ -565,12 +655,12 @@ $("#toggle").onclick = () => $("#app").classList.toggle("collapsed");
 $("#reopen").onclick = () => $("#app").classList.remove("collapsed");
 $("#menu").onclick = () => $("#app").classList.toggle("open");
 $(".scrim").onclick = () => $("#app").classList.remove("open");
-document.addEventListener("click", (e) => { const ib = e.target.closest(".imp-copy"); if (ib) { navigator.clipboard?.writeText(ib.dataset.copy); ib.classList.add("done"); setTimeout(() => ib.classList.remove("done"), 1200); } });
-document.addEventListener("click", async (e) => { const b = e.target.closest(".cb button, .cb .cbtn"); if (!b || !b.closest(".code")) return; const pre = b.closest(".code").querySelector("pre"); if (pre) copyText(b, pre.textContent); });
+document.addEventListener("click", (e) => { const ib = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest(".imp-copy")); if (ib) { navigator.clipboard?.writeText(/** @type {string} */ (ib.dataset.copy)); ib.classList.add("done"); setTimeout(() => ib.classList.remove("done"), 1200); } });
+document.addEventListener("click", async (e) => { const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest(".cb button, .cb .cbtn")); if (!b || !b.closest(".code")) return; const pre = /** @type {Element} */ (b.closest(".code")).querySelector("pre"); if (pre) copyText(b, pre.textContent); });
 
 // sidebar accordions: opening one closes the other
-$$("details.acc").forEach((d) => d.addEventListener("toggle", () => { if (d.open) $$("details.acc").forEach((o) => { if (o !== d) o.open = false; }); }));
+/** @type {HTMLDetailsElement[]} */ ($$("details.acc")).forEach((d) => d.addEventListener("toggle", () => { if (d.open) /** @type {HTMLDetailsElement[]} */ ($$("details.acc")).forEach((o) => { if (o !== d) o.open = false; }); }));
 // static tabs on component pages that have no live AGUI preview
 $$(".stabs").forEach((box) => { const bs = $$(".tabs button", box), ps = $$(".sp", box); bs.forEach((b, i) => (b.onclick = () => { bs.forEach((x, j) => x.classList.toggle("on", i === j)); ps.forEach((p, j) => (p.hidden = i !== j)); })); });
 
-$$("details.acc>summary").forEach((sm) => sm.addEventListener("click", (e) => { e.preventDefault(); location.hash = "#/components/" + sm.parentElement.dataset.set; }));
+$$("details.acc>summary").forEach((sm) => sm.addEventListener("click", (e) => { e.preventDefault(); location.hash = "#/components/" + /** @type {HTMLElement} */ (sm.parentElement).dataset.set; }));
