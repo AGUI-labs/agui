@@ -20,6 +20,7 @@ const doc = { specVersion: "1", root: box({ gap: "md" }, [
   box({ padding: "md", background: "#101010" }, [box({ textGradientFrom: "#ffffff", textGradientTo: "#555555", textSize: "6xl", weight: "bold" }, [txt("wordmark")])]),
   box({ padding: "md", shadow: "glow", shadowColor: "#22c55e", blur: 1, backdropBlur: 8, background: "#ffffff99" }, [txt("glowing")]),
   box({ height: "md", background: "#c5ef74", outline: [0, 0, 100, 0, 100, 55, 72, 70, 70, 100, 0, 100], outlineRound: 6 }, [txt("notched")]),
+  box({ height: "md", photoColors: ["#1e7828", "#1e7828", "#d2dcf0", "#d2dcf0"], photoCols: 2 }, [txt("meshed")]),
   box({ height: "sm", background: "#0a1020", pattern: "streaks", patternColor: "#7aa7ff" }, [txt("streaks")]),
 ]) };
 const f = path.join(tmp, "look.json"); fs.writeFileSync(f, JSON.stringify(doc));
@@ -59,6 +60,8 @@ try {
   const [cpn] = await cs("notched", ["clipPath"]);
   const hitN = await page.evaluate(() => { const t = [...document.querySelectorAll("#a *")].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() === "notched")); t.scrollIntoView({ block: "center" }); const r = t.getBoundingClientRect(); return [document.elementFromPoint(r.left + r.width * 0.9, r.top + r.height * 0.9) === t, document.elementFromPoint(r.left + r.width * 0.1, r.top + r.height * 0.9) === t]; });
   ok(/^polygon\(/.test(cpn) && cpn.split(",").length > 20 && hitN[0] === false && hitN[1] === true, `outline: the bitten out corner is empty, the rest is the Box (${JSON.stringify(hitN)})`);
+  const [mbg] = await cs("meshed", ["backgroundImage"]);
+  ok((mbg.match(/linear-gradient\(90deg/g) || []).length === 2 && /rgb\(30, 120, 40\)/.test(mbg) && /rgb\(210, 220, 240\)/.test(mbg), `photo colours draw bands (${mbg.slice(0, 80)})`);
   const [bc, fill] = await cs("wordmark", ["backgroundClip", "webkitTextFillColor"]);
   ok(bc === "text" && /rgba\(0, 0, 0, 0\)|transparent/.test(fill), `gradient letters (${bc}, ${fill})`);
   const [sh, fl, bf] = await cs("glowing", ["boxShadow", "filter", "backdropFilter"]);

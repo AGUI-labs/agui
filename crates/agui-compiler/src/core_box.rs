@@ -124,6 +124,8 @@ pub fn box_definition() -> Value {
         props.insert("radiusBottomRight".into(), en(RADIUS, "Rounding of the bottom right corner only."));
         props.insert("radiusBottomLeft".into(), en(RADIUS, "Rounding of the bottom left corner only."));
         props.insert("shape".into(), json!({"type": "string", "enum": SHAPES, "description": "Cut the edge of this Box into a shape: vcutTop / vcutBottom (a V notch with curved shoulders in the top or bottom edge), waveTop / waveBottom, slantTop / slantBottom (a diagonal edge), archTop (a curved top). The cut part is empty, so what is behind shows. Use shapeDepth for how deep."}));
+        props.insert("photoColors".into(), json!({"type": "array", "items": "string", "description": "A stand-in for a photo you cannot link to: the average colours of the picture on a grid, left to right, top to bottom, as #rrggbb (4 to 144 colours), drawn as soft bands of colour. Use with photoCols. For a field, a sky, a face or a product shot the picture shows."}));
+        props.insert("photoCols".into(), json!({"type": "number", "description": "How many colours of photoColors are in one row, 1 to 12."}));
         props.insert("nowrap".into(), json!({"type": "boolean", "description": "Keep the words in this Box on one line (a button label, a menu link, a chip). Without it long words wrap when the Box is narrow."}));
         props.insert("outline".into(), json!({"type": "array", "items": "number", "description": "Cut this Box to any outline: the corner points of the shape as a flat list of percents of the Box, [x1, y1, x2, y2, ...], 3 to 40 points, going round once (0 0 is the top left, 100 100 the bottom right). For a panel with a notch, a tilted edge, a triangle, an L shape or a blob; add outlineRound to soften the corners. Outside the outline the Box is empty, so what is behind shows. Wins over shape."}));
         props.insert("outlineRound".into(), json!({"type": "number", "description": "Rounds every corner of outline, 0 to 30 (percent of the Box's size). 0 keeps sharp corners."}));
@@ -188,6 +190,11 @@ pub fn value_problem(name: &str, v: &Value) -> Option<String> {
             Some(a) if a.len() >= 6 && a.len() <= 80 && a.len() % 2 == 0 && a.iter().all(|n| n.as_f64().is_some_and(|x| (-20.0..=120.0).contains(&x))) => None,
             _ => Some("outline must be a list of 3 to 40 points as numbers [x1, y1, x2, y2, ...], each from -20 to 120 (percent of the Box)".into()),
         },
+        "photoColors" => match v.as_array() {
+            Some(a) if a.len() >= 4 && a.len() <= 144 && a.iter().all(|c| c.as_str().is_some_and(|c| c.starts_with('#') && color_css(c).is_some())) => None,
+            _ => Some("photoColors must be a list of 4 to 144 colours as #rrggbb".into()),
+        },
+        "photoCols" => within(v, 1.0, 12.0, true, "photoCols must be a whole number from 1 to 12"),
         "outlineRound" => within(v, 0.0, 30.0, false, "outlineRound must be a number from 0 to 30"),
         "shapeDepth" => within(v, 1.0, 60.0, false, "shapeDepth must be a number from 1 to 60 (percent of the height)"),
         "textGradientAngle" => within(v, 0.0, 360.0, false, "textGradientAngle must be a number from 0 to 360"),
@@ -465,11 +472,31 @@ pub fn expand_box(inst: &Map<String, Value>, hooks: &std::collections::BTreeMap<
             _ => format!("linear-gradient(45deg,{c} 25%,transparent 25%,transparent 50%,{c} 50%,{c} 75%,transparent 75%) 0 0/8px 8px"),
         }
     });
+    let mesh = p.get("photoColors").and_then(|a| a.as_array()).map(|a| {
+        let cols: Vec<String> = a.iter().filter_map(|c| c.as_str().and_then(color_css)).collect();
+        let per = (n(p, "photoCols").unwrap_or(8.0) as usize).clamp(1, 12).min(cols.len().max(1));
+        let rows = (cols.len() / per).max(1);
+        let layers: Vec<String> = (0..rows)
+            .map(|r| {
+                let y = if rows > 1 { r as f64 * 100.0 / (rows - 1) as f64 } else { 0.0 };
+                format!("linear-gradient(90deg,{}) 0 {}%/100% {}% no-repeat", cols[r * per..(r + 1) * per].join(","), num(y), num(100.0 / rows as f64 * 1.5))
+            })
+            .collect();
+        (layers.join(","), cols[cols.len() / 2].clone())
+    });
+    let pat = match (&pat, &mesh) {
+        (Some(pt), Some((m, _))) => Some(format!("{pt},{m}")),
+        (None, Some((m, _))) => Some(m.clone()),
+        _ => pat,
+    };
+    let mesh_base = mesh.map(|(_, c)| c);
     let over = pat.map(|l| format!("{l},")).unwrap_or_default();
     if let (Some(a), Some(b)) = (s(p, "gradientFrom").and_then(color_css), s(p, "gradientTo").and_then(color_css)) {
         let mid = s(p, "gradientVia").and_then(color_css).map(|m| format!("{m},")).unwrap_or_default();
         look.push(format!("background:{over}linear-gradient({}deg,{a},{mid}{b})", num(angle)));
     } else if let Some(c) = s(p, "background").and_then(color_css) {
+        look.push(format!("background:{over}{c}"));
+    } else if let Some(c) = mesh_base {
         look.push(format!("background:{over}{c}"));
     } else if placeholder.is_some() {
         look.push(format!("background:{over}var(--agui-surface3, #e4e4e7)"));

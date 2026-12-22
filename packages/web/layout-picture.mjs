@@ -62,6 +62,27 @@ function fit(pts) {
   return out;
 }
 
+/** The picture of a part as a coarse grid of average colours (a stand-in for a photo): cols x rows cells, left to right, top to bottom.
+ *  Cells under a child part are filled from the part's other cells. */
+function gridOf(read, W, H, b, holes) {
+  const cols = 8, rows = Math.max(3, Math.min(12, Math.round(cols * (b.h / 100 * H) / Math.max(1, b.w / 100 * W))));
+  const cells = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const acc = [0, 0, 0]; let k = 0;
+    for (const fy of [0.2, 0.5, 0.8]) for (const fx of [0.2, 0.5, 0.8]) {
+      const px = b.x + b.w * (c + fx) / cols, py = b.y + b.h * (r + fy) / rows;
+      if (holes.some((h) => inside(px, py, h))) continue;
+      const x = Math.min(W - 1, Math.max(0, Math.floor(px / 100 * W))), y = Math.min(H - 1, Math.max(0, Math.floor(py / 100 * H)));
+      const v = read(x, y); acc[0] += v[0]; acc[1] += v[1]; acc[2] += v[2]; k++;
+    }
+    cells.push(k ? acc.map((v) => v / k) : null);
+  }
+  const known = cells.filter(Boolean);
+  if (known.length < cells.length / 3) return null;
+  const mean = [0, 1, 2].map((i) => known.reduce((a, c) => a + c[i], 0) / known.length);
+  return { cols, rows, colors: cells.map((c) => hexc(c || mean)) };
+}
+
 function classify(read, W, H, b, holes, ring, round) {
   let pts = sample(read, W, H, b, holes, ring, round);
   if (pts.length < 4) pts = sample(read, W, H, b, [], ring, round); // everything is covered by children: look at all of it
@@ -70,7 +91,8 @@ function classify(read, W, H, b, holes, ring, round) {
   if (cols.filter((c) => dist(c, med) < 26).length / cols.length >= 0.7) return { type: "solid", color: hexc(med) };
   const f = fit(pts);
   if (f.res < 34 && dist(f.c0, f.c1) > 45) return { type: "gradient", from: hexc(f.c0), to: hexc(f.c1), angle: f.ang, ...(f.via ? { via: hexc(f.via) } : {}) };
-  return { type: "photo", color: hexc([0, 1, 2].map((k) => cols.reduce((a, c) => a + c[k], 0) / cols.length)) };
+  const grid = gridOf(read, W, H, b, holes);
+  return { type: "photo", color: hexc([0, 1, 2].map((k) => cols.reduce((a, c) => a + c[k], 0) / cols.length)), ...(grid ? { grid } : {}) };
 }
 
 const KIND_FILL = new Set(["button", "avatar", "badge", "card", "input", "select", "tabs", "message", "icon", "logo", "picture", "photo", "image", "chart", "screenshot", "mock", "illustration", "list item"]);
@@ -144,6 +166,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); if (x == null || y ==
 const fillCss = (f) => (!f ? null : f.type === "gradient" ? `linear-gradient(${f.angle}deg, ${f.from}, ${f.via ? f.via + ", " : ""}${f.to})` : f.color);
 const fillBase = (f) => (!f ? null : f.type === "gradient" ? f.from : f.color);
 const RAD = { small: 4, medium: 8, large: 16, pill: 999 };
+const MESHY = new Set(["picture", "photo", "image", "screenshot", "mock", "illustration", "avatar", "map", "video"]);
 const PIC = new Set(["picture", "photo", "image", "logo", "chart", "illustration", "screenshot", "mock", "icon", "avatar", "map", "video", "table"]);
 const TEXTY = new Set(["text", "heading", "link", "label"]);
 const rel = (b, p) => ({ left: (b.x - p.x) / p.w, top: (b.y - p.y) / p.h, width: b.w / p.w, height: b.h / p.h });
@@ -234,6 +257,7 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
     const measured = f && (f.type !== "photo" || PIC.has(kind) || !hex(st.background));
     if (measured && !(own && TEXTY.has(kind))) {
       if (f.type === "gradient") Object.assign(out, { gradientFrom: f.from, gradientTo: f.to, gradientAngle: f.angle, ...(f.via ? { gradientVia: f.via } : {}) });
+      else if (f.type === "photo" && f.grid && (MESHY.has(kind) || kind === "region")) { out.photoColors = f.grid.colors; out.photoCols = f.grid.cols; out.background = f.color; }
       else out.background = f.color;
     } else if (hex(st.background)) out.background = hex(st.background).toLowerCase();
     // a striped, dotted or gridded band the model saw: a pattern over the fill
@@ -274,7 +298,10 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
 
   function item(it, p, under, fw) {
     const b = it.box; if (!b) return null;
-    const st = it.style || {}, kind = String(it.kind || "text").toLowerCase();
+    let st = it.style || {}, kind = String(it.kind || "text").toLowerCase();
+    // an icon the model names by a character (an arrow, a star, an asterisk): the character is drawn as text, sized to its box
+    const glyph = kind === "icon" && [it.glyph, st.glyph, it.text].find((g) => typeof g === "string" && [...g.trim()].length > 0 && [...g.trim()].length <= 2);
+    if (glyph) { it = { ...it, text: glyph.trim() }; kind = "text"; st = { ...st, fontSize: st.fontSize || Math.max(8, Math.round(((b.h / 100) * (1200 / aspect)) * 0.62)), fontWeight: st.fontWeight || 600 }; }
     const props = { ...place(b, p), ...look(st, kind, fw) };
     const f = fillProps(it.fill, st, kind, true);
     Object.assign(props, f);
@@ -297,6 +324,8 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
     // Heading, Text and Label draw their own font size, weight and leading: the picture's size (a 64 px headline, a light 12 px caption) cannot be put on them
     // from a document, so words with a measured size stay plain text in the Box, which carries the picture's size, weight and font.
     if (comp && ["Heading", "Text", "Label"].includes(comp.name) && st.fontSize && it.text) comp = null;
+    // a face or a product shot: the Avatar component only knows initials, the Box carries the picture's colours
+    if (comp?.name === "Avatar" && it.fill?.type === "photo" && it.fill.grid) comp = null;
     if (comp?.name === "Badge" && (Number.isFinite(st.rotate) || hex(st.background) || (it.fill && it.fill.type === "solid") || (b.h * 0.75 > 5 && b.w / Math.max(b.h, 0.1) < 3))) comp = null;
     if (comp) {
       // The registry's component draws its own box, so the picture's fill, corners and border cannot be put on it from a document:
@@ -349,7 +378,7 @@ export function pictureDocument(a0, { aspect = 1.5, manifest = null } = {}) {
   const P = { x: 0, y: 0, w: 100, h: 100 };
   const pf = a.pageFill;
   const page = (pf && pf.type !== "gradient" && pf.color) || hex(a.page?.background) || "#ffffff";
-  const rootProps = { positioned: true, width: "full", ratio: Math.round(aspect * 1000) / 1000, ...(pf?.type === "gradient" ? { gradientFrom: pf.from, gradientTo: pf.to, gradientAngle: pf.angle, ...(pf.via ? { gradientVia: pf.via } : {}) } : { background: page.toLowerCase() }) };
+  const rootProps = { positioned: true, width: "full", ratio: Math.round(aspect * 1000) / 1000, ...(pf?.type === "gradient" ? { gradientFrom: pf.from, gradientTo: pf.to, gradientAngle: pf.angle, ...(pf.via ? { gradientVia: pf.via } : {}) } : { background: page.toLowerCase() }), ...(pf?.type === "photo" && pf.grid ? { photoColors: pf.grid.colors, photoCols: pf.grid.cols } : {}) };
   const kids = [];
   for (const r of a.regions || []) { const x = region(r, P, page); if (Array.isArray(x)) kids.push(...x); else if (x) kids.push(x); }
   return { specVersion: "1", root: { kind: "component", name: "Box", key: "page", props: rootProps, children: kids } };

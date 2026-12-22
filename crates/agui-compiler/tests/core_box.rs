@@ -268,3 +268,15 @@ fn nowrap_keeps_words_on_one_line() {
     assert!(t.contains("white-space:nowrap"), "{t}");
     assert!(!styles(boxed(json!({}), json!([text("x")]))).join("|").contains("white-space"));
 }
+
+#[test]
+fn photo_colours_draw_a_soft_stand_in_for_a_photo() {
+    let one = |props: Value| styles(boxed(props, json!([text("x")]))).join("|");
+    let code = |props: Value| errors(boxed(props, json!([]))).into_iter().map(|e| e.0).collect::<Vec<_>>();
+    let t = one(json!({"photoColors": ["#112233", "#223344", "#334455", "#445566", "#556677", "#667788"], "photoCols": 3}));
+    assert_eq!(t.matches("linear-gradient(90deg,").count(), 2, "two rows of three: {t}");
+    assert!(t.contains("#112233,#223344,#334455") && t.contains("no-repeat"), "{t}");
+    assert_eq!(code(json!({"photoColors": ["#112233"]})), ["UI2018"], "too few");
+    assert!(!code(json!({"photoColors": ["red", "#1", "#2", "#3"]})).is_empty(), "not colours");
+    assert_eq!(code(json!({"photoColors": ["#112233", "#223344", "#334455", "#445566"], "photoCols": 40})), ["UI2018"]);
+}

@@ -352,6 +352,15 @@
           "description": "Colour of the pattern lines or dots. Default a soft grey. A theme colour name, or #rgb / #rrggbb / #rrggbbaa. Theme names: base, surface, surface2, surface3, text, textMuted, border, brand, brandSoft, onBrand, danger, success, warning, info, dark, onDark, transparent.",
           "type": "string"
         },
+        "photoColors": {
+          "description": "A stand-in for a photo you cannot link to: the average colours of the picture on a grid, left to right, top to bottom, as #rrggbb (4 to 144 colours), drawn as soft bands of colour. Use with photoCols. For a field, a sky, a face or a product shot the picture shows.",
+          "items": "string",
+          "type": "array"
+        },
+        "photoCols": {
+          "description": "How many colours of photoColors are in one row, 1 to 12.",
+          "type": "number"
+        },
         "placeholder": {
           "description": "Draw a quiet filled shape of this kind where a photo, chart, avatar, app screen or logo goes, so the layout keeps its space. Give it a size with width, height or aspect.",
           "enum": [

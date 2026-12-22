@@ -149,6 +149,27 @@ ok(bb.status === 0, "boxes that are off the picture, too small or outside their 
     ok(spawnSync(path.join(root, "target/release/agui"), ["check", f10, "--registry", path.join(root, "vendor/solidui/manifest.json")], { encoding: "utf8" }).status === 0, "the outline document compiles");
     ok(/polygon\(/.test(pictureTree(pixelFills(a10, () => [255, 255, 255], 200, 100), { manifest }).children[0].style.clipPath || ""), "engine tree: outline is a clip-path");
   }
+  {
+    const px = (x, y) => (x < 100 ? [30, 120, 40] : [210, 220, 240]);
+    const a11 = { regions: [
+      { id: "card", box: { x: 5, y: 5, w: 90, h: 80 }, style: { background: "#ffffff" }, items: [
+        { kind: "photo", box: { x: 20, y: 10, w: 60, h: 40 }, style: {} },
+        { kind: "avatar", box: { x: 55, y: 10, w: 10, h: 10 }, component: { name: "Avatar", props: { name: "A B" } }, style: {} },
+        { kind: "icon", glyph: "↗", box: { x: 70, y: 10, w: 6, h: 6 }, style: { textColor: "#222222" } },
+      ] },
+    ] };
+    const d11 = pictureDocument(pixelFills(a11, (x, y) => (((x >> 3) + (y >> 3)) % 2 ? [30, 120, 40] : [210, 220, 240]), 200, 100), { manifest, aspect: 2 });
+    const kids11 = d11.root.children[0].children.map((c) => c);
+    const ph = kids11[0].props, av = kids11[1];
+    ok(Array.isArray(ph.photoColors) && ph.photoColors.length === ph.photoCols * Math.round(ph.photoColors.length / ph.photoCols) && ph.photoColors.every((c) => /^#[0-9a-f]{6}$/.test(c)), "a photo keeps its colours on a grid");
+    ok(new Set(ph.photoColors).size >= 2, "the grid follows the picture (more than one colour for a patchy photo)");
+    ok(av.props.photoColors && !JSON.stringify(av).includes('"Avatar"'), "an avatar that is a face is a Box with the picture's colours, not the Avatar component");
+    ok(JSON.stringify(kids11[2]).includes('"↗"') && kids11[2].props.textScale > 0, "an icon with a glyph is drawn as text");
+    const f11 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "agui-picture-")), "doc.json");
+    fs.writeFileSync(f11, JSON.stringify(d11));
+    const r11 = spawnSync(path.join(root, "target/release/agui"), ["check", f11, "--registry", path.join(root, "vendor/solidui/manifest.json")], { encoding: "utf8" });
+    ok(r11.status === 0, "the document compiles: " + (r11.stdout + r11.stderr).slice(0, 300));
+  }
   const f9 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "agui-picture-")), "doc.json");
   fs.writeFileSync(f9, JSON.stringify(d9));
   const r9 = spawnSync(path.join(root, "target/release/agui"), ["check", f9, "--registry", path.join(root, "vendor/solidui/manifest.json")], { encoding: "utf8" });
