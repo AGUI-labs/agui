@@ -5,13 +5,15 @@ import puppeteer from "../../tools/node_modules/puppeteer-core/lib/esm/puppeteer
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../..");
 let fails = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const el = (name, props, on, children) => ({ kind: "component", name, props, ...(on ? { on } : {}), ...(children ? { children } : {}) });
-const doc = { specVersion: "1", state: { user: { type: "object", fields: { name: "string", age: "number", admin: "boolean" }, initial: { name: "Asha", age: 30 } } },
+const doc = { specVersion: "1", state: { user: { type: "object", fields: { name: "string", age: "number", admin: "boolean" }, initial: { name: "Asha", age: 30 } }, picked: { type: "set", items: "string", initial: ["z"] } },
   root: el("Stack", {}, null, [
     el("Input", { label: "Name", value: { bind: "state.user.name" } }, { change: [{ action: "state.set", target: "user.name", value: { bind: "event.value" } }] }),
     el("Text", { content: { fn: "concat", args: [{ bind: "state.user.name" }, ", ", { bind: "state.user.age" }] } }),
     el("Text", { content: { fn: "if", args: [{ bind: "state.user.admin" }, "Admin", "Member"] } }),
     el("Button", { label: "Birthday" }, { press: [{ action: "state.update", target: "user.age", op: "inc" }] }),
     el("Button", { label: "Toggle admin" }, { press: [{ action: "state.update", target: "user.admin", op: "toggle" }] }),
+    el("Text", { content: { fn: "concat", args: ["picked ", { fn: "length", args: [{ bind: "state.picked" }] }] } }),
+    el("Button", { label: "Pick three" }, { press: [{ action: "set.replace", target: "picked", value: "a, b,,a ,c" }] }),
   ]) };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-obj-")), f = path.join(tmp, "d.json"); fs.writeFileSync(f, JSON.stringify(doc));
 const r = spawnSync(path.join(root, "target/release/agui"), ["build", f, "--registry", path.join(root, "registry/minimal-ui/manifest.json"), "-o", f + ".art"], { encoding: "utf8" });
@@ -37,6 +39,9 @@ try {
   ok(/Ravi, 32/.test(await text()), "typing changes the name and keeps the age: " + await text());
   await press("Toggle admin");
   ok(/Ravi, 32 Admin/.test(await text()), "a boolean field toggles: " + await text());
+  ok(/picked 1/.test(await text()), "set starts with one member");
+  await press("Pick three");
+  ok(/picked 3/.test(await text()), "set.replace makes the set a, b, c: " + await text());
   ok(errs.length === 0, "no page errors " + errs.join("; "));
 } finally { await browser.close(); server.close(); }
 console.log(fails ? `${fails} failed` : "all passed"); process.exit(fails ? 1 : 0);

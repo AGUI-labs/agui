@@ -98,6 +98,7 @@ Actions are allowlisted and their parameters are part of the spec.
 | `list.remove` | `target`, and which item: `index` (operand, usually `{"bind":"index"}`) **or** `where` (see below) |
 | `list.set` | `target`, which item (`index` or `where`), `value`, and `field` for object items |
 | `list.clear` | `target` |
+| `set.replace` | `target` (set state), `value` (text), `separator` (optional, 1 to 3 characters, default `,`) |
 | `set.add` / `set.remove` / `set.toggle` | `target` (set state), `value` (one scalar of the set's item type) |
 | `set.clear` | `target` |
 | `nav.go` | `to` (`https:`, `mailto:`, `/relative` or `#anchor`) |

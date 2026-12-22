@@ -96,3 +96,18 @@ fn numbers_that_are_equal_are_one_member() {
     }
     assert!(bad(json!([1, 2, 0.5])).is_empty());
 }
+
+#[test]
+fn set_replace_takes_the_whole_selection_as_text() {
+    let table = |action: Value| json!({"kind": "component", "name": "Stack", "children": [
+        text(json!({"fn": "length", "args": [{"bind": "state.picked"}]})),
+        {"kind": "component", "name": "VirtualizedTable", "props": {"columns": [{"key": "id", "label": "Id"}], "rows": [{"id": "a"}], "selectable": true}, "on": {"select": [action]}}]});
+    assert!(codes(picked(), table(json!({"action": "set.replace", "target": "picked", "value": {"bind": "event.keys"}}))).is_empty());
+    assert!(codes(picked(), button(json!({"action": "set.replace", "target": "picked", "value": "a; b", "separator": ";"}))).is_empty());
+    assert_eq!(codes(picked(), table(json!({"action": "set.replace", "target": "picked", "value": {"bind": "event.kyes"}}))), ["UI3007"], "the event field is checked");
+    assert_eq!(codes(picked(), button(json!({"action": "set.replace", "target": "picked"}))), ["UI3005"]);
+    assert_eq!(codes(picked(), button(json!({"action": "set.replace", "target": "picked", "value": ["a"]}))), ["UI3006"]);
+    assert_eq!(codes(picked(), button(json!({"action": "set.replace", "target": "picked", "value": "a", "separator": ""}))), ["UI3006"]);
+    assert_eq!(codes(picked(), button(json!({"action": "set.add", "target": "picked", "value": "a", "separator": ","}))), ["UI3005"], "separator belongs to set.replace only");
+    assert_eq!(codes(picked(), button(json!({"action": "set.replace", "target": "tags", "value": "a"}))), ["UI3006"], "needs a set");
+}

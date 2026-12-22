@@ -19,11 +19,12 @@ const ELEMENT_TAGS: &[&str] = &[
     "div", "section", "article", "header", "footer", "main", "nav", "aside", "span", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "a",
     "img", "button", "label", "table", "thead", "tbody", "tr", "th", "td", "strong", "em", "code", "pre", "hr", "br",
 ];
-const ACTIONS: &[&str] = &["state.set", "state.update", "nav.go", "resource.refetch", "mutation.run", "list.append", "list.remove", "list.set", "list.clear", "set.add", "set.remove", "set.toggle", "set.clear"];
+const ACTIONS: &[&str] = &["state.set", "state.update", "nav.go", "resource.refetch", "mutation.run", "list.append", "list.remove", "list.set", "list.clear", "set.add", "set.remove", "set.toggle", "set.replace", "set.clear"];
 const SET_ACTIONS: &[(&str, &[&str])] = &[
     ("set.add", &["target", "value"]),
     ("set.remove", &["target", "value"]),
     ("set.toggle", &["target", "value"]),
+    ("set.replace", &["target", "value", "separator"]),
     ("set.clear", &["target"]),
 ];
 const LIST_ACTIONS: &[(&str, &[&str])] = &[
@@ -1665,7 +1666,24 @@ impl<'a> Ctx<'a> {
                 }
             }
         }
-        if name != "set.clear" {
+        if let Some(sep) = obj.get("separator").filter(|_| name == "set.replace") {
+            if !sep.as_str().is_some_and(|x| !x.is_empty() && x.chars().count() <= 3) {
+                self.err_hint("UI3006", "separator must be 1 to 3 characters of literal text", format!("{ap}/separator"), json!({"example": ","}));
+            }
+        }
+        if name == "set.replace" {
+            // the whole selection at once, as one text of items split at the separator (a table's `keys`)
+            if let Some(v) = obj.get("value") {
+                let vp = format!("{ap}/value");
+                if !(is_binding(v) || is_expr(v) || v.is_string()) {
+                    self.err_hint("UI3006", "set.replace takes text: {\"bind\": \"event.keys\"} or a string such as \"a,b\"", vp, json!({"example": {"action": "set.replace", "target": "picked", "value": {"bind": "event.keys"}}}));
+                } else if is_binding(v) || is_expr(v) {
+                    self.check_operand(v, &vp, ev, 0);
+                }
+            } else {
+                self.err_hint("UI3005", "Action 'set.replace' is missing required parameter 'value'", ap, json!({"missing": "value"}));
+            }
+        } else if name != "set.clear" {
             match obj.get("value") {
                 None => self.err_hint("UI3005", format!("Action '{name}' is missing required parameter 'value'"), ap, json!({"missing": "value"})),
                 Some(v) => {

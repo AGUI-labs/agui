@@ -188,6 +188,8 @@ enum Action {
     Clear { target: usize },
     /// set.add / set.remove / set.toggle: `value` is one scalar of the set's item type
     SetOp { target: usize, op: SetOpKind, value: Expr },
+    /// set.replace: the whole set from one text split at `sep` (a table's `keys`); each member once, in order
+    SetReplace { target: usize, value: Expr, sep: String },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1371,6 +1373,21 @@ impl Runtime {
                 self.write(*target, Val::List(list));
             }
             Action::Clear { target } => self.write(*target, Val::List(vec![])),
+            Action::SetReplace { target, value, sep } => {
+                let Some(ItemTy::Scalar(t)) = self.state_items[*target].clone() else { return };
+                let text = self.eval(value, payload, scope).text();
+                let mut list: Vec<Value> = vec![];
+                for part in text.split(sep.as_str()).map(str::trim).filter(|p| !p.is_empty()) {
+                    if t == "number" && !part.parse::<f64>().is_ok_and(f64::is_finite) {
+                        continue;
+                    }
+                    let item = coerce(&t, &Val::Str(part.to_string()));
+                    if !list.iter().any(|x| Val::from_json(x) == Val::from_json(&item)) {
+                        list.push(item);
+                    }
+                }
+                self.write(*target, Val::List(list));
+            }
             Action::SetOp { target, op, value } => {
                 let Some(ItemTy::Scalar(t)) = self.state_items[*target].clone() else { return };
                 let v = self.eval(value, payload, scope);
@@ -1611,6 +1628,7 @@ fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items:
             op: match name { "set.add" => SetOpKind::Add, "set.remove" => SetOpKind::Remove, _ => SetOpKind::Toggle },
             value: expr("value")?,
         },
+        "set.replace" => Action::SetReplace { target: target()?, value: expr("value")?, sep: a.get("separator").and_then(|x| x.as_str()).unwrap_or(",").to_string() },
         other => return Err(format!("unknown action '{other}'")),
     })
 }

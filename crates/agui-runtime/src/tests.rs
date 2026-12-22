@@ -855,3 +855,22 @@ fn an_object_state_reads_and_changes_one_field_at_a_time() {
     let v: Value = serde_json::from_str(&j).unwrap();
     assert_eq!(v, serde_json::json!({"name": "Ravi", "age": 35, "admin": true}));
 }
+
+#[test]
+fn set_replace_splits_text_into_unique_members() {
+    let rt = runtime(r#"{"specVersion":"1","state":{"picked":{"type":"set","items":"string","initial":["z"]},"ids":{"type":"set","items":"number","initial":[]}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"content":{"fn":"length","args":[{"bind":"state.picked"}]}}},
+        {"kind":"component","name":"Text","props":{"content":{"fn":"length","args":[{"bind":"state.ids"}]}}},
+        {"kind":"component","name":"Button","props":{"label":"a"},"on":{"press":[{"action":"set.replace","target":"picked","value":" a, b,,a ,c"}]}},
+        {"kind":"component","name":"Button","props":{"label":"b"},"on":{"press":[{"action":"set.replace","target":"ids","value":"3|x|1|3","separator":"|"}]}},
+        {"kind":"component","name":"Button","props":{"label":"c"},"on":{"press":[{"action":"set.replace","target":"picked","value":""}]}}]}}"#, "minimal-ui");
+    let mut h = H::new(rt);
+    h.mount();
+    h.press(find(&h, "Button", 0));
+    assert_eq!(h.rt.state_value("picked"), Some(Val::List(vec!["a".into(), "b".into(), "c".into()])), "trimmed, empty parts dropped, each once, old members gone");
+    h.press(find(&h, "Button", 1));
+    assert_eq!(h.rt.state_value("ids"), Some(Val::List(vec![serde_json::json!(3), serde_json::json!(1)])), "numbers parsed, text that is not a number dropped");
+    h.press(find(&h, "Button", 2));
+    assert_eq!(h.rt.state_value("picked"), Some(Val::List(vec![])), "empty text empties the set");
+}

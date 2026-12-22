@@ -26,6 +26,7 @@ An event handler is a list of actions, run in order. Each sees the writes of the
 | `list.remove` | `target`, and `index` (usually `{ "bind": "index" }`) or `where` |
 | `list.set` | `target`, `index` or `where`, `value`, and `field` for object items |
 | `list.clear` | `target` |
+| `set.replace` | `target` (a set state), `value` (text), `separator` (optional, default `,`) | The whole set at once from one text split at the separator: trimmed, empty parts dropped, each member once (for a number set, parts that are not numbers are dropped). For a table's selection: `{ "action": "set.replace", "target": "picked", "value": { "bind": "event.keys" } }` |
 | `set.add`, `set.remove`, `set.toggle` | `target` (a set state), `value` (one string or number, like the set's items) |
 | `set.clear` | `target` |
 | `nav.go` | `to`: an `https:` URL, `mailto:`, a `/relative` path or an `#anchor` |
