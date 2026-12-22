@@ -207,6 +207,19 @@ Open that address. A mistake shows in the terminal and over the page, and the pa
 
 Swap the registry in `agui.json` for another manifest file or an `https://` link to use a different component library. The dev page draws the Native kit; to show another registry's components, mount the artifact in your own app as in Step 4.
 
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `agui: command not found` | Open a new terminal (the Rust installer adds `~/.cargo/bin` to your `PATH`). If you built it in a clone, run the `export PATH=...` line again |
+| `cargo: command not found` | Rust is not installed, or the terminal was opened before you installed it. Install it from [rustup.rs](https://rustup.rs) and open a new terminal |
+| `cargo install --git` asks for a password or says the repository was not found | The repository is private: ask for access. If you sign in to GitHub with the `gh` CLI or SSH, try `CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install --git ...` so cargo uses your git login |
+| `cannot open port 4400` or `port 4400 is in use` | Another program (or another `agui dev`) uses the port. Stop it, or run `agui dev --port 8080` |
+| The page does not open on your phone | Start it with `agui dev --host 0.0.0.0` and open the `Network:` address it prints. Both devices must be on the same network |
+| `node site/build.ts` fails with a syntax error | Node is older than 22.18. Update it, or use `bun site/build.ts` |
+| A blank page, or a wasm error in the browser console | The page was opened as a file. Serve it over http (`agui dev`, `npx serve`, `bunx serve`) |
+| `agui check` says `UI2001` (or another `UI` code) | That is the compiler doing its job: read the path and the hint. Every code is in the [error codes](/agui-docs/reference-diagnostics) |
+
 ## Other fast paths
 
 - **Let an AI write the document.** Open the [AI Playground](#/ai), paste your own API key, and describe a screen. The key stays in your browser tab.
