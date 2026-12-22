@@ -55,7 +55,8 @@
                     "string",
                     "number",
                     "boolean",
-                    "array"
+                    "array",
+                    "set"
                   ]
                 },
                 "enum": {

@@ -88,6 +88,21 @@ The four list actions: `list.append` (add to the end), `list.remove` (by `index`
 
 A few components take a fixed array as a prop, like `Select.options` (`["Free", "Pro"]`) and `Table.columns` / `Table.rows`. Those arrays are written straight in the document; see [Select](/agui-docs/components/Select) and [Table](/agui-docs/components/Table).
 
+## Which ones are chosen: a set prop
+
+Some props say which items are chosen, like `VirtualizedTable.selected` (the ticked rows, by id). Their type is `set`: bind a **set** state to them, not an array state. Fill the set from the table's `select` event and the table and the set stay in step, so other buttons can change the selection too:
+
+```json
+"state": { "picked": { "type": "set", "items": "string", "initial": [] } },
+...
+{ "kind": "component", "name": "VirtualizedTable",
+  "props": { "columns": [...], "rows": [...], "selectable": true, "selected": { "bind": "state.picked" } },
+  "on": { "select": [{ "action": "set.replace", "target": "picked", "value": { "bind": "event.selected" } }] } },
+{ "kind": "component", "name": "Button", "props": { "label": "Clear" }, "on": { "press": [{ "action": "set.clear", "target": "picked" }] } }
+```
+
+An array state there is an error (UI2006, with the fix: declare it as a set). A set of numbers for a prop of text items is UI3021. A literal list works too (`"selected": ["r1", "r2"]`), each value once.
+
 ## Next
 
 [API calls](/agui-docs/tutorial-api) fills a list from a server.

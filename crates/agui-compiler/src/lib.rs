@@ -796,6 +796,11 @@ impl<'a> Ctx<'a> {
                     }
                     Some(schema) => {
                         // an array prop may take a whole array state: {"bind": "state.users"} (its items are checked against the prop's `items`)
+                        if schema.ty.as_deref() == Some("set") {
+                            self.check_set_prop(name, pname, schema, val, &pp);
+                            out.insert(pname.clone(), val.clone());
+                            continue;
+                        }
                         if schema.ty.as_deref() == Some("array") {
                             if let Some(head) = whole_state_binding(val) {
                                 self.check_array_prop_binding(name, pname, schema, val, head, &pp);
@@ -846,6 +851,48 @@ impl<'a> Ctx<'a> {
             }
         }
         out
+    }
+
+    /// A `set` prop (which ones are chosen: a table's selected rows, the pills that are on): a set state whose items are the prop's
+    /// `items` ("string" or "number"), or a literal list of such values, each once.
+    fn check_set_prop(&mut self, comp: &str, pname: &str, schema: &PropSchema, val: &Value, pp: &str) {
+        let want = schema.items.as_ref().and_then(|i| i.as_str()).unwrap_or("string");
+        if let Some(head) = whole_state_binding(val) {
+            let t = self.check_binding(val, pp);
+            if t == Ty::Any {
+                return;
+            }
+            if !self.set_states.contains(head) {
+                let hint = if self.state_types.get(head).is_some_and(|t| t == "array") {
+                    json!({"fix": format!("declare '{head}' as {{\"type\": \"set\", \"items\": \"{want}\"}}: a set holds each value once"), "change": ["set.add", "set.remove", "set.toggle", "set.replace", "set.clear"]})
+                } else {
+                    json!({"expected": format!("a set state of {want}")})
+                };
+                self.err_hint("UI2006", format!("Prop '{pname}' on {comp} takes a set: bind it to a set state, '{head}' is not one"), pp, hint);
+                return;
+            }
+            if let Some(ItemTy::Scalar(got)) = self.state_items.get(head).cloned() {
+                if got.name() != want {
+                    self.err_hint("UI3021", format!("Set '{head}' holds {} values, prop '{pname}' of {comp} needs {want}", got.name()), pp, json!({"expected": want}));
+                }
+            }
+            return;
+        }
+        match val.as_array() {
+            Some(a) => {
+                let mut seen = vec![];
+                for (i, el) in a.iter().enumerate() {
+                    let ok = if want == "number" { el.is_number() } else { el.is_string() };
+                    if !ok {
+                        self.err_hint("UI2009", format!("Items of '{pname}' on {comp} must be {want} values"), format!("{pp}/{i}"), json!({"expected": want}));
+                    } else if seen.contains(&el) {
+                        self.err_hint("UI2009", format!("{el} is in '{pname}' twice: a set holds each value once"), format!("{pp}/{i}"), json!({}));
+                    }
+                    seen.push(el);
+                }
+            }
+            None => self.err_hint("UI2006", format!("Prop '{pname}' on {comp} takes a set: a set state ({{\"bind\": \"state.picked\"}}) or a list of {want} values"), pp, json!({"expected": format!("set of {want}")})),
+        }
     }
 
     /// `{"bind": "state.x"}` given to an array prop: x must be an array state whose items fit the prop's `items` shape (spec 1.6).

@@ -12,8 +12,9 @@ const doc = { specVersion: "1",
     file: { type: "object", fields: { name: "string", size: "number" } }, label: { type: "string", initial: "none" } },
   root: { kind: "component", name: "Column", children: [
     el("Text", { text: { fn: "concat", args: ["picked ", len("state.picked"), " order ", len("state.order"), " file ", { bind: "state.file.name" }, " ", { bind: "state.file.size" }, " label ", { bind: "state.label" }] } }),
-    el("VirtualizedTable", { columns: [{ key: "name", label: "Name" }], rows: [{ id: "r1", name: "Asha" }, { id: "r2", name: "Dev" }], selectable: true, height: 200 },
+    el("VirtualizedTable", { columns: [{ key: "name", label: "Name" }], rows: [{ id: "r1", name: "Asha" }, { id: "r2", name: "Dev" }], selectable: true, height: 200, selected: { bind: "state.picked" } },
       { select: [{ action: "set.replace", target: "picked", value: { bind: "event.selected" } }, { action: "list.replace", target: "order", value: { bind: "event.selected" } }] }),
+    el("Button", { label: "Clear" }, { press: [{ action: "set.clear", target: "picked" }] }),
     el("FileUpload", { title: "Upload", files: [] },
       { add: [{ action: "state.set", target: "file", value: { bind: "event.first" } }, { action: "state.set", target: "label", value: { bind: "event.first.name" } }] }),
   ] } };
@@ -44,6 +45,10 @@ try {
   await page.evaluate(() => { const b = [...document.querySelectorAll('#a input[type="checkbox"]')]; b[b.length - 1].click(); });
   await new Promise((x) => setTimeout(x, 300));
   ok(/picked 2 order 2/.test(await text()), "a second row: " + (await text()).slice(0, 80));
+  await page.evaluate(() => [...document.querySelectorAll("#a button")].find((b) => b.textContent.trim() === "Clear").click());
+  await new Promise((x) => setTimeout(x, 300));
+  const ticked = await page.evaluate(() => [...document.querySelectorAll('#a input[type="checkbox"]')].filter((b) => b.checked).length);
+  ok(/picked 0/.test(await text()) && ticked === 0 && !/selected/.test((await text()).split("SELECT")[0].replace(/picked \d/, "")), `set.clear on the bound set unticks the table's rows (ticked ${ticked}): ` + (await text()).slice(0, 90));
   await page.evaluate(() => {
     const input = document.querySelector('#a input[type="file"]'); const dt = new DataTransfer();
     dt.items.add(new File(["hello"], "cv.pdf")); dt.items.add(new File(["x"], "b.png")); input.files = dt.files;

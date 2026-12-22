@@ -710,6 +710,7 @@
             "rowHeight": "rowHeight",
             "searchable": "searchable",
             "selectable": "selectable",
+            "selected": "selectedKeys",
             "showStats": "showStats",
             "emptyMessage": "emptyMessage"
           },
@@ -3498,6 +3499,11 @@
           "type": "boolean",
           "description": "Show a checkbox on each row.",
           "default": false
+        },
+        "selected": {
+          "type": "set",
+          "items": "string",
+          "description": "Which rows are ticked, by id: bind a set state ({\"bind\": \"state.picked\"}) and fill it from select with set.replace, so a Clear button (set.clear) or other buttons can change the selection too. Leave it out and the table keeps its own selection."
         },
         "showStats": {
           "type": "boolean",

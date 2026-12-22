@@ -27,7 +27,7 @@ fn matches_type(v: &Value, ty: &str) -> bool {
         "string" => v.is_string(),
         "number" => v.is_number(),
         "boolean" => v.is_boolean(),
-        "array" => v.is_array(),
+        "array" | "set" => v.is_array(),
         _ => false,
     }
 }
@@ -101,7 +101,13 @@ pub fn lint(m: &Manifest) -> Vec<Finding> {
             let ty = s.ty.as_deref();
             match ty {
                 Some("string" | "number" | "boolean" | "array") => {}
-                Some(other) => err(pat.clone(), format!("unknown type '{other}': use string, number, boolean or array")),
+                Some("set") => {
+                    // which ones are chosen: a set state binds to it
+                    if !matches!(s.items.as_ref().and_then(|i| i.as_str()), Some("string" | "number")) {
+                        err(format!("{pat}.items"), "a set prop needs items \"string\" or \"number\"".into());
+                    }
+                }
+                Some(other) => err(pat.clone(), format!("unknown type '{other}': use string, number, boolean, array or set")),
                 None => err(pat.clone(), "no type".into()),
             }
             if s.description.trim().is_empty() {

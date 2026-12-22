@@ -26,11 +26,12 @@ One format for every UI library. A manifest that follows these rules can be writ
 
 | # | Rule | Enforced by |
 |---|---|---|
-| R9 | A prop has `type` (`string`, `number`, `boolean` or `array`) and a `description`. | schema, check |
+| R9 | A prop has `type` (`string`, `number`, `boolean`, `array` or `set`) and a `description`. | schema, check |
 | R10 | Prop names are camelCase (`inputType`). | schema, check (warning) |
 | R11 | Fixed choices use `enum`. Enum values are of the prop's type, and `default` is one of them. | check |
 | R12 | `default` is the component's real default, as a JSON value of the right type (`false`, not `"false"`). | check (type), review (real) |
 | R13 | `required` is only for props the component cannot work without. A required prop has no default. | check (warning) |
+| R14a | A `set` prop says which ones are chosen (a table's ticked rows): `items` is `"string"` or `"number"`. A document binds a set state with those items to it, or writes a list of unique values. | check |
 | R14 | An `array` prop has `items`: `"string"`, `"number"`, `"boolean"`, `"scalar"`, a closed object `{type:"object", fields:{...}}` or an open map `{type:"object", values:"scalar"}`. | check (warning) |
 
 ## Events
