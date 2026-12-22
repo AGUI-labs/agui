@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { highlight } from "./src/hl.js";
-import { HERO, HERO_TYPO, FEATURES, REGISTRY_ERROR, COMMANDS, AGENTS, STATS, COMPARE } from "./data/home.ts";
+import { HERO, HERO_TYPO, FEATURES, COMMANDS, AGENTS, STATS, COMPARE } from "./data/home.ts";
 
 // ---- what the build reads: the registry manifests, the galleries and solidUI's component catalog ----
 type PropSpec = { type?: string; enum?: unknown[]; required?: boolean; default?: unknown; description?: string };
@@ -197,7 +197,6 @@ const installBox = (id: string) => `<div class="inst" data-inst="${id}"><div cla
 <span class="pr">$</span> cargo install --git https://github.com/AGUI-labs/agui agui-cli</pre><pre data-os="win" hidden><span class="pr">&gt;</span> winget install Rustlang.Rustup
 <span class="pr">&gt;</span> cargo install --git https://github.com/AGUI-labs/agui agui-cli</pre><button class="inst-copy" type="button" aria-label="Copy the install commands">${COPY_ICON}</button></div>
 <div class="inst-foot"><div class="inst-tabs" role="tablist"><button type="button" class="on" data-os="unix" role="tab" aria-selected="true">macOS &amp; Linux</button><button type="button" data-os="win" role="tab" aria-selected="false">Windows</button></div><span>Installs Rust, then the <code>agui</code> command</span></div></div>`;
-const featureCode = (f: (typeof FEATURES)[number]) => f.ok === false ? `<pre class="term">${esc(REGISTRY_ERROR).replace(/^(\$ .*)$/m, '<span class="pr">$1</span>').replace(/(error\[UI2001\])/, '<span class="err">$1</span>')}</pre>` : `<pre><code>${highlight(f.code, "json")}</code></pre>`;
 const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const home = `<section class="page home" data-page="overview" data-title="AGUI: let AI build screens, safely">
 <div class="hero"><div class="hero-l">
@@ -216,8 +215,9 @@ ${installBox("hero")}
 <div class="band"><div class="band-h"><h2>One tool. Four commands.</h2><p>The <code>agui</code> command makes a project, runs it, tests it and builds it. There is nothing else to set up.</p></div>
 <div class="cmds">${COMMANDS.map((c) => `<div class="cmd"><h3><code>${c.cmd}</code></h3><p>${esc(c.text)}</p><pre>${c.lines.map((l) => `<span class="pr">$</span> ${esc(l)}`).join("\n")}</pre></div>`).join("")}</div>
 <a class="more" href="#/reference-cli">Every command and option ${ARROW}</a></div>
-<div class="band"><div class="band-h"><h2>A screen is data, not code.</h2><p>Still, it can remember values, react to clicks, show lists, load data and check forms. Each example below is a whole screen.</p></div>
-<div class="feats">${FEATURES.map((f) => `<div class="feat"><div class="feat-t"><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p><a href="${f.href}">Learn how ${ARROW}</a></div><div class="feat-c"><div class="fname">${esc(f.file)}</div>${featureCode(f)}</div></div>`).join("")}</div></div>
+<div class="band"><div class="band-h"><h2>A screen is data, not code.</h2><p>Still, it can remember values, react to clicks, show lists, load data and check forms. Pick one to see the whole screen.</p></div>
+<div class="show" id="show"><div class="show-list" role="tablist" aria-label="What a screen can do">${FEATURES.map((f, i) => `<button type="button" class="show-tab${i ? "" : " on"}" role="tab" id="show-t${i}" aria-controls="show-p${i}" aria-selected="${!i}" tabindex="${i ? -1 : 0}"><span class="show-h">${esc(f.title)}</span><span class="show-p">${esc(f.text)}</span><span class="show-bar" aria-hidden="true"></span></button>`).join("")}</div>
+<div class="show-code">${FEATURES.map((f, i) => `<div class="show-pane" role="tabpanel" id="show-p${i}" aria-labelledby="show-t${i}"${i ? " hidden" : ""}><div class="fname"><span>${esc(f.file)}</span><a href="${f.href}">Learn how ${ARROW}</a></div><pre><code>${highlight(f.code, "json")}</code></pre></div>`).join("")}</div></div></div>
 <div class="band"><div class="band-h"><h2>Works with the AI you already use.</h2><p>Any model that can write JSON can write AGUI. The agent reads one skill file, and the compiler tells it how to fix its mistakes.</p></div>
 <div class="agents">${AGENTS.map((a) => `<a class="agent" href="${a.href}"><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p><span>${esc(a.cta)} ${ARROW}</span></a>`).join("")}</div></div>
 <div class="band"><div class="band-h"><h2>Tested with real AI models.</h2><p>The same tasks, written once as AGUI and once as HTML. Every number comes from a script in this repository.</p></div>
@@ -389,7 +389,7 @@ const page = `<!DOCTYPE html>
 <header class="topbar"><button class="ibtn" id="menu" aria-label="Menu">${ic("menu")}</button><a class="brand" href="#/"><img class="logo" width="28" height="28" src="${ICON}" alt="" aria-hidden="true">AGUI</a>
 <nav class="tnav" aria-label="Main"><a href="#/introduction" data-top="docs">Docs</a><a href="#/components" data-top="components">Components</a><a href="#/playground" data-top="playground">Playground</a><a href="#/ai" data-top="ai">AI Playground</a></nav>
 <div class="tsearch"><label class="search">${ic("search", 15)}<input id="q" placeholder="Search docs and components…" aria-label="Search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qres"><kbd>/</kbd></label><div class="qres" id="qres" role="listbox" hidden></div></div>
-<div class="tr"><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a><button class="ibtn" id="theme" aria-label="Toggle theme">${ic("sun")}</button><a class="btn-install" href="#/getting-started">Install</a></div></header>
+<div class="tr"><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a><a class="btn-install" href="#/getting-started">Install</a></div></header>
 <nav class="tabrow" id="tabrow" aria-label="Sections">${tabrow}</nav>
 <div class="app" id="app">
 <aside class="side"><nav class="nav" id="nav" aria-label="Documentation">${nav.replace("@@ACC@@", navAcc)}</nav></aside>

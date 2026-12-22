@@ -19,8 +19,8 @@ export const HERO = `{
 /** The same document with one typo, to show what the compiler says (exactly one error, with a suggestion). */
 export const HERO_TYPO = HERO.replace('"variant": "primary"', '"variant": "primry"');
 
-/** What a screen can do: one short, whole document each. `ok: false` marks an example that must fail to compile. */
-export const FEATURES: { title: string; text: string; file: string; code: string; href: string; ok?: boolean }[] = [
+/** What a screen can do: one short, whole document each. */
+export const FEATURES: { title: string; text: string; file: string; code: string; href: string }[] = [
   {
     title: "Remember values",
     text: "State is a value the screen remembers. A click changes it, and everything that shows it updates by itself.",
@@ -115,24 +115,7 @@ export const FEATURES: { title: string; text: string; file: string; code: string
   }
 }`,
   },
-  {
-    title: "Use only your components",
-    text: "The registry is the list of components the AI may use. Anything else is an error, with a suggestion.",
-    file: "terminal",
-    href: "#/registries",
-    ok: false,
-    code: `{
-  "specVersion": "1",
-  "root": { "kind": "component", "name": "Buton", "props": { "label": "Save" } }
-}`,
-  },
 ];
-
-/** The terminal output shown for the last feature: what `agui check` prints for its document (check-docs compares). */
-export const REGISTRY_ERROR = `$ agui check save.json
-error[UI2001]: Component 'Buton' is not in registry 'solidui'
-  --> /root/name
-  = did you mean "Button"?`;
 
 /** The four commands of the agui tool. */
 export const COMMANDS: { cmd: string; text: string; lines: string[] }[] = [

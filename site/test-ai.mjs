@@ -312,30 +312,40 @@ try {
   eq(await page.$$eval(".ai-prov option", (o) => o.map((x) => x.textContent)), ["Claude", "OpenAI", "DeepSeek (TokenHarbor)", "DeepSeek (own API)", "Gemini", "Ollama (local)"], "platform dropdown: Claude, OpenAI, both DeepSeek routes, Gemini, Ollama");
   eq(await page.$$eval(".ai-model option", (o) => o.map((x) => x.textContent)), ["Claude Sonnet 5.5", "Claude Opus 5.5", "Claude Haiku 5.5", "Custom…"], "model dropdown follows the platform");
   eq(await page.$$eval(".ai-level option", (o) => o.map((x) => x.textContent)), ["Level Low", "Level Medium", "Level High"], "Level dropdown: Low, Medium, High");
-ok((await page.$eval(".ai-level", (e) => e.value)) === "medium" && (await vis(".ai-level")), "Level is visible for every model, default Medium");
+ok((await page.$eval(".ai-level", (e) => e.value)) === "medium" && (await vis(".sui-sel:has(.ai-level) .sui-trig")), "Level is visible for every model, default Medium");
+// the dropdowns look like solidUI's Select: a button with the chosen option, a list that opens on click, Escape closes it
+{
+  const trig = ".sui-sel:has(.ai-level) .sui-trig";
+  eq(await page.$eval(trig, (e) => e.textContent), "Level Medium", "the Level dropdown shows the chosen option");
+  await page.click(trig); eq(await page.$$eval(".sui-sel:has(.ai-level) .sui-item", (n) => n.map((x) => x.textContent)), ["Level Low", "Level Medium", "Level High"], "it opens a list of the options");
+  await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter");
+  ok((await page.$eval(".ai-level", (e) => e.value)) === "high" && (await page.$eval(trig, (e) => e.textContent)) === "Level High", "arrow keys and Enter pick an option, and the real select follows");
+  await page.click(trig); await page.keyboard.press("Escape"); ok(await page.$eval(".sui-sel:has(.ai-level) .sui-list", (e) => e.hidden), "Escape closes the list");
+  await page.select(".ai-level", "medium");
+}
 const dock = await page.$eval(".ai-dock", (e) => { const r = e.getBoundingClientRect(); return { bottom: r.bottom, vh: innerHeight }; });
 ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sits at the bottom of the screen (bottom ${Math.round(dock.bottom)} of ${dock.vh})`);
-  // example prompts modal
-  const modalOpen = () => page.$eval(".ai-modal", (e) => !e.hidden);
-  ok(!(await modalOpen()), "the example prompts modal starts closed");
-  await page.click(".ai-lib"); ok(await modalOpen(), "the list icon next to the eye opens the example prompts");
-  eq((await page.$$(".ai-mitem")).length, 10, "Basic tab (the first) has 10 example prompts");
-  eq(await page.$$eval(".ai-mtabs button", (b) => b.map((x) => x.textContent).join(",")), "Basic,Medium,Advanced", "the modal has three tabs: Basic, Medium, Advanced");
-  eq(await page.$eval(".ai-mtabs button.on", (b) => b.textContent), "Basic", "Basic is selected first");
-  for (const [name, n] of [["Medium", 8], ["Advanced", 8]]) {
-    await page.evaluate((nm) => { const b = [...document.querySelectorAll(".ai-mtabs button")].find((x) => x.textContent === nm); b.focus(); b.click(); }, name);
-    eq((await page.$$(".ai-mitem")).length, n, `${name} tab has ${n} example prompts`);
-    eq(await page.$eval(".ai-mtabs button.on", (b) => b.textContent), name, `${name} tab is marked selected`);
+  // example prompts: a rail on the right, three groups that open like an accordion
+  const groups = () => page.$$eval(".ai-rail .ai-rg", (b) => b.map((x) => x.textContent + (x.classList.contains("open") ? "*" : "")));
+  const prompts = () => page.$$eval(".ai-rail .ai-rp", (n) => n.map((x) => x.textContent));
+  eq(await groups(), ["Basic10*", "Medium8", "Advanced8"], "the rail has three groups with their counts, Basic open first");
+  eq((await prompts()).length, 10, "Basic has 10 example prompts");
+  await page.evaluate(() => document.querySelectorAll(".ai-rail .ai-rg")[0].click());
+  eq((await prompts()).length, 0, "a group closes when its title is clicked again");
+  for (const [k, name, n] of [[1, "Medium", 8], [2, "Advanced", 8]]) {
+    await page.evaluate((i) => document.querySelectorAll(".ai-rail .ai-rg")[i].click(), k);
+    ok((await groups())[k].endsWith("*"), `${name} opens`);
   }
-  const adv = await page.$$eval(".ai-mitem", (n) => n.map((x) => x.textContent));
-  ok(adv.some((t) => t.includes("POST")) && adv.some((t) => t.includes("https://api.example.com/prices")), "Advanced prompts use POST and resources, and only addresses the preview can answer");
+  eq((await prompts()).length, 16, "two groups can be open at once (8 + 8)");
+  await page.evaluate(() => document.querySelectorAll(".ai-rail .ai-rg")[1].click());
+  const adv = await prompts();
+  ok(adv.length === 8 && adv.some((t) => t.includes("POST")) && adv.some((t) => t.includes("https://api.example.com/prices")), "Advanced prompts use POST and resources, and only addresses the preview can answer");
   const sent = await page.evaluate(() => Object.keys(SITE.mocks.send || {}));
   ok(sent.includes("POST https://api.example.com/login") && sent.includes("POST https://api.example.com/subscribe"), "the preview has demo answers for the POST prompts");
-  await page.evaluate(() => { const b = [...document.querySelectorAll(".ai-mtabs button")].find((x) => x.textContent === "Basic"); b.focus(); b.click(); });
-  const third = await page.$$eval(".ai-mitem", (n) => n[2].textContent);
-  await page.keyboard.press("Escape"); ok(!(await modalOpen()), "Escape closes the modal");
-  await page.click(".ai-lib"); await page.evaluate(() => document.querySelectorAll(".ai-mitem")[2].click());
-  ok(!(await modalOpen()) && (await page.$eval("#ai-host textarea", (e) => e.value)) === third, "clicking an example closes the modal and puts it in the prompt box");
+  const third = adv[2];
+  await page.evaluate(() => document.querySelectorAll(".ai-rail .ai-rp")[2].click());
+  ok((await page.$eval("#ai-host textarea", (e) => e.value)) === third, "clicking an example puts it in the prompt box");
+  ok(/PlatformClaude/.test(await page.$eval(".ai-rail .ai-qi", (e) => e.textContent)), "Quick info names the platform the prompt goes to");
   await page.$eval("#ai-host textarea", (e) => { e.value = ""; });
   // no key: a clear message, the settings open, nothing is sent
   await page.type("#ai-host textarea", "a counter card");
@@ -344,8 +354,8 @@ ok(dock.bottom > dock.vh - 60 && dock.bottom <= dock.vh + 1, `the prompt box sit
   ok((await page.evaluate(() => [...document.querySelectorAll(".ai-status")].at(-1).textContent)).includes("API key") && calls.length === 0 && (await vis('.ai-settings input[type=password]')), "no key: asks for it, opens Settings, sends nothing");
   ok(!(await vis(".ai-user")), "no key: no chat turn was created for a prompt that was not sent");
   // header eye icon shows and hides the settings; the key can be revealed
-  await page.click(".ai-eye:not(.ai-lib)"); ok(!(await vis(".ai-settings")), "the eye icon at the top right hides the settings");
-  await page.click(".ai-eye:not(.ai-lib)"); ok(await vis(".ai-settings"), "the eye icon shows them again");
+  await page.click(".ai-eye"); ok(!(await vis(".ai-settings")), "the eye icon at the top right hides the settings");
+  await page.click(".ai-eye"); ok(await vis(".ai-settings"), "the eye icon shows them again");
   ok((await page.$eval('.ai-settings .ai-keybox input', (e) => e.type)) === "password", "the key is hidden as dots by default");
   await page.type('.ai-settings input[type=password]', "sk-ant-test-123");
   await page.click(".ai-reveal"); ok((await page.$eval('.ai-keybox input', (e) => e.type + ":" + e.value)) === "text:sk-ant-test-123", "the reveal button shows the key");

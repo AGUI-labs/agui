@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // node tools/check-docs.ts   (verify-all runs it; needs a built target/release/agui)
-// 1. Every example on the docs site's home page (site/data/home.ts) compiles with the real compiler: no error and no warning,
-//    except the one that shows an error on purpose, which must fail with the error the page prints.
+// 1. Every example on the docs site's home page (site/data/home.ts) compiles with the real compiler: no error and no warning.
+//    The hero's typo version must fail with exactly the one error the page shows.
 // 2. Every link between doc pages works on GitHub and on the docs site:
 //    - site/content/*.md link to each other as files (tutorial-state.md); each file must exist, and an #anchor must be a heading in it.
 //    - a #/route link opens a tool that runs only on the docs site (playground, AI playground, component pages); it must be one of those.
@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { HERO, HERO_TYPO, FEATURES, REGISTRY_ERROR } from "../site/data/home.ts";
+import { HERO, HERO_TYPO, FEATURES } from "../site/data/home.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const bin = path.join(root, "target/release/agui"), registry = path.join(root, "vendor/solidui/manifest.json");
@@ -19,14 +19,11 @@ let checked = 0;
 
 const compile = (code: string) => { const r = spawnSync(bin, ["check", "-", "--registry", registry], { input: code, encoding: "utf8" }); return { status: r.status, out: (r.stdout || "") + (r.stderr || "") }; };
 if (!fs.existsSync(bin)) { console.error(`missing ${bin}: run cargo build --release first`); process.exit(1); }
-for (const [name, code, good] of [["home hero", HERO, true], ...FEATURES.map((f) => [`home example ${f.file}`, f.code, f.ok !== false] as const)] as const) {
+for (const [name, code] of [["home hero", HERO], ...FEATURES.map((f) => [`home example ${f.file}`, f.code])]) {
   const r = compile(code); checked++;
-  if (good && !(r.status === 0 && r.out.includes("ok: no errors (0 warning(s))"))) fails.push(`${name} should compile with no warning:\n${r.out}`);
-  if (!good && r.status === 0) fails.push(`${name} should fail to compile`);
+  if (!(r.status === 0 && r.out.includes("ok: no errors (0 warning(s))"))) fails.push(`${name} should compile with no warning:\n${r.out}`);
 }
 {
-  const r = compile(FEATURES.find((f) => f.ok === false)!.code); checked++;
-  for (const line of REGISTRY_ERROR.split("\n").slice(1)) if (!r.out.includes(line)) fails.push(`the home page prints "${line}" but agui check says:\n${r.out}`);
   const t = compile(HERO_TYPO); checked++;
   if (t.status === 0 || !t.out.includes('error[UI2006]') || !t.out.includes('did you mean "primary"') || !t.out.includes("1 error(s)") || t.out.includes("warning[")) fails.push(`the hero's typo document should fail with one UI2006 error that suggests "primary":\n${t.out}`);
 }
