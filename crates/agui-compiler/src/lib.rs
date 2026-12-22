@@ -121,6 +121,140 @@ enum ItemTy {
 struct Scope {
     name: String,
     item: ItemTy,
+    /// the item's full shape (see `norm_shape`), for nested fields: `link.owner.name`
+    shape: Option<Value>,
+}
+
+/// Deepest nesting of a state: an object in a list in an object in a list.
+const MAX_SHAPE_DEPTH: usize = 4;
+
+/// A state's shape, normalized: "string" | "number" | "boolean" | {"type": "array", "items": shape} | {"type": "object", "fields": {name: shape}}.
+/// Accepted input for a field or an item: a scalar name, `{"type": "array", "items": ...}`, `{"type": "object", "fields": {...}}`, and for
+/// items also the short `{"fields": {...}}`.
+fn norm_shape(v: &Value, depth: usize) -> Result<Value, String> {
+    if depth > MAX_SHAPE_DEPTH {
+        return Err(format!("nested more than {MAX_SHAPE_DEPTH} levels"));
+    }
+    match v {
+        Value::String(t) if matches!(t.as_str(), "string" | "number" | "boolean") => Ok(v.clone()),
+        Value::String(t) if t == "array" => Err("a list needs its items: {\"type\": \"array\", \"items\": \"string\"}".into()),
+        Value::String(t) if t == "object" => Err("an object needs its fields: {\"type\": \"object\", \"fields\": {\"name\": \"string\"}}".into()),
+        Value::Object(o) if o.get("type").and_then(|t| t.as_str()) == Some("array") => {
+            let items = o.get("items").ok_or("a list needs 'items'")?;
+            Ok(json!({"type": "array", "items": norm_shape(items, depth + 1)?}))
+        }
+        Value::Object(o) if o.get("type").and_then(|t| t.as_str()).is_none_or(|t| t == "object") && o.contains_key("fields") => {
+            let f = o.get("fields").and_then(|f| f.as_object()).filter(|f| !f.is_empty()).ok_or("'fields' must name at least one field")?;
+            let mut m = serde_json::Map::new();
+            for (k, ft) in f {
+                m.insert(k.clone(), norm_shape(ft, depth + 1).map_err(|e| format!("field '{k}': {e}"))?);
+            }
+            Ok(json!({"type": "object", "fields": m}))
+        }
+        _ => Err("use \"string\", \"number\", \"boolean\", {\"type\": \"array\", \"items\": ...} or {\"type\": \"object\", \"fields\": {...}}".into()),
+    }
+}
+fn shape_kind(s: &Value) -> &str {
+    s.as_str().unwrap_or_else(|| s.get("type").and_then(|t| t.as_str()).unwrap_or("object"))
+}
+fn shape_ty(s: &Value) -> Ty {
+    match shape_kind(s) {
+        "array" => Ty::List,
+        "object" => Ty::Any,
+        k => Ty::from_decl(k),
+    }
+}
+/// Where a value does not fit a shape: (pointer suffix, message).
+fn shape_problems(s: &Value, v: &Value, at: &str, out: &mut Vec<(String, String)>) {
+    match shape_kind(s) {
+        "array" => match v.as_array() {
+            None => out.push((at.into(), "must be a list".into())),
+            Some(a) => {
+                for (i, x) in a.iter().enumerate() {
+                    shape_problems(&s["items"], x, &format!("{at}/{i}"), out);
+                }
+            }
+        },
+        "object" => match v.as_object() {
+            None => out.push((at.into(), "must be an object".into())),
+            Some(o) => {
+                let fields = s["fields"].as_object().cloned().unwrap_or_default();
+                for (k, fs) in &fields {
+                    match o.get(k) {
+                        None => out.push((at.into(), format!("is missing field '{k}'"))),
+                        Some(x) => shape_problems(fs, x, &format!("{at}/{}", esc(k)), out),
+                    }
+                }
+                for k in o.keys() {
+                    if !fields.contains_key(k) {
+                        out.push((format!("{at}/{}", esc(k)), format!("'{k}' is not a field here (fields: {})", fields.keys().cloned().collect::<Vec<_>>().join(", "))));
+                    }
+                }
+            }
+        },
+        t => {
+            if !json_type_ok(t, v) {
+                out.push((at.into(), format!("must be a {t}")));
+            }
+        }
+    }
+}
+/// Follows field names into an object shape. Err: (how many segments matched, the fields available there).
+fn resolve_shape<'a>(s: &'a Value, segs: &[&str]) -> Result<&'a Value, (usize, Vec<String>)> {
+    let mut cur = s;
+    for (i, seg) in segs.iter().enumerate() {
+        let fields = cur.get("fields").and_then(|f| f.as_object());
+        match fields.and_then(|f| f.get(*seg)) {
+            Some(n) => cur = n,
+            None => return Err((i, fields.map(|f| f.keys().cloned().collect()).unwrap_or_default())),
+        }
+    }
+    Ok(cur)
+}
+/// Whether a state shape fits a manifest `items` spec (spec 1.2), deeply. Problems are short sentences.
+fn prop_fit(state: &Value, spec: &Value, at: &str, out: &mut Vec<String>) {
+    let here = |m: String| if at.is_empty() { m } else { format!("{at}: {m}") };
+    match spec {
+        Value::String(want) => {
+            let got = shape_kind(state);
+            if !(want == "scalar" && matches!(got, "string" | "number" | "boolean")) && want != got {
+                out.push(here(format!("it is {}, the prop needs {want}", if got == "object" { "objects" } else { got })));
+            }
+        }
+        Value::Object(o) => {
+            if shape_kind(state) != "object" {
+                out.push(here(format!("it is {}, the prop needs objects", shape_kind(state))));
+                return;
+            }
+            let fields = state["fields"].as_object().cloned().unwrap_or_default();
+            if let Some(vt) = o.get("values").and_then(|v| v.as_str()) {
+                for (k, f) in &fields {
+                    let got = shape_kind(f);
+                    if !(vt == "scalar" && matches!(got, "string" | "number" | "boolean")) && got != vt {
+                        out.push(here(format!("field '{k}' is {got}, the prop needs {vt}")));
+                    }
+                }
+            } else if let Some(want) = o.get("fields").and_then(|f| f.as_object()) {
+                for (k, f) in want {
+                    let required = f.get("required").and_then(|r| r.as_bool()).unwrap_or(false);
+                    let sub = if at.is_empty() { k.clone() } else { format!("{at}.{k}") };
+                    match (fields.get(k), f.get("type").and_then(|t| t.as_str())) {
+                        (None, _) if required => out.push(here(format!("field '{k}' is missing (the prop needs it)"))),
+                        (None, _) => {}
+                        (Some(got), Some(t @ ("string" | "number" | "boolean"))) if shape_kind(got) != t => out.push(here(format!("field '{k}' is {}, the prop needs {t}", shape_kind(got)))),
+                        (Some(got), Some("array")) => match (shape_kind(got), f.get("items")) {
+                            ("array", Some(items)) => prop_fit(&got["items"], items, &sub, out),
+                            ("array", None) => {}
+                            (g, _) => out.push(here(format!("field '{k}' is {g}, the prop needs a list"))),
+                        },
+                        (Some(got), Some("object")) => prop_fit(got, f, &sub, out),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
 }
 impl Ty {
     fn name(self) -> &'static str {
@@ -309,6 +443,12 @@ struct Ctx<'a> {
     state_types: HashMap<String, String>,
     /// object states: the fields of each, in order, with their types
     object_fields: HashMap<String, Vec<(String, String)>>,
+    /// state -> its full shape (`norm_shape`) for array and object states: nested fields are read and checked through it
+    shapes: HashMap<String, Value>,
+    /// the items shape of the list a list action is changing (for nested fields in `value`)
+    cur_item_shape: Option<Value>,
+    /// the last binding checked reached a nested object (it cannot be shown as a value)
+    last_bind_object: bool,
     state_read: HashSet<String>,
     state_written: HashSet<String>,
     state_decl: BTreeMap<String, Value>,
@@ -347,6 +487,9 @@ impl<'a> Ctx<'a> {
             state: HashSet::new(),
             state_types: HashMap::new(),
             object_fields: HashMap::new(),
+            shapes: HashMap::new(),
+            cur_item_shape: None,
+            last_bind_object: false,
             state_read: HashSet::new(),
             state_written: HashSet::new(),
             state_decl: BTreeMap::new(),
@@ -492,7 +635,8 @@ impl<'a> Ctx<'a> {
                         self.err_hint("UI3017", format!("'{head}' is a set: 'each' repeats an array state"), format!("{ptr}/of"), json!({"use": "has(set, value) to test membership, length(set) to count"}));
                     }
                     if let Some(item) = self.state_items.get(head) {
-                        scope = Some(Scope { name: name.clone(), item: item.clone() });
+                        let shape = self.shapes.get(head).and_then(|s| s.get("items")).cloned();
+                        scope = Some(Scope { name: name.clone(), item: item.clone(), shape });
                     }
                 } else if t != Ty::Any {
                     self.err_hint("UI3017", format!("'of' must bind an array state, but this is a {}", t.name()), format!("{ptr}/of"), json!({"example": {"bind": "state.todos"}}));
@@ -510,7 +654,7 @@ impl<'a> Ctx<'a> {
         props.insert("as".to_string(), json!(name));
         let idx = self.push(obj, ptr, parent, "each", None, props, BTreeMap::new(), None);
         let outer = self.scope.take();
-        self.scope = scope.or_else(|| Some(Scope { name, item: ItemTy::Scalar(Ty::Any) }));
+        self.scope = scope.or_else(|| Some(Scope { name, item: ItemTy::Scalar(Ty::Any), shape: None }));
         self.children(obj, ptr, Some(idx), depth);
         self.scope = outer;
     }
@@ -807,6 +951,22 @@ impl<'a> Ctx<'a> {
                                 out.insert(pname.clone(), val.clone());
                                 continue;
                             }
+                            // a nested list: {"bind": "col.links"} inside an each, or {"bind": "state.site.links"}
+                            let nested = val.get("bind").and_then(|b| b.as_str()).filter(|_| is_binding(val)).and_then(|b| self.binding_shape(b));
+                            if let Some(sh) = nested.filter(|s| shape_kind(s) == "array") {
+                                self.allow_list = true;
+                                self.check_operand(val, &pp, Ev::None, 0);
+                                self.allow_list = false;
+                                if let Some(items) = &schema.items {
+                                    let mut problems = vec![];
+                                    prop_fit(&sh["items"], items, "", &mut problems);
+                                    for p in problems {
+                                        self.err_hint("UI3021", format!("{} does not fit prop '{pname}' of {name}: {p}", val["bind"].as_str().unwrap_or("")), pp.clone(), json!({"propItems": items}));
+                                    }
+                                }
+                                out.insert(pname.clone(), val.clone());
+                                continue;
+                            }
                         }
                         match self.check_prop_value(pname, val, &pp) {
                             Some(t) => {
@@ -907,6 +1067,18 @@ impl<'a> Ctx<'a> {
         }
         let (Some(items), Some(have)) = (&schema.items, self.state_items.get(head).cloned()) else { return };
         let mut problems: Vec<String> = vec![];
+        if let Some(sh) = self.shapes.get(head).cloned() {
+            // deep: a nested list in each row is compared with the prop's nested items too
+            prop_fit(&sh["items"], items, "", &mut problems);
+            let show = |t: &ItemTy| match t {
+                ItemTy::Scalar(t) => t.name().to_string(),
+                ItemTy::Object(f) => format!("object with {}", f.keys().cloned().collect::<Vec<_>>().join(", ")),
+            };
+            for p in problems {
+                self.err_hint("UI3021", format!("State '{head}' does not fit prop '{pname}' of {comp}: {p}"), pp, json!({"state": head, "stateItems": show(&have), "propItems": items}));
+            }
+            return;
+        }
         let show = |t: &ItemTy| match t {
             ItemTy::Scalar(t) => t.name().to_string(),
             ItemTy::Object(f) => format!("object with {}", f.iter().map(|(k, t)| format!("{k}: {}", t.name())).collect::<Vec<_>>().join(", ")),
@@ -1188,6 +1360,10 @@ impl<'a> Ctx<'a> {
             }
             let allow = std::mem::take(&mut self.allow_list);
             let t = self.check_binding(v, ptr);
+            if std::mem::take(&mut self.last_bind_object) && !allow {
+                self.err_hint("UI3016", "This is an object: it cannot be shown or compared directly", ptr, json!({"use": "one of its fields, like .name"}));
+                return Ty::Any;
+            }
             if t == Ty::List && !allow {
                 self.err_hint("UI3016", "An array state cannot be shown or compared directly", ptr, json!({"use": ["each (to repeat children per item)", "{\"fn\": \"length\", \"args\": [{\"bind\": \"state.<array>\"}]} (to count)"]}));
                 return Ty::Any;
@@ -1336,6 +1512,27 @@ impl<'a> Ctx<'a> {
             self.err_hint("UI3003", format!("Binding '{path}' refers to undeclared state '{head}'"), ptr, hint);
             return Ty::Any;
         }
+        self.last_bind_object = false;
+        let segs: Vec<&str> = rest.split('.').skip(1).collect();
+        if let Some(sh) = self.shapes.get(head).filter(|s| shape_kind(s) == "object" && !segs.is_empty()).cloned() {
+            // state.site.owner.name: through nested objects
+            return match resolve_shape(&sh, &segs) {
+                Ok(n) => self.shape_read(n),
+                Err((i, avail)) => {
+                    let base = std::iter::once(head).chain(segs[..i].iter().copied()).collect::<Vec<_>>().join(".");
+                    let mut hint = json!({"fields": avail});
+                    if let Some(sug) = closest(segs[i], avail.iter().map(|a| a.as_str())) {
+                        hint["didYouMean"] = json!(format!("state.{base}.{sug}"));
+                    }
+                    if avail.is_empty() {
+                        self.err_hint("UI3003", format!("'state.{base}' is not an object: it has no field '{}'", segs[i]), ptr, json!({}));
+                    } else {
+                        self.err_hint("UI3003", format!("State '{base}' has no field '{}'", segs[i]), ptr, hint);
+                    }
+                    Ty::Any
+                }
+            };
+        }
         if let Some(field) = rest.split('.').nth(1) {
             if rest.split('.').count() > 2 {
                 self.err("UI3003", format!("Binding '{path}': only one level is supported, state.{head}.{field}"), ptr);
@@ -1364,10 +1561,51 @@ impl<'a> Ctx<'a> {
         self.state_types.get(head).map(|t| Ty::from_decl(t)).unwrap_or(Ty::Any)
     }
 
+    /// The type a binding gets from the shape it reaches. A nested object is marked (it is not a value to show).
+    fn shape_read(&mut self, n: &Value) -> Ty {
+        self.last_bind_object = shape_kind(n) == "object";
+        shape_ty(n)
+    }
+
+    /// The shape a binding reaches, without reporting anything (for props that take a nested list).
+    fn binding_shape(&self, path: &str) -> Option<Value> {
+        let segs: Vec<&str> = path.split('.').collect();
+        if let Some(sc) = &self.scope {
+            if segs[0] == sc.name {
+                return resolve_shape(sc.shape.as_ref()?, &segs[1..]).ok().cloned();
+            }
+        }
+        let rest = segs.strip_prefix(&["state"])?;
+        let sh = self.shapes.get(*rest.first()?)?;
+        if rest.len() == 1 {
+            return Some(sh.clone());
+        }
+        resolve_shape(sh, &rest[1..]).ok().cloned()
+    }
+
     /// `{"bind": "todo"}` (scalar items) or `{"bind": "todo.title"}` (object items) inside an `each`.
     fn check_item_binding(&mut self, path: &str, sc: &Scope, ptr: &str) -> Ty {
         let rest = path.strip_prefix(sc.name.as_str()).unwrap_or("");
         let field = rest.strip_prefix('.');
+        self.last_bind_object = false;
+        if let (Some(f), Some(sh)) = (field, &sc.shape) {
+            if shape_kind(sh) == "object" {
+                // link.owner.name: through nested objects of the item
+                let segs: Vec<&str> = f.split('.').collect();
+                return match resolve_shape(sh, &segs) {
+                    Ok(n) => self.shape_read(n),
+                    Err((i, avail)) => {
+                        let base = std::iter::once(sc.name.as_str()).chain(segs[..i].iter().copied()).collect::<Vec<_>>().join(".");
+                        let mut hint = json!({"allowed": avail});
+                        if let Some(sug) = closest(segs[i], avail.iter().map(|a| a.as_str())) {
+                            hint["didYouMean"] = json!(format!("{base}.{sug}"));
+                        }
+                        self.err_hint("UI3018", format!("'{base}' has no field '{}'", segs[i]), ptr, hint);
+                        Ty::Any
+                    }
+                };
+            }
+        }
         match (&sc.item, field) {
             (ItemTy::Scalar(t), None) if rest.is_empty() => *t,
             (ItemTy::Scalar(_), _) => {
@@ -1521,12 +1759,24 @@ impl<'a> Ctx<'a> {
             return;
         };
         let mut list = Vec::new();
+        let mut shape_fields = serde_json::Map::new();
         for (f, t) in fields {
             match t.as_str() {
-                Some(t @ ("string" | "number" | "boolean")) => list.push((f.clone(), t.to_string())),
+                Some(t @ ("string" | "number" | "boolean")) => {
+                    list.push((f.clone(), t.to_string()));
+                    shape_fields.insert(f.clone(), json!(t));
+                }
+                // a nested list or object: {"type": "array", "items": ...} / {"type": "object", "fields": {...}}
+                _ if t.is_object() && norm_shape(t, 1).is_ok() => {
+                    let sh = norm_shape(t, 1).unwrap();
+                    list.push((f.clone(), shape_kind(&sh).to_string()));
+                    shape_fields.insert(f.clone(), sh);
+                }
                 _ => {
-                    self.err_hint("UI3008", format!("Field '{f}' of '{name}' must be \"string\", \"number\" or \"boolean\""), format!("{dp}/fields/{}", esc(f)), json!({"allowed": ["string", "number", "boolean"]}));
+                    let why = norm_shape(t, 1).err().unwrap_or_default();
+                    self.err_hint("UI3008", format!("Field '{f}' of '{name}' must be \"string\", \"number\", \"boolean\", a list or an object: {why}"), format!("{dp}/fields/{}", esc(f)), json!({"allowed": ["string", "number", "boolean"]}));
                     list.push((f.clone(), "string".to_string())); // keep the name, so one mistake gives one error
+                    shape_fields.insert(f.clone(), json!("string"));
                 }
             }
         }
@@ -1543,14 +1793,24 @@ impl<'a> Ctx<'a> {
                                 }
                                 self.err_hint("UI3008", format!("'{k}' is not a field of '{name}'"), format!("{dp}/initial/{}", esc(k)), hint);
                             }
-                            Some((_, t)) if !json_type_ok(t, v) => self.err_hint("UI3008", format!("Initial '{k}' of '{name}' is not a {t}"), format!("{dp}/initial/{}", esc(k)), json!({"expected": t})),
-                            _ => {}
+                            Some((_, t)) if !json_type_ok(t, v) => self.err_hint("UI3008", format!("Initial '{k}' of '{name}' is not a {}", if t == "array" { "list" } else { t }), format!("{dp}/initial/{}", esc(k)), json!({"expected": t})),
+                            _ => {
+                                // a nested field: its whole value is checked against its shape
+                                if let Some(sh) = shape_fields.get(k).filter(|s| s.is_object()) {
+                                    let mut probs = vec![];
+                                    shape_problems(sh, v, &format!("{dp}/initial/{}", esc(k)), &mut probs);
+                                    for (at, m) in probs {
+                                        self.err("UI3008", format!("Initial '{k}' of '{name}': {m}"), at);
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
         self.object_fields.insert(name.to_string(), list);
+        self.shapes.insert(name.to_string(), json!({"type": "object", "fields": shape_fields}));
     }
 
     /// `{"type": "array", "items": "string" | {"fields": {"title": "string", "done": "boolean"}}, "initial": [...]}`
@@ -1571,7 +1831,11 @@ impl<'a> Ctx<'a> {
                             Some(t) => {
                                 m.insert(k.clone(), t);
                             }
-                            None => self.err_hint("UI3008", format!("Field '{k}' of array state '{name}' must be string, number or boolean"), format!("{dp}/items/fields/{}", esc(k)), json!({"allowed": ["string", "number", "boolean"]})),
+                            // a nested list or object in each row
+                            None if v.is_object() && norm_shape(v, 2).is_ok() => {
+                                m.insert(k.clone(), shape_ty(&norm_shape(v, 2).unwrap()));
+                            }
+                            None => self.err_hint("UI3008", format!("Field '{k}' of array state '{name}' must be string, number, boolean, a list or an object: {}", norm_shape(v, 2).err().unwrap_or_default()), format!("{dp}/items/fields/{}", esc(k)), json!({"allowed": ["string", "number", "boolean"]})),
                         }
                     }
                     Some(ItemTy::Object(m))
@@ -1580,6 +1844,8 @@ impl<'a> Ctx<'a> {
             },
             _ => None,
         };
+        // the full shape, for nested fields (None when a field is invalid: that is reported above)
+        let item_shape = decl.get("items").and_then(|i| norm_shape(i, 1).ok());
         let Some(items) = items else {
             self.err_hint("UI3008", format!("Array state '{name}' needs 'items'"), format!("{dp}/items"), json!({"example": ["\"items\": \"string\"", "\"items\": {\"fields\": {\"title\": \"string\", \"done\": \"boolean\"}}"]}));
             return;
@@ -1602,6 +1868,14 @@ impl<'a> Ctx<'a> {
                                     for (k, t) in fields {
                                         match o.get(k) {
                                             None => self.err_hint("UI3008", format!("Item {i} is missing field '{k}'"), ip.clone(), json!({"fields": fields.keys().collect::<Vec<_>>()})),
+                                            Some(v) if *t == Ty::List && !v.is_array() => self.err_hint("UI3008", format!("Field '{k}' of item {i} must be a list"), format!("{ip}/{}", esc(k)), json!({"expected": "list"})),
+                                            Some(v) if item_shape.as_ref().is_some_and(|sh| sh["fields"][k.as_str()].is_object()) => {
+                                                let mut probs = vec![];
+                                                shape_problems(&item_shape.as_ref().unwrap()["fields"][k.as_str()], v, &format!("{ip}/{}", esc(k)), &mut probs);
+                                                for (at, m) in probs {
+                                                    self.err("UI3008", format!("Field '{k}' of item {i}: {m}"), at);
+                                                }
+                                            }
                                             Some(v) if !json_type_ok(t.name(), v) => self.err_hint("UI3008", format!("Field '{k}' of item {i} must be a {}", t.name()), format!("{ip}/{}", esc(k)), json!({"expected": t.name()})),
                                             _ => {}
                                         }
@@ -1617,6 +1891,9 @@ impl<'a> Ctx<'a> {
                     }
                 }
             }
+        }
+        if let Some(sh) = item_shape {
+            self.shapes.insert(name.to_string(), json!({"type": "array", "items": sh}));
         }
         self.state_items.insert(name.to_string(), items);
     }
@@ -1639,6 +1916,7 @@ impl<'a> Ctx<'a> {
             None => Ev::Unknown,
         };
         let target = obj.get("target").and_then(|t| t.as_str());
+        self.cur_item_shape = target.and_then(|t| self.shapes.get(t)).and_then(|s| s.get("items")).cloned();
         let items = match target {
             None => {
                 self.err_hint("UI3005", format!("Action '{name}' is missing required parameter 'target'"), ap, json!({"missing": "target"}));
@@ -1907,10 +2185,29 @@ impl<'a> Ctx<'a> {
                     self.err_hint("UI3006", "Items are objects: 'value' must be an object with one entry per field", vp, json!({"fields": fields.keys().collect::<Vec<_>>()}));
                     return;
                 };
+                let nested = self.cur_item_shape.clone();
                 for (k, t) in fields {
-                    match o.get(k) {
-                        None => self.err_hint("UI3006", format!("'value' is missing field '{k}'"), vp, json!({"fields": fields.keys().collect::<Vec<_>>()})),
-                        Some(fv) => operand(self, fv, &format!("{vp}/{}", esc(k)), Some(*t)),
+                    let fp = format!("{vp}/{}", esc(k));
+                    match (o.get(k), nested.as_ref().map(|n| &n["fields"][k.as_str()]).filter(|s| s.is_object())) {
+                        (None, _) => self.err_hint("UI3006", format!("'value' is missing field '{k}'"), vp, json!({"fields": fields.keys().collect::<Vec<_>>()})),
+                        // a nested list or object: a literal is checked against its shape; a binding must reach the same kind
+                        (Some(fv), Some(sh)) if is_binding(fv) => {
+                            self.allow_list = true;
+                            self.check_operand(fv, &fp, ev, 0);
+                            self.allow_list = false;
+                            let got = fv["bind"].as_str().and_then(|b| self.binding_shape(b));
+                            if got.as_ref().is_some_and(|g| g != sh) {
+                                self.err_hint("UI3006", format!("'{k}' needs {}, this binding is a different shape", shape_kind(sh)), fp, json!({"expected": sh}));
+                            }
+                        }
+                        (Some(fv), Some(sh)) => {
+                            let mut probs = vec![];
+                            shape_problems(sh, fv, &fp, &mut probs);
+                            for (at, m) in probs {
+                                self.err_hint("UI3006", format!("'{k}' {m}"), at, json!({"expected": sh}));
+                            }
+                        }
+                        (Some(fv), None) => operand(self, fv, &fp, Some(*t)),
                     }
                 }
                 for k in o.keys() {
@@ -2255,7 +2552,16 @@ impl<'a> Ctx<'a> {
         // cross-parameter checks against the declared state type
         if let Some(target) = obj.get("target").and_then(|t| t.as_str()) {
             self.state_written.insert(target.split('.').next().unwrap_or(target).to_string());
-            let field_ty = target.split_once('.').and_then(|(h, f)| self.object_fields.get(h).and_then(|fs| fs.iter().find(|(n, _)| n == f)).map(|(_, t)| t.clone()));
+            let field_ty = target.split_once('.').and_then(|(h, rest)| {
+                let segs: Vec<&str> = rest.split('.').collect();
+                self.shapes.get(h).and_then(|sh| resolve_shape(sh, &segs).ok()).map(|n| shape_kind(n).to_string())
+            });
+            if target.contains('.') && field_ty.as_deref().is_some_and(|k| k == "array" || k == "object") {
+                // a nested list or object is changed through its own fields; a list that changes belongs in its own array state
+                self.err_hint("UI3006", format!("'{target}' is a nested {}: it cannot be changed in one step", if field_ty.as_deref() == Some("array") { "list" } else { "object" }),
+                    format!("{ap}/target"), json!({"use": ["state.set on one of its text, number or yes/no fields (\"target\": \"a.b.c\")", "a list the user changes: keep it in its own array state and use list.append / list.set / list.remove"]}));
+                return;
+            }
             if let Some(ty) = field_ty.or_else(|| self.state_types.get(target).cloned()) {
                 let from_event_object = name == "state.set"
                     && obj.get("value").and_then(|v| v.get("bind")).and_then(|b| b.as_str()).and_then(|b| b.strip_prefix("event.")).is_some_and(|f| self.ev_types.get(f).is_some_and(|t| t == "object"));
@@ -2322,15 +2628,21 @@ impl<'a> Ctx<'a> {
         match kind {
             P::Target => match v.as_str() {
                 Some(t) if self.state.contains(t) => {}
-                Some(t) if t.split_once('.').is_some_and(|(h, f)| self.object_fields.get(h).is_some_and(|fs| fs.iter().any(|(n, _)| n == f))) => {}
-                Some(t) if t.split_once('.').is_some_and(|(h, _)| self.object_fields.contains_key(h)) => {
-                    let (h, f) = t.split_once('.').unwrap();
-                    let fields: Vec<String> = self.object_fields[h].iter().map(|(n, _)| n.clone()).collect();
-                    let mut hint = json!({"fields": fields});
-                    if let Some(s) = closest(f, fields.iter().map(|x| x.as_str())) {
-                        hint["didYouMean"] = json!(format!("{h}.{s}"));
+                // user.name, site.owner.name: a field of an object state, through nested objects
+                Some(t) if t.split_once('.').is_some_and(|(h, _)| self.shapes.get(h).is_some_and(|s| shape_kind(s) == "object")) => {
+                    let segs: Vec<&str> = t.split('.').collect();
+                    if let Err((i, avail)) = resolve_shape(&self.shapes[segs[0]], &segs[1..]) {
+                        let base = segs[..=i].join(".");
+                        let mut hint = json!({"fields": avail});
+                        if let Some(s) = closest(segs[i + 1], avail.iter().map(|x| x.as_str())) {
+                            hint["didYouMean"] = json!(format!("{base}.{s}"));
+                        }
+                        if avail.is_empty() {
+                            self.err_hint("UI3006", format!("'{base}' is not an object: it has no field '{}'", segs[i + 1]), pp, json!({}));
+                        } else {
+                            self.err_hint("UI3006", format!("State '{base}' has no field '{}'", segs[i + 1]), pp, hint);
+                        }
                     }
-                    self.err_hint("UI3006", format!("State '{h}' has no field '{f}'"), pp, hint);
                 }
                 Some(t) => {
                     let mut sorted: Vec<&String> = self.state.iter().collect();

@@ -61,7 +61,7 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI3005 | Action parameter missing or unknown | `allowed`, `didYouMean`, `missing`, `parameters` |
 | UI3006 | Action parameter value invalid (undeclared target, bad op, type mismatch, undeclared resource) | `declared`, `allowed`, `expected`, `didYouMean` |
 | UI3007 | `event.<field>` not carried by this event | `available` |
-| UI3008 | State declaration invalid (missing `type`, or `initial` does not match it; a set without `items` of `string`/`number`, or with duplicate `initial` values) | `allowed`, `expected` |
+| UI3008 | State declaration invalid (missing `type`, or `initial` does not match it at any depth; a set without `items` of `string`/`number`, or with duplicate `initial` values; a nested field that is not a list `{type: array, items}` or an object `{type: object, fields}`, or deeper than 4 levels) | `allowed`, `expected` |
 | UI3009 | warning: state declared but never shown (changing it has no visible effect) | `fix` |
 | UI3010 | warning: state shown but no action ever changes it | `fix` |
 | UI3011 | Expression or `visible` type error (wrong argument type, `visible` not boolean, `if` branches differ, bound prop of the wrong type) | `expected`, `got` |
@@ -187,7 +187,7 @@ Runtime rules (every implementation must follow them; the Rust runtime does):
       "on": { "press": [ { "action": "list.remove", "target": "todos", "index": { "bind": "index" } } ] } } ] }
 ```
 
-- **State:** `"type": "array"` with `items`: `"string"|"number"|"boolean"`, or `{"fields": {name: scalar type}}`. Every item is checked (UI3008). Default `[]`.
+- **State:** `"type": "array"` with `items`: `"string"|"number"|"boolean"`, or `{"fields": {name: type}}` where a type is a scalar or a nested list `{"type": "array", "items": ...}` or object `{"type": "object", "fields": {...}}` (up to 4 levels). Every item is checked all the way down (UI3008). Default `[]`.
 - **`each`:** `of` is a binding to one array state, `as` names the item (default `item`; not `state`, `event`, `index`). Its `children` are a template, repeated once per item, in place (the `each` has no element of its own, like a fragment). `visible` on the `each` itself is not allowed; put it on a child.
 - **Inside the template:** `{"bind":"<as>"}` for plain-value items, `{"bind":"<as>.<field>"}` for object items, `{"bind":"index"}` for the 0-based position. They work in props, text, `visible`, expressions and action values. Template nodes can also read ordinary state.
 - **One level:** an `each` inside an `each` is UI3017.

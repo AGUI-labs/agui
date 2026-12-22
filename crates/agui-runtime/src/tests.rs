@@ -969,3 +969,51 @@ fn merge_by_survives_a_refetch_while_loading() {
     h.rt.resource_result("r", 2, true, ANSWER);
     assert_eq!(merge_rows_of(&h), ["a=A2", "b=B2", "c=C2", "d=D2", "new=mine"]);
 }
+
+#[test]
+fn nested_state_reads_appends_and_loads() {
+    let doc = r#"{"specVersion":"1","state":{
+      "cols":{"type":"array","items":{"fields":{"title":"string","links":{"type":"array","items":{"fields":{"label":"string","href":"string"}}}}},"initial":[{"title":"Product","links":[{"label":"Pricing","href":"/p"}]}]},
+      "site":{"type":"object","fields":{"name":"string","owner":{"type":"object","fields":{"name":"string","age":"number"}}},"initial":{"name":"Acme"}}},
+      "resources":{"r":{"url":"https://api.example.com/c","into":"cols","auto":false}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"content":{"fn":"concat","args":[{"bind":"state.site.owner.name"},"|",{"bind":"state.site.owner.age"},"|",{"fn":"length","args":[{"bind":"state.cols"}]}]}}},
+        {"kind":"each","of":{"bind":"state.cols"},"as":"col","children":[{"kind":"component","name":"Text","props":{"content":{"fn":"concat","args":[{"bind":"col.title"},":",{"fn":"length","args":[{"bind":"col.links"}]}]}}}]},
+        {"kind":"component","name":"Button","props":{"label":"Add"},"on":{"press":[{"action":"list.append","target":"cols","value":{"title":"Docs","links":[{"label":"API","href":"/api"},{"label":"Guide","href":"/g"}]}}]}},
+        {"kind":"component","name":"Button","props":{"label":"Load"},"on":{"press":[{"action":"resource.refetch","resource":"r"}]}}]}}"#;
+    let mut h = H::new(runtime(doc, "minimal-ui"));
+    let m = h.mount().join("\n");
+    assert!(m.contains("\"|0|1\""), "owner defaults to empty fields: {m}");
+    assert!(m.contains("\"Product:1\""), "{m}");
+    let add = find(&h, "Button", 0);
+    let ops = h.press(add).join("\n");
+    assert!(ops.contains("\"Docs:2\""), "the appended row's nested list: {ops}");
+    let load = find(&h, "Button", 1);
+    h.press(load);
+    fetches(&mut h);
+    // strict: a link without href fails the whole answer and keeps the old value
+    h.rt.resource_result("r", 1, true, r#"[{"title":"X","links":[{"label":"a"}]}]"#);
+    let Some(Val::List(l)) = h.rt.state_value("cols") else { panic!() };
+    assert_eq!(l.len(), 2, "a bad answer changes nothing");
+    h.press(load);
+    fetches(&mut h);
+    h.rt.resource_result("r", 2, true, r#"[{"title":"X","links":[{"label":"a","href":"/a","extra":1}]}]"#);
+    let Some(Val::List(l)) = h.rt.state_value("cols") else { panic!() };
+    assert_eq!(l, vec![serde_json::json!({"title":"X","links":[{"label":"a","href":"/a"}]})], "nested rows converted, extra fields dropped");
+}
+
+#[test]
+fn a_field_inside_a_nested_object_is_set_and_updated() {
+    let doc = r#"{"specVersion":"1","state":{"site":{"type":"object","fields":{"name":"string","owner":{"type":"object","fields":{"name":"string","age":"number"}}},"initial":{"name":"Acme","owner":{"name":"Asha","age":30}}}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"content":{"fn":"concat","args":[{"bind":"state.site.name"},"|",{"bind":"state.site.owner.name"},"|",{"bind":"state.site.owner.age"}]}}},
+        {"kind":"component","name":"Input","props":{"label":"Owner"},"on":{"change":[{"action":"state.set","target":"site.owner.name","value":{"bind":"event.value"}}]}},
+        {"kind":"component","name":"Button","props":{"label":"Older"},"on":{"press":[{"action":"state.update","target":"site.owner.age","op":"inc","by":2}]}}]}}"#;
+    let mut h = H::new(runtime(doc, "minimal-ui"));
+    h.mount();
+    let input = find(&h, "Input", 0);
+    h.rt.dispatch(input, "change", r#"{"value":"Ravi"}"#);
+    let b = find(&h, "Button", 0);
+    let ops = h.press(b).join("\n");
+    assert!(ops.contains("\"Acme|Ravi|32\""), "{ops}");
+}

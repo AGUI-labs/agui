@@ -437,9 +437,8 @@ impl Runtime {
                 (init, "object") => {
                     let mut m = serde_json::Map::new();
                     for (f, t) in d.get("fields").and_then(|f| f.as_object()).into_iter().flatten() {
-                        let ty = t.as_str().unwrap_or("string");
                         let given = init.and_then(|o| o.get(f)).cloned();
-                        m.insert(f.clone(), given.unwrap_or_else(|| match ty { "number" => Value::from(0), "boolean" => Value::Bool(false), _ => Value::String(String::new()) }));
+                        m.insert(f.clone(), given.unwrap_or_else(|| default_of(t)));
                     }
                     Val::Json(Value::Object(m).to_string())
                 }
@@ -635,7 +634,12 @@ impl Runtime {
             Expr::Lit(v) => v.clone(),
             Expr::State(i) => self.state[*i].clone(),
             Expr::StateField(i, f) => match &self.state[*i] {
-                Val::Json(j) => serde_json::from_str::<Value>(j).ok().and_then(|o| o.get(f).map(Val::from_json)).unwrap_or(Val::Null),
+                // state.site.owner.name: through nested objects
+                Val::Json(j) => serde_json::from_str::<Value>(j)
+                    .ok()
+                    .and_then(|o| f.split('.').try_fold(o, |cur, seg| cur.get(seg).cloned()))
+                    .map(|v| Val::from_json(&v))
+                    .unwrap_or(Val::Null),
                 _ => Val::Null,
             },
             Expr::Event(f) => {
@@ -1337,13 +1341,24 @@ impl Runtime {
     }
 
     /// Replaces one field of an object state; the other fields stay.
+    /// Writes one field of an object state; `field` may go through nested objects (`owner.name`). The other fields stay.
     fn write_field(&mut self, target: usize, field: &str, value: Value) {
         let mut obj: Value = match &self.state[target] {
             Val::Json(j) => serde_json::from_str(j).unwrap_or(Value::Object(Default::default())),
             _ => Value::Object(Default::default()),
         };
-        if let Some(m) = obj.as_object_mut() {
-            m.insert(field.to_string(), value);
+        let segs: Vec<&str> = field.split('.').collect();
+        let mut cur = &mut obj;
+        for seg in &segs[..segs.len() - 1] {
+            if !cur.get(*seg).is_some_and(|v| v.is_object()) {
+                if let Some(m) = cur.as_object_mut() {
+                    m.insert(seg.to_string(), Value::Object(Default::default()));
+                }
+            }
+            cur = cur.get_mut(*seg).unwrap();
+        }
+        if let Some(m) = cur.as_object_mut() {
+            m.insert(segs[segs.len() - 1].to_string(), value);
         }
         self.write(target, Val::Json(obj.to_string()));
     }
@@ -1380,7 +1395,11 @@ impl Runtime {
             }
             Action::UpdateField { target, field, op, by } => {
                 let cur = match &self.state[*target] {
-                    Val::Json(j) => serde_json::from_str::<Value>(j).ok().and_then(|o| o.get(field).map(Val::from_json)).unwrap_or(Val::Null),
+                    Val::Json(j) => serde_json::from_str::<Value>(j)
+                        .ok()
+                        .and_then(|o| field.split('.').try_fold(o, |c, seg| c.get(seg).cloned()))
+                        .map(|v| Val::from_json(&v))
+                        .unwrap_or(Val::Null),
                     _ => Val::Null,
                 };
                 let next = match op.as_str() {
@@ -1561,7 +1580,8 @@ fn item_ty(v: Option<&Value>) -> Result<ItemTy, String> {
         Some(Value::String(t)) => Ok(ItemTy::Scalar(t.clone())),
         Some(Value::Object(o)) => {
             let f = o.get("fields").and_then(|f| f.as_object()).ok_or("array 'items' needs fields")?;
-            Ok(ItemTy::Object(f.iter().map(|(k, t)| (k.clone(), t.as_str().unwrap_or("string").to_string())).collect()))
+            // a nested field keeps its declaration as JSON text ({"type":"array",...}): coerce and strict_scalar read it
+            Ok(ItemTy::Object(f.iter().map(|(k, t)| (k.clone(), t.as_str().map(String::from).unwrap_or_else(|| t.to_string()))).collect()))
         }
         _ => Err("array state without 'items'".into()),
     }
@@ -1569,6 +1589,10 @@ fn item_ty(v: Option<&Value>) -> Result<ItemTy, String> {
 
 /// Converts a value to the declared type for storing in an array (never fails: events carry loosely typed payloads).
 fn coerce(ty: &str, v: &Val) -> Value {
+    if ty.starts_with('{') {
+        let shape: Value = serde_json::from_str(ty).unwrap_or(Value::Null);
+        return coerce_shape(&shape, &v.to_json());
+    }
     match ty {
         // NaN and infinity (from text like "abc" or "1e400") become 0: a number list never holds null
         "number" => num_json(if v.num().is_finite() { v.num() } else { 0.0 }),
@@ -1577,8 +1601,56 @@ fn coerce(ty: &str, v: &Val) -> Value {
     }
 }
 
+/// A nested field's declaration: "string" | {"type":"array","items":X} | {"type":"object","fields":{..}} | {"fields":{..}} (items).
+fn shape_kind(s: &Value) -> &str {
+    s.as_str().unwrap_or_else(|| s.get("type").and_then(|t| t.as_str()).unwrap_or("object"))
+}
+/// The empty value of a shape: "", 0, false, [] or an object of empty fields.
+fn default_of(s: &Value) -> Value {
+    match shape_kind(s) {
+        "number" => Value::from(0),
+        "boolean" => Value::Bool(false),
+        "array" => Value::Array(vec![]),
+        "object" => Value::Object(s["fields"].as_object().into_iter().flatten().map(|(k, f)| (k.clone(), default_of(f))).collect()),
+        _ => Value::String(String::new()),
+    }
+}
+/// Loose conversion to a nested shape (user and event values): only declared fields, each converted; a missing one gets its empty value.
+fn coerce_shape(s: &Value, v: &Value) -> Value {
+    match shape_kind(s) {
+        "array" => Value::Array(v.as_array().into_iter().flatten().map(|x| coerce_shape(&s["items"], x)).collect()),
+        "object" => Value::Object(
+            s["fields"].as_object().into_iter().flatten().map(|(k, f)| (k.clone(), v.get(k).map(|x| coerce_shape(f, x)).unwrap_or_else(|| default_of(f)))).collect(),
+        ),
+        t => coerce(t, &Val::from_json(v)),
+    }
+}
+/// Strict conversion to a nested shape (server answers): every declared field must be there with the right type.
+fn strict_shape(s: &Value, v: &Value) -> Result<Value, String> {
+    match shape_kind(s) {
+        "array" => {
+            let a = v.as_array().ok_or_else(|| format!("expected a list, got {}", kind_of(v)))?;
+            a.iter().enumerate().map(|(i, x)| strict_shape(&s["items"], x).map_err(|e| format!("item {i}: {e}"))).collect::<Result<Vec<_>, _>>().map(Value::Array)
+        }
+        "object" => {
+            let o = v.as_object().ok_or_else(|| format!("expected an object, got {}", kind_of(v)))?;
+            let mut m = serde_json::Map::new();
+            for (k, f) in s["fields"].as_object().into_iter().flatten() {
+                let x = o.get(k).ok_or_else(|| format!("missing '{k}'"))?;
+                m.insert(k.clone(), strict_shape(f, x).map_err(|e| format!("'{k}': {e}"))?);
+            }
+            Ok(Value::Object(m))
+        }
+        t => strict_scalar(t, v),
+    }
+}
+
 /// Converts one item of a server answer: strict about numbers and booleans, text accepts any scalar.
 fn strict_scalar(ty: &str, v: &Value) -> Result<Value, String> {
+    if ty.starts_with('{') {
+        let shape: Value = serde_json::from_str(ty).unwrap_or(Value::Null);
+        return strict_shape(&shape, v);
+    }
     match (ty, v) {
         ("string", Value::String(_)) => Ok(v.clone()),
         ("string", Value::Number(_) | Value::Bool(_)) => Ok(Value::String(Val::from_json(v).text())),
@@ -1619,10 +1691,8 @@ fn compile(v: &Value, st: &HashMap<String, usize>, scope: Option<&str>) -> Resul
             Some("state") => {
                 let h = parts.next().unwrap_or("");
                 let i = *st.get(h).ok_or_else(|| format!("unknown state '{h}'"))?;
-                Ok(match parts.next() {
-                    Some(f) => Expr::StateField(i, f.to_string()),
-                    None => Expr::State(i),
-                })
+                let rest: Vec<&str> = parts.collect();
+                Ok(if rest.is_empty() { Expr::State(i) } else { Expr::StateField(i, rest.join(".")) })
             }
             Some("event") => Ok(Expr::Event(parts.collect::<Vec<_>>().join("."))),
             _ => Err(format!("bad binding '{path}'")),
@@ -1676,7 +1746,22 @@ fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items:
             let (t, field) = target_full()?;
             let field = field.unwrap();
             let ty = match &items[t] {
-                Some(ItemTy::Object(fields)) => fields.iter().find(|(f, _)| *f == field).map(|(_, ty)| ty.clone()).ok_or_else(|| format!("state has no field '{field}'"))?,
+                Some(ItemTy::Object(fields)) => {
+                    // owner.name: the first field's declaration, then down through nested objects
+                    let mut segs = field.split('.');
+                    let first = segs.next().unwrap_or("");
+                    let top = fields.iter().find(|(f, _)| f == first).map(|(_, ty)| ty.clone()).ok_or_else(|| format!("state has no field '{field}'"))?;
+                    let rest: Vec<&str> = segs.collect();
+                    if rest.is_empty() {
+                        top
+                    } else {
+                        let mut cur: Value = serde_json::from_str(&top).map_err(|_| format!("'{first}' is not an object"))?;
+                        for seg in rest {
+                            cur = cur["fields"].get(seg).cloned().ok_or_else(|| format!("state has no field '{field}'"))?;
+                        }
+                        cur.as_str().map(String::from).unwrap_or_else(|| cur.to_string())
+                    }
+                }
                 _ => return Err(format!("'{field}': this state is not an object")),
             };
             if name == "state.set" {

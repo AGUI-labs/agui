@@ -128,7 +128,25 @@ Each field is text, a number or yes/no. A field you leave out of `initial` start
 }
 ```
 
-Rules: one level only (fields are not objects or arrays themselves); you cannot show or set the whole object, only a field (`UI3003`, `UI3006` say so and list the fields); a misspelt field comes back with `didYouMean`.
+Rules: you cannot show or set the whole object, only a field (`UI3003`, `UI3006` say so and list the fields); a misspelt field comes back with `didYouMean`.
+
+## 5. Lists and objects inside: nested state
+
+A field may itself be a list or an object, written the same way a state is: `{ "type": "array", "items": ... }` or `{ "type": "object", "fields": { ... } }`. Rows of a list can hold a list too. This is how a footer's link columns (each column has its own links) or a site's owner come from state:
+
+```json
+"cols": { "type": "array",
+  "items": { "fields": { "title": "string",
+    "links": { "type": "array", "items": { "fields": { "label": "string", "href": "string" } } } } },
+  "initial": [{ "title": "Product", "links": [{ "label": "Pricing", "href": "/pricing" }] }] },
+"site": { "type": "object",
+  "fields": { "name": "string", "owner": { "type": "object", "fields": { "name": "string", "age": "number" } } } }
+```
+
+- **Give it to a component** whose prop takes that shape: `"columns": { "bind": "state.cols" }` on Footer. The compiler compares the shape all the way down (a link without `href` is `UI3021`, naming the field).
+- **Read through dots**: `state.site.owner.name`, or inside an `each` over `cols`: `col.title`, and `col.links` for a component prop that takes a list. A list or an object is not text: count a list with `length`, show an object's fields.
+- **Change** a text, number or yes/no field at any depth: `"target": "site.owner.name"`. Add a whole row with `list.append`, nested list included: `{ "title": "Company", "links": [{ "label": "About", "href": "/about" }] }`. A nested list or object is not changed in one step (`UI3006`); a list the user edits belongs in its own array state.
+- Up to 4 levels. `initial` is checked all the way down, and a server answer (`resources`) must have every declared field at every level.
 
 ## Two warnings you may see
 

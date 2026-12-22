@@ -30,44 +30,22 @@
               "number",
               "boolean",
               "array",
-              "set"
+              "set",
+              "object"
             ]
           },
           "initial": {},
           "items": {
-            "description": "Item type of an array state: a scalar type name or {fields: {name: type}}.",
-            "oneOf": [
-              {
-                "enum": [
-                  "string",
-                  "number",
-                  "boolean"
-                ]
-              },
-              {
-                "type": "object",
-                "required": [
-                  "fields"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "type": {
-                    "const": "object"
-                  },
-                  "fields": {
-                    "type": "object",
-                    "minProperties": 1,
-                    "additionalProperties": {
-                      "enum": [
-                        "string",
-                        "number",
-                        "boolean"
-                      ]
-                    }
-                  }
-                }
-              }
-            ]
+            "description": "Item type of an array or set state: a scalar type name or {fields: {name: type}}. A field may be a nested list or object (up to 4 levels).",
+            "$ref": "#/$defs/shape"
+          },
+          "fields": {
+            "description": "Fields of an object state: name -> type; a type may be a nested list or object.",
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "$ref": "#/$defs/shape"
+            }
           }
         },
         "additionalProperties": false
@@ -1089,6 +1067,53 @@
         }
       },
       "description": "Reads one declared state (used by each.of)."
+    },
+    "shape": {
+      "description": "A scalar type, a list {type: array, items}, or an object {type: object, fields} (the short {fields} also works for items).",
+      "oneOf": [
+        {
+          "enum": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "items"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "array"
+            },
+            "items": {
+              "$ref": "#/$defs/shape"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "fields"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "object"
+            },
+            "fields": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "$ref": "#/$defs/shape"
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }
