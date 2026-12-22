@@ -714,13 +714,26 @@ $("#scroll").addEventListener("scroll", () => {
   rl.forEach((a, k) => a.classList.toggle("on", k === cur));
 }, { passive: true });
 
+// A small message at the bottom of the screen ("Copied to clipboard"), read out by screen readers; it goes away by itself.
+/** @type {HTMLElement | undefined} */
+let toastEl;
+let toastTimer = 0;
+/** @param {string} msg @param {boolean} ok */
+function toast(msg, ok) {
+  if (!toastEl) { toastEl = el("div", "toast"); toastEl.setAttribute("role", "status"); toastEl.setAttribute("aria-live", "polite"); document.body.append(toastEl); }
+  toastEl.className = "toast " + (ok ? "ok" : "bad");
+  toastEl.innerHTML = `<span class="toast-ic" aria-hidden="true">${ok ? "&#10003;" : "!"}</span><span></span>`;
+  /** @type {HTMLElement} */ (toastEl.lastElementChild).textContent = msg;
+  void toastEl.offsetWidth; toastEl.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = window.setTimeout(() => toastEl?.classList.remove("on"), 1800);
+}
 // ---- home page: install boxes and the write / check / run demo ----
 $$(".inst").forEach((box) => {
   const tabs = $$(".inst-tabs button", box), pres = $$("pre[data-os]", box), copy = $(".inst-copy", box);
   tabs.forEach((b) => (b.onclick = () => { tabs.forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", String(x === b)); }); pres.forEach((p) => (p.hidden = p.dataset.os !== b.dataset.os)); }));
   copy.onclick = async () => {
     const pre = pres.find((p) => !p.hidden), text = (pre?.textContent || "").split("\n").map((l) => l.replace(/^[$>] /, "")).join("\n");
-    try { await navigator.clipboard.writeText(text); copy.classList.add("done"); } catch { copy.classList.add("fail"); }
+    try { await navigator.clipboard.writeText(text); copy.classList.add("done"); toast("Copied to clipboard", true); } catch { copy.classList.add("fail"); toast("Could not copy. Select the command and copy it by hand.", false); }
     setTimeout(() => copy.classList.remove("done", "fail"), 1400);
   };
 });
