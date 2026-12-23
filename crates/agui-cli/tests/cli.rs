@@ -576,8 +576,10 @@ fn a_page_calls_its_own_server_and_dev_passes_it_on() {
         ev.set_read_timeout(Some(std::time::Duration::from_secs(5))).unwrap();
         let mut got = String::new();
         let mut b = [0u8; 1024];
-        while !got.contains("data: ") {
+        // read until one whole event (data: ... and a blank line): a slow machine may send it in pieces
+        while !got.split("data: ").nth(1).is_some_and(|e| e.contains("\n\n")) {
             let n = ev.read(&mut b).unwrap();
+            assert!(n > 0, "the stream closed: {got}");
             got.push_str(&String::from_utf8_lossy(&b[..n]));
         }
         assert!(got.contains("text/event-stream") && got.contains("\"ok\":true"), "{got}");
