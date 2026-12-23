@@ -23,7 +23,7 @@
             "name": "PageHeader",
             "props": {
               "title": "Users",
-              "subtitle": "These users come from your own server, server/index.mjs, at /api/users. src/api/users.json reads them (GET) when the page opens and sends a new one (POST) when you press Add. agui dev passes /api to the server (proxy in agui.json)."
+              "subtitle": "These users are data/users.json, served by agui itself at /api/users: no other server. src/api/users.json reads them (GET) when the page opens and sends a new one (POST) when you press Add; agui saves it in the file. Add data/orders.json and /api/orders exists."
             }
           },
           {
@@ -36,6 +36,12 @@
                 "name": "Input",
                 "props": { "label": "Name", "placeholder": "Ada Lovelace", "value": { "bind": "state.newName" } },
                 "on": { "change": [{ "action": "state.set", "target": "newName", "value": { "bind": "event.value" } }] }
+              },
+              {
+                "kind": "component",
+                "name": "Input",
+                "props": { "label": "Email", "placeholder": "ada@example.com", "value": { "bind": "state.newEmail" } },
+                "on": { "change": [{ "action": "state.set", "target": "newEmail", "value": { "bind": "event.value" } }] }
               },
               {
                 "kind": "component",

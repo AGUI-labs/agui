@@ -292,3 +292,16 @@ fn a_box_keeps_its_visible_and_key() {
     let shown = art["nodes"].as_array().unwrap().iter().filter(|n| n.get("visible") == Some(&json!({"bind": "state.busy"}))).count();
     assert_eq!(shown, 1, "the Box's visible is on the element it became: {art}");
 }
+
+#[test]
+fn a_resource_keep_is_a_short_time() {
+    let doc = |keep: Value| json!({"specVersion": "1", "state": {"c": {"type": "string", "initial": ""}}, "resources": {"r": {"url": "https://api.example.com/c", "into": "c", "keep": keep}}, "root": {"kind": "component", "name": "Text", "props": {"content": {"bind": "state.c"}}}}).to_string();
+    for ok in ["0s", "30s", "5m", "24h"] {
+        let r = compile(&doc(json!(ok)), &reg());
+        assert!(r.diagnostics.iter().all(|d| !d.is_error()), "{ok}: {:?}", r.diagnostics);
+    }
+    for bad in [json!("25h"), json!("5"), json!("1d"), json!(60), json!("m"), json!("-1s")] {
+        let r = compile(&doc(bad.clone()), &reg());
+        assert!(r.diagnostics.iter().any(|d| d.code == "UI3014" && d.message.contains("keep")), "{bad}: {:?}", r.diagnostics);
+    }
+}

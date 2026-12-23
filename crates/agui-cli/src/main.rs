@@ -2,6 +2,7 @@ use agui_compiler::{compile, compile_with, CompileOptions};
 use agui_registry::InMemory;
 use agui_types::Diagnostic;
 mod banner;
+mod data;
 mod mcp;
 mod pages;
 mod prompt;
@@ -43,13 +44,17 @@ registry check   is this manifest something agents can rely on? Errors: wrong ty
 In a project folder (made by agui init, with an agui.json):
 init    agui init [folder] [--template basic|base|tailwind|landing|server] [--yes]: a starter site that compiles at once. In a
         terminal it asks for the name and the template; --yes (or no terminal) takes basic. Templates: basic (pages, state,
-        API, styles), base (the least), tailwind (all of Tailwind, npm), landing (a product page), server (a Node backend
-        of your own for /api, npm)
+        API, styles), base (the least), tailwind (all of Tailwind, npm), landing (a product page), server (basic with the
+        data API: data/users.json at /api/users, saved by agui, no Node)
 dev     agui dev [--port <n>] [--host <address>]: build the document, serve the page at http://localhost:4400 (the next free port
         if that one is taken) and build and update the page again every time the document is saved. Errors show in the terminal
         and over the page. --port: this port or stop. --host 0.0.0.0: also open it to other devices on the network.
         --once: build once, no server.
 build   agui build (no document path): dist/ with index.html, the artifact and the runtime, ready for any static host
+start   agui start [--port <n>] [--host <address>]: serves the built site (dist/) and the data API, to run the app for real
+        with nothing else installed. Port: --port, else the PORT variable (then on every address), else 4400.
+data    data/<name>.json (a list of objects with an id) is an API at /api/<name> in agui dev and agui start: GET the list,
+        GET /api/<name>/<id>, POST adds (the id is given), PUT replaces, PATCH changes fields, DELETE removes; saved in the file.
 test    agui test: the document must compile with no errors and no warnings, and the runtime must build its first screen.
         Exit code 1 if not (for CI).
 ssr     agui ssr <artifact.json | -> [-o <out.html>] [--json]
@@ -88,7 +93,7 @@ const START: &str = "  Start here:
     cd my-app
     agui dev             open it at http://localhost:4400; it updates on every save
 
-  Other commands: agui check, agui test, agui build, agui ssr, agui registry check, agui mcp
+  Other commands: agui check, agui test, agui build, agui start, agui ssr, agui registry check, agui mcp
   Every command and option: agui --help";
 
 pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
@@ -124,6 +129,9 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     }
     if cmd == "dev" {
         return scaffold::dev(&args[1..]);
+    }
+    if cmd == "start" {
+        return scaffold::start(&args[1..]);
     }
     if cmd == "test" {
         return scaffold::test(&args[1..]);

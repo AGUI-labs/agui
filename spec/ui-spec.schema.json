@@ -107,6 +107,11 @@
           "auto": {
             "type": "boolean"
           },
+          "keep": {
+            "type": "string",
+            "pattern": "^[0-9]{1,6}[smh]$",
+            "description": "How long an answer stays fresh in the page's cache, like \"30s\", \"5m\" or \"1h\" (at most 24h). Default \"0s\": when the page opens again the last answer shows at once and is fetched again behind it."
+          },
           "mergeBy": {
             "type": "string",
             "description": "With into a list of rows: the rows' key field. The answer is merged by it with rows the user added, changed or removed while it loaded."

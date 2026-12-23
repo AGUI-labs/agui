@@ -1,6 +1,6 @@
 // Types of the globals the classic scripts share (for the type check only; nothing here is shipped as code).
 // host.js sets window.AguiWeb, impl-minimal.js and impl-solidui.js set the component sets; wasm_bindgen is the no-modules wasm glue.
-import type { Implementation, MountOptions } from "./index.d.ts";
+import type { Implementation, MountOptions, QueryCache } from "./index.d.ts";
 
 /** The runtime class from wasm, as far as the host uses it. */
 export interface AguiRuntimeLike {
@@ -21,6 +21,7 @@ export interface MountedApp {
 export interface AguiWebApi {
   mount(root: Element, artifact: object | string, implementation: Implementation, opts?: MountOptions): Promise<MountedApp>;
   mountWith(api: RuntimeApi, root: Element, artifact: object | string, implementation: Implementation, opts?: MountOptions): Promise<MountedApp>;
+  createQueryCache(): QueryCache;
 }
 
 declare global {

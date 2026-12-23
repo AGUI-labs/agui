@@ -499,7 +499,8 @@ fn every_template_inits_tests_and_builds() {
         assert!(std::fs::read_to_string(app.join("README.md")).unwrap().starts_with("# My Shop\n"), "{t}");
         assert!(app.join(".gitignore").is_file() && app.join("src/components").is_dir() && app.join("src/api").is_dir());
         let npm = app.join("package.json").is_file();
-        assert_eq!(npm, t == "tailwind" || t == "server", "{t}");
+        assert_eq!(npm, t == "tailwind", "{t}: only Tailwind needs Node");
+        assert_eq!(app.join("data/users.json").is_file(), t == "server", "{t}");
         if npm {
             assert!(std::fs::read_to_string(app.join("package.json")).unwrap().contains("\"name\": \"my-shop\""), "{t}");
         }
@@ -555,8 +556,10 @@ fn a_page_calls_its_own_server_and_dev_passes_it_on() {
             let _ = write!(c, "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{answer}", answer.len());
         }
     });
-    let cfg = std::fs::read_to_string(app.join("agui.json")).unwrap().replace("http://localhost:8787", &format!("http://127.0.0.1:{bport}"));
-    std::fs::write(app.join("agui.json"), cfg).unwrap();
+    // a backend of your own (any language) under /ext; /api/users is the data API (data/users.json)
+    let mut cfg: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(app.join("agui.json")).unwrap()).unwrap();
+    cfg["proxy"] = serde_json::json!({ "/ext": format!("http://127.0.0.1:{bport}") });
+    std::fs::write(app.join("agui.json"), cfg.to_string()).unwrap();
     let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args(["dev", "--port", &port.to_string()]).current_dir(&app).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
     let start = std::time::Instant::now();
@@ -566,13 +569,15 @@ fn a_page_calls_its_own_server_and_dev_passes_it_on() {
     let result = std::panic::catch_unwind(|| {
         let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
         let body = r#"{"name":"Ada"}"#;
-        write!(s, "POST /api/users?x=1 HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+        write!(s, "POST /ext/users?x=1 HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
         let mut out = String::new();
         s.read_to_string(&mut out).unwrap();
         assert!(out.starts_with("HTTP/1.1 201"), "{out}");
-        assert!(out.contains("POST /api/users?x=1 HTTP/1.1") && out.contains(r#"{\"name\":\"Ada\"}"#), "{out}");
-        // /apix is not under /api: a page address, not the server
-        assert!(get(port, "/apix").0.contains("200") && !get(port, "/apix").1.contains("\"line\""));
+        assert!(out.contains("POST /ext/users?x=1 HTTP/1.1") && out.contains(r#"{\"name\":\"Ada\"}"#), "{out}");
+        // /extx is not under /ext: a page address, not the server
+        assert!(get(port, "/extx").0.contains("200") && !get(port, "/extx").1.contains("\"line\""));
+        // the data API answers /api/users itself
+        assert!(get(port, "/api/users").1.contains("Grace Hopper"));
         // live reload: one open stream that sends the build state at once
         let mut ev = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
         write!(ev, "GET /__agui/events HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
@@ -586,6 +591,80 @@ fn a_page_calls_its_own_server_and_dev_passes_it_on() {
             got.push_str(&String::from_utf8_lossy(&b[..n]));
         }
         assert!(got.contains("text/event-stream") && got.contains("\"ok\":true"), "{got}");
+    });
+    let _ = child.kill();
+    let _ = child.wait();
+    if let Err(e) = result {
+        std::panic::resume_unwind(e);
+    }
+}
+
+/// Sends one request and returns (status line, body).
+fn call(port: u16, method: &str, path: &str, body: &str) -> (String, String) {
+    use std::io::Read;
+    let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    write!(s, "{method} {path} HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+    let mut buf = Vec::new();
+    s.read_to_end(&mut buf).unwrap();
+    let text = String::from_utf8_lossy(&buf).to_string();
+    let (head, body) = text.split_once("\r\n\r\n").unwrap_or((&text, ""));
+    (head.lines().next().unwrap_or("").to_string(), body.to_string())
+}
+
+#[test]
+fn the_data_api_saves_to_its_file_in_dev_and_start_serves_the_site_with_it() {
+    let d = tmp("data-api");
+    assert_eq!(agui_in(&d, &["init", "app", "--template", "server", "--yes"]).0, 0);
+    let app = d.join("app");
+    assert!(!app.join("package.json").exists() && !app.join("server").exists(), "the server template needs no Node");
+    let wait = |port: u16| {
+        let start = std::time::Instant::now();
+        while std::net::TcpStream::connect(("127.0.0.1", port)).is_err() && start.elapsed().as_secs() < 10 {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    };
+    // agui dev
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args(["dev", "--port", &port.to_string()]).current_dir(&app).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+    wait(port);
+    let result = std::panic::catch_unwind(|| {
+        let (code, body) = call(port, "POST", "/api/users", r#"{"name":"Linus","email":"linus@example.com"}"#);
+        assert!(code.contains("201") && body.contains("\"id\":4"), "{code} {body}");
+        assert!(call(port, "PATCH", "/api/users/4", r#"{"name":"Linus T"}"#).1.contains("Linus T"));
+        assert!(call(port, "GET", "/api/users/9", "").0.contains("404"));
+        assert!(call(port, "POST", "/api/users", "nope").0.contains("400"));
+        let saved = std::fs::read_to_string(app.join("data/users.json")).unwrap();
+        assert!(saved.contains("Linus T"), "{saved}");
+        assert!(call(port, "DELETE", "/api/users/4", "").0.contains("200"));
+        assert!(!std::fs::read_to_string(app.join("data/users.json")).unwrap().contains("Linus"));
+        // the developer tools come with agui dev
+        let (code, js) = get(port, "/__agui/devtools.js");
+        assert!(code.contains("200") && js.contains("export function attach"), "{code}");
+        assert!(get(port, "/").1.contains("/__agui/devtools.js"));
+    });
+    let _ = child.kill();
+    let _ = child.wait();
+    if let Err(e) = result {
+        std::panic::resume_unwind(e);
+    }
+    // agui start: needs a build, then serves the pages, the files and the data API
+    let (code, _, err) = agui_in(&app, &["start"]);
+    assert!(code != 0 && err.contains("agui build"), "{err}");
+    assert_eq!(agui_in(&app, &["build"]).0, 0);
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args(["start"]).env("PORT", port.to_string()).current_dir(&app).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+    wait(port);
+    let result = std::panic::catch_unwind(|| {
+        assert!(get(port, "/").1.contains("<div id=\"app\""));
+        assert!(get(port, "/users").0.contains("200") && get(port, "/agui/kit/agui-kit.js").0.contains("200"));
+        assert!(get(port, "/api/users").1.contains("Ada Lovelace"));
+        assert!(call(port, "POST", "/api/users", r#"{"name":"Grace"}"#).0.contains("201"));
+        for bad in ["/../agui.json", "/%2e%2e/agui.json", "/data/users.json", "/.gitignore", "/nope.png"] {
+            assert!(get(port, bad).0.contains("404"), "{bad}");
+        }
+        assert!(call(port, "POST", "/users", "{}").0.contains("405"));
+        // a built site has no developer tools
+        assert!(get(port, "/__agui/devtools.js").0.contains("404") && !get(port, "/").1.contains("devtools"));
     });
     let _ = child.kill();
     let _ = child.wait();

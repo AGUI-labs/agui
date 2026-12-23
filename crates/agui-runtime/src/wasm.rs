@@ -41,11 +41,20 @@ impl AguiRuntime {
         self.rt.mutation_result(mutation, id, ok, text);
         self.rt.take_ops()
     }
+    /// Who reads which state, as JSON text (developer tools' reactivity graph).
+    pub fn debug_reads(&self) -> String {
+        self.rt.debug_reads().to_string()
+    }
+    /// Sets state `name` from JSON text of its type (developer tools). Returns the ops to apply; an error says what is wrong.
+    pub fn set_state_json(&mut self, name: &str, json: &str) -> Result<Vec<u32>, JsError> {
+        self.rt.set_state_json(name, json).map_err(|e| JsError::new(&e))?;
+        Ok(self.rt.take_ops())
+    }
     /// The current value of state `name` as JSON text, or `null` when the document has no such state.
     pub fn state_json(&self, name: &str) -> String {
         self.rt.state_json(name).map(|v| v.to_string()).unwrap_or_else(|| "null".into())
     }
-    /// Things the host must do, as JSON: [["nav", "/x"], ["theme"], ["fetch", "name", "https://...", "3"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
+    /// Things the host must do, as JSON: [["nav", "/x"], ["theme"], ["fetch", "name", "https://...", "3", "1" when fresh (resource.refetch) else "0"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
     pub fn take_effects(&mut self) -> String {
         let v: Vec<Vec<String>> = self
             .rt
@@ -54,7 +63,7 @@ impl AguiRuntime {
             .map(|e| match e {
                 Effect::Navigate(t) => vec!["nav".to_string(), t],
                 Effect::ToggleTheme => vec!["theme".to_string()],
-                Effect::Fetch { resource, url, id } => vec!["fetch".to_string(), resource, url, id.to_string()],
+                Effect::Fetch { resource, url, id, fresh } => vec!["fetch".to_string(), resource, url, id.to_string(), if fresh { "1" } else { "0" }.to_string()],
                 Effect::Mutate { mutation, method, url, body, id } => vec!["mutate".to_string(), mutation, method, url, body, id.to_string()],
             })
             .collect();

@@ -1,6 +1,6 @@
 ---
 title: Templates and a server of your own
-description: agui init asks for the app's name and a template (basic, base, tailwind, landing, server). The server template adds a Node backend that the pages call at /api.
+description: agui init asks for the app's name and a template (basic, base, tailwind, landing, server). The server template adds a backend with no code: data/users.json is an API at /api/users, saved by agui.
 group: Tutorials
 order: 10.6
 ---
@@ -42,7 +42,7 @@ agui init my-shop --template server --yes  # --yes (or -y): never ask, even in a
 | `base` | A layout and one page with a counter; `src/components/`, `src/state/` and `src/api/` are empty | `agui dev` |
 | `tailwind` | `basic`, with the cards styled by Tailwind classes; `src/app.css`, `package.json` and a dev script | `npm install`, then `npm run dev` |
 | `landing` | A product page: Navbar, Hero, Features, Testimonials, Pricing, a call to action, Footer, and an About page | `agui dev` |
-| `server` | `basic`, with the users from your own backend: `server/index.mjs` (plain Node), `/api/users` in `src/api/users.json`, `package.json` | `npm run dev` |
+| `server` | `basic`, with the users from the data API: `data/users.json` is `/api/users` (read, add, change, remove, saved in the file), called by `src/api/users.json`. No Node | `agui dev` |
 
 Every template has `public/logo.png`, the notes and the AGUI skill for AI agents, and a `.gitignore`. Each one passes `agui test` as soon as it is made.
 
@@ -66,39 +66,44 @@ You write CSS in `src/app.css`:
 - A class that no page used before is in `src/styles.css` after the save. Until then `agui check` says UI2016; run `npm run css` to write it at once.
 - `npm run build` writes the CSS minified, then runs `agui build`.
 
-## server: a backend of your own
+## server: a backend with no code
 
 ```
-server/index.mjs     the backend: routes under /api, and dist/ for every other address
+data/users.json      the data: a list of objects with an id
 src/api/users.json   "url": "/api/users": the pages call it on the same site
-agui.json            "proxy": { "/api": "http://localhost:8787" }
-package.json         npm run dev, npm run build, npm start
+agui.json            "data": "data"
 ```
 
-`server/index.mjs` is plain Node, with no packages. Its routes are a table: a method and a path, and a function that returns a status and JSON.
+`agui` itself is the backend. Each file in `data/` is an API, and every change is saved back to the file:
 
-```js
-const routes = {
-  "GET /api/users": () => [200, users],
-  "POST /api/users": (body) => { /* check body.name, add the user */ return [201, user]; },
-};
-```
+| Request | Does |
+|---|---|
+| `GET /api/users` | the list |
+| `GET /api/users/3` | one item |
+| `POST /api/users` | adds the JSON object sent; agui gives the `id` and answers the new item (201) |
+| `PUT /api/users/3` | replaces the item (it keeps its id) |
+| `PATCH /api/users/3` | changes only the fields sent |
+| `DELETE /api/users/3` | removes it |
 
 The pages call it with a path on the same site, with no host:
 
 ```json
 "resources": { "users": { "url": "/api/users", "into": "users", "loading": "usersLoading", "error": "usersError" } },
-"mutations": { "addUser": { "method": "POST", "url": "/api/users", "body": { "name": "newName" }, "then": [{ "action": "resource.refetch", "resource": "users" }] } }
+"mutations": { "addUser": { "method": "POST", "url": "/api/users", "body": { "name": "newName", "email": "newEmail" }, "then": [{ "action": "resource.refetch", "resource": "users" }] } }
 ```
+
+For one item, put its id in the url from state: `"url": "/api/users/{editId}"` with `"method": "DELETE"`.
 
 How the same `/api/users` works everywhere:
 
-- **While you work**, `npm run dev` starts the server on port 8787 and `agui dev` on 4400. `agui dev` passes every address under `/api` to the server, with its method, body and headers, because `agui.json` says `"proxy": { "/api": "http://localhost:8787" }`. If the server is not running, the page gets a 502 that says how to start it.
-- **Online**, `npm run build` writes `dist/` and `npm start` runs the server alone: it answers `/api` and hosts `dist/` (every page address gets its `index.html`). Put it on any host that runs Node; `PORT` sets the port.
+- **While you work**, `agui dev` serves the pages and the data API together.
+- **Online**, `agui build` writes `dist/` and `agui start` serves `dist/` and the data API, with nothing else installed. `PORT` sets the port. Put it on any host that runs a program (a VPS, Render, Fly); a static host serves the pages but not the data API.
 
-A same-site path needs no `allowHosts`: it reaches no other server. `//host/...` (another host) and `http://...` are still error UI4004. To add an API: add the route in `server/index.mjs`, a file in `src/api/` that calls it, and a page that shows its state.
+To add an API: add `data/orders.json` (`[]` to start empty), a file in `src/api/` that calls `/api/orders`, and a page that shows its state.
 
-The data lives in memory, so it starts again when the server restarts. Swap the `users` array for a database when you need one.
+A same-site path needs no `allowHosts`. `//host/...` (another host) and `http://...` are still error UI4004.
+
+**A backend of your own**, in any language, still works: run it next to `agui dev` and add `"proxy": { "/ext": "http://localhost:8787" }` to `agui.json`. `agui dev` sends every address under `/ext` to it, with its method, body and headers. If it is not running, the page gets a 502 that says so.
 
 ## Live reload
 

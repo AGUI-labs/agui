@@ -54,9 +54,7 @@ const LANDING: &[(&str, &str)] = &[
 ];
 const SERVER: &[(&str, &str)] = &[
     file!("server", "agui.json"),
-    file!("server", "package.json"),
-    file!("server", "scripts/dev.mjs"),
-    file!("server", "server/index.mjs"),
+    file!("server", "data/users.json"),
     file!("server", "src/api/users.json"),
     file!("server", "src/pages/users.json"),
 ];
@@ -131,18 +129,17 @@ pub const TEMPLATES: [Template; 5] = [
     },
     Template {
         name: "server",
-        hint: "basic with a backend of your own: a Node server for /api and the built site (needs Node)",
+        hint: "basic with a backend: data/users.json is an API at /api/users, saved by agui itself (no Node)",
         layers: &[BASIC, SERVER],
         tree: &[
-            "server/index.mjs  your backend (plain Node): GET and POST /api/users, and dist/ when built",
-            "src/pages/        layout.json, index.json /, todos.json /todos, users.json /users (from your server), about.json /about",
-            "src/api/          users.json calls /api/users on your server",
+            "data/users.json   your data: agui serves it at /api/users (GET, POST, PUT, PATCH, DELETE) and saves every change",
+            "src/pages/        layout.json, index.json /, todos.json /todos, users.json /users (from the data API), about.json /about",
+            "src/api/          users.json calls /api/users",
             "src/components/   shared components (PageHeader); src/state/ global state (todos)",
             "src/styles.css    your CSS and classes",
-            "package.json      npm run dev (server and agui dev), npm run build, npm start",
             "public/           files served as they are (logo.png is /logo.png)",
         ],
-        run: "npm run dev",
+        run: "agui dev",
     },
 ];
 
@@ -186,13 +183,23 @@ npm run dev    # Tailwind writes src/styles.css from src/app.css on every save, 
 npm run build  # src/styles.css, then dist/\n\
 ```\n\n\
 Write your CSS and your own classes in `src/app.css`, never in `src/styles.css` (Tailwind writes it). Use any Tailwind class in a page's `class`: while `npm run dev` runs, a new class is added to `src/styles.css` when you save, and agui allows it.\n".to_string(),
-        "server" => "## Start (needs Node 18 or newer)\n\n\
+        "server" => "## Start (nothing else to install)\n\n\
 ```sh\n\
-npm run dev    # server/index.mjs on port 8787 and agui dev on http://localhost:4400; agui dev sends /api/... to the server\n\
-npm run build  # dist/\n\
-npm start      # the server alone: the API and dist/ on http://localhost:8787 (PORT=3000 npm start for another port)\n\
+agui dev       # http://localhost:4400: the pages, and the data API at /api/...\n\
+agui build     # dist/\n\
+agui start     # the app for real: dist/ and the data API on http://localhost:4400 (PORT=3000 agui start for another port)\n\
 ```\n\n\
-The pages call your server with addresses on the same site, like `\"url\": \"/api/users\"` in `src/api/users.json`: no host, so no `allowHosts`. While you work, `agui dev` passes every address under `/api` to the server (`\"proxy\"` in `agui.json`). Online, the server itself hosts `dist/` and the API, so the same addresses work. Add a route in `server/index.mjs` (`\"GET /api/things\"`), then a file in `src/api/` that calls it.\n".to_string(),
+## The data API\n\n\
+Each file in `data/` is a list of objects with an `id`, and agui serves it, with every change saved back to the file:\n\n\
+| Request | Does |\n\
+|---|---|\n\
+| `GET /api/users` | the list |\n\
+| `GET /api/users/3` | one item |\n\
+| `POST /api/users` | adds the JSON object sent; agui gives the `id` and answers the new item (201) |\n\
+| `PUT /api/users/3` | replaces the item (it keeps its id) |\n\
+| `PATCH /api/users/3` | changes only the fields sent |\n\
+| `DELETE /api/users/3` | removes it |\n\n\
+Add `data/orders.json` (`[]` to start empty) and `/api/orders` exists. The pages call it with addresses on the same site, like `\"url\": \"/api/users\"` in `src/api/users.json`: no host, so no `allowHosts`. A backend of your own in any language still works: put it in `\"proxy\"` in `agui.json` (`{ \"/api\": \"http://localhost:8787\" }`); a list in `data/` answers first.\n".to_string(),
         _ => "## Start\n\n\
 ```sh\n\
 agui dev       # http://localhost:4400: the page updates every time a file is saved\n\
@@ -234,7 +241,7 @@ fn agents(tpl: &Template) -> String {
     let extra = match tpl.name {
         "base" | "landing" => "\n## This project\n\nMade with the `".to_string() + tpl.name + "` template: `src/components/`, `src/state/` and `src/api/` are empty. The rules above say how to fill them; `agui init my-app` (the basic template) has a working example of each.\n",
         "tailwind" => "\n## This project: Tailwind\n\n- The CSS is written in `src/app.css`; Tailwind writes `src/styles.css` from it and from the classes the pages use. Never edit `src/styles.css`.\n- Any Tailwind class may be used in `class` (`bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`). After you add a class that no page used before, run `npm run css` (or keep `npm run dev` running), then `agui check`: until Tailwind has written the class, `agui check` says UI2016.\n".to_string(),
-        "server" => "\n## This project: a server of its own\n\n- `server/index.mjs` is the backend (plain Node, no packages): the routes are in `routes` (`\"GET /api/users\"`, `\"POST /api/users\"`), each returns `[status, JSON]`. The data lives in memory.\n- A page calls it with an address on the same site: `\"url\": \"/api/users\"` in a file of `src/api/` (no host, so no `allowHosts`). `agui dev` passes `/api/...` to the server (`\"proxy\"` in `agui.json`); `npm run dev` starts both.\n- A new API: add the route in `server/index.mjs`, then a file in `src/api/` with the `resources` / `mutations` that call it and the `state` they fill, then the page that shows it.\n".to_string(),
+        "server" => "\n## This project: the data API\n\n- `data/<name>.json` (a list of objects with an `id`) is served by agui at `/api/<name>`: `GET` the list, `GET /api/<name>/<id>` one item, `POST` adds (agui gives the id, answers the item), `PUT` replaces, `PATCH` changes some fields, `DELETE` removes. Every change is saved in the file. No server code.\n- A page calls it with an address on the same site: `\"url\": \"/api/users\"` in a file of `src/api/` (no host, so no `allowHosts`). `agui dev` and `agui start` both answer it.\n- A new list: add `data/<name>.json` (`[]` or a few sample items), then a file in `src/api/` with the `resources` / `mutations` that call it and the `state` they fill, then the page that shows it. A request for one item takes its id from state with a placeholder: `\"url\": \"/api/users/{editId}\"` (method `PATCH`, `PUT` or `DELETE`).\n".to_string(),
         _ => String::new(),
     };
     s.push_str(&extra);
@@ -704,6 +711,11 @@ pub fn dev(args: &[String]) -> Result<ExitCode, String> {
     } else if host.is_loopback() {
         eprintln!("  Network:  use --host 0.0.0.0 to open it to other devices");
     }
+    let lists = crate::data::lists(Path::new("."));
+    if p.pages && !lists.is_empty() {
+        let at: Vec<String> = lists.iter().map(|n| format!("{}/{n}", crate::data::PREFIX)).collect();
+        eprintln!("  Data API: {} (from {}/, saved on every change)", at.join(", "), crate::data::dir(Path::new(".")).strip_prefix(".").unwrap_or(Path::new("data")).display());
+    }
     // a registry that is a local file is watched too: a new component or prop shows at once
     let files = || -> Vec<String> {
         if p.pages {
@@ -733,6 +745,43 @@ pub fn dev(args: &[String]) -> Result<ExitCode, String> {
             rebuild(&state);
         }
     }
+}
+
+/// `agui start`: serves the built site (dist/) and the data API, for running the app for real (no Node, no other server).
+/// The port is --port, else the PORT variable (then it listens on every address, as hosts like Render and Fly expect), else 4400.
+pub fn start(args: &[String]) -> Result<ExitCode, String> {
+    let p = config()?;
+    if !p.pages {
+        return Err("agui start serves a site with pages (src/pages/): this project has one screen. Host dist/ on any static server instead".into());
+    }
+    let out = p.out_dir();
+    if !out.join("index.html").is_file() {
+        return Err(format!("no site in {}/ yet: run agui build first", out.display()));
+    }
+    let env_port = std::env::var("PORT").ok().filter(|v| !v.is_empty());
+    let port = match crate::flag(args, "--port").or(env_port.clone()) {
+        Some(v) => Some(v.parse::<u16>().ok().filter(|n| *n > 0).ok_or(format!("the port needs a number from 1 to 65535, not {v:?}"))?),
+        None => None,
+    };
+    let host: std::net::IpAddr = match crate::flag(args, "--host") {
+        Some(h) if h == "localhost" => std::net::Ipv4Addr::LOCALHOST.into(),
+        Some(h) => h.parse().map_err(|_| format!("--host needs an IP address such as 127.0.0.1 or 0.0.0.0, not {h:?}"))?,
+        None if env_port.is_some() => std::net::Ipv4Addr::UNSPECIFIED.into(),
+        None => std::net::Ipv4Addr::LOCALHOST.into(),
+    };
+    let (listener, port) = web::listen(host, port)?;
+    let shown = if host.is_unspecified() { "localhost".to_string() } else { web::shown_host(host) };
+    crate::banner::print();
+    eprintln!("  {}", crate::banner::purple("App server"));
+    eprintln!("  Local:    http://{shown}:{port}/   (the site in {}/)", out.display());
+    let lists = crate::data::lists(Path::new("."));
+    if !lists.is_empty() {
+        let at: Vec<String> = lists.iter().map(|n| format!("{}/{n}", crate::data::PREFIX)).collect();
+        eprintln!("  Data API: {} (saved on every change)", at.join(", "));
+    }
+    eprintln!("\n  Ctrl-C to stop\n");
+    web::start(listener, std::path::PathBuf::from("."), out);
+    Ok(ExitCode::SUCCESS)
 }
 
 /// `agui build` in a project folder: the site in the artifact's folder (dist/ by default), ready for any static host.

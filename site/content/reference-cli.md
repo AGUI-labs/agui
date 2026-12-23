@@ -46,7 +46,9 @@ The exit code is 1 when there are errors, 0 otherwise.
 
 **Shared files.** Every component in `src/components/*.json` (`{"components": {...}}`) is added to every page. A state in `src/state/*.json` (`{"state": {...}}`) is added to a page that uses it, and is global: `agui dev` and `agui build` keep its value while the person moves between pages (`routes.json` lists it under `sharedState`). A file in `src/api/` (`state`, `resources`, `mutations`) is added whole to a page that uses one of its states, resources or mutations, so a page that uses none of it sends no request. What a page (or the layout) defines itself wins. UI3009 and UI3010 are not reported for a shared state on a page, and any other diagnostic about a shared part ends with `(in src/api/users.json)`. Links in shared files are checked too (UI4010).
 
-**A server of your own.** A resource or mutation `url` may be a path on the same site, like `/api/users` (no host, so no `allowHosts`). In `agui dev`, `agui.json` `"proxy": { "/api": "http://localhost:8787" }` sends every address under `/api` (method, body, `content-type`, `accept`, `authorization` and `cookie`) to that server and passes its answer back; a server that does not answer is a 502 that says how to start it. Online, the server that hosts `dist/` answers `/api` itself.
+**The data API (a backend with no code).** Each file `data/<name>.json`, a list of objects with an `id`, is an API at `/api/<name>` in `agui dev` and `agui start`: `GET /api/<name>` the list, `GET /api/<name>/<id>` one item, `POST` adds the JSON object sent (agui gives the `id`, answers 201 and the item), `PUT` replaces an item (it keeps its id), `PATCH` changes only the fields sent, `DELETE` removes it. Every change is written back to the file. A body must be one JSON object, at most 1 MB. The folder is `agui.json` `"data"`, else `data`. Only lists whose file exists are served: add `data/orders.json` (`[]`) and `/api/orders` exists. The `server` template uses it.
+
+**A server of your own.** A resource or mutation `url` may be a path on the same site, like `/api/users` (no host, so no `allowHosts`). In `agui dev`, `agui.json` `"proxy": { "/ext": "http://localhost:8787" }` sends every address under `/ext` (method, body, `content-type`, `accept`, `authorization` and `cookie`) to that server, in any language, and passes its answer back; a server that does not answer is a 502 that says so. A list in `data/` answers first. Online, the server that hosts `dist/` answers those addresses itself.
 
 **Live reload.** The page `agui dev` serves keeps one Server-Sent Events stream open (`/__agui/events`); the server sends the build state on it after every build. `/__agui/status` gives the same state once, as JSON.
 
@@ -54,8 +56,9 @@ The exit code is 1 when there are errors, 0 otherwise.
 
 | Mode | Command | What it does |
 |---|---|---|
-| Dev | `agui dev` | Builds every page (or the one document) to `dist/`, starts a local server at `http://localhost:4400` that shows the site at every page's address, and builds again each time a page, the layout, a shared file, `src/styles.css` (or a local registry file) is saved or a page is added. The open page updates by itself. Errors show in the terminal and over the page, which keeps the last version that worked |
+| Dev | `agui dev` | Builds every page (or the one document) to `dist/`, starts a local server at `http://localhost:4400` that shows the site at every page's address, and builds again each time a page, the layout, a shared file, `src/styles.css` (or a local registry file) is saved or a page is added. The open page updates by itself. Errors show in the terminal and in the developer tools, and the page keeps the last version that worked. The page also has the developer tools (the AGUI button at the bottom left): see [Developer tools](#developer-tools) |
 | Test | `agui test` | The layout and every page (or the one document) must compile with no errors **and no warnings**, every link must reach a page, and the runtime must build its first screen (with the Native kit it is also rendered to HTML; a new project uses solidUI, which is run but not rendered here). Exit code 1 if not, for CI |
+| Start | `agui start [--port <n>] [--host <address>]` | Runs the app for real with nothing else installed: serves the built site (`dist/`, run `agui build` first) and the data API. Every page address gets its `index.html`. The port is `--port`, else the `PORT` variable (then it listens on every address, as hosts like Render and Fly expect), else 4400 |
 | Build | `agui build` | Writes the site to `dist/`: an `index.html` for every page (`about/index.html`, so `/about` works on any static host), `routes.json`, `styles.css`, the files of `public/`, the stripped artifacts in `pages/` and `agui/` (the runtime, its wasm, the solidUI components and the Native kit's styles). It ships no font files: pages use the computer's own fonts until you set one (see [Fonts](tutorial-pages.md#fonts)). Any static host can serve it |
 | MCP | `agui mcp` | AGUI as an MCP server on stdio, for Claude Code, Cursor, Gemini CLI and other MCP clients: `agui_language`, `agui_components`, `agui_component`, `agui_check`. Uses the registry of the nearest `agui.json` (solidUI outside a project). `agui init` writes the configs that start it |
 
@@ -101,3 +104,17 @@ The dev server answers only the page, the artifact, the runtime files and `/__ag
 ## Next
 
 [Get started](getting-started.md) uses the commands step by step. [Error codes](reference-diagnostics.md) explains what they print.
+
+## Developer tools
+
+A page in `agui dev` has a toolbar at the bottom left ([the guide](tutorial-devtools.md) walks through it with pictures). Each icon opens its tool in a window over the page; the button at the window's top right makes it fill the screen. A built site (`agui build`, `agui start`) has none of it.
+
+| Tool | Shows |
+|---|---|
+| Errors | The compiler's messages when a save has errors. It opens by itself and closes when the save is good again; the page keeps its last good version. |
+| Server calls | Every resource and mutation, newest first: the method and URL, ok or failed, the time. Click one for its request body and its answer. A page that opened again shows "cache": the answer came from the cache. With nothing selected, the cache: each URL, how old its answer is, and a button to empty it. |
+| Reactivity graph | Three columns: what writes a state (an event like `Input.change`, a resource, a mutation), the states with their values, and what reads them (a component's prop, a text, a `visible` condition, a list). Lines join them. Click a state to light its lines, see who writes and reads it, and change its value (JSON of its type: `"Ada"`, `3`, `true`, a list; another type is refused with the reason). Type in the filter to narrow it. |
+| Components | The tree the page drew, components by name with their label or text, and the elements a Box became. Open and close rows; hover one to see it on the page; click it for its props. The filter finds a component, a prop or a text. |
+| Events | What the person did: the component, the event (`press`, `change`...) and its payload. |
+
+The red badge on Errors and the orange one on Server calls (a request on its way) show without opening anything. The toolbar remembers which tool was open for the next reload.

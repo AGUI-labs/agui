@@ -36,6 +36,7 @@ A document cannot run code, so it cannot call `fetch`. It declares a **resource*
 | `error` | A string state that stays empty, or holds a message when the request or the conversion fails. |
 | `auto` | Default `true`: fetch when the UI appears. `false` waits for `resource.refetch`. |
 | `mergeBy` | With `into` a list of rows: the rows' key field (`"id"`). The answer is merged with what the user did while it loaded, instead of replacing it. See below. |
+| `keep` | How long an answer stays fresh in the cache: `"30s"`, `"5m"`, `"1h"` (at most `"24h"`). Default `"0s"`. See [The cache](#the-cache). |
 
 ## Show one answer in several states
 
@@ -154,6 +155,23 @@ The button: `"on": { "press": [ { "action": "mutation.run", "mutation": "signIn"
 ## Next
 
 [Safety](safety.md) explains which servers a document may talk to and how you control that. [Components: use and create](tutorial-components.md) shows how to add your own.
+
+## The cache
+
+Answers are kept by their URL while the person uses the site, the way TanStack Query does it. You write nothing for it:
+
+- **A page opened again shows its data at once**, with no loading. If the answer is older than `keep`, it is fetched again behind it and the page updates when the new answer comes. Within `keep`, nothing is fetched.
+- **Two resources with the same URL at the same time** share one request.
+- **`resource.refetch`** (a Reload button) always asks the server.
+- **After a mutation succeeds**, every answer under its path is old: `POST /api/users` or `DELETE /api/users/3` makes `/api/users` and `/api/users/3` old, and those on screen are fetched again, once, even if the mutation's `then` also refetches.
+- **When the tab comes back into view** or the network comes back, old answers on screen are fetched again.
+- An answer nobody used for 5 minutes is dropped.
+
+```json
+"resources": { "users": { "url": "/api/users", "into": "users", "loading": "usersLoading", "keep": "60s" } }
+```
+
+`"keep": "60s"`: going back to the users page within a minute sends no request. Leave it out (`"0s"`) for data that changes often. A site made with `agui init` shares one cache across its pages. In your own app, pass the same `queryCache: createQueryCache()` (from `@agui/web`) to every `mount`; without it each mount has its own.
 
 ## Keep what the user does while a list loads
 

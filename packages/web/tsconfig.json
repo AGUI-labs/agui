@@ -12,5 +12,5 @@
     "types": [],
     "skipLibCheck": true
   },
-  "files": ["globals.d.ts", "index.mjs", "src/attrs.js", "src/mapping.js", "src/host.js", "src/impl-minimal.js", "src/impl-solidui.js"]
+  "files": ["globals.d.ts", "index.mjs", "src/attrs.js", "src/mapping.js", "src/host.js", "src/impl-minimal.js", "src/impl-solidui.js", "src/devtools.js"]
 }

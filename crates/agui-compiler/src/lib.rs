@@ -2277,7 +2277,7 @@ impl<'a> Ctx<'a> {
             return;
         };
         let mutation = self.owner == "Mutation";
-        self.check_fields(obj, &rp, if mutation { &["method", "url", "body", "into", "path", "fields", "loading", "error", "then"] } else { &["url", "into", "path", "fields", "loading", "error", "auto", "mergeBy"] });
+        self.check_fields(obj, &rp, if mutation { &["method", "url", "body", "into", "path", "fields", "loading", "error", "then"] } else { &["url", "into", "path", "fields", "loading", "error", "auto", "mergeBy", "keep"] });
         match obj.get("url").and_then(|u| u.as_str()) {
             None => self.err_hint("UI3014", format!("{owner} '{name}' needs a 'url' (string)"), format!("{rp}/url"), json!({"fix": "\"url\": \"https://...\""})),
             Some(u) if !u.starts_with("https://") && !same_site(u) => self.err_hint("UI4004", format!("{owner} '{name}' url must start with https:// (another server) or / (this site, like /api/users)"), format!("{rp}/url"), json!({"allowedSchemes": ["https:", "/same-site"]})),
@@ -2309,6 +2309,13 @@ impl<'a> Ctx<'a> {
                     _ if self.state_types.contains_key(t) => self.err_hint("UI3014", format!("{owner} '{name}': mergeBy needs '{t}' to be a list of rows (items with fields)"), format!("{rp}/mergeBy"), json!({"note": "a list of plain values or a single value is simply replaced"})),
                     _ => {}
                 },
+            }
+        }
+        // how long an answer stays fresh in the page's cache: "30s", "5m", "1h" (default "0s": shown at once from the cache
+        // when the page opens again, and fetched again behind it)
+        if let Some(k) = obj.get("keep") {
+            if !k.as_str().is_some_and(keep_ok) {
+                self.err_hint("UI3014", format!("{owner} '{name}' keep must be a time like \"30s\", \"5m\" or \"1h\" (at most 24h)"), format!("{rp}/keep"), json!({"example": "60s"}));
             }
         }
         if let Some(a) = obj.get("auto") {
@@ -2849,6 +2856,18 @@ fn expand_template(template: &Value, comp: &Component, inst: &Map<String, Value>
         }
     }
     out
+}
+
+/// A resource's `keep`: a whole number and s, m or h, at most a day.
+fn keep_ok(s: &str) -> bool {
+    let (n, unit) = s.split_at(s.len().saturating_sub(1));
+    let secs = match unit {
+        "s" => 1,
+        "m" => 60,
+        "h" => 3600,
+        _ => return false,
+    };
+    !n.is_empty() && n.len() <= 6 && n.bytes().all(|b| b.is_ascii_digit()) && n.parse::<u64>().is_ok_and(|v| v * secs <= 86_400)
 }
 
 fn url_ok(s: &str) -> bool {

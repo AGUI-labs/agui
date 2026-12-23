@@ -5,6 +5,10 @@ export class AguiRuntime {
     free(): void;
     [Symbol.dispose](): void;
     /**
+     * Who reads which state, as JSON text (developer tools' reactivity graph).
+     */
+    debug_reads(): string;
+    /**
      * Run the handler of `event` on `node` and return the ops for what changed.
      */
     dispatch(node: number, event: string, payload_json: string): Uint32Array;
@@ -22,11 +26,15 @@ export class AguiRuntime {
      */
     resource_result(resource: string, id: number, ok: boolean, body: string): Uint32Array;
     /**
+     * Sets state `name` from JSON text of its type (developer tools). Returns the ops to apply; an error says what is wrong.
+     */
+    set_state_json(name: string, json: string): Uint32Array;
+    /**
      * The current value of state `name` as JSON text, or `null` when the document has no such state.
      */
     state_json(name: string): string;
     /**
-     * Things the host must do, as JSON: [["nav", "/x"], ["theme"], ["fetch", "name", "https://...", "3"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
+     * Things the host must do, as JSON: [["nav", "/x"], ["theme"], ["fetch", "name", "https://...", "3", "1" when fresh (resource.refetch) else "0"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
      */
     take_effects(): string;
     /**
@@ -81,11 +89,13 @@ export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_aguiruntime_free: (a: number, b: number) => void;
     readonly __wbg_layoutsession_free: (a: number, b: number) => void;
+    readonly aguiruntime_debug_reads: (a: number, b: number) => void;
     readonly aguiruntime_dispatch: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly aguiruntime_mount: (a: number, b: number) => void;
     readonly aguiruntime_mutation_result: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly aguiruntime_new: (a: number, b: number, c: number) => void;
     readonly aguiruntime_resource_result: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+    readonly aguiruntime_set_state_json: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly aguiruntime_state_json: (a: number, b: number, c: number, d: number) => void;
     readonly aguiruntime_take_effects: (a: number, b: number) => void;
     readonly aguiruntime_take_reused: (a: number, b: number) => void;
@@ -103,9 +113,9 @@ export interface InitOutput {
     readonly layoutsession_set_viewport: (a: number, b: number, c: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
-    readonly __wbindgen_export: (a: number, b: number) => number;
-    readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
-    readonly __wbindgen_export3: (a: number, b: number, c: number) => void;
+    readonly __wbindgen_export: (a: number, b: number, c: number) => void;
+    readonly __wbindgen_export2: (a: number, b: number) => number;
+    readonly __wbindgen_export3: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_export4: (a: number) => void;
     readonly __wbindgen_start: () => void;
 }

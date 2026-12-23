@@ -292,7 +292,9 @@ pub enum Effect {
     /// Switch the page between the dark and the light theme (theme.toggle); the host keeps the choice.
     ToggleTheme,
     /// GET `url`, then call `resource_result(resource, id, ok, body)`. A newer request for the same resource makes older answers stale.
-    Fetch { resource: String, url: String, id: u32 },
+    /// `fresh` is true when the document asked for new data (`resource.refetch`): a host with a cache goes to the network. When
+    /// it is false (the page opened), a host may answer from its cache first; it may answer the same `id` again with newer data.
+    Fetch { resource: String, url: String, id: u32, fresh: bool },
     /// Send `method` `url` with the JSON text `body`, then call `mutation_result(mutation, id, ok, text)`. Only one request per mutation is in flight.
     Mutate { mutation: String, method: String, url: String, body: String, id: u32 },
 }
@@ -1057,7 +1059,7 @@ impl Runtime {
         // auto resources start before the first render, so the first frame already shows loading = true
         for r in 0..self.res.len() {
             if self.res[r].auto {
-                self.start(r);
+                self.start(r, false);
             }
         }
         for r in self.roots.clone() {
@@ -1152,7 +1154,7 @@ impl Runtime {
         }
     }
 
-    fn start(&mut self, r: usize) {
+    fn start(&mut self, r: usize, fresh: bool) {
         self.res[r].req += 1;
         if self.res[r].merge_by.is_some() && self.res[r].snapshot.is_none() {
             let into = self.res[r].targets[0].0;
@@ -1176,7 +1178,7 @@ impl Runtime {
             })
             .collect();
         let (resource, id) = (self.res[r].name.clone(), self.res[r].req);
-        self.effects.push(Effect::Fetch { resource, url, id });
+        self.effects.push(Effect::Fetch { resource, url, id, fresh });
     }
 
     /// Starts a mutation unless one is already in flight (a double click sends one request).
@@ -1432,7 +1434,7 @@ impl Runtime {
             }
             Action::Refetch(name) => {
                 if let Some(r) = self.res.iter().position(|r| &r.name == name) {
-                    self.start(r);
+                    self.start(r, true);
                 }
             }
             Action::Append { target, value } => {
@@ -1580,6 +1582,46 @@ impl Runtime {
     /// The current value of a state as JSON (a host reads it, for example to keep a shared state when it shows another page).
     pub fn state_json(&self, name: &str) -> Option<Value> {
         self.state_value(name).map(|v| v.to_json())
+    }
+    /// Who reads which state, for the developer tools' reactivity graph: one entry per live reactive site and state it depends
+    /// on: the state's name, the live node, the artifact node it was made from, what it drives (a prop's name, "text",
+    /// "visible" or "each") and whether the node is on screen.
+    pub fn debug_reads(&self) -> Value {
+        let names: Vec<&String> = self.art.state.keys().collect();
+        let mut out = vec![];
+        for (sid, site) in self.sites.iter().enumerate() {
+            if site.dead || !self.nodes.get(site.node).is_some_and(|n| n.alive) {
+                continue;
+            }
+            let what = match site.kind {
+                SiteKind::Prop(k) => self.stat[site.src].prop_names.get(k).cloned().unwrap_or_default(),
+                SiteKind::Text => "text".into(),
+                SiteKind::Visible => "visible".into(),
+                SiteKind::Each => "each".into(),
+            };
+            for &d in &self.stat[site.src].protos[site.pi].deps {
+                out.push(serde_json::json!({ "state": names.get(d), "node": site.node, "src": site.src, "what": what, "shown": self.nodes[site.node].mounted, "site": sid }));
+            }
+        }
+        Value::Array(out)
+    }
+    /// Sets a state from outside the document (the developer tools): the value must be of the state's type, as for a resource
+    /// answer (an object is fitted to its fields). What shows the state updates; take the ops after.
+    pub fn set_state_json(&mut self, name: &str, json: &str) -> Result<(), String> {
+        let i = self.art.state.keys().position(|k| k == name).ok_or_else(|| format!("there is no state '{name}'"))?;
+        let v: Value = serde_json::from_str(json).map_err(|e| format!("not JSON: {e}"))?;
+        let val = if self.state_ty[i] == "object" {
+            let fields = self.art.state.values().nth(i).and_then(|d| d.get("fields")).cloned().unwrap_or(Value::Null);
+            match &v {
+                Value::Object(_) => Val::Json(coerce_shape(&serde_json::json!({ "type": "object", "fields": fields }), &v).to_string()),
+                other => return Err(format!("'{name}' is an object, not {}", kind_of(other))),
+            }
+        } else {
+            self.extract_one(i, &[], &v).map_err(|e| e.replace(" in the response", ""))?
+        };
+        self.write(i, val);
+        self.flush();
+        Ok(())
     }
 }
 

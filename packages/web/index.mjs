@@ -25,4 +25,6 @@ export function mount(root, artifact, implementation, opts = {}) {
   started ??= api.init(opts.wasm); // wasm is fetched and compiled once per page
   return started.then(() => globalThis.AguiWeb.mountWith({ init: async () => {}, AguiRuntime }, root, artifact, implementation, opts));
 }
+/** A cache of resource answers to share between mounts (pass it as opts.queryCache): pages opened again show their data at once. */
+export const createQueryCache = () => globalThis.AguiWeb.createQueryCache();
 export { coerce, payloadFor, planFor, plansFor, resolveExport } from "./src/mapping.js";

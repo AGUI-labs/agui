@@ -76,7 +76,7 @@ html[data-theme=dark],html[data-theme=dark] body{{background:#0e0a0c}}
 <body>
 <div id="app"></div>
 <script type="module">
-import {{ mount, minimalUi }} from "{base}agui/index.mjs";
+import {{ mount, minimalUi, createQueryCache }} from "{base}agui/index.mjs";
 const root = document.getElementById("app");
 let app;
 const css = (href) => document.querySelector(`link[href="${{href}}"]`) ? Promise.resolve() : new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.onload = l.onerror = ok; document.head.append(l); }});
@@ -94,6 +94,8 @@ function userCss() {{
 // the page for an address: "/about/" and "/about/index.html" are "/about"
 const routeOf = (p) => {{ p = p.replace(/\/index\.html$/, "/"); return p.length > 1 ? p.replace(/\/+$/, "") : p; }};
 let routes = {{}}, SHARED = [], kept = {{}};
+// resource answers by URL for the whole visit: a page opened again shows its data at once (and fetches again behind it)
+const queryCache = createQueryCache();
 async function artifactUrl() {{
   if (!MULTI) return "./{artifact}";
   const site = await (await fetch("/routes.json", {{ cache: "no-store" }})).json();
@@ -133,7 +135,7 @@ async function show() {{
   await userCss();
   app?.dispose(); app = undefined; root.replaceChildren();
   if (!kit) {{ root.textContent = `This page has components for the registries solidui and minimal-ui; the document uses "${{reg}}". Mount the artifact in your own app with that registry's components (see packages/web in the AGUI repository).`; return true; }}
-  app = await mount(root, artifact, kit, {{ onNavigate: go }});
+  app = await mount(root, artifact, kit, {{ onNavigate: go, queryCache }});
   return true;
 }}
 await show();
@@ -145,27 +147,27 @@ await show();
     )
 }
 
-const DEV_SCRIPT: &str = r#"// agui dev: ask the server for news; on a new good build show it again, on errors show them over the page
-const box = document.createElement("pre");
-box.id = "agui-errors";
-box.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;max-height:60vh;overflow:auto;margin:0;padding:14px 16px;border-radius:10px;background:#2b0b0b;color:#ffd7d7;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:99999";
-box.hidden = true;
-document.body.append(box);
+const DEV_SCRIPT: &str = r#"// agui dev: the developer tools (state, components, network, events, errors: the AGUI button at the bottom left), and live
+// reload: ask the server for news; on a new good build show it again, on errors show them in the tools' Errors tab
+const tools = (await import("/__agui/devtools.js")).attach({ getApp: () => app });
 // live reload: one open connection (Server-Sent Events); the dev server sends the build state when a file changes
 let seen = -1, down = false;
 const events = new EventSource("/__agui/events");
 events.onmessage = async (e) => {
   const s = JSON.parse(e.data);
-  if (down) { down = false; box.hidden = true; }
+  if (down) { down = false; tools.errors(null); }
   if (s.version === seen) return;
   const first = seen === -1; seen = s.version;
-  if (s.ok) { box.hidden = true; if (!first) { await show(); console.info("[agui] updated"); } }
-  else { box.textContent = "agui: the document has errors, so the page shows the last good version.\n\n" + s.report; box.hidden = false; }
+  if (s.ok) { tools.errors(null); if (!first) { await show(); console.info("[agui] updated"); } }
+  else tools.errors("agui: the document has errors, so the page shows the last good version.\n\n" + s.report);
 };
 events.onerror = () => {
-  if (!down && events.readyState !== EventSource.OPEN) { down = true; box.textContent = "agui: the dev server stopped. Run agui dev again: this page reconnects by itself."; box.hidden = false; }
+  if (!down && events.readyState !== EventSource.OPEN) { down = true; tools.errors("agui: the dev server stopped. Run agui dev again: this page reconnects by itself."); }
 };
 "#;
+
+/// The developer tools' script, served by `agui dev` only (a built site never has it).
+const DEVTOOLS: &[u8] = include_bytes!("../../../packages/web/src/devtools.js");
 
 /// What the dev server knows about the latest build. `version` goes up after every build, good or bad.
 #[derive(Default)]
@@ -244,6 +246,13 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
         }
         s.flush()
     };
+    // the data API: data/users.json is /api/users (GET, POST, PUT, PATCH, DELETE), saved to the file; the same in agui start
+    if artifact_name == ROUTES && path.starts_with(crate::data::PREFIX) && crate::data::serves(std::path::Path::new("."), path) {
+        let body = read_body(&mut s, &buf, &head)?;
+        if let Some((code, bytes)) = crate::data::handle(std::path::Path::new("."), method, path, &body) {
+            return send(&mut s, code, "application/json", &bytes);
+        }
+    }
     // agui.json "proxy": {"/api": "http://localhost:8787"}: the project's own server answers these addresses, so a page calls
     // "/api/users" in agui dev the same way it does when that server hosts the built site
     if artifact_name == ROUTES {
@@ -278,9 +287,12 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
     if path == "/__agui/events" {
         return events(s, state);
     }
+    if path == "/__agui/devtools.js" {
+        return send(&mut s, "200 OK", "text/javascript; charset=utf-8", DEVTOOLS);
+    }
     if path == "/__agui/status" {
         let st = state.lock().unwrap();
-        let body = serde_json::json!({ "version": st.version, "ok": st.ok, "report": st.report }).to_string();
+        let body = serde_json::json!({ "version": st.version, "ok": st.ok, "report": st.report, "agui": env!("CARGO_PKG_VERSION") }).to_string();
         return send(&mut s, "200 OK", "application/json", body.as_bytes());
     }
     if path.strip_prefix('/') == Some(artifact_name) {
@@ -308,6 +320,64 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
         return send(&mut s, "200 OK", "text/html; charset=utf-8", page.as_bytes());
     }
     send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"not found")
+}
+
+/// `agui start`: the built site (the out folder) and the data API, for running the app for real. One thread per connection.
+pub fn start(listener: TcpListener, project: std::path::PathBuf, out: std::path::PathBuf) {
+    for stream in listener.incoming().flatten() {
+        let (project, out) = (project.clone(), out.clone());
+        std::thread::spawn(move || {
+            let _ = answer_start(stream, &project, &out);
+        });
+    }
+}
+
+fn answer_start(mut s: TcpStream, project: &std::path::Path, out: &std::path::Path) -> std::io::Result<()> {
+    s.set_read_timeout(Some(Duration::from_secs(10)))?;
+    let mut buf = Vec::new();
+    let mut chunk = [0u8; 2048];
+    while !buf.windows(4).any(|w| w == b"\r\n\r\n") && buf.len() < 16 * 1024 {
+        let n = s.read(&mut chunk)?;
+        if n == 0 {
+            break;
+        }
+        buf.extend_from_slice(&chunk[..n]);
+    }
+    let head = String::from_utf8_lossy(&buf).to_string();
+    let mut parts = head.lines().next().unwrap_or("").split_whitespace();
+    let (method, target) = (parts.next().unwrap_or("").to_string(), parts.next().unwrap_or("/").to_string());
+    let path = target.split(['?', '#']).next().unwrap_or("/").to_string();
+    let send = |s: &mut TcpStream, code: &str, ctype: &str, body: &[u8], cache: &str| -> std::io::Result<()> {
+        write!(s, "HTTP/1.1 {code}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: {cache}\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n", body.len())?;
+        if method != "HEAD" {
+            s.write_all(body)?;
+        }
+        s.flush()
+    };
+    if path.starts_with(crate::data::PREFIX) && crate::data::serves(project, &path) {
+        let body = read_body(&mut s, &buf, &head)?;
+        if let Some((code, bytes)) = crate::data::handle(project, &method, &path, &body) {
+            return send(&mut s, code, "application/json", &bytes, "no-store");
+        }
+    }
+    if method != "GET" && method != "HEAD" {
+        return send(&mut s, "405 Method Not Allowed", "text/plain; charset=utf-8", b"only GET and HEAD", "no-store");
+    }
+    // a file of the site; an address without an extension is a page: <route>/index.html, else index.html (the page script
+    // shows "not found" for a route it does not know)
+    let last = path.rsplit('/').next().unwrap_or("");
+    if last.contains('.') {
+        return match public_file(out, &path) {
+            Some(bytes) => send(&mut s, "200 OK", content_type(&path), &bytes, "no-cache"),
+            None => send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"not found", "no-store"),
+        };
+    }
+    let route = path.trim_end_matches('/');
+    let page = if route.is_empty() { None } else { public_file(out, &format!("{route}/index.html")) };
+    match page.or_else(|| std::fs::read(out.join("index.html")).ok()) {
+        Some(html) => send(&mut s, "200 OK", "text/html; charset=utf-8", &html, "no-cache"),
+        None => send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"no site built: run agui build", "no-store"),
+    }
 }
 
 /// Live reload: a Server-Sent Events stream that sends the build state now and after every build (a comment every 15 s keeps
@@ -398,7 +468,7 @@ fn forward(method: &str, url: &str, head: &str, body: &[u8]) -> (String, String,
         Ok(r) => r,
         Err(ureq::Error::Status(_, r)) => r,
         Err(e) => {
-            let msg = format!("the server for this address does not answer ({url}): {e}. Start it next to agui dev (in a project from the server template: npm run dev)");
+            let msg = format!("the server for this address does not answer ({url}): {e}. Start it next to agui dev, or serve the data from data/<name>.json with no server (see agui --help, data)");
             return ("502 Bad Gateway".into(), "text/plain; charset=utf-8".into(), msg.into_bytes());
         }
     };

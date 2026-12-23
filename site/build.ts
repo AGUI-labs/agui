@@ -97,6 +97,8 @@ function md(src: string): string {
       continue;
     }
     if (s.startsWith(">")) { const p: string[] = []; while (i < L.length && L[i].trim().startsWith(">")) p.push(L[i++].trim().replace(/^>\s?/, "")); { const t = p.join(" "), kind = /^\**(warning|caution|careful|never|danger)/i.test(t) ? "amber" : /^\**(tip|short answer|good to know)/i.test(t) ? "green" : /^\**(honest|limit|not yet|caveat)/i.test(t) ? "rose" : "blue"; o += `<aside class="note" data-hue="${kind}">${inline(t)}</aside>`; } continue; }
+    // a picture on its own line: ![what it shows](images/name.webp), a file of site/content/images
+    { const m = /^!\[([^\]]*)\]\((images\/[\w.-]+\.(?:png|webp|jpg))\)$/.exec(s); if (m) { o += `<figure class="shot"><img src="${m[2]}" alt="${esc(m[1])}" loading="lazy"><figcaption>${inline(m[1])}</figcaption></figure>`; i++; continue; } }
     if (/^[-*]\s+/.test(s)) { const it: string[] = []; while (i < L.length && /^[-*]\s+/.test(L[i].trim())) it.push(L[i++].trim().replace(/^[-*]\s+/, "")); o += `<ul>${it.map((x) => `<li>${inline(x)}</li>`).join("")}</ul>`; continue; }
     if (/^\d+\.\s+/.test(s)) { const it: string[] = []; while (i < L.length && /^\d+\.\s+/.test(L[i].trim())) it.push(L[i++].trim().replace(/^\d+\.\s+/, "")); o += `<ol>${it.map((x) => `<li>${inline(x)}</li>`).join("")}</ol>`; continue; }
     const p = [s]; i++;
@@ -449,6 +451,7 @@ for (const f of ["style.css", "tokens.css", "app.js", "hl.js", "ai-llm.js", "pre
 fs.copyFileSync(path.join(here, "data/manifest.json"), path.join(dist, "manifest.json"));
 fs.copyFileSync(path.join(here, "data/manifest-native.json"), path.join(dist, "manifest-native.json"));
 for (const d of ["kit", "fonts"]) fs.cpSync(path.join(here, d), path.join(dist, d), { recursive: true });
+if (fs.existsSync(path.join(here, "content/images"))) fs.cpSync(path.join(here, "content/images"), path.join(dist, "images"), { recursive: true });
 for (const f of ["index.mjs", "layout-registry.mjs", "layout-picture.mjs", "src", "pkg-esm", "compiler-esm"]) {
   const from = path.join(root, "packages/web", f);
   if (!fs.existsSync(from)) { console.error(`missing ${from}: run ./packages/web/build.sh first`); process.exit(1); }

@@ -46,6 +46,7 @@ for (const f of fs.readdirSync(content).filter((x) => x.endsWith(".md"))) {
     if (/^(https?:|mailto:)/.test(h)) continue;
     checked++;
     if (h.startsWith("#/")) { if (!SITE_ROUTES.test(h)) fails.push(`site/content/${f}: ${h} is not a page of the docs site`); continue; }
+    if (/^images\/[\w.-]+\.(png|webp|jpg)$/.test(h)) { if (!fs.existsSync(path.join(content, h))) fails.push(`site/content/${f}: the picture ${h} is not in site/content/images`); continue; }
     const [file, anchor] = h.split("#");
     const target = file ? path.join(content, file) : path.join(content, f);
     if (!/^[\w-]*\.md$/.test(file || f) || !fs.existsSync(target)) { fails.push(`site/content/${f}: ${h} is not a page in site/content (write pages as name.md)`); continue; }

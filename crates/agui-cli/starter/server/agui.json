@@ -4,6 +4,6 @@
   "styles": "src/styles.css",
   "public": "public",
   "out": "dist",
-  "proxy": { "/api": "http://localhost:8787" },
+  "data": "data",
   "allowHosts": []
 }

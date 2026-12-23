@@ -122,6 +122,26 @@
     }
     target.__aguiEarly = null;
   }
+  // ---- the resource cache, like TanStack Query: answers are kept by their URL ----
+  // A resource's `keep` ("30s", "5m", "1h"; default 0) is how long an answer stays fresh. When a page opens a resource whose URL
+  // was fetched before, the last answer shows at once (no loading), and if it is no longer fresh it is fetched again behind it.
+  // Two requests for one URL at the same time share one fetch. resource.refetch (a Reload button) always goes to the network.
+  // A mutation that succeeds makes the answers under its path old (POST /api/users/3: /api/users and /api/users/3), and the
+  // resources on screen under it fetch again. A tab that comes back into view, or a network that comes back, refreshes the old
+  // answers on screen. An answer nobody used for 5 minutes is dropped. Pass one cache to every mount (opts.queryCache) to keep
+  // answers while moving between pages; without it each mount has its own.
+  /** @typedef {{ body: string | null, at: number, used: number, flight?: Promise<[boolean, string]> }} CacheEntry */
+  /** @typedef {import("../index.d.ts").QueryCache} QueryCache */
+  /** @returns {QueryCache} */
+  function createQueryCache() { return { entries: new Map(), mounts: new Set(), log: new Set(), recent: [] }; }
+  const GC_MS = 5 * 60 * 1000;
+  /** "30s" / "5m" / "1h" -> milliseconds (0 for anything else). @param {unknown} k */
+  function keepMs(k) { const m = /^(\d{1,6})([smh])$/.exec(typeof k === "string" ? k : ""); return m ? Number(m[1]) * ({ s: 1e3, m: 6e4, h: 36e5 })[/** @type {"s"|"m"|"h"} */ (m[2])] : 0; }
+  /** The address without query and fragment: what a mutation's path is compared with. @param {string} u */
+  function pathOf(u) { try { const x = new URL(u, "http://this.site"); return x.origin + x.pathname.replace(/\/+$/, ""); } catch { return u; } }
+  /** One path is the other, or under it. @param {string} a @param {string} b */
+  const related = (a, b) => a === b || a.startsWith(b + "/") || b.startsWith(a + "/");
+
   /** Every component an artifact can draw: each node of kind "component", also inside list templates. @param {unknown} v */
   function componentNames(v, out = new Set()) {
     if (Array.isArray(v)) for (const x of v) componentNames(x, out);
@@ -146,7 +166,8 @@
     let root = opts.hydrate ? document.createElement("div") : target;
     const T = opts.timings || {}; let t = performance.now(); const lap = (/** @type {string} */ k) => { const n = performance.now(); T[k] = (T[k] || 0) + n - t; t = n; };
     // a kit that loads each component's code when a page needs it (solidUI's) has load(names): fetch this page's, next to the wasm
-    const loading = typeof impl.load === "function" ? impl.load(componentNames(typeof artifactJson === "string" ? JSON.parse(artifactJson) : artifactJson)) : undefined;
+    const art = typeof artifactJson === "string" ? JSON.parse(artifactJson) : artifactJson;
+    const loading = typeof impl.load === "function" ? impl.load(componentNames(art)) : undefined;
     await api.init(opts.wasm); // bytes, URL or Response of agui_runtime_bg.wasm
     await loading;
     lap("instantiate");
@@ -174,6 +195,7 @@
     function emit(id, ev, payload) {
       const n = nodes.get(id);
       if (!n || !n.listens.has(ev)) return;
+      if (watchers.size) tell({ kind: "event", id, component: n.name, event: ev, payload: payload || {} });
       run(rt.dispatch(id, ev, JSON.stringify(payload || {})));
     }
     // a component is built the first time something needs its DOM node: all its initial props are known by then
@@ -223,14 +245,68 @@
      * @param {string} url
      * @param {number} id
      */
-    function doFetch(resource, url, id) {
-      const answer = (/** @type {boolean} */ ok, /** @type {string} */ body) => { if (alive) run(rt.resource_result(resource, id, ok, body)); };
+    // developer tools (agui dev): who listens to events and renders of this page; empty, it costs nothing
+    /** @type {Set<(e: Record<string, unknown>) => void>} */
+    const watchers = new Set();
+    const tell = (/** @type {Record<string, unknown>} */ e) => { for (const f of watchers) { try { f(e); } catch { /* the listener's problem */ } } };
+    const cache = opts.queryCache || createQueryCache();
+    // the last 100 events are kept, so tools that open later still see how the page loaded
+    const say = (/** @type {Record<string, unknown>} */ e) => { cache.recent.push({ t: Date.now(), e }); if (cache.recent.length > 100) cache.recent.shift(); for (const f of cache.log) { try { f(e); } catch { /* a listener's problem is its own */ } } };
+    /** the resources this page has asked for: name -> the URL and request id of the latest request */
+    /** @type {Map<string, { url: string, id: number }>} */
+    const active = new Map();
+    const resources = /** @type {Record<string, { keep?: string }>} */ (art.resources || {});
+    /** GET through the cache: one fetch per URL at a time; a good answer is stored. @param {string} url @param {string} resource */
+    function network(url, resource) {
+      const now = Date.now();
+      for (const [k, e] of cache.entries) if (!e.flight && now - e.used > GC_MS) cache.entries.delete(k);
+      let e = cache.entries.get(url);
+      if (e?.flight) { say({ kind: "fetch", resource, url, shared: true }); return e.flight; }
+      if (!e) { e = { body: null, at: 0, used: now }; cache.entries.set(url, e); }
+      const entry = e, started = now, ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+      say({ kind: "fetch", resource, url });
+      entry.flight = (opts.fetch || fetch)(url, { credentials: "omit", signal: ctl.signal })
+        .then((r) => (r.ok ? r.text().then((t) => /** @type {[boolean, string]} */ ([true, t])) : /** @type {[boolean, string]} */ ([false, "request failed: " + r.status])))
+        .catch((/** @type {any} */ err) => /** @type {[boolean, string]} */ ([false, err.name === "AbortError" ? "request timed out" : String(err.message || err)]))
+        .then((res) => { clearTimeout(timer); entry.flight = undefined; if (res[0]) { entry.body = res[1]; entry.at = Date.now(); } say({ kind: "answer", resource, url, ok: res[0], ms: Date.now() - started, size: res[1].length, answer: res[1].slice(0, 4000), error: res[0] ? undefined : res[1] }); return res; });
+      return entry.flight;
+    }
+    /** @param {string} resource @param {number} id */
+    const answerFor = (resource, id) => (/** @type {boolean} */ ok, /** @type {string} */ body) => { if (alive) run(rt.resource_result(resource, id, ok, body)); };
+    /** fetch a resource on screen again behind what it shows (its latest request id stays current) @param {string} resource */
+    function refresh(resource) {
+      const a = active.get(resource);
+      if (a) network(a.url, resource).then((res) => answerFor(resource, a.id)(res[0], res[1]));
+    }
+    /** @param {string} path */
+    const onInvalidate = (path) => { for (const [res, a] of active) if (related(pathOf(a.url), path)) refresh(res); };
+    cache.mounts.add(onInvalidate);
+    const onBack = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      for (const [res, a] of active) { const e = cache.entries.get(a.url); if (!e || Date.now() - e.at >= keepMs(resources[res]?.keep)) refresh(res); }
+    };
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onBack);
+    if (typeof window !== "undefined") window.addEventListener("online", onBack);
+    /**
+     * @param {string} resource
+     * @param {string} url
+     * @param {number} id
+     * @param {boolean} fresh resource.refetch: skip the cache
+     */
+    function doFetch(resource, url, id, fresh) {
+      const answer = answerFor(resource, id);
       if (!url.startsWith("https://") && !sameSite(url)) return answer(false, "only https URLs and this site's own /paths are fetched");
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
-      (opts.fetch || fetch)(url, { credentials: "omit", signal: ctl.signal })
-        .then((r) => (r.ok ? r.text() : Promise.reject(new Error("request failed: " + r.status))))
-        .then((t) => answer(true, t), (/** @type {any} */ e) => answer(false, e.name === "AbortError" ? "request timed out" : String(e.message || e)))
-        .finally(() => clearTimeout(timer));
+      active.set(resource, { url, id });
+      const e = cache.entries.get(url), now = Date.now();
+      if (e) e.used = now;
+      if (!fresh && e && e.body !== null) {
+        const body = e.body, young = now - e.at < keepMs(resources[resource]?.keep);
+        say({ kind: "cache", resource, url, fresh: young });
+        // after the current batch of DOM changes: the answer must find the nodes the first frame makes
+        queueMicrotask(() => answer(true, body));
+        if (young) return;
+      }
+      network(url, resource).then((res) => answer(res[0], res[1]));
     }
     // A mutation sends a JSON body with POST, PUT, PATCH or DELETE after a user event. No cookies unless opts.credentials is true.
     // opts.confirm(method, url) may refuse a request (return false, or a promise of false): a host can ask before every DELETE.
@@ -243,7 +319,13 @@
      * @param {number} id
      */
     function doMutate(mutation, method, url, body, id) {
-      const answer = (/** @type {boolean} */ ok, /** @type {string} */ text) => { if (alive) run(rt.mutation_result(mutation, id, ok, text)); };
+      const started = Date.now();
+      const answer = (/** @type {boolean} */ ok, /** @type {string} */ text) => {
+        say({ kind: "mutation", mutation, method, url, ok, ms: Date.now() - started, body: body || "", answer: String(text).slice(0, 4000), error: ok ? undefined : text });
+        // what it changed is old now, in every page that shows it
+        if (ok) { const p = pathOf(url); for (const e of [...cache.entries].filter(([k]) => related(pathOf(k), p))) e[1].at = 0; for (const m of cache.mounts) if (m !== onInvalidate) m(p); onInvalidate(p); }
+        if (alive) run(rt.mutation_result(mutation, id, ok, text));
+      };
       if (!url.startsWith("https://") && !sameSite(url)) return answer(false, "only https URLs and this site's own /paths are fetched");
       const go = () => {
         const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
@@ -277,7 +359,7 @@
       for (const [kind, a, b, c, d, e] of JSON.parse(rt.take_effects())) {
         if (kind === "nav") (opts.onNavigate || navigate)(a);
         else if (kind === "theme") (opts.onTheme || toggleTheme)();
-        else if (kind === "fetch") doFetch(a, b, Number(c));
+        else if (kind === "fetch") doFetch(a, b, Number(c), d === "1");
         else if (kind === "mutate") doMutate(a, b, c, d, Number(e));
       }
       for (let i = 0; i < ops.length; ) {
@@ -285,7 +367,8 @@
           case OP.CREATE: nodes.set(ops[i + 1], { kind: ops[i + 2], name: strings[ops[i + 3]], props: {}, listens: new Set(), built: false }); i += 4; break;
           case OP.SET_PROP: {
             const id = ops[i + 1], n = node(id), k = strings[ops[i + 2]], v = value(ops[i + 3], ops[i + 4], ops[i + 5]);
-            if (n.built) /** @type {NonNullable<HostNode["set"]>} */ (n.set)(k, v); else n.props[k] = v;
+            n.props[k] = v;
+            if (n.built) /** @type {NonNullable<HostNode["set"]>} */ (n.set)(k, v);
             i += 6; break;
           }
           case OP.SET_TEXT: {
@@ -324,6 +407,7 @@
         }
       }
       if (lap) lap("apply ops");
+      if (watchers.size) tell({ kind: "render", ops: ops.length });
       // attach DOM listeners for plain elements once they exist
       for (const [id, n] of nodes) {
         if (n.pendingDom && n.built) {
@@ -342,10 +426,27 @@
     if (opts.replace && !opts.hydrate) target.textContent = "";
     run(ops0, lap);
     if (opts.hydrate) { hydrate(/** @type {EarlyRoot} */ (target), /** @type {HTMLElement} */ (root)); root = target; }
-    return { dispatch: emit, state(/** @type {string} */ name) { /* the current value of a state (undefined when there is none) */ const v = JSON.parse(rt.state_json(name)); return v === null ? undefined : v; }, dispose() { alive = false; rt.free(); for (const n of nodes.values()) if (n.dispose) { try { n.dispose(); } catch (e) { console.error(e); } } nodes.clear(); target.textContent = ""; } };
+    /** the live tree for the developer tools: kind, name (a component or a tag), props, the DOM node, children */
+    /** @param {number} id @returns {any} */
+    const treeOf = (id) => {
+      const n = node(id);
+      return { id, kind: ["component", "element", "text"][n.kind], name: n.name, props: n.props, text: n.kind === 2 ? (n.built ? /** @type {Node} */ (n.el).nodeValue : n.text) : undefined, el: n.el, kids: [...(n.kids || [])].filter((k) => nodes.has(k)).map(treeOf) };
+    };
+    const debug = {
+      artifact: art,
+      cache,
+      /** who reads which state (the reactivity graph) @returns {{ state: string, node: number, src: number, what: string, shown: boolean }[]} */
+      reads: () => JSON.parse(rt.debug_reads()),
+      tree: () => [...nodes.entries()].filter(([, n]) => n.parent === undefined && n.el && n.el.parentNode).map(([id]) => treeOf(id)),
+      /** set a state from the tools; returns an error message, or null when it worked @param {string} name @param {string} json */
+      setState(name, json) { try { run(rt.set_state_json(name, json)); return null; } catch (e) { return String(/** @type {any} */ (e).message || e); } },
+      /** @param {(e: Record<string, unknown>) => void} f */
+      on(f) { watchers.add(f); cache.log.add(f); return () => { watchers.delete(f); cache.log.delete(f); }; },
+    };
+    return { debug, dispatch: emit, state(/** @type {string} */ name) { /* the current value of a state (undefined when there is none) */ const v = JSON.parse(rt.state_json(name)); return v === null ? undefined : v; }, dispose() { alive = false; cache.mounts.delete(onInvalidate); if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onBack); if (typeof window !== "undefined") window.removeEventListener("online", onBack); rt.free(); for (const n of nodes.values()) if (n.dispose) { try { n.dispose(); } catch (e) { console.error(e); } } nodes.clear(); target.textContent = ""; } };
   }
   /** @type {RuntimeApi} */
   const classic = { init: (w) => wasm_bindgen({ module_or_path: w }), get AguiRuntime() { return wasm_bindgen.AguiRuntime; } };
   const g = typeof window !== "undefined" ? window : globalThis;
-  g.AguiWeb = { mount: (...a) => mountWith(classic, ...a), mountWith };
+  g.AguiWeb = { mount: (...a) => mountWith(classic, ...a), mountWith, createQueryCache };
 })();

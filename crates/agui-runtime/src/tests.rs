@@ -1062,3 +1062,42 @@ fn a_part_shown_while_loading_goes_away_when_the_answer_comes() {
     let ops = h.ops();
     assert!(ops.iter().any(|l| l.starts_with("REMOVE")), "the Loading text is removed: {ops:?}");
 }
+
+#[test]
+fn opening_the_page_may_use_a_cache_and_a_refetch_asks_for_fresh_data() {
+    let mut h = weather("");
+    h.mount();
+    let fresh = |h: &mut H| h.rt.take_effects().into_iter().filter_map(|e| match e { Effect::Fetch { fresh, .. } => Some(fresh), _ => None }).collect::<Vec<_>>();
+    assert_eq!(fresh(&mut h), vec![false], "the page opening");
+    let b = find(&h, "Button", 0);
+    h.press(b);
+    assert_eq!(fresh(&mut h), vec![true], "resource.refetch");
+    // a cached answer and then the network's answer for the same request: both are taken, the latest wins
+    h.rt.resource_result("w", 2, true, r#"{"data":{"city":"Cached"}}"#);
+    h.rt.resource_result("w", 2, true, r#"{"data":{"city":"Network"}}"#);
+    assert_eq!(h.rt.state_value("city"), Some(Val::Str("Network".into())));
+}
+
+#[test]
+fn a_state_set_from_outside_must_have_its_type_and_updates_the_screen() {
+    let mut h = weather("");
+    h.mount();
+    h.rt.set_state_json("city", r#""Pune""#).unwrap();
+    assert!(h.ops().iter().any(|l| l.ends_with("= \"Pune\"")));
+    h.rt.set_state_json("busy", "true").unwrap();
+    assert_eq!(h.rt.state_value("busy"), Some(Val::Bool(true)));
+    assert!(h.rt.set_state_json("busy", r#""yes""#).unwrap_err().contains("boolean"));
+    assert!(h.rt.set_state_json("nope", "1").unwrap_err().contains("no state"));
+    assert!(h.rt.set_state_json("temp", "{").is_err());
+}
+
+#[test]
+fn the_tools_see_who_reads_each_state() {
+    let mut h = weather("");
+    h.mount();
+    let reads = h.rt.debug_reads();
+    let of = |s: &str| reads.as_array().unwrap().iter().filter(|r| r["state"] == s).map(|r| r["what"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert_eq!(of("city"), vec!["content"]);
+    assert_eq!(of("busy"), vec!["content"]);
+    assert!(reads.as_array().unwrap().iter().all(|r| r["shown"] == true));
+}

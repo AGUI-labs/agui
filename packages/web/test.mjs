@@ -100,9 +100,11 @@ try {
   ok((await rt()).includes("loading"), "refetch shows loading again");
   await answer(1, false); await tick();
   ok((await rt()).includes("request failed: 503") && (await rt()).startsWith("Pune"), "failure shows error and keeps old value: " + (await rt()));
+  // two quick reloads of one URL share the request in flight (the cache), and the latest one gets its answer
   await rp.click("#r button"); await rp.click("#r button"); await tick();
-  await answer(3, true, '{"data":{"city":"New"}}'); await tick(); await answer(2, true, '{"data":{"city":"Old"}}'); await tick();
-  ok((await rt()).startsWith("New"), "a late stale answer is ignored: " + (await rt()));
+  ok((await rp.evaluate("window.pending.length")) === 3, "two quick reloads of one URL send one request");
+  await answer(2, true, '{"data":{"city":"New"}}'); await tick();
+  ok((await rt()).startsWith("New idle"), "the shared answer reaches the latest request: " + (await rt()));
   ok(rerrs.length === 0, "no page errors in resource page" + (rerrs.length ? ": " + rerrs[0] : ""));
 
   // ---- each / array state ----

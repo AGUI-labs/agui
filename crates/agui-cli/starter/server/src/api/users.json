@@ -4,6 +4,7 @@
     "usersLoading": { "type": "boolean", "initial": false },
     "usersError": { "type": "string", "initial": "" },
     "newName": { "type": "string", "initial": "" },
+    "newEmail": { "type": "string", "initial": "" },
     "saving": { "type": "boolean", "initial": false },
     "saveError": { "type": "string", "initial": "" },
     "savedId": { "type": "number", "initial": 0 }
@@ -15,14 +16,15 @@
     "addUser": {
       "method": "POST",
       "url": "/api/users",
-      "body": { "name": "newName" },
+      "body": { "name": "newName", "email": "newEmail" },
       "into": "savedId",
       "path": "id",
       "loading": "saving",
       "error": "saveError",
       "then": [
         { "action": "resource.refetch", "resource": "users" },
-        { "action": "state.set", "target": "newName", "value": "" }
+        { "action": "state.set", "target": "newName", "value": "" },
+        { "action": "state.set", "target": "newEmail", "value": "" }
       ]
     }
   }

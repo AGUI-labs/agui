@@ -686,3 +686,8 @@ body{font-size:14px}
 .inst-code pre{margin-right:52px;padding-right:14px;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}.inst-code pre::-webkit-scrollbar{display:none}
 /* the logo: a white A on the dark theme, a dark A on the light one */
 .logo-light{display:none}html[data-theme=light] .logo-dark{display:none}html[data-theme=light] .logo-light{display:inline-block}
+
+/* a screenshot in a page: ![what it shows](images/name.webp) */
+.shot { margin: 18px 0 22px; }
+.shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line, rgba(127,127,127,.25)); }
+.shot figcaption { margin-top: 8px; font-size: 13px; color: var(--muted, #8b9099); }
