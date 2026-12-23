@@ -61,6 +61,7 @@ Not sure AGUI is the right tool? [When to use AGUI](when-to-use.md) compares it 
 - **[How AGUI works](concepts.md)** explains each part with one example from start to finish.
 - **Tutorials** build up one idea at a time: [your first UI](tutorial-first-ui.md), [state](tutorial-state.md), [functions](tutorial-functions.md), [lists](tutorial-lists.md), [API calls](tutorial-api.md).
 - **[Use AGUI with an AI agent](ai-agents.md)** shows how to give a model the registry and the skill.
+- **[Edit the page on the screen](tutorial-edit.md)** changes texts, props and components by clicking them, with AI if you like; the change goes to your JSON files.
 - **[Components](#/components)** lists every component with its JSON, a live preview, props and events.
 - **[Playground](#/playground)** and **[AI Playground](#/ai)** let you try it without installing anything.
 

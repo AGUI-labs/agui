@@ -48,7 +48,7 @@ Everything happens with one command, `agui`:
 
 ```sh
 agui init my-app   # create a new project
-agui dev           # run it at http://localhost:4400 (the page updates when you save)
+agui dev           # run it at http://localhost:4400 (the page updates when you save; click Edit to change it on the screen)
 agui test          # make sure everything is correct
 agui build         # make a folder you can put on any web host
 ```
@@ -77,6 +77,7 @@ Why not let the AI write React or HTML directly?
 - **Mistakes are cheap.** Every error comes with a code, the exact place in the file and a hint such as `did you mean "Button"?`. The AI reads it and fixes it in the next try.
 - **Safe by default.** A screen cannot run scripts, can only call the servers you allow, and cannot put a password in a link. See [Safety](site/content/safety.md).
 - **Fast.** Checking a screen takes milliseconds. The part in the browser is Rust compiled to WebAssembly.
+- **Change it on the screen.** Click a part of the page to change its text or props, add, move or remove components, or ask AI for a change. It is written to your JSON files, checked by the compiler first. The people who run the site can do it too, after a login (`agui start --edit`). See [Edit the page on the screen](site/content/tutorial-edit.md).
 
 ## Install
 
@@ -209,6 +210,8 @@ Stuck? The [step-by-step guide](site/content/getting-started.md) has every step 
   - [Show a list](site/content/tutorial-lists.md)
   - [Make a form with checks](site/content/tutorial-forms.md)
   - [Load data from an API](site/content/tutorial-api.md)
+  - [Edit the page on the screen (and let AI change a part)](site/content/tutorial-edit.md)
+  - [Developer tools](site/content/tutorial-devtools.md)
 
 - Work with AI
   - [Let Claude Code write screens](site/content/ai-agents.md#claude-code-or-any-agent-with-a-shell)

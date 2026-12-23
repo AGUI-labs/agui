@@ -47,13 +47,15 @@ pub fn page(artifact: &str, dev: bool) -> String {
     // a site with pages lives at the root of its host, so every page (/about, /tours/everest) finds the same files
     let base = if multi { "/" } else { "./" };
     let dev_js = if dev { "true" } else { "false" };
+    // the screen editor's key for this run of agui dev (see edit::token): only this page can change the project
+    let edit_meta = if dev { format!(r#"<meta name="agui-edit" content="{}">"#, crate::edit::token()) } else { String::new() };
     format!(
         r#"<!doctype html>
 <html lang="en" data-theme="dark" data-preset="ink" class="dark">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>/* dark by default; theme.toggle keeps the person's choice (light) for the next visit */try{{if(localStorage.getItem("agui-theme")==="light"){{const r=document.documentElement;r.dataset.theme="light";r.classList.remove("dark")}}}}catch{{}}</script>
-<title>AGUI app</title>
+<title>AGUI app</title>{edit_meta}
 <link rel="icon" href="{base}agui/icon.png">
 <style>
 :root[data-theme=dark]{{--n-bg:#0e0a0c;--n-fill:#1b1519;--n-line:#2e262b}}
@@ -166,6 +168,23 @@ events.onerror = () => {
 };
 "#;
 
+/// What the screen editor needs to know: the components it can add and their props (the registry, with the built-in Box),
+/// and whether "Ask AI" works (a key is set).
+fn editor_info() -> serde_json::Value {
+    let registry = crate::scaffold::config().and_then(|p| crate::source::load(&p.registry, false)).map(|l| l.json);
+    match registry {
+        Ok(mut m) => {
+            if let (Some(own), Some(core)) = (m.get_mut("components").and_then(|c| c.as_object_mut()), agui_compiler::core_components().get("components").and_then(|c| c.as_object()).cloned()) {
+                for (k, v) in core {
+                    own.entry(k).or_insert(v);
+                }
+            }
+            serde_json::json!({"ok": true, "registry": {"id": m.get("id"), "components": m.get("components")}, "ai": crate::ai::available()})
+        }
+        Err(e) => serde_json::json!({"ok": false, "error": e}),
+    }
+}
+
 /// The developer tools' script, served by `agui dev` only (a built site never has it).
 const DEVTOOLS: &[u8] = include_bytes!("../../../packages/web/src/devtools.js");
 
@@ -265,6 +284,22 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
             return s.flush();
         }
     }
+    // the screen editor (POST only): what can be added (the registry), and the changes, written to the project's files
+    if method == "POST" && (path == "/__agui/editor" || path == "/__agui/edit") {
+        let body = read_body(&mut s, &buf, &head)?;
+        if !crate::edit::allowed(&head, |h, n| header(h, n).map(String::from)) {
+            return send(&mut s, "403 Forbidden", "application/json", br#"{"ok":false,"error":"only the page agui dev serves can edit this project"}"#);
+        }
+        let answer = if path == "/__agui/editor" {
+            editor_info()
+        } else {
+            match serde_json::from_slice::<serde_json::Value>(&body) {
+                Ok(req) => crate::edit::handle(std::path::Path::new("."), &req),
+                Err(e) => serde_json::json!({"ok": false, "error": format!("not JSON: {e}")}),
+            }
+        };
+        return send(&mut s, "200 OK", "application/json", answer.to_string().as_bytes());
+    }
     if method != "GET" && method != "HEAD" {
         // read what the request sent first: closing with unread bytes resets the connection (Linux), and the client never
         // gets the answer
@@ -293,6 +328,7 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
     if path == "/__agui/devtools.js" {
         return send(&mut s, "200 OK", "text/javascript; charset=utf-8", DEVTOOLS);
     }
+
     if path == "/__agui/status" {
         let st = state.lock().unwrap();
         let body = serde_json::json!({ "version": st.version, "ok": st.ok, "report": st.report, "agui": env!("CARGO_PKG_VERSION") }).to_string();
@@ -326,16 +362,50 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
 }
 
 /// `agui start`: the built site (the out folder) and the data API, for running the app for real. One thread per connection.
-pub fn start(listener: TcpListener, project: std::path::PathBuf, out: std::path::PathBuf) {
+pub fn start(listener: TcpListener, project: std::path::PathBuf, out: std::path::PathBuf, edit: bool) {
     for stream in listener.incoming().flatten() {
         let (project, out) = (project.clone(), out.clone());
         std::thread::spawn(move || {
-            let _ = answer_start(stream, &project, &out);
+            let _ = answer_start(stream, &project, &out, edit);
         });
     }
 }
 
-fn answer_start(mut s: TcpStream, project: &std::path::Path, out: &std::path::Path) -> std::io::Result<()> {
+/// `agui start --edit`: the pages' artifacts with their source pointers, for logged-in editors (every visitor gets dist/).
+static EDIT_ARTS: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+
+pub fn set_edit_artifacts(arts: Vec<(String, String)>) {
+    *EDIT_ARTS.lock().unwrap() = arts;
+}
+
+/// The script `agui start --edit` adds to its pages: an editor (who logged in) gets the editor; nobody else loads anything.
+const EDIT_SCRIPT: &str = r#"// agui start --edit: a person who logged in at /__agui/login changes the site here
+if (document.cookie.split("; ").includes("agui_editing=1")) {
+  (await import("/__agui/devtools.js")).attach({ getApp: () => app, editOnly: true, token: "session", reload: show });
+}"#;
+
+/// A page of the site as `agui start --edit` serves it: the built page, with the editor's loader.
+fn page_edit() -> String {
+    let html = page(ROUTES, false);
+    match html.rfind("</script>\n</body>") {
+        Some(i) => format!("{}{EDIT_SCRIPT}\n{}", &html[..i], &html[i..]),
+        None => html,
+    }
+}
+
+const LOGIN_PAGE: &str = r#"<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Edit the site</title>
+<link rel="icon" href="/agui/icon.png">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0e0a0c;color:#e5e7eb;font:15px/1.5 ui-sans-serif,system-ui,sans-serif}
+form{width:min(340px,90vw);padding:28px;border:1px solid #2e262b;border-radius:8px;background:#1b1519}h1{font-size:18px;margin:0 0 4px}p{margin:0 0 16px;color:#9ca3af;font-size:13px}
+input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:5px;border:1px solid #3a3e45;background:#26282c;color:#fff;font:inherit}button{margin-top:12px;width:100%;padding:10px;border:0;border-radius:5px;background:#6d5bd0;color:#fff;font:600 14px ui-sans-serif,system-ui,sans-serif;cursor:pointer}
+.err{color:#fca5a5;font-size:13px;margin-top:10px;min-height:20px}</style></head>
+<body><form id="f"><h1>Edit the site</h1><p>Log in to change this site's pages.</p>
+<input id="pw" type="password" placeholder="Password" autocomplete="current-password" autofocus><button>Log in</button><div class="err" id="err"></div></form>
+<script>f.onsubmit=async(e)=>{e.preventDefault();err.textContent="";const r=await fetch("/__agui/login",{method:"POST",headers:{"content-type":"application/json","x-agui-edit":"1"},body:JSON.stringify({password:pw.value})});const a=await r.json().catch(()=>({}));if(a.ok)location.assign("/");else err.textContent=a.error||"refused";};</script>
+</body></html>"#;
+
+fn answer_start(mut s: TcpStream, project: &std::path::Path, out: &std::path::Path, edit: bool) -> std::io::Result<()> {
     s.set_read_timeout(Some(Duration::from_secs(10)))?;
     let mut buf = Vec::new();
     let mut chunk = [0u8; 2048];
@@ -363,6 +433,74 @@ fn answer_start(mut s: TcpStream, project: &std::path::Path, out: &std::path::Pa
             return send(&mut s, code, "application/json", &bytes, "no-store");
         }
     }
+    // --edit: the login, the editor and its changes, for people who know the edit password
+    let hdr = |h: &str, n: &str| header(h, n).map(String::from);
+    if edit && path.starts_with("/__agui/") {
+        let body = if method == "POST" { read_body(&mut s, &buf, &head)? } else { vec![] };
+        let json = |s: &mut TcpStream, code: &str, v: serde_json::Value, cookies: &[String]| -> std::io::Result<()> {
+            let b = v.to_string();
+            let set: String = cookies.iter().map(|c| format!("Set-Cookie: {c}\r\n")).collect();
+            write!(s, "HTTP/1.1 {code}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n{set}Connection: close\r\n\r\n", b.len())?;
+            s.write_all(b.as_bytes())?;
+            s.flush()
+        };
+        // a cookie marked Secure when the site is reached over https (through a proxy that says so)
+        let secure = if hdr(&head, "x-forwarded-proto").as_deref() == Some("https") { "; Secure" } else { "" };
+        match (method.as_str(), path.as_str()) {
+            ("GET", "/__agui/login") => return send(&mut s, "200 OK", "text/html; charset=utf-8", LOGIN_PAGE.as_bytes(), "no-store"),
+            ("POST", "/__agui/login") => {
+                if hdr(&head, "x-agui-edit").is_none() {
+                    return json(&mut s, "403 Forbidden", serde_json::json!({"ok": false, "error": "log in from the login page"}), &[]);
+                }
+                let given = serde_json::from_slice::<serde_json::Value>(&body).ok().and_then(|v| v.get("password").and_then(|p| p.as_str()).map(String::from)).unwrap_or_default();
+                return match crate::edit::login(&given) {
+                    Ok(session) => json(&mut s, "200 OK", serde_json::json!({"ok": true}), &[format!("agui_edit={session}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200{secure}"), format!("agui_editing=1; Path=/; SameSite=Strict; Max-Age=43200{secure}")]),
+                    Err(e) => json(&mut s, "403 Forbidden", serde_json::json!({"ok": false, "error": e}), &[]),
+                };
+            }
+            ("POST", "/__agui/logout") => {
+                crate::edit::logout(&head, hdr);
+                return json(&mut s, "200 OK", serde_json::json!({"ok": true}), &["agui_edit=; Path=/; Max-Age=0".into(), "agui_editing=; Path=/; Max-Age=0".into()]);
+            }
+            ("GET", "/__agui/devtools.js") => return send(&mut s, "200 OK", "text/javascript; charset=utf-8", DEVTOOLS, "no-store"),
+            ("POST", "/__agui/editor" | "/__agui/edit") => {
+                if !crate::edit::session_ok(&head, hdr, true) {
+                    return json(&mut s, "403 Forbidden", serde_json::json!({"ok": false, "error": "log in again at /__agui/login"}), &["agui_editing=; Path=/; Max-Age=0".into()]);
+                }
+                let mut answer = if path == "/__agui/editor" {
+                    editor_info()
+                } else {
+                    match serde_json::from_slice::<serde_json::Value>(&body) {
+                        Ok(req) => {
+                            let a = crate::edit::handle(project, &req);
+                            // a change was written: the site is built again, for every visitor
+                            let changed = a.get("ok") == Some(&serde_json::Value::Bool(true)) && req.get("op").and_then(|o| o.as_str()) != Some("node");
+                            if changed {
+                                let _build = crate::scaffold::BUILD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+                                match crate::scaffold::build_for_edit() {
+                                    Ok(arts) => set_edit_artifacts(arts),
+                                    Err(e) => eprintln!("agui: {e}"),
+                                }
+                            }
+                            a
+                        }
+                        Err(e) => serde_json::json!({"ok": false, "error": format!("not JSON: {e}")}),
+                    }
+                };
+                if path == "/__agui/editor" {
+                    answer["edit"] = serde_json::json!("start");
+                }
+                return json(&mut s, "200 OK", answer, &[]);
+            }
+            _ => {}
+        }
+    }
+    // an editor's page reads the artifacts with their source pointers
+    if edit && path.starts_with("/pages/") && crate::edit::session_ok(&head, hdr, false) {
+        if let Some((_, a)) = EDIT_ARTS.lock().unwrap().iter().find(|(name, _)| format!("/{name}") == path) {
+            return send(&mut s, "200 OK", "application/json", a.as_bytes(), "no-store");
+        }
+    }
     if method != "GET" && method != "HEAD" {
         let _ = read_body(&mut s, &buf, &head); // unread bytes would reset the connection before the answer arrives
         return send(&mut s, "405 Method Not Allowed", "text/plain; charset=utf-8", b"only GET and HEAD", "no-store");
@@ -379,6 +517,7 @@ fn answer_start(mut s: TcpStream, project: &std::path::Path, out: &std::path::Pa
     let route = path.trim_end_matches('/');
     let page = if route.is_empty() { None } else { public_file(out, &format!("{route}/index.html")) };
     match page.or_else(|| std::fs::read(out.join("index.html")).ok()) {
+        Some(_) if edit => send(&mut s, "200 OK", "text/html; charset=utf-8", page_edit().as_bytes(), "no-store"),
         Some(html) => send(&mut s, "200 OK", "text/html; charset=utf-8", &html, "no-cache"),
         None => send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"no site built: run agui build", "no-store"),
     }

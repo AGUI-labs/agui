@@ -672,3 +672,120 @@ fn the_data_api_saves_to_its_file_in_dev_and_start_serves_the_site_with_it() {
         std::panic::resume_unwind(e);
     }
 }
+
+/// Sends one request with headers; returns (status line, response head, body).
+fn req(port: u16, method: &str, path: &str, headers: &[(&str, &str)], body: &str) -> (String, String, String) {
+    use std::io::Read;
+    let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    let extra: String = headers.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
+    let host = if headers.iter().any(|(k, _)| k.eq_ignore_ascii_case("host")) { String::new() } else { "Host: localhost\r\n".into() };
+    write!(s, "{method} {path} HTTP/1.1\r\n{host}{extra}Content-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+    let mut buf = Vec::new();
+    s.read_to_end(&mut buf).unwrap();
+    let text = String::from_utf8_lossy(&buf).to_string();
+    let (head, body) = text.split_once("\r\n\r\n").unwrap_or((&text, ""));
+    (head.lines().next().unwrap_or("").to_string(), head.to_string(), body.to_string())
+}
+
+#[test]
+fn the_screen_editor_changes_the_files_only_from_its_page_and_only_when_the_compiler_agrees() {
+    let d = tmp("editor");
+    assert_eq!(agui_in(&d, &["init", "app", "--template", "basic", "--yes"]).0, 0);
+    let app = d.join("app");
+    let about = app.join("src/pages/about.json");
+    let original = std::fs::read_to_string(&about).unwrap();
+    let wait = |port: u16| {
+        let start = std::time::Instant::now();
+        while std::net::TcpStream::connect(("127.0.0.1", port)).is_err() && start.elapsed().as_secs() < 10 {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    };
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args(["dev", "--port", &port.to_string()]).current_dir(&app).env_remove("GEMINI_API_KEY").env_remove("GOOGLE_API_KEY").stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+    wait(port);
+    let result = std::panic::catch_unwind(|| {
+        let page = get(port, "/about").1;
+        let token = page.split("name=\"agui-edit\" content=\"").nth(1).and_then(|r| r.split('"').next()).expect("the dev page carries the editor's token").to_string();
+        let edit = |body: &str| -> serde_json::Value { serde_json::from_str(&req(port, "POST", "/__agui/edit", &[("x-agui-edit", &token)], body).2).unwrap() };
+        // only the page agui dev serves may edit: the token, and a Host that is this machine
+        assert!(req(port, "POST", "/__agui/edit", &[], r#"{"op":"undo"}"#).0.contains("403"));
+        assert!(req(port, "POST", "/__agui/edit", &[("x-agui-edit", "nope")], r#"{"op":"undo"}"#).0.contains("403"));
+        assert!(req(port, "POST", "/__agui/edit", &[("x-agui-edit", &token), ("Host", "evil.example")], r#"{"op":"undo"}"#).0.contains("403"));
+        // what can be added, and whether the AI is there (no key here)
+        let info: serde_json::Value = serde_json::from_str(&req(port, "POST", "/__agui/editor", &[("x-agui-edit", &token)], "{}").2).unwrap();
+        assert!(info["registry"]["components"]["Button"].is_object() && info["registry"]["components"]["Box"].is_object(), "{info}");
+        assert_eq!(info["ai"], false);
+        // a node: its JSON, its file; a part of a shared component points to the component's file and the instance
+        let n = edit(r#"{"op":"node","route":"/about","at":"/root/children/0/children/2"}"#);
+        assert_eq!((n["ok"].as_bool(), n["node"]["name"].as_str(), n["file"].as_str()), (Some(true), Some("Button"), Some("src/pages/about.json")), "{n}");
+        let h = edit(r#"{"op":"node","route":"/about","at":"/root/children/0/children/0/~PageHeader/children/0"}"#);
+        assert_eq!((h["file"].as_str(), h["templateOf"].as_str(), h["instance"].as_str()), (Some("src/components/page-header.json"), Some("PageHeader"), Some("/root/children/0/children/0")), "{h}");
+        // a prop, a node added after, moved up, then removed: each a small change in the file
+        assert_eq!(edit(r#"{"op":"set","route":"/about","at":"/root/children/0/children/2","path":"props/label","value":"Go home"}"#)["ok"], true);
+        let text = std::fs::read_to_string(&about).unwrap();
+        assert_eq!(text, original.replace("\"label\": \"Back home\"", "\"label\": \"Go home\""), "only the label changed");
+        let a = edit(r#"{"op":"insert","route":"/about","at":"/root/children/0/children/2","where":"after","node":{"kind":"component","name":"Badge","props":{"label":"New"}}}"#);
+        assert_eq!(a["at"], "/root/children/0/children/3", "{a}");
+        let m = edit(r#"{"op":"move","route":"/about","at":"/root/children/0/children/3","dir":"up"}"#);
+        assert_eq!(m["at"], "/root/children/0/children/2", "{m}");
+        let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&about).unwrap()).unwrap();
+        assert_eq!(v["root"]["children"][0]["children"][2]["name"], "Badge");
+        // the compiler says no: nothing is written, the report says why
+        let bad = edit(r#"{"op":"insert","route":"/about","at":"/root/children/0/children/2","where":"after","node":{"kind":"component","name":"Buton","props":{"label":"x"}}}"#);
+        assert_eq!(bad["ok"], false);
+        assert!(bad["report"].as_str().unwrap().contains("UI2001") && !std::fs::read_to_string(&about).unwrap().contains("Buton"), "{bad}");
+        assert_eq!(edit(r#"{"op":"delete","route":"/about","at":"/root/children/0/children/2"}"#)["ok"], true);
+        // the AI needs a key
+        let ai = edit(r#"{"op":"ai","route":"/about","at":"/root/children/0","prompt":"add a button"}"#);
+        assert!(ai["error"].as_str().unwrap().contains("GEMINI_API_KEY"), "{ai}");
+        // undo, change by change, back to the file as it was
+        for _ in 0..4 {
+            assert_eq!(edit(r#"{"op":"undo"}"#)["ok"], true);
+        }
+        assert_eq!(std::fs::read_to_string(&about).unwrap(), original);
+        assert_eq!(edit(r#"{"op":"undo"}"#)["ok"], false, "nothing left to undo");
+    });
+    let _ = child.kill();
+    let _ = child.wait();
+    if let Err(e) = result {
+        std::panic::resume_unwind(e);
+    }
+    // agui start --edit: a password, a login, then the same changes, and the site is built again for every visitor
+    let (code, _, err) = {
+        let o = Command::new(env!("CARGO_BIN_EXE_agui")).args(["start", "--edit"]).env_remove("AGUI_EDIT_PASSWORD").current_dir(&app).output().unwrap();
+        (o.status.code().unwrap(), String::new(), String::from_utf8_lossy(&o.stderr).to_string())
+    };
+    assert!(code != 0 && err.contains("AGUI_EDIT_PASSWORD"), "{err}");
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args(["start", "--edit", "--port", &port.to_string()]).env("AGUI_EDIT_PASSWORD", "a-test-password").current_dir(&app).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+    wait(port);
+    let result = std::panic::catch_unwind(|| {
+        assert!(get(port, "/about").1.contains("agui_editing=1"), "the page loads the editor for an editor only");
+        assert!(get(port, "/__agui/login").1.contains("password"));
+        let change = r#"{"op":"set","route":"/about","at":"/root/children/0/children/2","path":"props/label","value":"Shop"}"#;
+        assert!(req(port, "POST", "/__agui/edit", &[("x-agui-edit", "1")], change).0.contains("403"), "no login, no change");
+        assert!(req(port, "POST", "/__agui/login", &[("x-agui-edit", "1")], r#"{"password":"wrong-one"}"#).0.contains("403"));
+        assert!(req(port, "POST", "/__agui/login", &[], r#"{"password":"a-test-password"}"#).0.contains("403"), "a login comes from the login page");
+        let (code, head, _) = req(port, "POST", "/__agui/login", &[("x-agui-edit", "1")], r#"{"password":"a-test-password"}"#);
+        assert!(code.contains("200") && head.contains("HttpOnly") && head.contains("SameSite=Strict"), "{head}");
+        let session = head.lines().find_map(|l| l.strip_prefix("Set-Cookie: agui_edit=")).and_then(|c| c.split(';').next()).unwrap().to_string();
+        let cookie = format!("agui_edit={session}");
+        assert!(req(port, "POST", "/__agui/edit", &[("cookie", &cookie)], change).0.contains("403"), "a change carries the header too");
+        let a: serde_json::Value = serde_json::from_str(&req(port, "POST", "/__agui/edit", &[("cookie", &cookie), ("x-agui-edit", "1")], change).2).unwrap();
+        assert_eq!(a["ok"], true, "{a}");
+        assert!(std::fs::read_to_string(&about).unwrap().contains("\"label\": \"Shop\""));
+        // built again: every visitor gets the new page, without its source map; an editor gets the source map
+        let built = std::fs::read_to_string(app.join("dist/pages/about.artifact.json")).unwrap();
+        assert!(built.contains("Shop") && !built.contains("\"source\""));
+        assert!(get(port, "/pages/about.artifact.json").1.contains("Shop"));
+        assert!(req(port, "GET", "/pages/about.artifact.json", &[("cookie", &cookie)], "").2.contains("\"source\""));
+        // log out: the session is gone
+        req(port, "POST", "/__agui/logout", &[("cookie", &cookie)], "");
+        assert!(req(port, "POST", "/__agui/edit", &[("cookie", &cookie), ("x-agui-edit", "1")], change).0.contains("403"));
+    });
+    let _ = child.kill();
+    let _ = child.wait();
+    if let Err(e) = result {
+        std::panic::resume_unwind(e);
+    }
+}

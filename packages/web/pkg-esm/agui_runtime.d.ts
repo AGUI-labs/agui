@@ -9,6 +9,10 @@ export class AguiRuntime {
      */
     debug_reads(): string;
     /**
+     * The artifact node live node `id` was made from, or -1 (developer tools: the screen editor).
+     */
+    debug_src(id: number): number;
+    /**
      * Run the handler of `event` on `node` and return the ops for what changed.
      */
     dispatch(node: number, event: string, payload_json: string): Uint32Array;
@@ -90,6 +94,7 @@ export interface InitOutput {
     readonly __wbg_aguiruntime_free: (a: number, b: number) => void;
     readonly __wbg_layoutsession_free: (a: number, b: number) => void;
     readonly aguiruntime_debug_reads: (a: number, b: number) => void;
+    readonly aguiruntime_debug_src: (a: number, b: number) => number;
     readonly aguiruntime_dispatch: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly aguiruntime_mount: (a: number, b: number) => void;
     readonly aguiruntime_mutation_result: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;

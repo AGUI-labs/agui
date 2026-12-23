@@ -4,6 +4,7 @@ export const memory: WebAssembly.Memory;
 export const __wbg_aguiruntime_free: (a: number, b: number) => void;
 export const __wbg_layoutsession_free: (a: number, b: number) => void;
 export const aguiruntime_debug_reads: (a: number, b: number) => void;
+export const aguiruntime_debug_src: (a: number, b: number) => number;
 export const aguiruntime_dispatch: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
 export const aguiruntime_mount: (a: number, b: number) => void;
 export const aguiruntime_mutation_result: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;

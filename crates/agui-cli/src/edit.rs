@@ -1,0 +1,453 @@
+//! The screen editor's server side: a change asked for on the page (a prop, a text, a node added, removed or moved) is made
+//! in the project's own JSON file, checked by the compiler first, and undone on request. `agui dev` offers it to the page it
+//! serves; `agui start --edit` to a person who gave the edit password (then the site is built again after each change).
+//!
+//! The page names a node by its source pointer, the JSON Pointer the compiler gave it in the page as compiled: the page's own
+//! file, with the layout's and the shared components added (see pages::with_shared). A segment `~Name` in it means "inside the
+//! expansion of the component Name": a component the project defines (in the page, the layout or src/components/) is edited
+//! in its template, in the file that defines it; one the project does not define (the built-in Box, a registry's own
+//! composite) is edited where it is used.
+//!
+//!   {"op": "set",       "route": "/users", "at": <source pointer>, "path": "props/label", "value": "Save"}   value null removes it
+//!   {"op": "replace",   ..., "at", "node": {...}}             the whole node (the JSON editor, the AI)
+//!   {"op": "insert",    ..., "at", "where": "before" | "after" | "inside", "node": {...}}
+//!   {"op": "delete",    ..., "at"}
+//!   {"op": "move",      ..., "at", "dir": "up" | "down"}
+//!   {"op": "duplicate", ..., "at"}
+//!   {"op": "undo"}
+//!   {"op": "node",      ..., "at"}                            read only: the node's JSON, its file and what it is part of
+//! The answer: {"ok": true, "at": <the node's source pointer now>, "file": "src/pages/users.json"} or {"ok": false, "error": "..."}.
+use crate::jsonedit::{pointer, segments, Doc};
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+/// A change made, for undo: the file, its text before and after.
+static UNDO: Mutex<Vec<(PathBuf, String, String)>> = Mutex::new(Vec::new());
+
+/// Where a node is: the file, and how a pointer in it maps to the page's source pointers.
+#[derive(Debug, Clone)]
+pub struct Place {
+    pub file: PathBuf,
+    /// the node's pointer in the file
+    pub ptr: String,
+    /// source pointers start with `src_base`, the file's pointers with `file_base`; the rest is the same
+    src_base: String,
+    file_base: String,
+    /// inside the template of this component (edited for every use of it)
+    pub template_of: Option<String>,
+    /// the source pointer of the component on the page that this template part belongs to
+    pub instance: Option<String>,
+}
+
+impl Place {
+    /// The source pointer of a pointer in this file.
+    fn source_of(&self, file_ptr: &str) -> String {
+        format!("{}{}", self.src_base, file_ptr.strip_prefix(&self.file_base).unwrap_or(""))
+    }
+}
+
+fn read_json(f: &Path) -> Option<Value> {
+    std::fs::read_to_string(f).ok().and_then(|t| serde_json::from_str(&t).ok())
+}
+
+/// The file of the page at `route`.
+pub fn page_file(project: &Path, route: &str) -> Result<PathBuf, String> {
+    if !crate::pages::active(project) {
+        let p = crate::scaffold::config()?;
+        return Ok(project.join(p.doc));
+    }
+    let want = match route.trim_end_matches('/') {
+        "" => "/",
+        r => r,
+    };
+    let pages = crate::pages::discover(project)?;
+    pages.into_iter().find(|p| p.route == want).map(|p| p.file).ok_or_else(|| format!("no page at {want}"))
+}
+
+/// The file that defines the component `name`, as the compiler sees it: the page's own, else the layout's, else src/components/.
+fn component_file(project: &Path, page: &Path, name: &str) -> Option<PathBuf> {
+    let has = |f: &Path| read_json(f).is_some_and(|v| v.get("components").and_then(|c| c.get(name)).is_some_and(|c| c.get("template").is_some()));
+    if has(page) {
+        return Some(page.to_path_buf());
+    }
+    if crate::pages::active(project) {
+        let layout = crate::pages::dir(project).join(crate::pages::LAYOUT);
+        if has(&layout) {
+            return Some(layout);
+        }
+        return crate::pages::json_files(&crate::pages::shared_dir(project, "components")).into_iter().find(|f| has(f));
+    }
+    None
+}
+
+/// Where the node with source pointer `at` on the page at `route` is written.
+pub fn resolve(project: &Path, route: &str, at: &str) -> Result<Place, String> {
+    let page = page_file(project, route)?;
+    // the compiler writes `~Name` as it is (not escaped as ~0), so a source pointer is split and joined as text
+    let segs: Vec<String> = if at.is_empty() { vec![] } else { at.trim_start_matches('/').split('/').map(String::from).collect() };
+    let raw = |s: &[String]| -> String { s.iter().map(|x| format!("/{x}")).collect() };
+    let mut place = Place { file: page.clone(), ptr: String::new(), src_base: String::new(), file_base: String::new(), template_of: None, instance: None };
+    let mut cut = segs.len();
+    for (i, s) in segs.iter().enumerate() {
+        let Some(name) = s.strip_prefix('~') else { continue };
+        match component_file(project, &page, name) {
+            Some(f) => {
+                place.instance = Some(raw(&segs[..i]));
+                place.src_base = raw(&segs[..=i]);
+                place.file_base = pointer(&["components".into(), name.to_string(), "template".into()]);
+                place.file = f;
+                place.template_of = Some(name.to_string());
+            }
+            None => {
+                // the built-in Box or a registry's composite: what was written is the component itself
+                cut = i;
+                break;
+            }
+        }
+    }
+    let src = raw(&segs[..cut]);
+    let rest = src.strip_prefix(&place.src_base).ok_or("a pointer outside its template")?;
+    place.ptr = format!("{}{rest}", place.file_base);
+    Ok(place)
+}
+
+fn rel(project: &Path, f: &Path) -> String {
+    f.strip_prefix(project).unwrap_or(f).display().to_string().trim_start_matches("./").to_string()
+}
+
+/// A node as the editor may add it: an object with a kind.
+fn node_ok(v: &Value) -> Result<(), String> {
+    match v.get("kind").and_then(Value::as_str) {
+        Some(_) if v.is_object() => Ok(()),
+        _ => Err("a node is an object with a \"kind\" (component, element, text, fragment or each)".into()),
+    }
+}
+
+/// The node's array and index, when it is an item of a children list.
+fn in_list(ptr: &str) -> Option<(String, usize)> {
+    let segs = segments(ptr);
+    let (last, parent) = segs.split_last()?;
+    let i = last.parse::<usize>().ok()?;
+    (parent.last().map(String::as_str) == Some("children")).then(|| (pointer(parent), i))
+}
+
+/// A copy without its `key`s, so it does not repeat one (UI3001).
+fn without_keys(v: &Value) -> Value {
+    match v {
+        Value::Object(m) => Value::Object(m.iter().filter(|(k, _)| *k != "key").map(|(k, x)| (k.clone(), without_keys(x))).collect()),
+        Value::Array(a) => Value::Array(a.iter().map(without_keys).collect()),
+        _ => v.clone(),
+    }
+}
+
+/// Makes the change in the file's text. Returns the text and the node's pointer in the file after it.
+fn change(doc: &mut Doc, place: &Place, req: &Value) -> Result<Option<String>, String> {
+    let at = place.ptr.clone();
+    let op = req.get("op").and_then(Value::as_str).unwrap_or("");
+    let node = || -> Result<Value, String> {
+        let n = req.get("node").cloned().ok_or("\"node\" is missing")?;
+        node_ok(&n)?;
+        Ok(n)
+    };
+    let whole_template = place.template_of.is_some() && at == place.file_base;
+    let list = || in_list(&at).ok_or(if whole_template { "this is the whole component: select it on the page (the button \"the component\") to add or move next to it" } else { "this node is not in a list of children" });
+    match op {
+        "set" => {
+            let path = req.get("path").and_then(Value::as_str).ok_or("\"path\" is missing")?;
+            if path.is_empty() || path.split('/').any(|s| s.is_empty()) || ["kind", "children"].contains(&path) {
+                return Err(format!("\"{path}\" cannot be set here"));
+            }
+            let target = format!("{at}/{path}");
+            match req.get("value") {
+                None | Some(Value::Null) => {
+                    if doc.get(&target).is_some() {
+                        doc.remove(&target)?;
+                        // an object left empty goes too ("props": {})
+                        let parent = target.rsplit_once('/').map(|(p, _)| p.to_string()).unwrap_or_default();
+                        if parent != at && doc.get(&parent).is_some_and(|v| v.as_object().is_some_and(|m| m.is_empty())) {
+                            doc.remove(&parent)?;
+                        }
+                    }
+                }
+                Some(v) => doc.set(&target, v)?,
+            }
+            Ok(Some(at))
+        }
+        "replace" => {
+            doc.update(&at, &node()?)?;
+            Ok(Some(at))
+        }
+        "insert" => {
+            let n = node()?;
+            match req.get("where").and_then(Value::as_str).unwrap_or("after") {
+                "inside" => {
+                    let kids = doc.get(&format!("{at}/children")).and_then(|c| c.as_array().map(|a| a.len())).unwrap_or(0);
+                    doc.insert(&format!("{at}/children"), kids, &n)?;
+                    Ok(Some(format!("{at}/children/{kids}")))
+                }
+                w @ ("before" | "after") => {
+                    let (arr, i) = list()?;
+                    let j = if w == "before" { i } else { i + 1 };
+                    doc.insert(&arr, j, &n)?;
+                    Ok(Some(format!("{arr}/{j}")))
+                }
+                w => Err(format!("\"where\" is before, after or inside, not {w}")),
+            }
+        }
+        "delete" => {
+            let (arr, _) = list()?;
+            doc.remove(&at)?;
+            // the parent node is selected after
+            Ok(Some(arr.trim_end_matches("/children").to_string()))
+        }
+        "duplicate" => {
+            let (arr, i) = list()?;
+            let n = doc.get(&at).ok_or("the node is not in the file")?;
+            doc.insert(&arr, i + 1, &without_keys(&n))?;
+            Ok(Some(format!("{arr}/{}", i + 1)))
+        }
+        "move" => {
+            let (arr, i) = list()?;
+            let len = doc.get(&arr).and_then(|a| a.as_array().map(|a| a.len())).unwrap_or(0);
+            let j = match req.get("dir").and_then(Value::as_str) {
+                Some("up") if i > 0 => i - 1,
+                Some("down") if i + 1 < len => i + 1,
+                Some("up" | "down") => return Err("it is already at that end of its list".into()),
+                _ => return Err("\"dir\" is up or down".into()),
+            };
+            let n = doc.get(&at).ok_or("the node is not in the file")?;
+            doc.remove(&at)?;
+            doc.insert(&arr, j, &n)?;
+            Ok(Some(format!("{arr}/{j}")))
+        }
+        _ => Err(format!("unknown op {op:?}")),
+    }
+}
+
+/// The compiler's errors for the whole project now, one line each, and the report text.
+pub fn errors_now() -> Result<(Vec<String>, String), String> {
+    crate::scaffold::check_all()
+}
+
+/// Writes `text` to `file` if the project then compiles with no error it did not have before; else puts the old text back.
+pub fn write_checked(project: &Path, file: &Path, old: &str, text: &str) -> Result<(), Value> {
+    let fail = |e: String| json!({"ok": false, "error": e});
+    let (before, _) = errors_now().map_err(fail)?;
+    std::fs::write(file, text).map_err(|e| fail(format!("cannot write {}: {e}", rel(project, file))))?;
+    let (after, report) = match errors_now() {
+        Ok(r) => r,
+        Err(e) => {
+            let _ = std::fs::write(file, old);
+            return Err(fail(e));
+        }
+    };
+    let new: Vec<&String> = after.iter().filter(|e| !before.contains(e)).collect();
+    if !new.is_empty() {
+        let _ = std::fs::write(file, old);
+        let lines: Vec<String> = report.lines().filter(|l| !l.trim().is_empty()).map(String::from).collect();
+        return Err(json!({"ok": false, "error": format!("the compiler refused the change, so {} was not changed", rel(project, file)), "report": lines.join("\n")}));
+    }
+    UNDO.lock().unwrap().push((file.to_path_buf(), old.to_string(), text.to_string()));
+    Ok(())
+}
+
+/// Answers one request of the screen editor (see the top of this file).
+pub fn handle(project: &Path, req: &Value) -> Value {
+    let _build = crate::scaffold::BUILD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    match run(project, req) {
+        Ok(v) | Err(v) => v,
+    }
+}
+
+fn run(project: &Path, req: &Value) -> Result<Value, Value> {
+    let fail = |e: String| json!({"ok": false, "error": e});
+    let op = req.get("op").and_then(Value::as_str).unwrap_or("");
+    if op == "undo" {
+        let mut undo = UNDO.lock().unwrap();
+        let Some((file, old, new)) = undo.pop() else { return Err(fail("nothing to undo".into())) };
+        if std::fs::read_to_string(&file).ok().as_deref() != Some(new.as_str()) {
+            undo.clear();
+            return Err(fail(format!("{} changed since: undo stops here", rel(project, &file))));
+        }
+        drop(undo);
+        std::fs::write(&file, &old).map_err(|e| fail(e.to_string()))?;
+        return Ok(json!({"ok": true, "file": rel(project, &file)}));
+    }
+    let route = req.get("route").and_then(Value::as_str).unwrap_or("/");
+    let at = req.get("at").and_then(Value::as_str).unwrap_or("/root");
+    let place = resolve(project, route, at).map_err(fail)?;
+    let old = std::fs::read_to_string(&place.file).map_err(|e| fail(format!("cannot read {}: {e}", rel(project, &place.file))))?;
+    let mut doc = Doc::new(&old).map_err(|e| fail(format!("{}: {e}", rel(project, &place.file))))?;
+    if op == "node" {
+        let node = doc.get(&place.ptr).ok_or_else(|| fail("the node is not in the file".into()))?;
+        return Ok(json!({"ok": true, "at": place.source_of(&place.ptr), "node": node, "file": rel(project, &place.file), "templateOf": place.template_of, "instance": place.instance, "inList": in_list(&place.ptr).is_some()}));
+    }
+    if op == "ai" {
+        return crate::ai::edit(project, req, &place, &old).map_err(|e| e);
+    }
+    let after = change(&mut doc, &place, req).map_err(fail)?;
+    write_checked(project, &place.file, &old, &doc.text)?;
+    Ok(json!({"ok": true, "at": after.map(|p| place.source_of(&p)), "file": rel(project, &place.file)}))
+}
+
+impl Place {
+    /// The source pointer of the node itself.
+    pub fn source(&self) -> String {
+        self.source_of(&self.ptr)
+    }
+}
+
+/// 32 hex characters no one can guess (the system's random bytes, with the time and the process mixed in).
+fn random_hex() -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(format!("{:?}{}", std::time::SystemTime::now(), std::process::id()).as_bytes());
+    if let Ok(mut f) = std::fs::File::open("/dev/urandom") {
+        use std::io::Read;
+        let mut b = [0u8; 32];
+        if f.read_exact(&mut b).is_ok() {
+            h.update(b);
+        }
+    }
+    format!("{:x}", h.finalize())[..32].to_string()
+}
+
+/// A secret of this run of the server, in the page it serves: a request that changes files must carry it (a page of another
+/// site cannot read it, so it cannot make the browser change the project).
+pub fn token() -> &'static str {
+    static T: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    T.get_or_init(random_hex)
+}
+
+// ---- agui start --edit: people who know the edit password change the running site ----
+
+/// The edit password: AGUI_EDIT_PASSWORD, at least 8 characters. Without it `agui start --edit` does not start.
+pub fn password() -> Result<String, String> {
+    match std::env::var("AGUI_EDIT_PASSWORD") {
+        Ok(p) if p.chars().count() >= 8 => Ok(p),
+        Ok(_) => Err("AGUI_EDIT_PASSWORD must be at least 8 characters".into()),
+        Err(_) => Err("agui start --edit needs a password in AGUI_EDIT_PASSWORD (at least 8 characters): the people who know it can change the site".into()),
+    }
+}
+
+/// Logged-in editors: their session and when it ends (12 hours after login).
+static SESSIONS: Mutex<Vec<(String, std::time::Instant)>> = Mutex::new(Vec::new());
+/// Wrong passwords lately, to slow down guessing.
+static FAILS: Mutex<Vec<std::time::Instant>> = Mutex::new(Vec::new());
+const SESSION_HOURS: u64 = 12;
+
+/// Checks a password; a new session when it is right. A wrong one waits a second, and after 10 wrong ones in 10 minutes
+/// every try is refused until those 10 minutes pass.
+pub fn login(given: &str) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let want = password()?;
+    {
+        let mut f = FAILS.lock().unwrap();
+        f.retain(|t| t.elapsed().as_secs() < 600);
+        if f.len() >= 10 {
+            return Err("too many wrong passwords: try again in 10 minutes".into());
+        }
+    }
+    // the same time whatever the password: compare their hashes
+    if Sha256::digest(given.as_bytes()) != Sha256::digest(want.as_bytes()) {
+        FAILS.lock().unwrap().push(std::time::Instant::now());
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        return Err("wrong password".into());
+    }
+    let s = random_hex();
+    let mut all = SESSIONS.lock().unwrap();
+    all.retain(|(_, t)| t.elapsed().as_secs() < SESSION_HOURS * 3600);
+    all.push((s.clone(), std::time::Instant::now()));
+    Ok(s)
+}
+
+fn cookie(head: &str, header: &impl Fn(&str, &str) -> Option<String>, name: &str) -> Option<String> {
+    header(head, "cookie")?.split(';').find_map(|c| c.trim().strip_prefix(&format!("{name}=")).map(String::from))
+}
+
+/// The request comes from a logged-in editor: its session cookie is a live session. A change must also carry the
+/// x-agui-edit header (`change`), which a page of another site cannot send here without this server agreeing (it never does).
+pub fn session_ok(head: &str, header: impl Fn(&str, &str) -> Option<String>, change: bool) -> bool {
+    let Some(s) = cookie(head, &header, "agui_edit") else { return false };
+    let live = SESSIONS.lock().unwrap().iter().any(|(t, at)| *t == s && at.elapsed().as_secs() < SESSION_HOURS * 3600);
+    live && (!change || header(head, "x-agui-edit").is_some())
+}
+
+pub fn logout(head: &str, header: impl Fn(&str, &str) -> Option<String>) {
+    if let Some(s) = cookie(head, &header, "agui_edit") {
+        SESSIONS.lock().unwrap().retain(|(t, _)| *t != s);
+    }
+}
+
+/// Is this request allowed to change the project? It carries the token, and its Host is this machine's name or an address
+/// (not a name of some other site that points here: DNS rebinding).
+pub fn allowed(head: &str, header: impl Fn(&str, &str) -> Option<String>) -> bool {
+    let host = header(head, "host").unwrap_or_default();
+    let name = host.rsplit_once(':').map(|(h, _)| h.to_string()).unwrap_or(host.clone());
+    let name = name.trim_start_matches('[').trim_end_matches(']');
+    let local = name == "localhost" || name.parse::<std::net::IpAddr>().is_ok();
+    local && header(head, "x-agui-edit").as_deref() == Some(token())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn project() -> PathBuf {
+        let d = std::env::temp_dir().join(format!("agui-edit-{}-{:?}", std::process::id(), std::thread::current().id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("src/pages")).unwrap();
+        std::fs::create_dir_all(d.join("src/components")).unwrap();
+        std::fs::write(d.join("src/pages/index.json"), r#"{"root": {"kind": "component", "name": "Layout", "children": [{"kind": "component", "name": "Card2", "props": {"title": "A"}}, {"kind": "component", "name": "Box", "children": [{"kind": "text", "value": "hi"}]}]}}"#).unwrap();
+        std::fs::write(d.join("src/pages/layout.json"), r#"{"components": {"Layout": {"template": {"kind": "element", "tag": "main", "children": [{"kind": "slot"}]}}}}"#).unwrap();
+        std::fs::write(d.join("src/components/card.json"), r#"{"components": {"Card2": {"props": {"title": {"type": "string"}}, "template": {"kind": "element", "tag": "div", "children": [{"kind": "text", "value": "x"}]}}}}"#).unwrap();
+        d
+    }
+
+    #[test]
+    fn a_source_pointer_finds_its_file() {
+        let d = project();
+        // a node of the page: the page's file, the same pointer
+        let p = resolve(&d, "/", "/root/children/1/children/0").unwrap();
+        assert!(p.file.ends_with("src/pages/index.json") && p.ptr == "/root/children/1/children/0" && p.template_of.is_none());
+        // what the built-in Box became: the Box as written
+        let p = resolve(&d, "/", "/root/children/1/~Box").unwrap();
+        assert_eq!(p.ptr, "/root/children/1");
+        // a part of a shared component: its template, in its file; the instance is on the page
+        let p = resolve(&d, "/", "/root/~Layout/children/0/~Card2/children/0").unwrap();
+        assert!(p.file.ends_with("src/components/card.json"), "{p:?}");
+        assert_eq!((p.ptr.as_str(), p.template_of.as_deref(), p.instance.as_deref()), ("/components/Card2/template/children/0", Some("Card2"), Some("/root/~Layout/children/0")));
+        assert_eq!(p.source(), "/root/~Layout/children/0/~Card2/children/0");
+        // the layout's own element
+        let p = resolve(&d, "/", "/root/~Layout").unwrap();
+        assert!(p.file.ends_with("src/pages/layout.json") && p.ptr == "/components/Layout/template");
+        assert!(resolve(&d, "/nope", "/root").is_err());
+    }
+
+    #[test]
+    fn changes_land_at_the_right_place() {
+        let d = project();
+        let p = resolve(&d, "/", "/root/children/1/children/0").unwrap();
+        let text = std::fs::read_to_string(&p.file).unwrap();
+        let mut doc = Doc::new(&text).unwrap();
+        let at = change(&mut doc, &p, &json!({"op": "insert", "where": "before", "node": {"kind": "text", "value": "first"}})).unwrap();
+        assert_eq!(at.as_deref(), Some("/root/children/1/children/0"));
+        let at = change(&mut doc, &p, &json!({"op": "move", "dir": "down"}));
+        assert!(at.is_ok());
+        let v: Value = serde_json::from_str(&doc.text).unwrap();
+        assert_eq!(v["root"]["children"][1]["children"], json!([{"kind": "text", "value": "hi"}, {"kind": "text", "value": "first"}]));
+        let q = resolve(&d, "/", "/root/children/0").unwrap();
+        change(&mut doc, &q, &json!({"op": "set", "path": "props/title", "value": "B"})).unwrap();
+        change(&mut doc, &q, &json!({"op": "duplicate"})).unwrap();
+        let v: Value = serde_json::from_str(&doc.text).unwrap();
+        assert_eq!(v["root"]["children"][1]["props"]["title"], json!("B"));
+        change(&mut doc, &q, &json!({"op": "set", "path": "props/title", "value": null})).unwrap();
+        let v: Value = serde_json::from_str(&doc.text).unwrap();
+        assert!(v["root"]["children"][0].get("props").is_none(), "an empty props goes too");
+        // the whole template of a component has no list to move in
+        let t = resolve(&d, "/", "/root/~Layout").unwrap();
+        assert!(change(&mut doc, &t, &json!({"op": "delete"})).is_err());
+        assert!(change(&mut doc, &q, &json!({"op": "insert", "node": {"name": "x"}})).is_err(), "a node needs a kind");
+    }
+}

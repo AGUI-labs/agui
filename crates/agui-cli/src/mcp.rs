@@ -14,7 +14,7 @@ use std::io::{BufRead, Write};
 use std::path::PathBuf;
 use std::process::{Command, ExitCode, Stdio};
 
-const SKILL: &str = include_str!("../../../skills/agui/SKILL.md");
+pub(crate) const SKILL: &str = include_str!("../../../skills/agui/SKILL.md");
 const BUNDLED: [(&str, &str); 2] = [
     ("solidui", include_str!("../../../vendor/solidui/manifest.json")),
     ("minimal-ui", include_str!("../../../registry/minimal-ui/manifest.json")),

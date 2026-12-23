@@ -32,6 +32,15 @@ export class AguiRuntime {
         }
     }
     /**
+     * The artifact node live node `id` was made from, or -1 (developer tools: the screen editor).
+     * @param {number} id
+     * @returns {number}
+     */
+    debug_src(id) {
+        const ret = wasm.aguiruntime_debug_src(this.__wbg_ptr, id);
+        return ret;
+    }
+    /**
      * Run the handler of `event` on `node` and return the ops for what changed.
      * @param {number} node
      * @param {string} event

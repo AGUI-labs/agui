@@ -138,7 +138,7 @@ export const COMMANDS: { cmd: string; title: string; text: string; href: string;
   Next:
     cd my-app
     agui dev      then open the address it prints` },
-  { cmd: "agui dev", title: "See it while you work", href: "#/getting-started", text: "Open the site at localhost:4400. The pages build again every time you save, and a mistake shows on the page and in the terminal.",
+  { cmd: "agui dev", title: "See it while you work", href: "#/getting-started", text: "Open the site at localhost:4400. The pages build again every time you save, a mistake shows on the page and in the terminal, and Edit changes a part right on the page.",
     out: `$ agui dev
 ok: 4 page(s) -> dist/pages/ (/, /about, /todos, /users)
 

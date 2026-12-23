@@ -1,4 +1,4 @@
-// The developer tools of agui dev, in Chrome, on a new project from the server template: the toolbar and its five tools
+// The developer tools of agui dev, in Chrome, on a new project from the server template: the toolbar and its tools (Edit has its own test, test-editor.mjs)
 // (errors, server calls, reactivity graph, components, events), changing a state from the graph, and the errors of a bad save.
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import net from "node:net";
 import { fileURLToPath } from "node:url"; import { spawn, spawnSync } from "node:child_process";
@@ -23,7 +23,7 @@ try {
   await p.waitForFunction(() => /Grace Hopper/.test(document.getElementById("app")?.innerText || ""), { timeout: 15000 });
   await sleep(500);
   const bar = await sh(`return [...root.querySelectorAll(".ic:not(.x)")].map((x) => x.title).join(",") + "|" + root.querySelector(".ver").textContent`);
-  ok(/^Errors,Server calls,Reactivity graph,Components,Events\|v\d/.test(bar), `the toolbar has the five tools and the version: ${bar}`);
+  ok(/^Edit the page,Errors,Server calls,Reactivity graph,Components,Events\|v\d/.test(bar), `the toolbar has the six tools and the version: ${bar}`);
 
   const inputs = await p.$$("#app input"); await inputs[0].type("Linus"); await inputs[1].type("linus@example.com");
   await p.evaluate(() => /** @type {HTMLElement} */ ([...document.querySelectorAll("#app button")].find((x) => x.textContent?.trim() === "Add")).click());
@@ -83,7 +83,7 @@ try {
   await p.reload({ waitUntil: "load" }); await sleep(1200);
   ok(await sh(`return root.querySelectorAll(".ic").length === 0`), "it stays away after a reload");
   await sh(`root.querySelector('.ver.btnish').click()`); await sleep(100);
-  ok(await sh(`return root.querySelectorAll(".ic").length === 6`), "the mark brings the toolbar back");
+  ok(await sh(`return root.querySelectorAll(".ic").length === 7`), "the mark brings the toolbar back");
   ok(errs.length === 0, "no page errors " + errs.join("; "));
 } finally { await browser.close(); dev.kill(); }
 console.log(fails ? `${fails} failed` : "all passed");

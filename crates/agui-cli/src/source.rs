@@ -21,6 +21,8 @@ pub struct Loaded {
     pub origin: String,
     pub pinned: bool,
     pub from_cache: bool,
+    /// the manifest as JSON, as it was read (the screen editor shows the components and their props from it)
+    pub json: serde_json::Value,
 }
 
 pub fn is_url(s: &str) -> bool {
@@ -29,7 +31,8 @@ pub fn is_url(s: &str) -> bool {
 
 pub fn load(src: &str, offline: bool) -> Result<Loaded, String> {
     if !is_url(src) {
-        return Ok(Loaded { manifest: Manifest::load(Path::new(src))?, origin: src.to_string(), pinned: false, from_cache: false });
+        let json = std::fs::read_to_string(src).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+        return Ok(Loaded { manifest: Manifest::load(Path::new(src))?, origin: src.to_string(), pinned: false, from_cache: false, json });
     }
     let (url, pin) = match src.split_once('#') {
         Some((u, frag)) => (u, frag.strip_prefix("sha256=").map(|h| h.to_lowercase())),
@@ -62,7 +65,7 @@ pub fn load(src: &str, offline: bool) -> Result<Loaded, String> {
     if !from_cache {
         write_cache(&cache, text.as_bytes());
     }
-    Ok(Loaded { manifest, origin: url.to_string(), pinned: pin.is_some(), from_cache })
+    Ok(Loaded { manifest, origin: url.to_string(), pinned: pin.is_some(), from_cache, json: serde_json::from_str(&text).unwrap_or_default() })
 }
 
 fn check_url(url: &str) -> Result<(), String> {

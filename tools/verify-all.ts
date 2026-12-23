@@ -48,6 +48,7 @@ const steps: Step[] = [
   ["web: Box font, three-colour gradient and pattern in real Chrome", ...node("packages/web/test-box-look.mjs")],
   ["cli: agui init and agui dev make a working starter project (Chrome)", ...node("packages/web/test-starter.mjs")],
   ["cli: the developer tools of agui dev: errors, server calls, reactivity graph, components, events (Chrome)", ...node("packages/web/test-devtools.mjs")],
+  ["cli: the screen editor: change, add, move, delete, refused changes, undo in agui dev; login and changes in agui start --edit (Chrome)", ...node("packages/web/test-editor.mjs")],
   ["web: object state (fields read and changed one at a time) in Chrome", ...node("packages/web/test-object-state.mjs")],
   ["web: list and object event payloads (table selection, upload) with the solidUI kit in Chrome", ...node("packages/web/test-event-payloads.mjs")],
   ["web: resource mergeBy keeps rows the user adds or edits while the list loads, in Chrome", ...node("packages/web/test-resource-merge.mjs")],

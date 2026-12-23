@@ -546,6 +546,34 @@ fn compile_site(p: &Project) -> Result<(Vec<Compiled>, String, Vec<crate::pages:
     Ok((out, label, pages))
 }
 
+/// Held while the screen editor writes and checks a file, and while `agui dev` builds: a build never sees a change the
+/// compiler is still checking (and maybe putting back).
+pub static BUILD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Every error of the project now (one line each: file, code, place, message) and the report of them, as `agui check` prints
+/// it. The screen editor compares this before and after a change.
+pub fn check_all() -> Result<(Vec<String>, String), String> {
+    let p = config()?;
+    let files: Vec<(String, CompileResult)> = if p.pages {
+        compile_site(&p)?.0.into_iter().map(|f| (f.label, f.result)).collect()
+    } else {
+        vec![(p.doc.clone(), compile_project(&p)?.0)]
+    };
+    let (mut lines, mut report) = (vec![], String::new());
+    for (label, r) in files {
+        let errors: Vec<&agui_types::Diagnostic> = r.diagnostics.iter().filter(|d| d.is_error()).collect();
+        if errors.is_empty() {
+            continue;
+        }
+        report.push_str(&format!("== {label}\n"));
+        for d in errors {
+            lines.push(format!("{label} {} {} {}", d.code, d.pointer, d.message));
+            report.push_str(&crate::human(d));
+        }
+    }
+    Ok((lines, report))
+}
+
 /// Prints the diagnostics as `agui check` does and returns the same text, for the page.
 fn report(result: &CompileResult) -> String {
     let mut text = String::new();
@@ -735,6 +763,7 @@ pub fn dev(args: &[String]) -> Result<ExitCode, String> {
     let mut seen: Vec<Option<SystemTime>> = watched.iter().map(|f| stamp(f)).collect();
     loop {
         std::thread::sleep(Duration::from_millis(300));
+        let _build = BUILD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let list = files();
         let now: Vec<Option<SystemTime>> = list.iter().map(|f| stamp(f)).collect();
         if list != watched || now != seen {
@@ -755,6 +784,13 @@ pub fn start(args: &[String]) -> Result<ExitCode, String> {
         return Err("agui start serves a site with pages (src/pages/): this project has one screen. Host dist/ on any static server instead".into());
     }
     let out = p.out_dir();
+    // --edit: people who know the edit password change the site on its pages; it is built now and after every change
+    let edit = args.iter().any(|a| a == "--edit");
+    if edit {
+        crate::edit::password()?;
+        let arts = build_for_edit()?;
+        web::set_edit_artifacts(arts);
+    }
     if !out.join("index.html").is_file() {
         return Err(format!("no site in {}/ yet: run agui build first", out.display()));
     }
@@ -779,8 +815,14 @@ pub fn start(args: &[String]) -> Result<ExitCode, String> {
         let at: Vec<String> = lists.iter().map(|n| format!("{}/{n}", crate::data::PREFIX)).collect();
         eprintln!("  Data API: {} (saved on every change)", at.join(", "));
     }
+    if edit {
+        eprintln!("  Edit:     http://{shown}:{port}/__agui/login   (the password in AGUI_EDIT_PASSWORD; changes are written to src/ and the site is built again)");
+        if crate::ai::available() {
+            eprintln!("  AI:       on (GEMINI_API_KEY is set)");
+        }
+    }
     eprintln!("\n  Ctrl-C to stop\n");
-    web::start(listener, std::path::PathBuf::from("."), out);
+    web::start(listener, std::path::PathBuf::from("."), out, edit);
     Ok(ExitCode::SUCCESS)
 }
 
@@ -811,6 +853,36 @@ pub fn build_site() -> Result<ExitCode, String> {
         kb = bytes.div_ceil(1024)
     );
     Ok(ExitCode::SUCCESS)
+}
+
+/// `agui start --edit`: builds the site into dist/ as `agui build` does (for every visitor), and returns the pages' artifacts
+/// with their source pointers (for the editors' page, so a click finds its place in the files).
+pub fn build_for_edit() -> Result<Vec<(String, String)>, String> {
+    let p = config()?;
+    let (files, _, pages) = compile_site(&p)?;
+    let mut report = String::new();
+    for f in &files {
+        let errors: Vec<&agui_types::Diagnostic> = f.result.diagnostics.iter().filter(|d| d.is_error()).collect();
+        if !errors.is_empty() {
+            report.push_str(&format!("== {}\n", f.label));
+            errors.iter().for_each(|d| report.push_str(&crate::human(d)));
+        }
+    }
+    if !report.is_empty() {
+        return Err(format!("the site has errors, so it was not built:\n{report}"));
+    }
+    let (mut full, mut arts) = (vec![], vec![]);
+    for f in files {
+        if let (Some(pg), Some(a)) = (f.page, f.result.artifact) {
+            full.push((pg.artifact.clone(), serde_json::to_string(&a).unwrap()));
+            let mut stripped = a;
+            stripped.strip();
+            arts.push((pg.artifact.clone(), serde_json::to_string(&stripped).unwrap()));
+        }
+    }
+    let routes: Vec<String> = pages.iter().map(|pg| pg.route.clone()).collect();
+    web::write_site_pages(&p.out_dir(), &routes, &crate::pages::routes_json(&pages, &crate::pages::shared_state_names(Path::new("."))), &arts)?;
+    Ok(full)
 }
 
 /// `agui build` for a site: nothing is written unless every page and the layout compile and every link reaches a page.

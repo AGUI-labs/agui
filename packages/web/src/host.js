@@ -430,7 +430,7 @@
     /** @param {number} id @returns {any} */
     const treeOf = (id) => {
       const n = node(id);
-      return { id, kind: ["component", "element", "text"][n.kind], name: n.name, props: n.props, text: n.kind === 2 ? (n.built ? /** @type {Node} */ (n.el).nodeValue : n.text) : undefined, el: n.el, kids: [...(n.kids || [])].filter((k) => nodes.has(k)).map(treeOf) };
+      return { id, src: rt.debug_src(id), kind: ["component", "element", "text"][n.kind], name: n.name, props: n.props, text: n.kind === 2 ? (n.built ? /** @type {Node} */ (n.el).nodeValue : n.text) : undefined, el: n.el, kids: [...(n.kids || [])].filter((k) => nodes.has(k)).map(treeOf) };
     };
     const debug = {
       artifact: art,

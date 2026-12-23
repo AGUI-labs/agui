@@ -5,9 +5,14 @@
 //                       state to see and change its value
 //   Components          the tree the page drew; hover a row to find it on the page, click it for its props
 //   Events              what the person did: component, event, payload
+//   Edit                change the page on the screen: select a part, change its props or text, add, move, duplicate or
+//                       delete parts, or ask AI; every change is written to the project's JSON files (src/), checked by
+//                       the compiler first (the server side is crates/agui-cli/src/edit.rs)
 // It reads the page through `app.debug` (packages/web/src/host.js). Everything it shows is set as text, never as HTML.
 //
-//   attach({ getApp: () => app })  ->  { errors(text | null) }
+//   attach({ getApp: () => app })  ->  { errors(text | null) }                 agui dev: every tool
+//   attach({ getApp, editOnly: true, token: "session", reload })                agui start --edit: only Edit, for a person
+//                                                                                who logged in; `reload` shows the page again
 
 const CSS = `
 :host { all: initial; }
@@ -83,6 +88,39 @@ h4 { margin: 10px 0 4px; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; 
 .c-state { border-left-color: #5b8def; } .c-res { border-left-color: #a78bfa; } .c-ev { border-left-color: #4ade80; } .c-rd { border-left-color: #f59e0b; }
 textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; border: 1px solid #3a3e45; border-radius: 4px; font: inherit; padding: 8px; }
 .note { position: absolute; left: 12px; bottom: 10px; padding: 6px 10px; border-radius: 4px; background: #1f2125; border: 1px solid #34373d; color: #9ca3af; }
+.win.side { left: auto; right: 12px; top: 12px; bottom: 12px; width: min(400px, calc(100vw - 24px)); height: auto; }
+.sl { position: fixed; z-index: 2147483645; pointer-events: none; border: 2px solid #9b82ff; border-radius: 3px; }
+.sl span { position: absolute; left: -2px; top: -20px; padding: 2px 6px; background: #9b82ff; color: #fff; font: 600 11px/1.3 ui-sans-serif, system-ui, sans-serif; border-radius: 3px; white-space: nowrap; }
+.inl { position: fixed; z-index: 2147483647; display: flex; gap: 4px; padding: 4px; border-radius: 5px; background: #1f2125; border: 1px solid #9b82ff; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.inl input { min-width: 220px; padding: 5px 8px; border-radius: 4px; border: 1px solid #3a3e45; background: #2b2e33; color: #eee; font: 13px ui-sans-serif, system-ui, sans-serif; outline: none; }
+.ed { padding: 12px 14px; overflow: auto; flex: 1; font-family: ui-sans-serif, system-ui, sans-serif; }
+.ed .nm { font: 700 14px/1.3 ui-monospace, Menlo, monospace; color: #f3f4f6; }
+.ed .crumbs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 10px; }
+.ed .crumbs button { padding: 2px 6px; border-radius: 4px; border: 1px solid #34373d; background: none; color: #9ca3af; font: 11px ui-monospace, Menlo, monospace; cursor: pointer; }
+.ed .crumbs button:hover { color: #fff; border-color: #5b8def; }
+.ed .acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.ed .tip { margin: 6px 0; padding: 8px 10px; border-radius: 4px; background: #23272e; color: #c4c8d0; font-size: 12px; line-height: 1.45; }
+.ed .tip.warn { background: #2e2616; color: #fcd34d; }
+.ed .tip.bad { background: #2e1a1a; color: #fca5a5; white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+.ed .tip.good { background: #16291d; color: #86efac; }
+.f { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; align-items: center; margin: 4px 0; }
+.f label { color: #9ca3af; font: 12px ui-monospace, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f label.req::after { content: " *"; color: #fca5a5; }
+.f input, .f select, .ed textarea, .pal input { width: 100%; padding: 5px 8px; border-radius: 4px; border: 1px solid #3a3e45; background: #2b2e33; color: #eee; font: 12px ui-sans-serif, system-ui, sans-serif; outline: none; }
+.f input:focus, .f select:focus, .ed textarea:focus, .pal input:focus { border-color: #9b82ff; }
+.f .bound { padding: 5px 8px; border-radius: 4px; background: #23272e; color: #c4b5fd; font: 12px ui-monospace, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal { margin: 8px 0; padding: 8px; border-radius: 5px; border: 1px solid #34373d; background: #222428; }
+.pal .where { display: flex; gap: 4px; margin-bottom: 6px; }
+.pal .where button.on { border-color: #9b82ff; color: #fff; }
+.pal .items { max-height: 220px; overflow: auto; margin-top: 6px; }
+.pal .it { padding: 5px 6px; border-radius: 4px; cursor: pointer; }
+.pal .it:hover { background: #2c3036; }
+.pal .it b { font: 600 12px ui-monospace, Menlo, monospace; color: #e5e7eb; }
+.pal .it span { display: block; color: #8b9099; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn.pri { background: #6d5bd0; border-color: #6d5bd0; color: #fff; }
+.btn.pri:hover { background: #7c6ae0; }
+.btn.danger:hover { border-color: #ef4444; color: #fca5a5; }
+.btn[disabled] { opacity: .45; cursor: default; }
 .hl { position: fixed; z-index: 2147483645; pointer-events: none; border: 2px solid #5b8def; background: rgba(91,141,239,.12); border-radius: 3px; }
 .hl span { position: absolute; left: -2px; top: -20px; padding: 2px 6px; background: #5b8def; color: #fff; font: 600 11px/1.3 ui-sans-serif, system-ui, sans-serif; border-radius: 3px; white-space: nowrap; }
 table { width: 100%; border-collapse: collapse; }
@@ -97,6 +135,7 @@ const ICONS = {
   graph: '<rect x="2" y="3" width="5" height="5" rx="1"/><rect x="2" y="16" width="5" height="5" rx="1"/><circle cx="12" cy="12" r="2.8"/><rect x="17" y="3" width="5" height="5" rx="1"/><rect x="17" y="16" width="5" height="5" rx="1"/><path d="M7 6.5l2.8 3.6M7 17.5l2.8-3.6M14.2 10.1 17 6.5M14.2 13.9 17 17.5"/>', // writes -> a state -> reads
   tree: '<rect x="3" y="3.5" width="18" height="17" rx="1.5"/><rect x="7" y="8" width="10" height="4" rx="1"/><path d="M7 16h6"/>', // a component holding others
   events: '<path d="M5 3.5 18.5 10l-5.8 1.7L10 17.5 5 3.5z"/><path d="m13 12 5 5"/>', // a pointer: what the person did
+  edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>', // a pencil: change the page
   max: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
@@ -128,7 +167,7 @@ const short = (/** @type {string} */ s, n = 120) => (s.length > n ? s.slice(0, n
 const clock = (/** @type {number} */ t) => new Date(t).toLocaleTimeString([], { hour12: false }) + "." + String(t % 1000).padStart(3, "0");
 const age = (/** @type {number} */ ms) => (ms < 1000 ? "just now" : ms < 60000 ? Math.round(ms / 1000) + "s ago" : Math.round(ms / 60000) + "m ago");
 
-/** @param {{ getApp: () => any }} o */
+/** @param {{ getApp: () => any, editOnly?: boolean, token?: string, reload?: () => Promise<unknown> }} o */
 export function attach(o) {
   const hostEl = document.createElement("agui-devtools");
   const shadow = hostEl.attachShadow({ mode: "open" });
@@ -156,12 +195,19 @@ export function attach(o) {
   /** collapsed tree rows, by live node id @type {Set<number>} */
   const closed = new Set();
 
+  // the screen editor: on when its tool is open; the page's own clicks then select parts instead
+  const TOKEN = o.token || /** @type {HTMLMetaElement | null} */ (document.querySelector('meta[name="agui-edit"]'))?.content || "";
+  /** @type {{ sel: string | null, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, json: boolean, draft: string | null, ai: string, saved: number }} */
+  const ed = { sel: null, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", json: false, draft: null, ai: "", saved: 0 };
+  const editing_page = () => ui.open === "edit" && !ui.hidden && !!TOKEN;
+
   const hl = h("div", { class: "hl", hidden: true }, [h("span")]);
+  const sl = h("div", { class: "sl", hidden: true }, [h("span")]);
   const bar = h("div", { class: "bar" });
   const win = h("div", { class: "win", hidden: true });
-  shadow.append(hl, win, bar);
+  shadow.append(hl, sl, win, bar);
 
-  fetch("/__agui/status").then((r) => r.json()).then((s) => { version = s.agui || ""; draw(); }, () => {});
+  if (!o.editOnly) fetch("/__agui/status").then((r) => r.json()).then((s) => { version = s.agui || ""; draw(); }, () => {});
 
   /** @param {Record<string, any>} e */
   function record(e, t = Date.now()) {
@@ -178,15 +224,29 @@ export function attach(o) {
     const a = o.getApp();
     if (a === app) return;
     unsub(); app = a; selNode = null; editing = false;
-    unsub = a?.debug ? a.debug.on((/** @type {Record<string, any>} */ e) => { record(e); if (e.kind === "render" && editing) return; later(); }) : () => {};
+    unsub = a?.debug ? a.debug.on((/** @type {Record<string, any>} */ e) => { record(e); if (e.kind === "render" && (editing || editing_page())) { if (editing_page()) placeSel(); return; } later(); }) : () => {};
     if (!calls.length && a?.debug?.cache?.recent) for (const x of a.debug.cache.recent) record(x.e, x.t);
+    // a change was saved and the page came back: show the node as it is now
+    if (ed.sel && editing_page()) loadNode(ed.sel, true);
     draw();
   }
   let queued = false;
   const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; draw(); }); } };
   setInterval(bind, 400);
   // Esc closes the open tool (not while typing in the page)
-  addEventListener("keydown", (e) => { if (e.key === "Escape" && ui.open && (e.composedPath()[0] === document.body || shadow.contains(/** @type {Node} */ (e.composedPath()[0])))) { ui.open = null; editing = false; save(); draw(); } });
+  addEventListener("keydown", (e) => {
+    const t = e.composedPath()[0];
+    const typing = t instanceof HTMLElement && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+    if (e.key === "Escape" && ui.open && (t === document.body || shadow.contains(/** @type {Node} */ (t)))) {
+      if (inline) { closeInline(); return; }
+      if (editing_page() && ed.sel) { ed.sel = null; ed.node = null; ed.adding = null; draw(); return; }
+      ui.open = null; editing = false; save(); draw(); return;
+    }
+    if (!editing_page() || typing) return;
+    // the editor's keys: Delete removes the selected part, Cmd/Ctrl+Z undoes the last change
+    if ((e.key === "Delete" || e.key === "Backspace") && ed.sel) { e.preventDefault(); act({ op: "delete" }); }
+    else if (e.key.toLowerCase() === "z" && (e.metaKey || e.ctrlKey) && !e.shiftKey) { e.preventDefault(); undo(); }
+  }, true);
 
   function rectOf(/** @type {Node | undefined} */ el) {
     if (!el || !(el instanceof Element || el instanceof Text)) return null;
@@ -205,7 +265,7 @@ export function attach(o) {
   // ---- the windows ----
   /** @param {keyof typeof ICONS} ic @param {string} title @param {(Node | null | false)[]} extra @param {Node} body */
   function frame(ic, title, extra, body) {
-    win.className = "win" + (ui.big ? " big" : "");
+    win.className = "win" + (ic === "edit" ? " side" : ui.big ? " big" : "");
     win.replaceChildren(
       h("div", { class: "head" }, [h("span", { class: "title" }, [icon(ic), title]), ...extra, h("span", { class: "grow" }),
         h("button", { class: "btn", title: ui.big ? "Smaller" : "Bigger", onclick: () => { ui.big = !ui.big; save(); draw(); } }, [icon("max")]),
@@ -386,8 +446,277 @@ export function attach(o) {
         : h("div", { class: "empty" }, ["No events yet. Click, type or change something on the page."]));
   }
 
-  const TOOLS = /** @type {const} */ ([["errors", "Errors"], ["server", "Server calls"], ["graph", "Reactivity graph"], ["tree", "Components"], ["events", "Events"]]);
+  // ---- the screen editor ----
+  /** the live nodes of the page with their source pointers, and a way from a DOM node to its live node */
+  function live() {
+    const art = app?.debug?.artifact;
+    /** @type {Map<Node, any>} */ const byEl = new Map();
+    /** @type {any[]} */ const all = [];
+    const walk = (/** @type {any} */ n, /** @type {any} */ parent) => {
+      n.parent = parent; n.source = art?.nodes?.[n.src]?.source || "";
+      all.push(n); if (n.el && !byEl.has(n.el)) byEl.set(n.el, n);
+      for (const k of n.kids) walk(k, n);
+    };
+    for (const n of app?.debug?.tree?.() || []) walk(n, null);
+    return { byEl, all };
+  }
+  /** the live node of a source pointer: the node itself, else the first part of a component's template (its root) */
+  function findLive(/** @type {string} */ src) {
+    const { all } = live();
+    return all.find((n) => n.source === src && n.el) || all.find((n) => n.source.startsWith(src + "/~") && n.el) || null;
+  }
+  /** the live node under a DOM node of the page */
+  function nodeAt(/** @type {EventTarget | null} */ t) {
+    const { byEl } = live();
+    for (let el = /** @type {Node | null} */ (t); el; el = el.parentNode) { const n = byEl.get(el); if (n && n.kind !== "text") return n; }
+    return null;
+  }
+  const label = (/** @type {any} */ n) => n.source.endsWith("/~Box") ? "Box" : n.name || "text";
+  function placeSel() {
+    const n = ed.sel ? findLive(ed.sel) : null;
+    const r = n && rectOf(n.el);
+    if (!r || !editing_page()) { sl.hidden = true; return; }
+    Object.assign(sl.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    /** @type {HTMLElement} */ (sl.firstChild).textContent = ed.node?.node ? (ed.node.node.name || ed.node.node.tag || ed.node.node.kind) : label(n);
+    sl.hidden = false;
+  }
+  addEventListener("scroll", () => { if (editing_page()) placeSel(); }, true);
+  addEventListener("resize", () => { if (editing_page()) placeSel(); });
+
+  async function call(/** @type {Record<string, any>} */ body, path = "/__agui/edit") {
+    try {
+      const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", "x-agui-edit": TOKEN }, body: JSON.stringify(body) });
+      return await r.json();
+    } catch (e) { return { ok: false, error: "the dev server did not answer: " + String(e) }; }
+  }
+  const route = () => location.pathname.replace(/\/+$/, "") || "/";
+  async function loadInfo() { if (!ed.info) { ed.info = await call({}, "/__agui/editor"); draw(); } }
+  async function loadNode(/** @type {string} */ src, quiet = false) {
+    const a = await call({ op: "node", route: route(), at: src });
+    // a part of a component's template: the component on the page too, whose props the template shows ({"bind": "props.title"})
+    if (a.ok && a.instance) { const i = await call({ op: "node", route: route(), at: a.instance }); if (i.ok) a.inst = i.node; }
+    if (ed.sel !== src) return;
+    if (a.ok) { ed.node = a; ed.sel = a.at; } else if (quiet) { ed.node = null; ed.sel = null; } else { ed.node = null; ed.msg = a.error; ed.kind = "bad"; }
+    draw(); placeSel();
+  }
+  function select(/** @type {string | null} */ src) {
+    hl.hidden = true;
+    ed.sel = src; ed.node = null; ed.adding = null; ed.json = false; ed.draft = null; ed.msg = ""; ed.report = "";
+    if (src) loadNode(src);
+    draw(); placeSel();
+  }
+  /** a change: sent, checked by the compiler, written; the page comes back with it (live reload) */
+  async function act(/** @type {Record<string, any>} */ body, /** @type {string} */ doing = "Saving…") {
+    if (ed.busy) return;
+    ed.busy = doing; ed.msg = ""; ed.report = ""; draw();
+    const a = await call({ route: route(), at: ed.sel, ...body });
+    if (a.ok && o.reload && body.op !== "node") { await o.reload(); bind(); }
+    ed.busy = "";
+    if (a.ok) {
+      ed.saved++; ed.adding = null; ed.json = false; ed.draft = null;
+      ed.msg = `Saved in ${a.file}` + (a.tries > 1 ? ` (the AI needed ${a.tries} tries)` : "") + "."; ed.kind = "good";
+      if (body.op === "ai") ed.ai = "";
+      const keepSel = body.at && body.at !== ed.sel ? ed.sel : null;
+      if (keepSel) { ed.node = null; setTimeout(() => ed.sel && loadNode(ed.sel), 600); }
+      else if (a.at !== undefined) { ed.sel = a.at; ed.node = null; if (a.at) loadNode(a.at); } else select(null);
+    } else { ed.msg = a.error || "refused"; ed.kind = "bad"; ed.report = a.report || ""; }
+    draw();
+  }
+  async function undo() {
+    if (ed.busy) return;
+    ed.busy = "Undoing…"; draw();
+    const a = await call({ op: "undo" });
+    if (a.ok && o.reload) { await o.reload(); bind(); }
+    ed.busy = ""; ed.msg = a.ok ? `Undone in ${a.file}.` : a.error; ed.kind = a.ok ? "good" : "bad"; ed.report = "";
+    // the selected part may be gone after undo (it was added): then nothing is selected
+    if (a.ok && ed.sel) { ed.node = null; setTimeout(() => ed.sel && loadNode(ed.sel, true), 700); }
+    draw();
+  }
+
+  // the page's own clicks select instead while the editor is on (the tools themselves still work)
+  const ours = (/** @type {Event} */ e) => e.composedPath().includes(hostEl);
+  for (const type of ["click", "dblclick", "mousedown", "mouseup", "pointerdown", "pointerup", "submit", "auxclick"]) {
+    addEventListener(type, (e) => {
+      if (!editing_page() || ours(e)) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (type === "click") { const n = nodeAt(e.target); if (n) select(n.source); }
+      if (type === "dblclick") inlineEdit(e.target);
+    }, true);
+  }
+  addEventListener("mousemove", (e) => {
+    if (!editing_page() || ours(e)) return;
+    const n = nodeAt(e.target);
+    // the selected part has its own outline
+    if (!n || (ed.sel && findLive(ed.sel)?.el === n.el)) { hl.hidden = true; return; }
+    highlight({ ...n, name: label(n) });
+  }, true);
+
+  // double-click a text: change it where it is
+  /** @type {HTMLElement | null} */ let inline = null;
+  /** @type {string | null} */ let inlineAt = null;
+  function closeInline() { inline?.remove(); inline = null; }
+  async function inlineEdit(/** @type {EventTarget | null} */ t) {
+    closeInline();
+    const n = nodeAt(t);
+    if (!n) return;
+    const shown = (/** @type {any} */ x) => String(x.el?.textContent ?? "").trim();
+    // a text of its own (kind text) under the element clicked, else a component's string prop that is the text shown
+    const textKid = n.kids.find((/** @type {any} */ k) => k.kind === "text" && String(k.text ?? "").trim() && k.source);
+    const src = textKid ? textKid.source : n.source;
+    ed.sel = src; ed.node = null;
+    const a = await call({ op: "node", route: route(), at: src });
+    if (!a.ok) { ed.msg = a.error; ed.kind = "bad"; draw(); return; }
+    ed.node = a; ed.sel = a.at; draw(); placeSel();
+    /** @type {string | null} */ let path = null, value = "";
+    if (a.node.kind === "text") {
+      if (typeof a.node.value !== "string") { ed.msg = "This text comes from state: change the state (Reactivity graph) or the JSON below."; ed.kind = "warn"; draw(); return; }
+      path = "value"; value = a.node.value;
+    } else {
+      const text = shown(n);
+      const props = a.node.props || {};
+      /** @type {any[] | undefined} */ let hit = Object.entries(props).find(([, v]) => typeof v === "string" && v.trim() === text) || ["text", "label", "title", "content"].map((k) => [k, props[k]]).find(([, v]) => typeof v === "string");
+      if (!hit && a.instance) {
+        // the text is a prop of the component this is part of ({"bind": "props.title"}): change it on the page
+        const i = await call({ op: "node", route: route(), at: a.instance });
+        const bound = Object.values(props).map((v) => (typeof v?.bind === "string" && v.bind.startsWith("props.") ? v.bind.slice(6) : null)).filter(Boolean);
+        const k = bound.find((b) => typeof i.node?.props?.[b] === "string" && i.node.props[b].trim() === text) || bound.find((b) => typeof i.node?.props?.[b] === "string");
+        if (i.ok && k) { inlineAt = a.instance; hit = [k, i.node.props[k]]; }
+      }
+      if (!hit) { ed.msg = Object.values(props).some((v) => v && typeof v === "object") ? "This text comes from state or a prop: change it in the form below." : "No text to change here: select it and use the form below."; ed.kind = "warn"; draw(); return; }
+      path = "props/" + hit[0]; value = /** @type {string} */ (hit[1]);
+    }
+    const r = rectOf(n.el) || { left: 20, top: 20, height: 20 };
+    const input = /** @type {HTMLInputElement} */ (h("input", { value }));
+    const at = inlineAt; inlineAt = null;
+    const done = () => { const v = input.value; closeInline(); if (v !== value) act({ op: "set", path, value: v, ...(at ? { at } : {}) }); };
+    input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") done(); if (e.key === "Escape") closeInline(); });
+    inline = h("div", { class: "inl", style: `left:${Math.max(8, r.left)}px;top:${Math.max(8, r.top + r.height + 6)}px` }, [input, h("button", { class: "btn pri", onclick: done }, ["Save"])]);
+    shadow.append(inline);
+    input.focus(); input.select();
+  }
+
+  /** a new node of a component, with what it must have (required props) */
+  function newNode(/** @type {string} */ name) {
+    if (name === "#text") return { kind: "text", value: "New text" };
+    const c = ed.info?.registry?.components?.[name] || {};
+    /** @type {Record<string, any>} */ const props = {};
+    for (const [k, p] of Object.entries(c.props || {})) {
+      const q = /** @type {any} */ (p);
+      if (!q.required || q.default !== undefined) continue;
+      props[k] = q.enum ? q.enum[0] : q.type === "number" ? 0 : q.type === "boolean" ? false : q.type === "array" ? [] : q.type === "object" ? {} : ["label", "text", "title"].includes(k) ? name : "New " + k;
+    }
+    return { kind: "component", name, ...(Object.keys(props).length ? { props } : {}) };
+  }
+
+  /** one prop's field: a control that fits its type; a value from state shows as it is (change it in the JSON) */
+  function field(/** @type {string} */ k, /** @type {any} */ spec, /** @type {any} */ v) {
+    const set = (/** @type {any} */ x) => act({ op: "set", path: "props/" + k, value: x });
+    const lab = h("label", { class: spec.required ? "req" : "", title: (spec.description || k) + (spec.default !== undefined ? ` (default ${json(spec.default)})` : "") }, [k]);
+    // shown from a prop of the component this is part of: change that prop, on the page
+    const via = typeof v?.bind === "string" && v.bind.startsWith("props.") && ed.node?.instance ? v.bind.slice(6) : null;
+    if (via && typeof (ed.node.inst?.props?.[via] ?? "") === "string") {
+      const inp = /** @type {HTMLInputElement} */ (h("input", { value: ed.node.inst?.props?.[via] ?? "", title: `${ed.node.templateOf}'s ${via}, on this page` }));
+      inp.addEventListener("change", () => act({ op: "set", at: ed.node.instance, path: "props/" + via, value: inp.value }));
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
+      return [h("label", { title: `${ed.node.templateOf}'s ${via}, on this page` }, [`${k} ← ${via}`]), inp];
+    }
+    if (v !== undefined && v !== null && typeof v === "object" && !Array.isArray(v) && (v.bind || v.fn || v.expr)) return [lab, h("div", { class: "bound", title: json(v) }, [v.bind ? "{" + v.bind + "}" : "ƒ " + (v.fn || "expression")])];
+    if (spec.enum || spec.type === "boolean") {
+      const opts = spec.enum || [true, false];
+      const sel = /** @type {HTMLSelectElement} */ (h("select", {}, [h("option", { value: "" }, [spec.default !== undefined ? `default (${spec.default})` : "not set"]), ...opts.map((/** @type {any} */ x) => h("option", { value: json(x), selected: v !== undefined && json(v) === json(x) }, [String(x)]))]));
+      sel.addEventListener("change", () => set(sel.value === "" ? null : JSON.parse(sel.value)));
+      return [lab, sel];
+    }
+    if (spec.type === "array" || spec.type === "object") {
+      const ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { rows: 3 }, [v === undefined ? "" : json(v, 2)]));
+      ta.addEventListener("change", () => { if (!ta.value.trim()) return set(null); try { set(JSON.parse(ta.value)); } catch { ed.msg = `${k}: not JSON`; ed.kind = "bad"; draw(); } });
+      return [lab, ta];
+    }
+    const inp = /** @type {HTMLInputElement} */ (h("input", { type: spec.type === "number" ? "number" : "text", value: v === undefined ? "" : String(v), placeholder: spec.default !== undefined ? String(spec.default) : "" }));
+    inp.addEventListener("change", () => set(inp.value === "" && !spec.required ? null : spec.type === "number" ? Number(inp.value) : inp.value));
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
+    return [lab, inp];
+  }
+
+  function editWin() {
+    if (!ed.info) loadInfo();
+    const reg = ed.info?.registry?.components || {};
+    const a = ed.node, n = a?.node;
+    const kids = [];
+    const status = ed.busy ? h("div", { class: "tip" }, [ed.busy]) : ed.msg ? h("div", { class: "tip " + ed.kind }, [ed.msg]) : null;
+    if (!ed.sel) {
+      kids.push(h("div", { class: "tip" }, [o.editOnly ? "Click a part of the page to select it. Double-click a text to change it where it is. A change is checked first, then saved, and every visitor sees it." : "Click a part of the page to select it. Double-click a text to change it where it is. Every change is written to your files in src/ (the compiler checks it first), so it shows in git like a change made by hand."]),
+        h("div", { class: "muted", style: "margin-top:8px;font-size:12px" }, ["Keys: Delete removes the selected part, Cmd/Ctrl+Z undoes, Esc lets go of it."]));
+      if (status) kids.push(status);
+    } else if (!a) {
+      kids.push(status || h("div", { class: "muted" }, ["Reading…"]));
+    } else {
+      const name = n.kind === "component" ? n.name : n.kind === "element" ? "<" + n.tag + ">" : n.kind;
+      const crumbs = [];
+      for (let p = findLive(ed.sel)?.parent; p; p = p.parent) if (p.kind !== "text" && p.source) crumbs.unshift(p);
+      kids.push(h("div", { class: "nm" }, [name]), h("div", { class: "muted", style: "font-size:11px" }, [a.file + (a.templateOf ? ` · part of ${a.templateOf}` : "")]));
+      if (crumbs.length) kids.push(h("div", { class: "crumbs" }, crumbs.slice(-5).map((p) => h("button", { title: "Select it", onclick: () => select(p.source) }, [label(p)]))));
+      if (a.templateOf) kids.push(h("div", { class: "tip warn" }, [`This is inside the component ${a.templateOf}: a change here shows on every ${a.templateOf}. `, a.instance ? h("button", { class: "btn", onclick: () => select(a.instance) }, [`Select this ${a.templateOf} instead`]) : null]));
+      const can = !ed.busy;
+      kids.push(h("div", { class: "acts" }, [
+        h("button", { class: "btn pri", disabled: !can, onclick: () => { ed.adding = ed.adding ? null : a.inList ? "after" : "inside"; ed.q = ""; draw(); } }, ["+ Add"]),
+        h("button", { class: "btn", disabled: !can || !a.inList, title: "Move up", onclick: () => act({ op: "move", dir: "up" }) }, ["↑ Up"]),
+        h("button", { class: "btn", disabled: !can || !a.inList, title: "Move down", onclick: () => act({ op: "move", dir: "down" }) }, ["↓ Down"]),
+        h("button", { class: "btn", disabled: !can || !a.inList, onclick: () => act({ op: "duplicate" }) }, ["Duplicate"]),
+        h("button", { class: "btn danger", disabled: !can || !a.inList, onclick: () => act({ op: "delete" }) }, ["Delete"]),
+      ]));
+      if (ed.adding) {
+        const q = ed.q.toLowerCase();
+        // a name that starts with the words first, then a name that has them, then what a component is for and its other names
+        const rank = (/** @type {string} */ k) => { const l = k.toLowerCase(); return !q ? 0 : l.startsWith(q) ? 0 : l.includes(q) ? 1 : (reg[k]?.synonyms || []).some((/** @type {string} */ w) => w.includes(q)) ? 2 : String(reg[k]?.semantics || "").toLowerCase().includes(q) ? 3 : 9; };
+        const names = ["#text", ...Object.keys(reg).sort()].filter((k) => k === "#text" ? !q || "text".includes(q) : rank(k) < 9).sort((x, y) => rank(x) - rank(y));
+        const qi = /** @type {HTMLInputElement} */ (h("input", { placeholder: "Find a component (button, card, table…)", value: ed.q }));
+        qi.addEventListener("input", () => { ed.q = qi.value; draw(); const again = /** @type {HTMLInputElement | null} */ (shadow.querySelector(".pal input")); again?.focus(); again?.setSelectionRange(ed.q.length, ed.q.length); });
+        const where = (/** @type {string} */ w, /** @type {string} */ t, /** @type {boolean} */ ok) => h("button", { class: "btn" + (ed.adding === w ? " on" : ""), disabled: !ok, onclick: () => { ed.adding = w; draw(); } }, [t]);
+        const inside = n.kind !== "text" && reg[n.name]?.children?.allow !== "none";
+        kids.push(h("div", { class: "pal" }, [
+          h("div", { class: "where" }, [where("before", "Before", a.inList), where("after", "After", a.inList), where("inside", "Inside", inside)]),
+          qi,
+          h("div", { class: "items" }, names.slice(0, 80).map((k) => h("div", { class: "it", onclick: () => act({ op: "insert", where: ed.adding, node: newNode(k) }) }, [h("b", {}, [k === "#text" ? "Text (plain)" : k]), h("span", {}, [k === "#text" ? "words on their own, no component" : String(reg[k]?.semantics || reg[k]?.description || "")])]))),
+        ]));
+      }
+      if (status) kids.push(status);
+      if (ed.report) kids.push(h("div", { class: "tip bad" }, [ed.report.replace(/^(\s*= allowed: .{0,160}).*$/gm, "$1 …")]));
+      // the fields: the component's props from the registry; a text's value
+      if (n.kind === "text") {
+        kids.push(h("h4", {}, ["Text"]));
+        kids.push(h("div", { class: "f" }, field("value", { type: "string", required: true }, n.value).map((x, i) => i === 1 && x instanceof HTMLInputElement ? (x.onchange = () => act({ op: "set", path: "value", value: x.value }), x) : x)));
+      } else if (n.kind === "component" && reg[n.name]) {
+        const specs = Object.entries(reg[n.name].props || {});
+        kids.push(h("h4", {}, [`Props (${specs.length})`]));
+        kids.push(h("div", { class: "f" }, specs.flatMap(([k, spec]) => field(k, spec, n.props?.[k]))));
+      }
+      // the node as JSON, for what the form does not cover (events, visible, children)
+      kids.push(h("h4", { style: "cursor:pointer", onclick: () => { ed.json = !ed.json; draw(); } }, [(ed.json ? "▾ " : "▸ ") + "JSON"]));
+      if (ed.json) {
+        // what was typed stays after a refused save, to fix it
+        const ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { rows: 12, id: "ed-json", style: "font-family:ui-monospace,Menlo,monospace" }, [ed.draft ?? json(n, 2)]));
+        ta.addEventListener("input", () => { ed.draft = ta.value; });
+        kids.push(ta, h("div", { class: "acts" }, [h("button", { class: "btn pri", disabled: !can, onclick: () => { try { act({ op: "replace", node: JSON.parse(ta.value) }); } catch (e) { ed.msg = "Not JSON: " + String(e); ed.kind = "bad"; draw(); } } }, ["Save JSON"])]));
+      }
+    }
+    // ask AI: for the selected part, or the whole page
+    kids.push(h("h4", {}, ["Ask AI"]));
+    if (ed.info && !ed.info.ai) kids.push(h("div", { class: "tip" }, [o.editOnly ? "AI is off: the server needs GEMINI_API_KEY set when agui start runs." : "Start agui dev with GEMINI_API_KEY set to ask AI for a change here. The key stays on your computer: it is never written to the project or sent to the page."]));
+    else {
+      const ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { rows: 3, placeholder: ed.sel ? "What to change in this part, e.g. \"show the price and the discount\"" : "Select a part first, or describe a change to the whole page" }, [ed.ai]));
+      ta.addEventListener("input", () => { ed.ai = ta.value; });
+      kids.push(ta, h("div", { class: "acts" }, [h("button", { class: "btn pri", disabled: !!ed.busy || !ed.info, onclick: () => { if (!ed.ai.trim()) return; if (!ed.sel) ed.sel = "/root"; act({ op: "ai", prompt: ed.ai }, "The AI is changing it… (the compiler checks every try)"); } }, ["Change it"])]));
+    }
+    const logout = async () => { await fetch("/__agui/logout", { method: "POST", headers: { "x-agui-edit": "1" } }); location.reload(); };
+    frame("edit", "Edit", [h("button", { class: "btn", disabled: !!ed.busy, title: "Undo the last change (Cmd/Ctrl+Z)", onclick: undo }, ["Undo"]), o.editOnly ? h("button", { class: "btn", onclick: logout }, ["Log out"]) : null], h("div", { class: "ed" }, kids));
+    placeSel();
+  }
+
+  const TOOLS = /** @type {[keyof typeof ICONS, string][]} */ (o.editOnly ? [["edit", "Edit the page"]] : [...(TOKEN ? [["edit", "Edit the page"]] : []), ["errors", "Errors"], ["server", "Server calls"], ["graph", "Reactivity graph"], ["tree", "Components"], ["events", "Events"]]);
   function draw() {
+    if (ui.open === "edit" && !TOKEN) ui.open = null;
+    if (!editing_page()) { sl.hidden = true; closeInline(); }
     const busy = calls.some((c) => !c.done);
     const badge = (/** @type {string} */ t) => t === "errors" && errorText ? h("span", { class: "b bad" }, ["1"]) : t === "server" && busy ? h("span", { class: "b busy" }, ["…"]) : null;
     if (ui.hidden) {
@@ -402,10 +731,10 @@ export function attach(o) {
       h("button", { class: "ic x", title: "Hide the toolbar", onclick: () => { ui.hidden = true; ui.open = null; save(); draw(); } }, [icon("close")]));
     win.hidden = !ui.open;
     if (!ui.open) { hl.hidden = true; return; }
-    const scroller = win.querySelector(".scroll, .list");
+    const scroller = win.querySelector(".scroll, .list, .ed");
     const keep = scroller ? scroller.scrollTop : 0;
-    if (ui.open === "errors") errorsWin(); else if (ui.open === "server") serverWin(); else if (ui.open === "graph") graphWin(); else if (ui.open === "tree") componentsWin(); else eventsWin();
-    const again = win.querySelector(".scroll, .list");
+    if (ui.open === "edit" && TOKEN) editWin(); else if (ui.open === "errors") errorsWin(); else if (ui.open === "server") serverWin(); else if (ui.open === "graph") graphWin(); else if (ui.open === "tree") componentsWin(); else eventsWin();
+    const again = win.querySelector(".scroll, .list, .ed");
     if (again) again.scrollTop = keep;
     if (editing) /** @type {HTMLTextAreaElement | null} */ (shadow.getElementById("edit"))?.focus();
   }

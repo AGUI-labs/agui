@@ -1605,6 +1605,10 @@ impl Runtime {
         }
         Value::Array(out)
     }
+    /// The artifact node a live node was made from (the screen editor finds its source pointer from it); None for no live node.
+    pub fn debug_src(&self, id: usize) -> Option<usize> {
+        self.nodes.get(id).filter(|n| n.alive).map(|n| n.src)
+    }
     /// Sets a state from outside the document (the developer tools): the value must be of the state's type, as for a resource
     /// answer (an object is fitted to its fields). What shows the state updates; take the ops after.
     pub fn set_state_json(&mut self, name: &str, json: &str) -> Result<(), String> {

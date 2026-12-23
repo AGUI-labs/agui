@@ -9,14 +9,15 @@ order: 10.7
 
 Run `agui dev` and open a page. At the bottom left there is a toolbar:
 
-![The toolbar: Errors, Server calls, Reactivity graph, Components, Events, then the AGUI mark and the version](images/devtools-toolbar.webp)
+![The toolbar: Edit, Errors, Server calls, Reactivity graph, Components, Events, then the AGUI mark and the version](images/devtools-toolbar.webp)
 
 Each icon opens its tool in a window over the page. Click the icon again, or the × at the window's top right, to close it; the button beside the × makes the window fill the screen. Esc closes it too. The × at the end of the toolbar puts the toolbar away: only the AGUI mark stays at the bottom left, and a click on it brings the toolbar back (an error brings it back by itself). The toolbar remembers all this, and which tool was open, so a reload keeps it.
 
-The tools exist only in `agui dev`. A built site (`agui build`, `agui start`) has none of it: nothing to turn off before you ship.
+The tools exist only in `agui dev`. A built site (`agui build`, `agui start`) has none of it: nothing to turn off before you ship. (`agui start --edit` adds only Edit, for people who log in: see [Edit the page on the screen](tutorial-edit.md).)
 
 | Tool (icon) | Use it to answer |
 |---|---|
+| Edit (a pencil) | Change this text, this prop, add or remove a component, right here. [Its own guide](tutorial-edit.md) |
 | Errors (a circle with !) | Why did my change not show? |
 | Server calls (an arrow up, an arrow down) | Did the page ask the server? What did it send, what came back, how long did it take? |
 | Reactivity graph (boxes joined through a circle) | What changes this state, and what on the screen follows it? |

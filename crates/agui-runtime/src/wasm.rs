@@ -45,6 +45,10 @@ impl AguiRuntime {
     pub fn debug_reads(&self) -> String {
         self.rt.debug_reads().to_string()
     }
+    /// The artifact node live node `id` was made from, or -1 (developer tools: the screen editor).
+    pub fn debug_src(&self, id: u32) -> i32 {
+        self.rt.debug_src(id as usize).map(|s| s as i32).unwrap_or(-1)
+    }
     /// Sets state `name` from JSON text of its type (developer tools). Returns the ops to apply; an error says what is wrong.
     pub fn set_state_json(&mut self, name: &str, json: &str) -> Result<Vec<u32>, JsError> {
         self.rt.set_state_json(name, json).map_err(|e| JsError::new(&e))?;

@@ -1101,3 +1101,14 @@ fn the_tools_see_who_reads_each_state() {
     assert_eq!(of("busy"), vec!["content"]);
     assert!(reads.as_array().unwrap().iter().all(|r| r["shown"] == true));
 }
+
+#[test]
+fn the_tools_see_which_artifact_node_a_live_node_came_from() {
+    let mut h = weather("");
+    h.mount();
+    let reads = h.rt.debug_reads();
+    let r = &reads.as_array().unwrap()[0];
+    let (node, src) = (r["node"].as_u64().unwrap() as usize, r["src"].as_u64().unwrap() as usize);
+    assert_eq!(h.rt.debug_src(node), Some(src));
+    assert_eq!(h.rt.debug_src(100_000), None);
+}
