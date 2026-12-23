@@ -171,7 +171,8 @@ pub fn template(name: &str) -> Result<&'static Template, String> {
 
 const GITIGNORE: &str = "dist/\nnode_modules/\n";
 
-const LOGO: &[u8] = include_bytes!("../../../docs/assets/agui-logo.png");
+// the app icon (a dark tile): readable on the dark and the light theme
+const LOGO: &[u8] = include_bytes!("../../../docs/assets/agui-avatar-512.png");
 
 /// README.md of a new project: what is where, how to start it (by template), the commands, and how pages share things.
 fn readme(name: &str, tpl: &Template) -> String {
@@ -271,6 +272,7 @@ This site is written in AGUI: a JSON UI language that a compiler checks. It is n
 - `src/pages/layout.json` defines a component named `Layout` under `components`, with `{\"kind\": \"slot\"}` where the page goes (inside a Box with `grow`, so the footer stays at the bottom). Its `components` and `state` are added to every page, so a page wraps its content in it: `\"root\": { \"kind\": \"component\", \"name\": \"Layout\", \"children\": [ ...the page... ] }`. Change the top bar or the footer once, in the layout, never copy it into pages.
 - Link to a page with its address: `href: \"/about\"` where a component takes it (Navbar `links`, Footer `columns`, Breadcrumb `items`, and props like `actionHref`, `primaryHref`, `buttonHref`, `ctaHref`), or, from a Button or anything with an event, the action `{ \"action\": \"nav.go\", \"to\": \"/about\" }`. `/about#team` opens a part of a page. Pages change without a reload. A link to an address that has no page is an error (UI4010) that names the pages that exist.
 - Every page fills the whole window. For a narrow centered block, put a `Box` with `maxWidth`, `marginX: \"auto\"` and `width: \"full\"` inside the page.
+- Pages open in the dark theme; the Navbar's Theme button runs `theme.toggle` (dark and light, the choice is kept). Colour with theme names (`surface`, `text`, `textMuted`, `border`, `brand`) and, in CSS, `var(--agui-text)` and the like, so both themes stay readable.
 
 ## Components, state, API calls and styles (the basic template has a working example of each)
 

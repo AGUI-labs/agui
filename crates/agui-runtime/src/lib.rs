@@ -184,6 +184,8 @@ enum Action {
     SetField { target: usize, field: String, ty: String, value: Expr },
     UpdateField { target: usize, field: String, op: String, by: f64 },
     Nav(String),
+    /// theme.toggle: the host switches between the dark and the light theme
+    Theme,
     Refetch(String),
     /// start the named mutation (index into `muts`)
     Run(String),
@@ -287,6 +289,8 @@ struct NodeRt {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Effect {
     Navigate(String),
+    /// Switch the page between the dark and the light theme (theme.toggle); the host keeps the choice.
+    ToggleTheme,
     /// GET `url`, then call `resource_result(resource, id, ok, body)`. A newer request for the same resource makes older answers stale.
     Fetch { resource: String, url: String, id: u32 },
     /// Send `method` `url` with the JSON text `body`, then call `mutation_result(mutation, id, ok, text)`. Only one request per mutation is in flight.
@@ -1420,6 +1424,7 @@ impl Runtime {
                 self.write_field(*target, field, next);
             }
             Action::Nav(to) => self.effects.push(Effect::Navigate(to.clone())),
+            Action::Theme => self.effects.push(Effect::ToggleTheme),
             Action::Run(name) => {
                 if let Some(m) = self.muts.iter().position(|m| &m.name == name) {
                     self.start_mutation(m);
@@ -1797,6 +1802,7 @@ fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items:
             by: a.get("by").and_then(|x| x.as_f64()).unwrap_or(1.0),
         },
         "nav.go" => Action::Nav(a.get("to").and_then(|x| x.as_str()).unwrap_or("").to_string()),
+        "theme.toggle" => Action::Theme,
         "mutation.run" => Action::Run(a.get("mutation").and_then(|x| x.as_str()).unwrap_or("").to_string()),
         "resource.refetch" => Action::Refetch(a.get("resource").and_then(|x| x.as_str()).unwrap_or("").to_string()),
         "list.append" => {

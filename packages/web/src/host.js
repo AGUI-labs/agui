@@ -194,6 +194,12 @@
     // Navigation: #anchor changes the hash; anything else leaves the page. Pass opts.onNavigate for client-side routing.
     /** @param {string} to */
     function navigate(to) { if (to.startsWith("#")) location.hash = to; else location.assign(to); }
+    // theme.toggle: dark <-> light on <html> (data-theme and the dark class), kept for the next visit
+    function toggleTheme() {
+      const root = document.documentElement, next = root.dataset.theme === "light" ? "dark" : "light";
+      root.dataset.theme = next; root.classList.toggle("dark", next === "dark"); root.style.colorScheme = next;
+      try { localStorage.setItem("agui-theme", next); } catch { /* storage off: the choice lasts until the page closes */ }
+    }
     // A resource is a GET of an https URL, or of a /path on the site that serves the page (its own server, like /api/users).
     // No cookies are sent, and a request that takes over 15 s counts as failed.
     let alive = true;
@@ -256,6 +262,7 @@
       if (lap) lap("strings");
       for (const [kind, a, b, c, d, e] of JSON.parse(rt.take_effects())) {
         if (kind === "nav") (opts.onNavigate || navigate)(a);
+        else if (kind === "theme") (opts.onTheme || toggleTheme)();
         else if (kind === "fetch") doFetch(a, b, Number(c));
         else if (kind === "mutate") doMutate(a, b, c, d, Number(e));
       }

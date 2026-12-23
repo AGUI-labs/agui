@@ -109,7 +109,6 @@ function renderReport(r, into) {
   for (const d of r.diagnostics) {
     const b = el("div", "diag"); const c = el("div"); c.append(el("span", "c", d.code + " "), document.createTextNode(d.message)); b.append(c, el("div", "p", d.pointer || "(document)"));
     const h = d.hint ?? {}; if (h.didYouMean) b.append(el("div", "", "Did you mean " + h.didYouMean + "?"));
-    const list = h.allowed ?? h.available; if (Array.isArray(list)) b.append(el("div", "p", "Allowed: " + list.join(", ")));
     into.append(b);
   }
 }
@@ -849,8 +848,14 @@ $$("[data-filter]").forEach((inp) => inp.addEventListener("input", () => { const
 
 // ---- chrome ----
 const root = document.documentElement;
-// the site has one look: dark (the previews follow it, see themeNow)
-root.dataset.theme = "dark"; root.dataset.preset = "ink";
+// dark by default; the sun button switches to light and back, kept for the next visit (the previews follow it, see themeNow)
+const saved = (() => { try { return localStorage.getItem("agui-theme"); } catch { return null; } })();
+root.dataset.theme = saved === "light" ? "light" : "dark"; root.dataset.preset = "ink";
+$("#theme").onclick = () => {
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem("agui-theme", root.dataset.theme); } catch { /* storage off: the choice lasts until the page closes */ }
+  frames.forEach((f) => f.theme());
+};
 $("#menu").onclick = () => $("#app").classList.toggle("open");
 $(".scrim").onclick = () => $("#app").classList.remove("open");
 document.addEventListener("click", (e) => { const ib = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest(".imp-copy")); if (ib) { navigator.clipboard?.writeText(/** @type {string} */ (ib.dataset.copy)); ib.classList.add("done"); setTimeout(() => ib.classList.remove("done"), 1200); } });

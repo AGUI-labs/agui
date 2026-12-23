@@ -319,7 +319,7 @@ Any node can say `"visible": <true | false | binding | expression>`. A node that
 
 ### 5.6 Events and actions
 
-`on` connects an event to a list of actions. There are eight actions, and only these:
+`on` connects an event to a list of actions. These are the actions, and only these (the list and set actions are below):
 
 | Action | What it does |
 |---|---|
@@ -327,6 +327,7 @@ Any node can say `"visible": <true | false | binding | expression>`. A node that
 | `state.update` | `inc`, `dec` or `toggle` a state (with optional `by`) |
 | `nav.go` | Go to a URL (`#anchor`, relative link, `mailto:` or allowed https) |
 | `resource.refetch` | Run a declared resource request again |
+| `theme.toggle` | Switch the page between the dark and the light theme (the host keeps the choice) |
 | `list.append` | Add an item to the end of an array state |
 | `list.remove` | Remove the item at an index, or the first item whose fields match `where` |
 | `list.set` | Change one field of one item |

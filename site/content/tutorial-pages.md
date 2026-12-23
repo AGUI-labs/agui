@@ -15,6 +15,7 @@ A project made with `agui init` is a **site**. Everything you write is in `src/`
 - How to share a top bar and a footer between pages with `src/pages/layout.json`
 - How to share components, state and API calls with `src/components/`, `src/state/` and `src/api/`
 - How to style pages with `src/styles.css` (and Tailwind), and serve files from `public/`
+- How the dark and light themes work, and the toggle
 - How to link pages: `href` and `nav.go`
 - How `agui check`, `agui test`, `agui dev` and `agui build` work with pages
 
@@ -221,6 +222,27 @@ The components have their own look, and Box props set space, color and size. For
   ```
 
   and run `npx @tailwindcss/cli -i src/app.css -o src/styles.css --watch` next to `agui dev`. Tailwind writes `src/styles.css` with every class your pages use (`bg-sky-500`, `hover:bg-sky-600`, ...), and agui allows them.
+
+## Dark and light
+
+Every page opens in the dark theme. The action `theme.toggle` switches it to the light theme and back, and the browser keeps the choice for the next visit (it is stored as `agui-theme` in `localStorage`). The starters put it on the top bar's button, in `src/pages/layout.json`:
+
+```json
+{
+  "kind": "component",
+  "name": "Navbar",
+  "props": { "brand": "My Shop", "links": [{ "label": "Home", "href": "/" }], "actionLabel": "Theme" },
+  "on": { "action": [{ "action": "theme.toggle" }] }
+}
+```
+
+Any button can run it: `"on": { "press": [{ "action": "theme.toggle" }] }`.
+
+To look right in both themes:
+
+- Colour Boxes with the theme names (`surface`, `text`, `textMuted`, `border`, `brand`...): they change with the theme. A `#rrggbb` colour stays the same in both, so set the text `color` on the same Box.
+- In `src/styles.css`, use the theme's variables, like `color: var(--agui-textMuted)` and `border: 1px solid var(--agui-border)`. A rule for one theme starts with `[data-theme="light"]` or `[data-theme="dark"]`.
+- With Tailwind, `dark:` classes apply in the dark theme: the tailwind template's `src/app.css` ties them to the toggle.
 
 ## Files as they are: `public/`
 

@@ -1,0 +1,1 @@
+{"name": "theme toggle extra field", "expect": ["UI3005"], "input": {"specVersion": "1", "root": {"kind": "component", "name": "Button", "props": {"label": "Theme"}, "on": {"press": [{"action": "theme.toggle", "to": "light"}]}}}}

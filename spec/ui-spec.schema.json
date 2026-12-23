@@ -530,6 +530,18 @@
         {
           "type": "object",
           "required": [
+            "action"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "theme.toggle"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
             "action",
             "mutation"
           ],

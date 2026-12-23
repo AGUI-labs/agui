@@ -174,7 +174,7 @@ export class AguiRuntime {
         }
     }
     /**
-     * Things the host must do, as JSON: [["nav", "/x"], ["fetch", "name", "https://...", "3"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
+     * Things the host must do, as JSON: [["nav", "/x"], ["theme"], ["fetch", "name", "https://...", "3"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
      * @returns {string}
      */
     take_effects() {

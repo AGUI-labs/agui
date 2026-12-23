@@ -301,6 +301,15 @@ fn nav_go_reaches_the_host_and_changes_no_state() {
     assert_eq!(h.rt.take_effects(), vec![Effect::Navigate("/pricing".to_string())]);
 }
 
+#[test]
+fn theme_toggle_asks_the_host_and_changes_no_state() {
+    let rt = runtime(r##"{"specVersion":"1","root":{"kind":"component","name":"Button","props":{"label":"Theme"},"on":{"press":[{"action":"theme.toggle"}]}}}"##, "minimal-ui");
+    let mut h = H::new(rt);
+    h.mount();
+    assert!(h.press(0).is_empty());
+    assert_eq!(h.rt.take_effects(), vec![Effect::ToggleTheme]);
+}
+
 // ---- each and array state ----
 const TODOS: &str = r#"{"specVersion":"1","state":{
     "todos":{"type":"array","items":{"fields":{"title":"string","done":"boolean"}},"initial":[{"title":"a","done":false},{"title":"b","done":true}]},

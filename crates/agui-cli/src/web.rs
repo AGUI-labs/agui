@@ -47,11 +47,13 @@ pub fn page(artifact: &str, dev: bool) -> String {
 <html lang="en" data-theme="dark" data-preset="ink" class="dark">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* dark by default; theme.toggle keeps the person's choice (light) for the next visit */try{{if(localStorage.getItem("agui-theme")==="light"){{const r=document.documentElement;r.dataset.theme="light";r.classList.remove("dark")}}}}catch{{}}</script>
 <title>AGUI app</title>
 <link rel="icon" href="{base}agui/icon.png">
 <style>
 :root[data-theme=dark]{{--n-bg:#0e0a0c;--n-fill:#1b1519;--n-line:#2e262b}}
-:root{{--color-bg-base:#0e0a0c}}html,body{{background:#0e0a0c;margin:0}}body{{padding:0;color-scheme:dark}}
+:root[data-theme=dark]{{color-scheme:dark}}:root[data-theme=light]{{color-scheme:light}}html,body{{background:var(--color-bg-base,var(--n-bg));margin:0}}body{{padding:0}}
+html[data-theme=dark],html[data-theme=dark] body{{background:#0e0a0c}}
 /* every screen gets the whole window: a landing page, a dashboard, an app */
 #app{{min-height:100vh}}
 #app .figure figcaption:empty{{display:none}}

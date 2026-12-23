@@ -3,5 +3,7 @@
 @import "tailwindcss" source(none);
 @source "./pages";
 @source "./components";
+/* dark: classes follow the page theme (theme.toggle), not the computer's setting */
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* Your own classes go under here, like: .card { @apply rounded-xl p-6; } */

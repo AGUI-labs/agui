@@ -7,7 +7,12 @@
         "name": "Box",
         "props": { "direction": "column" },
         "children": [
-          { "kind": "component", "name": "Navbar", "props": { "brand": "My AGUI app", "sticky": true, "links": [{ "label": "Home", "href": "/" }] } },
+          {
+            "kind": "component",
+            "name": "Navbar",
+            "props": { "brand": "My AGUI app", "sticky": true, "links": [{ "label": "Home", "href": "/" }], "actionLabel": "Theme" },
+            "on": { "action": [{ "action": "theme.toggle" }] }
+          },
           { "kind": "component", "name": "Box", "props": { "direction": "column", "grow": 1 }, "children": [{ "kind": "slot" }] },
           {
             "kind": "component",

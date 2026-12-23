@@ -26,7 +26,7 @@ export class AguiRuntime {
      */
     state_json(name: string): string;
     /**
-     * Things the host must do, as JSON: [["nav", "/x"], ["fetch", "name", "https://...", "3"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
+     * Things the host must do, as JSON: [["nav", "/x"], ["theme"], ["fetch", "name", "https://...", "3"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
      */
     take_effects(): string;
     /**

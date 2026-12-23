@@ -19,7 +19,7 @@ const ELEMENT_TAGS: &[&str] = &[
     "div", "section", "article", "header", "footer", "main", "nav", "aside", "span", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "a",
     "img", "button", "label", "table", "thead", "tbody", "tr", "th", "td", "strong", "em", "code", "pre", "hr", "br",
 ];
-const ACTIONS: &[&str] = &["state.set", "state.update", "nav.go", "resource.refetch", "mutation.run", "list.append", "list.remove", "list.set", "list.replace", "list.clear", "set.add", "set.remove", "set.toggle", "set.replace", "set.clear"];
+const ACTIONS: &[&str] = &["state.set", "state.update", "nav.go", "resource.refetch", "mutation.run", "list.append", "list.remove", "list.set", "list.replace", "list.clear", "set.add", "set.remove", "set.toggle", "set.replace", "set.clear", "theme.toggle"];
 const SET_ACTIONS: &[(&str, &[&str])] = &[
     ("set.add", &["target", "value"]),
     ("set.remove", &["target", "value"]),
@@ -62,6 +62,8 @@ const ACTION_DEFS: &[ActionDef] = &[
     ActionDef { name: "nav.go", params: &[("to", P::Url, true)] },
     ActionDef { name: "resource.refetch", params: &[("resource", P::Resource, true)] },
     ActionDef { name: "mutation.run", params: &[("mutation", P::Mutation, true)] },
+    // switch the page between the dark and the light theme; the host keeps the choice
+    ActionDef { name: "theme.toggle", params: &[] },
 ];
 
 /// A manifest event's payload as field -> type. A field is "string", "number", "boolean", "string[]", "number[]", or an object

@@ -105,6 +105,7 @@ Actions are allowlisted and their parameters are part of the spec.
 | `set.clear` | `target` |
 | `nav.go` | `to` (`https:`, `mailto:`, `/relative` or `#anchor`) |
 | `resource.refetch` | `resource` (declared in the document's `resources`): starts a new request, an older one still in flight is ignored |
+| `theme.toggle` | no fields: the host switches the page between the dark theme (default) and the light one and keeps the choice |
 
 `where` is an object of field values, `{"id": {"bind":"event.id"}}`: the action takes the first item whose listed fields all equal them (several fields mean AND). Use it when the event does not come from inside an `each` (a Kanban `move`) and so has no position. Exactly one of `index` and `where` is required (UI3005 for none or both); `where` needs object items, every key must be a field of the items (UI3018) and every value must fit that field's type (UI3006). If nothing matches, nothing changes.
 

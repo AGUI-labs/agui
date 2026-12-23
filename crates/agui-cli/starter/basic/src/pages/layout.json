@@ -13,13 +13,15 @@
             "props": {
               "brand": "My AGUI app",
               "sticky": true,
+              "actionLabel": "Theme",
               "links": [
                 { "label": "Home", "href": "/" },
                 { "label": "Todos", "href": "/todos" },
                 { "label": "Users", "href": "/users" },
                 { "label": "About", "href": "/about" }
               ]
-            }
+            },
+            "on": { "action": [{ "action": "theme.toggle" }] }
           },
           {
             "kind": "component",

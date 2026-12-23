@@ -11,7 +11,7 @@ An event handler is a list of actions, run in order. Each sees the writes of the
 
 ## What you will learn
 
-- Find the eight actions, with their parameters.
+- Find every action, with its parameters.
 
 
 ```json
@@ -32,6 +32,7 @@ An event handler is a list of actions, run in order. Each sees the writes of the
 | `set.clear` | `target` |
 | `nav.go` | `to`: an `https:` URL, `mailto:`, a `/relative` path or an `#anchor` |
 | `resource.refetch` | `resource` (declared in `resources`): starts a new request; an older one still in flight is ignored |
+| `theme.toggle` | nothing: switches the page between the dark theme (the default) and the light one. The choice is kept for the next visit (`localStorage` `agui-theme`). Put it on a button, like a Navbar's `action` |
 
 `where` picks the item by its fields instead of its position: `"where": { "id": { "bind": "event.id" } }` takes the first item whose `id` equals the event's `id`. Use it for events that do not come from inside an `each` (a Kanban `move`). Give `index` or `where`, not both.
 

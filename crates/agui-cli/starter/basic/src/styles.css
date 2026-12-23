@@ -16,10 +16,10 @@
    From then on edit src/app.css, not this file. */
 
 .panel {
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--agui-border);
   border-radius: 14px;
   padding: 20px;
-  background: linear-gradient(160deg, rgba(139, 92, 246, 0.12), rgba(14, 10, 12, 0) 60%);
+  background: linear-gradient(160deg, rgba(139, 92, 246, 0.12), transparent 60%);
 }
 
 .panel h3 {
@@ -32,7 +32,7 @@
   margin: 0 0 14px;
   font-size: 13px;
   line-height: 1.5;
-  color: #a1a1aa;
+  color: var(--agui-textMuted);
 }
 
 .gradient-text {
@@ -40,4 +40,9 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* the light theme (theme.toggle): a darker purple, so the text stays readable */
+[data-theme="light"] .gradient-text {
+  background-image: linear-gradient(90deg, #7c3aed, #5b21b6);
 }

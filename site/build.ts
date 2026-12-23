@@ -29,6 +29,8 @@ const dist = path.join(here, "dist");
 const read = (p: string) => fs.readFileSync(path.join(here, p), "utf8");
 // the AGUI mark for a dark background (top bar, footer) and the app icon (the tab)
 const ICON = "data:image/svg+xml;base64," + fs.readFileSync(path.join(here, "../docs/assets/agui-mark-dark.svg")).toString("base64");
+// the light theme draws the A dark (agui-mark.svg); CSS shows the one that fits the theme
+const ICON_LIGHT = "data:image/svg+xml;base64," + fs.readFileSync(path.join(here, "../docs/assets/agui-mark.svg")).toString("base64");
 const FAVICON = "data:image/png;base64," + fs.readFileSync(path.join(here, "../docs/assets/agui-icon-64.png")).toString("base64");
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -394,10 +396,10 @@ for (const r of Object.values(REGS)) {
 html += `<section class="page" data-page="notfound" data-title="Not found"><div class="ph"><h1>Page not found</h1><p class="d">There is no such page. <a href="#/">Back to the home page</a>.</p></div></section>`;
 
 const samples = [
-  { reg: "solidui", name: "Start with a typo", code: '{\n  "specVersion": "1",\n  "root": {\n    "kind": "component",\n    "name": "Buton",\n    "props": { "label": "Press me" }\n  }\n}' },
+  { reg: "solidui", name: "A button", code: '{\n  "specVersion": "1",\n  "root": {\n    "kind": "component",\n    "name": "Button",\n    "props": { "label": "Press me" }\n  }\n}' },
   ...lists.items.map((d) => ({ reg: "solidui", name: d.name, code: d.code })),
   ...REGS.solidui.gallery.items.map((i) => ({ reg: "solidui", name: `${i.name} (component)`, code: i.code })),
-  { reg: "native", name: "Start with a typo", code: '{\n  "specVersion": "1",\n  "root": {\n    "kind": "component",\n    "name": "Buton",\n    "props": { "label": "Press me" }\n  }\n}' },
+  { reg: "native", name: "A button", code: '{\n  "specVersion": "1",\n  "root": {\n    "kind": "component",\n    "name": "Button",\n    "props": { "label": "Press me" }\n  }\n}' },
   ...REGS.native.gallery.items.map((i) => ({ reg: "native", name: `${i.name} (component)`, code: i.code })),
 ];
 
@@ -409,7 +411,7 @@ const FOOT_COLS: [string, [string, string][]][] = [
   ["For AI agents", [["Use AGUI with an AI agent", "#/ai-agents"], ["Agent skill", "#/agent-skill"], ["llms.txt", "llms.txt"], ["MCP server", `${GITHUB}/tree/main/tools/mcp`]]],
   ["Project", [["GitHub", GITHUB], ["Roadmap", "#/roadmap"], ["Contributing", `${GITHUB}/blob/main/CONTRIBUTING.md`], ["License (Apache-2.0)", `${GITHUB}/blob/main/LICENSE`]]],
 ];
-const footer = `<footer class="foot"><div class="foot-in"><div class="foot-brand"><a class="brand" href="#/"><img class="logo" width="28" height="28" src="${ICON}" alt="" aria-hidden="true">AGUI</a><p>A JSON UI language for AI agents: a compiler that checks every screen, and a runtime that draws it with your components.</p><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a></div>
+const footer = `<footer class="foot"><div class="foot-in"><div class="foot-brand"><a class="brand" href="#/"><img class="logo logo-dark" width="28" height="28" src="${ICON}" alt="" aria-hidden="true"><img class="logo logo-light" width="28" height="28" src="${ICON_LIGHT}" alt="" aria-hidden="true">AGUI</a><p>A JSON UI language for AI agents: a compiler that checks every screen, and a runtime that draws it with your components.</p><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a></div>
 ${FOOT_COLS.map(([h, ls]) => `<div class="foot-col"><h4>${h}</h4>${ls.map(([t, u]) => `<a href="${u}"${u.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}>${esc(t)}</a>`).join("")}</div>`).join("")}</div>
 <div class="foot-bar"><span>AGUI is open source under the Apache License 2.0.</span><span class="mono">v0.1 · pre-alpha</span></div></footer>`;
 
@@ -420,17 +422,17 @@ for (const m of html.matchAll(/<section class="page[^"]*" data-page="([^"]+)"([^
 const BOOT = `<script>(()=>{try{const S=${JSON.stringify(SECS)};let v=location.hash.replace(/^#\\/?/,"")||"overview";if(!(v in S))v="notfound";const s=S[v],b=document.body;b.classList.toggle("home-on",v==="overview");b.classList.toggle("wide",!s);b.dataset.sec=s||"tools";window.__sec=s||"tools";const st=document.createElement("style");st.textContent='body:not(.routed) .page[data-page="'+CSS.escape(v)+'"]{display:block}';document.head.append(st)}catch(e){}})()</script>`;
 
 const page = `<!DOCTYPE html>
-<html lang="en" data-theme="dark" data-preset="ink"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-theme="dark" data-preset="ink"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>try{if(localStorage.getItem("agui-theme")==="light")document.documentElement.dataset.theme="light"}catch{}</script>
 <title>AGUI: JSON UI language for AI agents</title>
 <meta name="description" content="AGUI is a JSON UI language that AI agents write, a Rust compiler that checks it and explains every mistake, and a Rust runtime that runs it. Documentation, ${nComp} components with live preview, and a playground.">
 <link rel="icon" href="${FAVICON}">
 <link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="style.css">
 </head><body>
 ${BOOT}
-<header class="topbar"><button class="ibtn" id="menu" aria-label="Menu">${ic("menu")}</button><a class="brand" href="#/"><img class="logo" width="28" height="28" src="${ICON}" alt="" aria-hidden="true">AGUI</a>
+<header class="topbar"><button class="ibtn" id="menu" aria-label="Menu">${ic("menu")}</button><a class="brand" href="#/"><img class="logo logo-dark" width="28" height="28" src="${ICON}" alt="" aria-hidden="true"><img class="logo logo-light" width="28" height="28" src="${ICON_LIGHT}" alt="" aria-hidden="true">AGUI</a>
 <nav class="tnav" aria-label="Main"><a href="#/introduction" data-top="docs">Docs</a><a href="#/components" data-top="components">Components</a><a href="#/playground" data-top="playground">Playground</a><a href="#/ai" data-top="ai">AI Playground</a></nav>
 <div class="tsearch"><label class="search">${ic("search", 15)}<input id="q" placeholder="Search docs and components…" aria-label="Search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qres"><kbd>/</kbd></label><div class="qres" id="qres" role="listbox" hidden></div></div>
-<div class="tr"><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a></div></header>
+<div class="tr"><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a><button class="ibtn" id="theme" type="button" aria-label="Switch between dark and light">${ic("sun")}</button></div></header>
 <nav class="tabrow" id="tabrow" aria-label="Sections">${tabrow}</nav>
 <div class="app" id="app">
 <aside class="side"><nav class="nav" id="nav" aria-label="Documentation">${nav.replace("@@ACC@@", navAcc)}</nav></aside><script>document.getElementById("nav").dataset.cur=window.__sec||"tools"</script>

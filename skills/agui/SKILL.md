@@ -47,7 +47,7 @@ Functions: `eq neq` (same type), `gt gte lt lte` (numbers), `not and or`, `add s
 `"on": { "press": [ { "action": "state.set", "target": "name", "value": ... }, ... ] }` is `onClick={() => { ... }}`. Actions run in order and each sees the writes of the one before.
 
 - `state.set` {target, value}, `state.update` {target, op: inc|dec|toggle, by?}
-- `nav.go` {to}, `resource.refetch` {resource}
+- `nav.go` {to}, `resource.refetch` {resource}, `theme.toggle` {} (dark <-> light, see Dark and light)
 - `list.append`, `list.remove`, `list.set`, `list.clear` (see Lists)
 - `value` may be a literal, a binding, an expression, or `{ "bind": "event.value" }` for the payload of the event (an Input's `change` carries `value`).
 
@@ -550,3 +550,28 @@ If the user gives a design (a picture, a PDF, a file, or words about the look), 
 - **Placement by coordinates** (for a screen copied from a picture): a `Box` with `positioned: true` and `width: "full"` plus `ratio` is a frame; each child Box sets `x`, `y`, `w`, `h` as percent of the frame (or `right`, `bottom`, `centerX`, `centerY`, `z`). Only for a layout that must sit exactly where a picture shows it. For normal screens use rows, columns and grids. A registry control (Button...) in the colours of a picture: `accent` (its fill) and `onAccent` (its label) on the Box around it, with the component's `variant: "primary"`; never set `color` or `background` on a Box to recolour a control. Text inside a frame that must shrink with it uses `textScale` (percent of the frame's width, 0.2 to 30; a 24px line in a 1200px wide picture is 2) instead of `textSize`.
 - **Style or place a component:** wrap it. A button that must grow: `Box grow=1` around the Button. Components themselves take no layout props.
 - Put the behaviour widgets (Input, Select, Tabs, Table, Button, ...) inside Boxes. Use a Box (not a raw `element` with `style`) for layout and look.
+
+## Phones and wide screens (responsive)
+
+A Box has no breakpoints (no `sm:` / `md:` props). Build the page so it fits any width by itself:
+
+- **Cards in a grid: `"columns": 0`.** It puts as many cards of about 16rem in a row as fit: three on a laptop, one on a phone. `"columns": 3` stays three columns even on a phone, so use a number only for a grid that must keep it (a calendar, a board).
+- **A row that may not fit: `"wrap": true`.** Buttons, chips and links move to the next line instead of running off the screen. Leave `wrap` off where two things must stay side by side (an avatar and its name).
+- **A narrow, centred block:** `"maxWidth": "lg"` (or `prose` for text) with `"marginX": "auto"`. It is that wide on a laptop and the full width on a phone.
+- **Sizes:** use `width` shares, `grow` and `shrink`, never a fixed width in px in `style`. Heights use the rem steps of `height`, never `vh`.
+- **Tailwind projects** (a `src/app.css` and a `package.json`): the breakpoint classes work in `class`, like `"grid grid-cols-1 md:grid-cols-3"` or `"hidden md:block"`.
+- Check a page at a phone width (about 390px) and a laptop width (about 1280px): nothing must stick out sideways.
+
+## Dark and light
+
+A page opens in the dark theme. The action `theme.toggle` (no fields) switches it to the light theme and back, and the page keeps the person's choice for the next visit. The starters put it on the Navbar's button:
+
+```json
+{ "kind": "component", "name": "Navbar", "props": { "brand": "Shop", "links": [...], "actionLabel": "Theme" }, "on": { "action": [{ "action": "theme.toggle" }] } }
+```
+
+A Navbar has one button: when it already holds the main action ("Get started"), put the toggle on a `Button` elsewhere (`{ "label": "Theme", "variant": "ghost" }`, in the footer area or a settings page). Add a toggle only when the user asks for one or the project already has one.
+
+- **Colour with the theme names** (`base`, `surface`, `surface2`, `text`, `textMuted`, `border`, `brand`...) so the page reads well in both themes: they change with the theme.
+- A `#rrggbb` colour is the same in both themes. Use it when the user's design gives one, and set the text colour (`color`) on the same Box, so the text stays readable whatever the theme.
+- In `src/styles.css`, use the theme's CSS variables (`var(--agui-text)`, `var(--agui-textMuted)`, `var(--agui-border)`, `var(--agui-surface)`) instead of fixed colours; a rule for one theme only starts with `[data-theme="light"]` or `[data-theme="dark"]`. With Tailwind, `dark:` classes apply in the dark theme.

@@ -45,7 +45,7 @@ impl AguiRuntime {
     pub fn state_json(&self, name: &str) -> String {
         self.rt.state_json(name).map(|v| v.to_string()).unwrap_or_else(|| "null".into())
     }
-    /// Things the host must do, as JSON: [["nav", "/x"], ["fetch", "name", "https://...", "3"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
+    /// Things the host must do, as JSON: [["nav", "/x"], ["theme"], ["fetch", "name", "https://...", "3"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
     pub fn take_effects(&mut self) -> String {
         let v: Vec<Vec<String>> = self
             .rt
@@ -53,6 +53,7 @@ impl AguiRuntime {
             .into_iter()
             .map(|e| match e {
                 Effect::Navigate(t) => vec!["nav".to_string(), t],
+                Effect::ToggleTheme => vec!["theme".to_string()],
                 Effect::Fetch { resource, url, id } => vec!["fetch".to_string(), resource, url, id.to_string()],
                 Effect::Mutate { mutation, method, url, body, id } => vec!["mutate".to_string(), mutation, method, url, body, id.to_string()],
             })
