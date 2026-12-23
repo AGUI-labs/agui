@@ -280,3 +280,15 @@ fn photo_colours_draw_a_soft_stand_in_for_a_photo() {
     assert!(!code(json!({"photoColors": ["red", "#1", "#2", "#3"]})).is_empty(), "not colours");
     assert_eq!(code(json!({"photoColors": ["#112233", "#223344", "#334455", "#445566"], "photoCols": 40})), ["UI2018"]);
 }
+
+#[test]
+fn a_box_keeps_its_visible_and_key() {
+    let mut root = boxed(json!({"gap": "sm"}), json!([text("Loading")]));
+    root["visible"] = json!({"bind": "state.busy"});
+    let d = json!({"specVersion": "1", "state": {"busy": {"type": "boolean", "initial": true}}, "root": {"kind": "component", "name": "Box", "children": [root]}}).to_string();
+    let r = compile(&d, &reg());
+    assert!(r.diagnostics.iter().all(|d| !d.is_error()), "{:?}", r.diagnostics);
+    let art = serde_json::to_value(r.artifact.unwrap()).unwrap();
+    let shown = art["nodes"].as_array().unwrap().iter().filter(|n| n.get("visible") == Some(&json!({"bind": "state.busy"}))).count();
+    assert_eq!(shown, 1, "the Box's visible is on the element it became: {art}");
+}

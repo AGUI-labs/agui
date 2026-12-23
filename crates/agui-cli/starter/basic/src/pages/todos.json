@@ -10,6 +10,8 @@
         "name": "Box",
         "props": {
           "direction": "column",
+          "align": "center",
+          "textAlign": "center",
           "gap": "md",
           "padding": "xl",
           "maxWidth": "lg",

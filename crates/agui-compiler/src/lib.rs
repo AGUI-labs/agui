@@ -901,7 +901,15 @@ impl<'a> Ctx<'a> {
                 self.err("UI2013", format!("Composite components are nested more than {MAX_COMPOSITE_DEPTH} deep"), ptr);
                 return;
             }
-            let expanded = core_box::expand_box(obj, &self.reg.hooks);
+            let mut expanded = core_box::expand_box(obj, &self.reg.hooks);
+            // the Box's own key and visible belong to the element it becomes (without this a Box with visible was always shown)
+            if let Value::Object(root) = &mut expanded {
+                for k in ["key", "visible"] {
+                    if let Some(v) = obj.get(k) {
+                        root.insert(k.into(), v.clone());
+                    }
+                }
+            }
             self.slots.push((obj.clone(), ptr.to_string()));
             self.walk(&expanded, &format!("{ptr}/~Box"), parent, depth + 1);
             self.slots.pop();

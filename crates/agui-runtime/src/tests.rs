@@ -1047,3 +1047,18 @@ fn before_after_and_matches() {
     let ops = h.ops().join("\n");
     assert!(ops.contains("\"true|true|false\""), "the whole text must match: {ops}");
 }
+
+#[test]
+fn a_part_shown_while_loading_goes_away_when_the_answer_comes() {
+    let mut h = H::new(runtime(r#"{"specVersion":"1","state":{"busy":{"type":"boolean","initial":false},"rows":{"type":"array","items":{"fields":{"id":"number"}},"initial":[]}},
+      "resources":{"r":{"url":"https://api.example.com/r","into":"rows","loading":"busy"}},
+      "root":{"kind":"component","name":"Stack","children":[
+        {"kind":"component","name":"Text","props":{"content":"Loading"},"visible":{"bind":"state.busy"}},
+        {"kind":"component","name":"Button","props":{"label":"Reload","disabled":{"bind":"state.busy"}}}]}}"#, "minimal-ui"));
+    let m = h.mount();
+    assert!(m.iter().any(|l| l.contains("= \"Loading\"")), "{m:?}");
+    fetches(&mut h);
+    h.rt.resource_result("r", 1, true, "[]");
+    let ops = h.ops();
+    assert!(ops.iter().any(|l| l.starts_with("REMOVE")), "the Loading text is removed: {ops:?}");
+}

@@ -13,7 +13,7 @@
             "props": {
               "brand": "My AGUI app",
               "sticky": true,
-              "actionLabel": "Theme",
+              "themeToggle": true,
               "links": [
                 { "label": "Home", "href": "/" },
                 { "label": "Todos", "href": "/todos" },
@@ -21,7 +21,7 @@
                 { "label": "About", "href": "/about" }
               ]
             },
-            "on": { "action": [{ "action": "theme.toggle" }] }
+            "on": { "theme": [{ "action": "theme.toggle" }] }
           },
           {
             "kind": "component",

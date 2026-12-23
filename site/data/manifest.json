@@ -971,7 +971,8 @@
             "links": "$none",
             "actionLabel": "$none",
             "actionHref": "$none",
-            "sticky": "$none"
+            "sticky": "$none",
+            "themeToggle": "$none"
           },
           "note": "drawn by the AGUI kit itself (src/agui/components-landing.tsx), no library component"
         },
@@ -4383,7 +4384,7 @@
       }
     },
     "Navbar": {
-      "semantics": "A page's top bar: the brand on the left, links in the middle, one action button on the right. Put it first in a landing page.",
+      "semantics": "A page's top bar: the brand on the left, links in the middle, on the right an optional dark/light icon button and one action button. Put it first in a page or a layout.",
       "props": {
         "brand": {
           "type": "string",
@@ -4419,11 +4420,19 @@
           "type": "boolean",
           "description": "True keeps the bar at the top while scrolling.",
           "default": false
+        },
+        "themeToggle": {
+          "type": "boolean",
+          "description": "True shows a sun/moon icon button for dark and light. Connect its theme event to theme.toggle.",
+          "default": false
         }
       },
       "events": {
         "action": {
           "description": "Fired when the right button is pressed."
+        },
+        "theme": {
+          "description": "Fired when the sun/moon button is pressed (themeToggle true). Usually: [{\"action\": \"theme.toggle\"}]."
         }
       },
       "children": {

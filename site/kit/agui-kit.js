@@ -1253,7 +1253,7 @@ var f = /* #__PURE__ */ Object.assign({
 }), p = {
 	core: () => import("./chunks/components-core-B9aNS0AV.js").then((e) => e.CORE),
 	extra: () => import("./chunks/components-extra-Bdv1My4c.js").then((e) => e.EXTRA),
-	landing: () => import("./chunks/components-landing-D6l6pr0O.js").then((e) => e.LANDING)
+	landing: () => import("./chunks/components-landing-D59ue5cZ.js").then((e) => e.LANDING)
 }, m = o.plans, h = o.hand, g = (e) => f[`../components/_common/${e}/index.tsx`] ? `../components/_common/${e}/index.tsx` : `../components/_common/${e}/index.ts`, _ = /* @__PURE__ */ new Map();
 async function v(e) {
 	let t = [...new Set(e)].filter((e) => !_.has(e) && (e in h || e in m)), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map(), i = [];

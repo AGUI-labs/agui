@@ -7,7 +7,7 @@
       {
         "kind": "component",
         "name": "Box",
-        "props": { "direction": "column", "gap": "md", "padding": "xl", "maxWidth": "lg", "marginX": "auto", "width": "full" },
+        "props": { "direction": "column", "align": "center", "textAlign": "center", "gap": "md", "padding": "xl", "maxWidth": "lg", "marginX": "auto", "width": "full" },
         "children": [
           { "kind": "component", "name": "Heading", "props": { "text": "About us", "level": 1 } },
           { "kind": "component", "name": "Text", "props": { "text": "This page is src/pages/about.json, so its address is /about. Tell people who you are here." } },

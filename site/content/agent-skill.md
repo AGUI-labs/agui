@@ -567,13 +567,13 @@ A Box has no breakpoints (no `sm:` / `md:` props). Build the page so it fits any
 
 ## Dark and light
 
-A page opens in the dark theme. The action `theme.toggle` (no fields) switches it to the light theme and back, and the page keeps the person's choice for the next visit. The starters put it on the Navbar's button:
+A page opens in the dark theme. The action `theme.toggle` (no fields) switches it to the light theme and back, and the page keeps the person's choice for the next visit. The starters put it on the Navbar's sun/moon icon:
 
 ```json
-{ "kind": "component", "name": "Navbar", "props": { "brand": "Shop", "links": [...], "actionLabel": "Theme" }, "on": { "action": [{ "action": "theme.toggle" }] } }
+{ "kind": "component", "name": "Navbar", "props": { "brand": "Shop", "links": [...], "themeToggle": true }, "on": { "theme": [{ "action": "theme.toggle" }] } }
 ```
 
-A Navbar has one button: when it already holds the main action ("Get started"), put the toggle on a `Button` elsewhere (`{ "label": "Theme", "variant": "ghost" }`, in the footer area or a settings page). Add a toggle only when the user asks for one or the project already has one.
+The icon sits next to the Navbar's action button, so a Navbar can have both (`actionLabel: "Get started"` and `themeToggle: true`). Without a Navbar, put the toggle on a `Button` (`{ "label": "Theme", "variant": "ghost" }`). Add a toggle only when the user asks for one or the project already has one.
 
 - **Colour with the theme names** (`base`, `surface`, `surface2`, `text`, `textMuted`, `border`, `brand`...) so the page reads well in both themes: they change with the theme.
 - A `#rrggbb` colour is the same in both themes. Use it when the user's design gives one, and set the text colour (`color`) on the same Box, so the text stays readable whatever the theme.

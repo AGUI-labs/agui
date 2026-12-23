@@ -246,18 +246,18 @@ Every component follows `--font-sans`. Use a plain `:root` rule as above, also i
 
 ## Dark and light
 
-Every page opens in the dark theme. The action `theme.toggle` switches it to the light theme and back, and the browser keeps the choice for the next visit (it is stored as `agui-theme` in `localStorage`). The starters put it on the top bar's button, in `src/pages/layout.json`:
+Every page opens in the dark theme. The action `theme.toggle` switches it to the light theme and back, and the browser keeps the choice for the next visit (it is stored as `agui-theme` in `localStorage`). The starters put it on the top bar's sun/moon icon (`themeToggle`), in `src/pages/layout.json`:
 
 ```json
 {
   "kind": "component",
   "name": "Navbar",
-  "props": { "brand": "My Shop", "links": [{ "label": "Home", "href": "/" }], "actionLabel": "Theme" },
-  "on": { "action": [{ "action": "theme.toggle" }] }
+  "props": { "brand": "My Shop", "links": [{ "label": "Home", "href": "/" }], "themeToggle": true },
+  "on": { "theme": [{ "action": "theme.toggle" }] }
 }
 ```
 
-Any button can run it: `"on": { "press": [{ "action": "theme.toggle" }] }`.
+The icon shows a sun in the dark theme and a moon in the light one. The Navbar's action button (`actionLabel`) stays free for the main action, like "Get started". Any button can run it too: `"on": { "press": [{ "action": "theme.toggle" }] }`.
 
 To look right in both themes:
 
