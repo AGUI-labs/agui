@@ -29,48 +29,82 @@ pub const ASSETS: &[(&str, &str, &[u8])] = &[
     ("fonts/PaperMono-Variable.woff2", "font/woff2", include_bytes!("../../../site/fonts/PaperMono-Variable.woff2")),
 ];
 
-/// The page: mounts `artifact` (a file next to it) with the plain-DOM components of its registry. `dev` adds the part that asks the
-/// dev server for news after every save and shows compiler errors over the page.
+/// What `page` mounts for a project with a pages/ folder: the routes table, then the page for the address.
+pub const ROUTES: &str = "@routes";
+
+/// The page: mounts `artifact` (a file next to it) with the components of its registry. With `ROUTES` it reads /routes.json
+/// and shows the page for the address, and moves between pages without reloading (links, nav.go, back and forward).
+/// `dev` adds the part that asks the dev server for news after every save and shows compiler errors over the page.
 pub fn page(artifact: &str, dev: bool) -> String {
     let dev_part = if dev { DEV_SCRIPT } else { "" };
+    let multi = artifact == ROUTES;
+    // a site with pages lives at the root of its host, so every page (/about, /tours/everest) finds the same files
+    let base = if multi { "/" } else { "./" };
     format!(
         r#"<!doctype html>
 <html lang="en" data-theme="dark" data-preset="ink" class="dark">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AGUI app</title>
-<link rel="icon" href="./agui/logo.png">
+<link rel="icon" href="{base}agui/logo.png">
 <style>
 :root[data-theme=dark]{{--n-bg:#0e0a0c;--n-fill:#1b1519;--n-line:#2e262b}}
 :root{{--color-bg-base:#0e0a0c}}html,body{{background:#0e0a0c;margin:0}}body{{padding:0;color-scheme:dark}}
-#app{{max-width:520px;min-height:calc(100vh - 80px);margin:40px auto;padding:0 20px;display:flex;flex-direction:column;justify-content:center}}
-#app>[data-dir=column],#app>div>.flex-col{{align-items:center}}
-#app>[data-dir=column] :is(h1,h2,p):not([class*=border] *,.card *),#app>div>.flex-col :is(h1,h2,p):not([class*=border] *){{text-align:center}}
+/* every screen gets the whole window: a landing page, a dashboard, an app */
+#app{{min-height:100vh}}
+#app .figure figcaption:empty{{display:none}}
+/* the AGUI logo of the starter page: no picture frame, logo-sized */
 #app figure:has(img[src$="agui/logo.png"])>div{{border:0;background:none}}
 #app img[src$="agui/logo.png"]{{width:96px;height:auto;margin:0 auto 8px;border:0;border-radius:0;background:none}}
-#app h1.text-xl{{font-size:30px;line-height:1.2}}
-#app .figure figcaption:empty{{display:none}}
 #agui-note{{max-width:520px;margin:40px auto;padding:0 20px;color:var(--n-mut)}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script type="module">
-import {{ mount, minimalUi }} from "./agui/index.mjs";
+import {{ mount, minimalUi }} from "{base}agui/index.mjs";
 const root = document.getElementById("app");
 let app;
 const css = (href) => document.querySelector(`link[href="${{href}}"]`) ? Promise.resolve() : new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.onload = l.onerror = ok; document.head.append(l); }});
+const MULTI = {multi};
+// the page for an address: "/about/" and "/about/index.html" are "/about"
+const routeOf = (p) => {{ p = p.replace(/\/index\.html$/, "/"); return p.length > 1 ? p.replace(/\/+$/, "") : p; }};
+let routes = {{}};
+async function artifactUrl() {{
+  if (!MULTI) return "./{artifact}";
+  routes = await (await fetch("/routes.json", {{ cache: "no-store" }})).json();
+  const a = routes[routeOf(location.pathname)];
+  return a ? "/" + a : null;
+}}
+// moving to another page of the site: no reload, the address and the back button follow
+function go(to) {{
+  if (MULTI && to.startsWith("/") && !to.startsWith("//") && routes[routeOf(to.split(/[?#]/)[0])]) {{
+    history.pushState(null, "", to); show().then(() => {{ if (!location.hash) scrollTo(0, 0); }});
+  }} else if (to.startsWith('#')) location.hash = to; else location.assign(to);
+}}
+if (MULTI) {{
+  addEventListener("popstate", () => show());
+  document.addEventListener("click", (e) => {{
+    const a = e.target.closest?.("a[href]");
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (a.target && a.target !== "_self")) return;
+    const u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || !routes[routeOf(u.pathname)]) return;
+    e.preventDefault(); go(u.pathname + u.search + u.hash);
+  }});
+}}
 // shows the artifact; the components follow the registry it was built for
 async function show() {{
-  const r = await fetch("./{artifact}", {{ cache: "no-store" }});
+  const url = await artifactUrl();
+  if (!url) {{ app?.dispose(); app = undefined; root.replaceChildren(); root.textContent = `No page for ${{location.pathname}}. The pages are: ${{Object.keys(routes).join(", ")}}`; return true; }}
+  const r = await fetch(url, {{ cache: "no-store" }});
   if (!r.ok) return false;
   const artifact = await r.json();
   const reg = Object.keys(artifact.pins?.registry ?? {{}})[0];
   // solidui: the real solidUI components and their CSS; minimal-ui: the plain-DOM Native kit
-  const kit = reg === "solidui" ? (await css("./agui/kit/agui-kit.css"), (await import("./agui/kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("./agui/native.css"), minimalUi) : null;
+  const kit = reg === "solidui" ? (await css("{base}agui/kit/agui-kit.css"), (await import("{base}agui/kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("{base}agui/native.css"), minimalUi) : null;
   app?.dispose(); app = undefined; root.replaceChildren();
   if (!kit) {{ root.textContent = `This page has components for the registries solidui and minimal-ui; the document uses "${{reg}}". Mount the artifact in your own app with that registry's components (see packages/web in the AGUI repository).`; return true; }}
-  app = await mount(root, artifact, kit);
+  app = await mount(root, artifact, kit, {{ onNavigate: go }});
   return true;
 }}
 await show();
@@ -115,6 +149,9 @@ pub struct Status {
     pub report: String,
     /// the last artifact that compiled, as JSON text
     pub artifact: Option<String>,
+    /// a project with pages: each page's last good artifact by its path (`pages/about.artifact.json`), and the routes table
+    pub pages: std::collections::BTreeMap<String, String>,
+    pub routes: Option<String>,
 }
 
 /// Opens the port. The default port moves on to the next free one; a port the user chose must be free.
@@ -186,6 +223,19 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
     if path == "/" || path == "/index.html" {
         return send(&mut s, "200 OK", "text/html; charset=utf-8", page.as_bytes());
     }
+    if artifact_name == ROUTES {
+        if path == "/routes.json" {
+            let routes = state.lock().unwrap().routes.clone().unwrap_or_else(|| "{}".into());
+            return send(&mut s, "200 OK", "application/json", routes.as_bytes());
+        }
+        if let Some(rel) = path.strip_prefix('/').filter(|p| p.starts_with("pages/")) {
+            let art = state.lock().unwrap().pages.get(rel).cloned();
+            return match art {
+                Some(a) => send(&mut s, "200 OK", "application/json", a.as_bytes()),
+                None => send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"no good build of this page yet: fix the errors shown in the terminal"),
+            };
+        }
+    }
     if path == "/__agui/status" {
         let st = state.lock().unwrap();
         let body = serde_json::json!({ "version": st.version, "ok": st.ok, "report": st.report }).to_string();
@@ -200,6 +250,10 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
     }
     if let Some((_, ctype, bytes)) = ASSETS.iter().find(|(p, _, _)| path.strip_prefix('/') == Some(*p)) {
         return send(&mut s, "200 OK", ctype, bytes);
+    }
+    // any other address without a file extension is a page of the site: the page script picks it from the routes
+    if artifact_name == ROUTES && !path.rsplit('/').next().unwrap_or("").contains('.') && !path.starts_with("/__agui/") {
+        return send(&mut s, "200 OK", "text/html; charset=utf-8", page.as_bytes());
     }
     send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"not found")
 }
@@ -216,6 +270,36 @@ pub fn write_site(dir: &std::path::Path, artifact_name: &str, artifact: &str) ->
     };
     let mut total = w("index.html", page(artifact_name, false).as_bytes())?;
     total += w(artifact_name, artifact.as_bytes())?;
+    for (rel, _, bytes) in ASSETS {
+        total += w(rel, bytes)?;
+    }
+    Ok(total)
+}
+
+/// `agui build` in a project with pages: the same page at every route (`index.html`, `about/index.html`, ...) so any static
+/// host serves /about without rewrite rules, the routes table, every page's artifact and the runtime. Returns bytes written.
+pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &str, artifacts: &[(String, String)]) -> Result<usize, String> {
+    let w = |rel: &str, bytes: &[u8]| -> Result<usize, String> {
+        let p = dir.join(rel);
+        if let Some(parent) = p.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+        }
+        std::fs::write(&p, bytes).map_err(|e| format!("cannot write {}: {e}", p.display()))?;
+        Ok(bytes.len())
+    };
+    let html = page(ROUTES, false);
+    let mut total = 0;
+    for r in routes {
+        let rel = if r == "/" { "index.html".to_string() } else { format!("{}/index.html", r.trim_start_matches('/')) };
+        total += w(&rel, html.as_bytes())?;
+    }
+    if !routes.iter().any(|r| r == "/") {
+        total += w("index.html", html.as_bytes())?;
+    }
+    total += w("routes.json", routes_json.as_bytes())?;
+    for (rel, text) in artifacts {
+        total += w(rel, text.as_bytes())?;
+    }
     for (rel, _, bytes) in ASSETS {
         total += w(rel, bytes)?;
     }

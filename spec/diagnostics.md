@@ -85,6 +85,7 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI4004 | URL scheme not allowed | `allowedSchemes` |
 | UI4006 | Host not allowed: the host (CLI `--allow-host`, `AGUI_ALLOW_HOSTS`, wasm `check_with_hosts`) set a list of servers and this absolute https URL (resource, `nav.go`, `href`/`src`) points elsewhere. Not a spec rule: the document is checked against a policy the host chose | `allowedHosts` |
 | UI4005 | Expression nested deeper than 16 levels | |
+| UI4010 | A link to a page of the site (`href`, a `...Href` prop or `nav.go` to an address that starts with `/` and has no file extension) names no page in `pages/`. Only for a page of a project with a `pages/` folder | `allowed`, `didYouMean` |
 
 ## Action parameters
 

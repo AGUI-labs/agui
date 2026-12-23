@@ -86,8 +86,10 @@ cd my-app
 
 | File | What it is |
 |---|---|
-| `ui.json` | The screen: the AGUI logo, "Hello AGUI", one line on what to do next, and a button that counts. This is the AGUI document you edit |
-| `agui.json` | The settings: which document, which components, where the result goes, which servers it may call |
+| `pages/index.json` | The home page, at `/`: the AGUI logo, "Hello AGUI", one line on what to do next, and a button that counts |
+| `pages/about.json` | A second page, at `/about`, with a button back home |
+| `pages/layout.json` | The frame around every page: a top bar with Home and About, and a footer |
+| `agui.json` | The settings: which components, where the site goes, which servers it may call |
 | `registry/manifest.json` | The list of components the screen may use: solidUI's design system (86 components). It has no code; `agui dev` and `agui build` draw them with the real solidUI components |
 | `README.md` | These steps, for later |
 | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Notes for AI agents: read the AGUI guide, use only these components, run `agui check` after every change |
@@ -95,7 +97,28 @@ cd my-app
 | `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json` | Start the AGUI MCP server (`agui mcp`) in Claude Code, Cursor and Gemini CLI: tools to see the design system and check the screen |
 | `.claude/settings.json` | Lets Claude Code run `agui check`, `agui test` and `agui build`, and use the AGUI MCP tools, without asking each time |
 
-Open the folder in Claude Code, Codex, Cursor or Gemini CLI and ask for a change, like *"add a field for the user's name and greet them"*: the agent already knows AGUI and checks its own work.
+Open the folder in Claude Code, Codex, Cursor or Gemini CLI and ask for a change, like *"add a pricing page and link it from the top bar"*: the agent already knows AGUI and checks its own work.
+
+### Pages and links
+
+Every file in `pages/` is a page, and its place in the folder is its address, like in Next.js:
+
+| File | Address |
+|---|---|
+| `pages/index.json` | `/` |
+| `pages/about.json` | `/about` |
+| `pages/docs/index.json` | `/docs` |
+| `pages/docs/start.json` | `/docs/start` |
+
+`pages/layout.json` defines a component named `Layout`: the top bar, then `{"kind": "slot"}` where the page goes, then the footer. Every page can use it without defining it, and wraps its content in it:
+
+```json
+{ "specVersion": "1",
+  "root": { "kind": "component", "name": "Layout", "children": [
+    { "kind": "component", "name": "Heading", "props": { "text": "Pricing", "level": 1 } } ] } }
+```
+
+A link to a page is its address: `"href": "/about"` in a Navbar's links (or a Hero's `primaryHref`), or the action `{ "action": "nav.go", "to": "/about" }` on a button. The page changes without a reload, and the browser's back button works. A link to an address with no page is an error: `agui check` says which pages exist and which one you probably meant. More in [Pages, routes and the layout](tutorial-pages.md).
 
 ## Step 3: Run it
 
@@ -110,12 +133,12 @@ It shows the AGUI banner and where your screen runs:
   Local:    http://localhost:4400/
   Network:  use --host 0.0.0.0 to open it to other devices
 
-  watching ui.json, registry/manifest.json: the page updates on every save (Ctrl-C to stop)
+  watching pages/ and registry/manifest.json: the page updates on every save (Ctrl-C to stop)
 ```
 
-Open **http://localhost:4400** in your browser. You see "Hello AGUI" on a dark page. Press the button: that is your `ui.json`, running.
+Open **http://localhost:4400** in your browser. You see "Hello AGUI" on a dark page, under a top bar. Press the button: that is your `pages/index.json`, running. Click **About** in the top bar: that is `pages/about.json`.
 
-Now change `"Hello AGUI"` in `ui.json` to something else and save. The page updates by itself.
+Now change `"Hello AGUI"` in `pages/index.json` to something else and save. The page updates by itself. Add a new file to `pages/` and its address works at once.
 
 - If port 4400 is taken, `agui dev` uses the next free one and says so. Pick one yourself with `agui dev --port 8080`.
 - To open it on your phone, start it with `agui dev --host 0.0.0.0` and open the `Network:` address it prints. Both devices must be on the same Wi-Fi.
@@ -123,28 +146,28 @@ Now change `"Hello AGUI"` in `ui.json` to something else and save. The page upda
 
 ## Step 4: Make a mistake on purpose
 
-In `ui.json`, change `"Button"` to `"Buton"` and save. The terminal and the page both show the error (a warning that follows from it comes after):
+In `pages/index.json`, change `"Button"` to `"Buton"` and save. The terminal and the page both show the error (a warning that follows from it comes after):
 
 ```
 error[UI2001]: Component 'Buton' is not in registry 'solidui'
-  --> /root/children/3/name
+  --> /root/children/0/children/3/name
   = did you mean "Button"?
 ```
 
-This is the whole idea of AGUI. The error says **where** the mistake is (`/root/children/3/name`, a path inside the JSON) and **how to fix it** (`Button`). An AI agent reads the same message and fixes its own mistake. The page keeps showing the last version that worked.
+This is the whole idea of AGUI. The error says **where** the mistake is (`/root/children/0/children/3/name`, a path inside the JSON) and **how to fix it** (`Button`). An AI agent reads the same message and fixes its own mistake. The page keeps showing the last version that worked.
 
 Change it back to `"Button"` and save. The error goes away.
 
 ## Step 5: Test it and build it
 
-When you are happy with your screen:
+When you are happy with your site:
 
 ```sh
-agui test     # no errors, no warnings, and the first screen runs (exit code 1 if not, for CI)
-agui build    # writes dist/: index.html, the checked screen and the runtime
+agui test     # every page: no errors, no warnings, it runs, and every link reaches a page (exit code 1 if not, for CI)
+agui build    # writes dist/: an index.html per page (about/index.html, ...), the checked pages and the runtime
 ```
 
-`dist/` is a normal folder of static files. Try it on your computer, then put it on any static web host:
+`dist/` is a normal folder of static files, and every page has its own `index.html`, so `/about` works on any static host without rewrite rules. Try it on your computer, then put it on any static web host:
 
 ```sh
 npx serve dist      # or: bunx serve dist

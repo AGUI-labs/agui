@@ -40,13 +40,15 @@ The exit code is 1 when there are errors, 0 otherwise.
 
 ## A project: dev, test and build
 
-`agui init <folder>` writes a starter project (`ui.json`, `agui.json`, `registry/manifest.json`, `README.md`) and refuses a folder that already has an `agui.json` or `ui.json`. Inside that folder, three commands read `agui.json` (`document`, `registry`, `out`, `allowHosts`):
+`agui init <folder>` writes a starter site (`pages/layout.json`, `pages/index.json`, `pages/about.json`, `agui.json`, `registry/manifest.json`, `README.md`, and the notes, skill and MCP configs for AI agents) and refuses a folder that already has an `agui.json`, `ui.json` or `pages/`. Inside that folder, the commands read `agui.json` (`registry`, `out`, `allowHosts`, and `document` for a project with one document and no `pages/`).
+
+**Pages.** With a `pages/` folder, each file is a page and its path is its address: `pages/index.json` is `/`, `pages/about.json` is `/about`, `pages/docs/index.json` is `/docs`, `pages/docs/start.json` is `/docs/start` (names: lower-case letters, digits, `-`). `pages/layout.json` is not a page: its `components` (like `Layout`, with `{"kind":"slot"}` where the page goes) and `state` are added to every page; what a page defines itself wins. A link to a page is its address, in an `href` (or `...Href`) prop or a `nav.go` action; the page changes without a reload. Every link that starts with `/` and has no file extension must name a page, or it is error UI4010 with `didYouMean` and `allowed`. `agui check pages/x.json` (and the MCP `agui_check`) applies both, and takes the registry from `agui.json` when the page names none.
 
 | Mode | Command | What it does |
 |---|---|---|
-| Dev | `agui dev` | Builds the artifact, starts a local server at `http://localhost:4400` that shows the screen, and builds again each time the document (or a local registry file) is saved. The open page updates by itself. Errors show in the terminal and over the page, which keeps the last version that worked |
-| Test | `agui test` | The document must compile with no errors **and no warnings**, and the runtime must build its first screen (with the Native kit it is also rendered to HTML; a new project uses solidUI, which is run but not rendered here). Exit code 1 if not, for CI |
-| Build | `agui build` | Writes the site to the artifact's folder (`dist/`): `index.html`, the stripped artifact and `agui/` (the runtime, its wasm, the solidUI components and the Native kit's styles) and `fonts/`. Any static host can serve it |
+| Dev | `agui dev` | Builds every page (or the one document) to `dist/`, starts a local server at `http://localhost:4400` that shows the site at every page's address, and builds again each time a page, the layout (or a local registry file) is saved or a page is added. The open page updates by itself. Errors show in the terminal and over the page, which keeps the last version that worked |
+| Test | `agui test` | The layout and every page (or the one document) must compile with no errors **and no warnings**, every link must reach a page, and the runtime must build its first screen (with the Native kit it is also rendered to HTML; a new project uses solidUI, which is run but not rendered here). Exit code 1 if not, for CI |
+| Build | `agui build` | Writes the site to `dist/`: an `index.html` for every page (`about/index.html`, so `/about` works on any static host), `routes.json`, the stripped artifacts in `pages/` and `agui/` (the runtime, its wasm, the solidUI components and the Native kit's styles) and `fonts/`. Any static host can serve it |
 | MCP | `agui mcp` | AGUI as an MCP server on stdio, for Claude Code, Cursor, Gemini CLI and other MCP clients: `agui_language`, `agui_components`, `agui_component`, `agui_check`. Uses the registry of the nearest `agui.json` (solidUI outside a project). `agui init` writes the configs that start it |
 
 Options of `agui dev`:

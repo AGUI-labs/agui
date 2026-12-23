@@ -130,18 +130,18 @@ cd my-app
 agui dev
 ```
 
-Open **http://localhost:4400**. Change some text in `ui.json` and save: the page updates by itself. Make a mistake on purpose (write `Buton` instead of `Button`) and save: the error shows in the terminal **and** on the page:
+Open **http://localhost:4400**. Every file in `pages/` is a page at its own address (`pages/about.json` is `/about`), and `pages/layout.json` is the top bar and footer around them. Change some text in `pages/index.json` and save: the page updates by itself. Make a mistake on purpose (write `Buton` instead of `Button`) and save: the error shows in the terminal **and** on the page:
 
 ```
 error[UI2001]: Component 'Buton' is not in registry 'solidui'
-  --> /root/children/3/name
+  --> /root/children/0/children/3/name
   = did you mean "Button"?
 ```
 
 When you are happy with it:
 
 ```sh
-agui test    # no errors, no warnings, and the screen runs (exit code 1 if not, for CI)
+agui test    # every page: no errors, no warnings, it runs, every link reaches a page (exit code 1 if not, for CI)
 agui build   # dist/ is a finished website: try it with `npx serve dist`, then upload it anywhere
 ```
 

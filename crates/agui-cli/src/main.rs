@@ -3,6 +3,7 @@ use agui_registry::InMemory;
 use agui_types::Diagnostic;
 mod banner;
 mod mcp;
+mod pages;
 mod scaffold;
 mod source;
 mod web;
@@ -39,7 +40,7 @@ registry check   is this manifest something agents can rely on? Errors: wrong ty
         {name, doc} or {name, code}, like vendor/solidui/gallery.json) every example must compile and every component must be
         used by at least one example.
 In a project folder (made by agui init, with an agui.json):
-init    agui init <folder>: a small project (ui.json, agui.json, the Native kit manifest) that compiles at once
+init    agui init <folder>: a starter site (pages/ with a layout and two pages, agui.json, solidUI's manifest) that compiles at once
 dev     agui dev [--port <n>] [--host <address>]: build the document, serve the page at http://localhost:4400 (the next free port
         if that one is taken) and build and update the page again every time the document is saved. Errors show in the terminal
         and over the page. --port: this port or stop. --host 0.0.0.0: also open it to other devices on the network.
@@ -134,18 +135,25 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
         return run_dir(cmd, &dir, args);
     }
     let doc_path = args.get(1).filter(|a| a.as_str() == "-" || !a.starts_with('-')).ok_or("missing document path")?;
-    let src = if doc_path == "-" {
+    let original = if doc_path == "-" {
         let mut s = String::new();
         std::io::Read::read_to_string(&mut std::io::stdin(), &mut s).map_err(|e| format!("cannot read stdin: {e}"))?;
         s
     } else {
         std::fs::read_to_string(doc_path).map_err(|e| format!("cannot read {doc_path}: {e}"))?
     };
+    // a page of a site (a project with pages/): checked with the layout's components and state, and its links against the routes
+    let site = pages::project_of(std::path::Path::new(if doc_path == "-" { "." } else { doc_path }));
+    let src = match &site {
+        Some(dir) => pages::with_layout(dir, &original),
+        None => original.clone(),
+    };
     let reg_src = match flag(args, "--registry") {
         Some(r) => r,
         None => serde_json::from_str::<serde_json::Value>(&src)
             .ok()
             .and_then(|d| d.pointer("/meta/registry").and_then(|r| r.as_str()).map(String::from))
+            .or_else(|| site.as_ref().and_then(|dir| pages::registry_of(dir)))
             .ok_or("no registry: pass --registry <path or link>, or set meta.registry in the document")?,
     };
     let loaded = source::load(&reg_src, args.iter().any(|a| a == "--offline"))?;
@@ -160,7 +168,14 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
         allowed_hosts: allowed_hosts(args),
         deny_external: args.iter().any(|a| a == "--deny-external") || std::env::var("AGUI_DENY_EXTERNAL").is_ok_and(|v| v == "1"),
     };
-    let result = compile_with(&src, &InMemory(loaded.manifest), &options);
+    let mut result = compile_with(&src, &InMemory(loaded.manifest), &options);
+    if let Some(dir) = &site {
+        let routes: Vec<String> = pages::discover(dir).map(|v| v.into_iter().map(|p| p.route).collect()).unwrap_or_default();
+        result.diagnostics.extend(pages::check_links(&original, &routes));
+        if result.diagnostics.iter().any(|d| d.is_error()) {
+            result.artifact = None;
+        }
+    }
 
     let json_out = args.iter().any(|a| a == "--json");
     if json_out {

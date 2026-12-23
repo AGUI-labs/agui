@@ -46,7 +46,7 @@ Put the `agui` binary on your `PATH`. Then in Claude Code: *"Build a settings pa
 
 ## Claude Desktop, Cursor and other MCP clients
 
-Some apps cannot run commands. They can talk to an **MCP server**, a small program that offers tools. The `agui` command is one: `agui mcp` offers four tools, `agui_language` (the guide), `agui_components` (the design system: every component, or `index: true` for names only), `agui_component` (one or more components in full) and `agui_check` (the compiler; give it the JSON text, or `file: "ui.json"`). It uses the registry of the nearest `agui.json`, and solidUI's outside a project.
+Some apps cannot run commands. They can talk to an **MCP server**, a small program that offers tools. The `agui` command is one: `agui mcp` offers four tools, `agui_language` (the guide), `agui_components` (the design system: every component, or `index: true` for names only), `agui_component` (one or more components in full) and `agui_check` (the compiler; give it the JSON text, or `file: "pages/about.json"`; a page is checked with the layout and its links). It uses the registry of the nearest `agui.json`, and solidUI's outside a project.
 
 **In a project made with `agui init` it is already set up:** `.mcp.json` (Claude Code), `.cursor/mcp.json` (Cursor) and `.gemini/settings.json` (Gemini CLI) start `agui mcp`, and `.claude/settings.json` lets Claude Code use its tools without asking. Open the folder in the app; nothing else to do.
 
