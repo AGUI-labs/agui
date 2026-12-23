@@ -2270,7 +2270,7 @@ impl<'a> Ctx<'a> {
         self.check_fields(obj, &rp, if mutation { &["method", "url", "body", "into", "path", "fields", "loading", "error", "then"] } else { &["url", "into", "path", "fields", "loading", "error", "auto", "mergeBy"] });
         match obj.get("url").and_then(|u| u.as_str()) {
             None => self.err_hint("UI3014", format!("{owner} '{name}' needs a 'url' (string)"), format!("{rp}/url"), json!({"fix": "\"url\": \"https://...\""})),
-            Some(u) if !u.starts_with("https://") => self.err_hint("UI4004", format!("{owner} '{name}' url must start with https://"), format!("{rp}/url"), json!({"allowedSchemes": ["https:"]})),
+            Some(u) if !u.starts_with("https://") && !same_site(u) => self.err_hint("UI4004", format!("{owner} '{name}' url must start with https:// (another server) or / (this site, like /api/users)"), format!("{rp}/url"), json!({"allowedSchemes": ["https:", "/same-site"]})),
             Some(u) => {
                 self.check_host(&format!("resource '{name}'"), u, &format!("{rp}/url"));
                 self.check_url_template(name, u, &format!("{rp}/url"));
@@ -2435,8 +2435,9 @@ impl<'a> Ctx<'a> {
     /// Allowed in the path, query and fragment only (the host stays fixed, so a document cannot be steered to another server by state).
     fn check_url_template(&mut self, name: &str, url: &str, ptr: &str) {
         let owner = self.owner;
-        let rest = &url["https://".len()..];
-        let host_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+        // https://host/path: the host may not hold a placeholder; /path (this site) has no host
+        let rest = url.strip_prefix("https://").unwrap_or(url);
+        let host_end = if url.starts_with("https://") { rest.find(['/', '?', '#']).unwrap_or(rest.len()) } else { 0 };
         let example = json!({"example": "https://api.example.com/search?q={query}"});
         if rest[..host_end].contains(['{', '}']) {
             self.err_hint("UI3019", format!("{owner} '{name}' url: placeholders cannot be in the host, only after it"), ptr, example.clone());
@@ -2857,6 +2858,11 @@ fn json_type_ok(ty: &str, v: &Value) -> bool {
 
 fn is_expr(v: &Value) -> bool {
     v.as_object().map(|m| m.contains_key("fn")).unwrap_or(false)
+}
+
+/// A url on the site that serves the page (`/api/users`): no host, so no other server is called. `//host` is another host.
+fn same_site(u: &str) -> bool {
+    u.starts_with('/') && !u.starts_with("//") && !u.chars().any(|c| c.is_whitespace() || c == '\\')
 }
 
 fn is_ident(s: &str) -> bool {

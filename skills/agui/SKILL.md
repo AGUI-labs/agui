@@ -106,7 +106,7 @@ useEffect(() => { fetch(url).then(r => r.json()).then(d => setCity(d.data.city))
 "resources": { "weather": { "url": "https://api.example.com/w", "into": "city", "path": "data.city", "loading": "busy", "error": "err" } }
 ```
 
-- `url`: `https://` only. It may contain `{state}` placeholders after the host: `"https://api.example.com/search?q={query}"` is filled with the current value of the `query` state (string, number or boolean; the value is URL-encoded for you) each time a request starts. A placeholder in the host, or for an array state, is an error (UI3019). Never put a secret in a url: a password field's state (or a state named password, token, secret) is an error (UI3020); a login is a mutation (POST) that sends the password in its `body`, see "Sending data" below. The host may also limit which servers a document may call: UI4006 lists the allowed hosts, use one of them. `into`: the state that receives the value. `path`: dot path into the JSON (`data.city`, `items.0.name`); omit it to take the whole answer.
+- `url`: `https://` (another server, its host in `allowHosts`), or in a project with a server of its own a path on the same site, `"/api/users"` (no host). It may contain `{state}` placeholders after the host: `"https://api.example.com/search?q={query}"` is filled with the current value of the `query` state (string, number or boolean; the value is URL-encoded for you) each time a request starts. A placeholder in the host, or for an array state, is an error (UI3019). Never put a secret in a url: a password field's state (or a state named password, token, secret) is an error (UI3020); a login is a mutation (POST) that sends the password in its `body`, see "Sending data" below. The host may also limit which servers a document may call: UI4006 lists the allowed hosts, use one of them. `into`: the state that receives the value. `path`: dot path into the JSON (`data.city`, `items.0.name`); omit it to take the whole answer.
 - **One answer, several states: use `fields`** instead of `into`/`path`: `"fields": { "city": "city", "temp": "main.tempC" }` (state name to path). It is one request. Do NOT declare two resources for the same URL: they would be two requests that can disagree.
 - `into` can be a string, number or boolean state (the value must match; text accepts numbers), or an **array** state (the path must reach an array; each item needs every declared field; other fields are dropped).
 - **Rows the user adds, edits or removes while a list loads:** add `"mergeBy": "id"` (the rows' key field) next to `into`. Without it the answer replaces the list and the user's change is lost. With it, a row added while loading stays (after the answer's rows), an edited or removed row stays that way, the rest comes from the answer.
@@ -128,7 +128,7 @@ A resource only reads. To send a login, a new row or a delete, declare a **mutat
 ```
 Button: `"on": { "press": [ { "action": "mutation.run", "mutation": "signIn" } ] }`
 
-- `method` is POST, PUT, PATCH or DELETE (a GET is a resource). `url` is https only and may hold `{state}` placeholders after the host, like a resource (`.../todos/{pick}`); a password or token state is not allowed in a url (UI3020) but may be sent in the `body`.
+- `method` is POST, PUT, PATCH or DELETE (a GET is a resource). `url` is `https://` or a same-site `/api/...` path, and may hold `{state}` placeholders after the host, like a resource (`.../todos/{pick}`); a password or token state is not allowed in a url (UI3020) but may be sent in the `body`.
 - `body` is an object: JSON key to a state name (the value keeps its type: text, number, true/false, list) or `{ "literal": value }`. Without `body` nothing is sent as the body (a DELETE).
 - `into` + `path` (or `fields`), `loading` (boolean state) and `error` (string state) work as on a resource, and none is required. On failure the server's `message` or `error` text is put in the `error` state and the old values stay.
 - `then` is a list of actions that run only after a success: `state.set`, `state.update`, `list.*`, `set.*`, `resource.refetch`, `nav.go`. To refresh a list after adding a row, use `resource.refetch` so the server stays the truth. `mutation.run` inside `then` is an error (UI3032, no chains). `event.*` is not available in `then`.
@@ -206,7 +206,8 @@ public/                      files served as they are: public/logo.png is /logo.
 - Links to pages are plain addresses: `"href": "/about"` where a component takes one (Navbar `links`, Footer `columns`, `primaryHref`...), or from a Button `{ "action": "nav.go", "to": "/about" }`. The page changes without a reload. A link to an address with no page is error UI4010, with `didYouMean` and the pages that exist in `allowed`.
 - When you add a page that belongs in the menu, add it to the Navbar `links` in `src/pages/layout.json` too.
 - Each page fills the whole window. For a narrow, centered block use a `Box` with `maxWidth` and `align` inside the page.
-- A class in `class` must come from `src/styles.css` or the registry's list (UI2016 otherwise); add a new class to `src/styles.css` before using it. A picture in `public/` is used by its address (`"src": "/logo.png"`).
+- A class in `class` must come from `src/styles.css` or the registry's list (UI2016 otherwise); add a new class to `src/styles.css` before using it. With Tailwind (a `src/app.css` and a `package.json`), any Tailwind class works once Tailwind has written it into `src/styles.css` (`npm run css`, or `npm run dev` running).
+- A project with a `server/` folder has a backend of its own: pages call it with same-site paths, `"url": "/api/things"` (no host, no `allowHosts`); `agui dev` passes `/api` to it (`"proxy"` in `agui.json`). A new API = a route in `server/index.mjs` + a file in `src/api/`. A picture in `public/` is used by its address (`"src": "/logo.png"`).
 - Check one page with `agui check src/pages/about.json` (the layout, the shared files, the classes and the routes are taken into account; a mistake in a shared file ends with `(in src/api/users.json)`); `agui test` checks every page and every link.
 
 ## Landing pages
@@ -522,7 +523,7 @@ Prices loaded from a server, with loading and retry.
 | `list.remove` / `list.set` with neither `index` nor `where`, or both | UI3005 | name the item by `index` (inside `each`) or by `where` |
 | `list.*` on a set, `set.*` on an array, or `state.set` on a set | UI3006 | sets use `set.*`, arrays use `list.*` |
 | `state.set` on an array | UI3006 | use `list.append` / `list.set` / `list.clear` |
-| resource `url` starting `http://` | UI4004 | https only |
+| resource `url` starting `http://` | UI4004 | `https://`, or `/api/...` for the project's own server |
 | resource `into` not declared | UI3015 | declare the state first |
 | `{state}` in a url names a state that is not declared | UI3015 | declare it, or fix the name (`didYouMean`) |
 | placeholder in the host (`https://{x}.site.com`) or for an array state | UI3019 | placeholders go after the host and need a string, number or boolean state |

@@ -1,0 +1,9 @@
+{
+  "registry": "registry/manifest.json",
+  "pages": "src/pages",
+  "styles": "src/styles.css",
+  "public": "public",
+  "out": "dist",
+  "proxy": { "/api": "http://localhost:8787" },
+  "allowHosts": []
+}

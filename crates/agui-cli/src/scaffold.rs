@@ -12,57 +12,233 @@ use std::time::{Duration, SystemTime};
 // The design system a new project starts with: solidUI's registry (pinned in vendor/solidui), drawn by the real solidUI components.
 const MANIFEST: &str = include_str!("../../../vendor/solidui/manifest.json");
 
-// The starter site, from crates/agui-cli/starter (real files, so they are easy to read and change): src/pages/ (a layout with a
-// top bar and a footer, and four pages that show state, API calls and styles), src/components/, src/state/ and src/api/ (what
-// the pages share), src/styles.css (the project's own CSS) and public/ (served as it is). Keep the Button at /root/children/0/children/3 in index.json: the getting-started guide changes it
-// to "Buton" to show an error.
-const STARTER: [(&str, &str); 10] = [
-    ("agui.json", include_str!("../starter/agui.json")),
-    ("src/styles.css", include_str!("../starter/src/styles.css")),
-    ("src/components/page-header.json", include_str!("../starter/src/components/page-header.json")),
-    ("src/state/todos.json", include_str!("../starter/src/state/todos.json")),
-    ("src/api/users.json", include_str!("../starter/src/api/users.json")),
-    ("src/pages/layout.json", include_str!("../starter/src/pages/layout.json")),
-    ("src/pages/index.json", include_str!("../starter/src/pages/index.json")),
-    ("src/pages/todos.json", include_str!("../starter/src/pages/todos.json")),
-    ("src/pages/users.json", include_str!("../starter/src/pages/users.json")),
-    ("src/pages/about.json", include_str!("../starter/src/pages/about.json")),
+// The starter sites, from crates/agui-cli/starter/<template> (real files, so they are easy to read and change). A template
+// that builds on another lists only the files it adds or replaces. Keep the Button at /root/children/0/children/3 in
+// basic's index.json: the getting-started guide changes it to "Buton" to show an error.
+macro_rules! file {
+    ($t:literal, $p:literal) => {
+        ($p, include_str!(concat!("../starter/", $t, "/", $p)))
+    };
+}
+const BASE: &[(&str, &str)] = &[
+    file!("base", "agui.json"),
+    file!("base", "src/styles.css"),
+    file!("base", "src/pages/layout.json"),
+    file!("base", "src/pages/index.json"),
 ];
+const BASIC: &[(&str, &str)] = &[
+    file!("basic", "agui.json"),
+    file!("basic", "src/styles.css"),
+    file!("basic", "src/components/page-header.json"),
+    file!("basic", "src/state/todos.json"),
+    file!("basic", "src/api/users.json"),
+    file!("basic", "src/pages/layout.json"),
+    file!("basic", "src/pages/index.json"),
+    file!("basic", "src/pages/todos.json"),
+    file!("basic", "src/pages/users.json"),
+    file!("basic", "src/pages/about.json"),
+];
+const TAILWIND: &[(&str, &str)] = &[
+    file!("tailwind", "package.json"),
+    file!("tailwind", "scripts/dev.mjs"),
+    file!("tailwind", "src/app.css"),
+    file!("tailwind", "src/styles.css"),
+    file!("tailwind", "src/pages/index.json"),
+];
+const LANDING: &[(&str, &str)] = &[
+    file!("landing", "agui.json"),
+    file!("landing", "src/styles.css"),
+    file!("landing", "src/pages/layout.json"),
+    file!("landing", "src/pages/index.json"),
+    file!("landing", "src/pages/about.json"),
+];
+const SERVER: &[(&str, &str)] = &[
+    file!("server", "agui.json"),
+    file!("server", "package.json"),
+    file!("server", "scripts/dev.mjs"),
+    file!("server", "server/index.mjs"),
+    file!("server", "src/api/users.json"),
+    file!("server", "src/pages/users.json"),
+];
+
+/// One template of `agui init`: its name, a line for the menu, the files (later ones replace earlier ones with the same
+/// path), what init prints about the files, and how to start it.
+pub struct Template {
+    pub name: &'static str,
+    pub hint: &'static str,
+    layers: &'static [&'static [(&'static str, &'static str)]],
+    tree: &'static [&'static str],
+    run: &'static str,
+}
+
+pub const TEMPLATES: [Template; 5] = [
+    Template {
+        name: "basic",
+        hint: "pages, a shared component, global state, API calls and styles (recommended)",
+        layers: &[BASIC],
+        tree: &[
+            "src/pages/        layout.json (top bar, footer), index.json /, todos.json /todos (state), users.json /users (API calls), about.json /about",
+            "src/components/   shared components (PageHeader), on every page",
+            "src/state/        global state (todos), kept while moving between pages",
+            "src/api/          servers: GET (resources) and POST (mutations) for users",
+            "src/styles.css    your CSS and classes (Tailwind too)",
+            "public/           files served as they are (logo.png is /logo.png)",
+        ],
+        run: "agui dev",
+    },
+    Template {
+        name: "base",
+        hint: "the least: a layout and one page, empty folders for the rest",
+        layers: &[BASE],
+        tree: &[
+            "src/pages/        layout.json (top bar, footer), index.json /",
+            "src/components/   (empty) components every page may use",
+            "src/state/        (empty) global state",
+            "src/api/          (empty) servers the pages call",
+            "src/styles.css    your CSS and classes",
+            "public/           files served as they are (logo.png is /logo.png)",
+        ],
+        run: "agui dev",
+    },
+    Template {
+        name: "tailwind",
+        hint: "basic, styled with all of Tailwind (needs Node: npm install)",
+        layers: &[BASIC, TAILWIND],
+        tree: &[
+            "src/pages/        layout.json, index.json / (Tailwind classes), todos.json /todos, users.json /users, about.json /about",
+            "src/components/   shared components (PageHeader), on every page",
+            "src/state/        global state (todos), kept while moving between pages",
+            "src/api/          servers: GET (resources) and POST (mutations) for users",
+            "src/app.css       your CSS with Tailwind; npm run dev writes src/styles.css from it",
+            "package.json      npm run dev (Tailwind and agui dev), npm run build",
+            "public/           files served as they are (logo.png is /logo.png)",
+        ],
+        run: "npm install\n    npm run dev",
+    },
+    Template {
+        name: "landing",
+        hint: "a product landing page: hero, features, quotes, pricing, call to action",
+        layers: &[LANDING],
+        tree: &[
+            "src/pages/        layout.json (top bar, footer), index.json / (the landing page), about.json /about",
+            "src/components/   (empty) components every page may use",
+            "src/state/        (empty) global state",
+            "src/api/          (empty) servers the pages call",
+            "src/styles.css    your CSS and classes",
+            "public/           files served as they are (logo.png is /logo.png)",
+        ],
+        run: "agui dev",
+    },
+    Template {
+        name: "server",
+        hint: "basic with a backend of your own: a Node server for /api and the built site (needs Node)",
+        layers: &[BASIC, SERVER],
+        tree: &[
+            "server/index.mjs  your backend (plain Node): GET and POST /api/users, and dist/ when built",
+            "src/pages/        layout.json, index.json /, todos.json /todos, users.json /users (from your server), about.json /about",
+            "src/api/          users.json calls /api/users on your server",
+            "src/components/   shared components (PageHeader); src/state/ global state (todos)",
+            "src/styles.css    your CSS and classes",
+            "package.json      npm run dev (server and agui dev), npm run build, npm start",
+            "public/           files served as they are (logo.png is /logo.png)",
+        ],
+        run: "npm run dev",
+    },
+];
+
+impl Template {
+    /// The files, later layers replacing earlier ones.
+    fn files(&self) -> Vec<(&'static str, &'static str)> {
+        let mut out: Vec<(&str, &str)> = vec![];
+        for layer in self.layers {
+            for &(path, text) in *layer {
+                match out.iter_mut().find(|(p, _)| *p == path) {
+                    Some(f) => f.1 = text,
+                    None => out.push((path, text)),
+                }
+            }
+        }
+        out
+    }
+}
+
+pub fn template(name: &str) -> Result<&'static Template, String> {
+    TEMPLATES.iter().find(|t| t.name == name).ok_or_else(|| {
+        let names: Vec<&str> = TEMPLATES.iter().map(|t| t.name).collect();
+        format!("no template '{name}': pick one of {}", names.join(", "))
+    })
+}
+
+const GITIGNORE: &str = "dist/\nnode_modules/\n";
+
 const LOGO: &[u8] = include_bytes!("../../../docs/assets/agui-logo.png");
 
-const README: &str = "# My AGUI project\n\n\
-A site written in AGUI: JSON that the AGUI compiler checks and solidUI draws.\n\n\
-```\n\
-agui.json                  settings: the registry, the folders, the servers the pages may call (allowHosts)\n\
-registry/manifest.json     the components the pages may use (solidUI's design system)\n\
-public/                    files served as they are: public/logo.png is /logo.png\n\
-src/\n\
-  components/page-header.json   components every page may use (PageHeader)\n\
-  state/todos.json         global state: kept while the person moves between pages\n\
-  api/users.json           the users server: GET the list, POST a new user\n\
-  styles.css               your CSS, on every page; its classes may be used in the pages\n\
-  pages/\n\
-    layout.json            the frame around every page: top bar and footer (a component named Layout)\n\
-    index.json             /        a counter, the number of todos, and cards styled from styles.css\n\
-    todos.json             /todos   state: the todo list, add, tick, remove\n\
-    users.json             /users   API calls: the users from src/api/users.json, a form to add one\n\
-    about.json             /about\n\
+/// README.md of a new project: what is where, how to start it (by template), the commands, and how pages share things.
+fn readme(name: &str, tpl: &Template) -> String {
+    let examples = tpl.layers.iter().any(|l| std::ptr::eq(*l, BASIC));
+    let tree: String = tpl.tree.iter().map(|l| format!("{l}\n")).collect();
+    let start = match tpl.name {
+        "tailwind" => "## Start\n\n\
+```sh\n\
+npm install    # once: Tailwind\n\
+npm run dev    # Tailwind writes src/styles.css from src/app.css on every save, and agui dev shows the site at http://localhost:4400\n\
+npm run build  # src/styles.css, then dist/\n\
 ```\n\n\
+Write your CSS and your own classes in `src/app.css`, never in `src/styles.css` (Tailwind writes it). Use any Tailwind class in a page's `class`: while `npm run dev` runs, a new class is added to `src/styles.css` when you save, and agui allows it.\n".to_string(),
+        "server" => "## Start (needs Node 18 or newer)\n\n\
+```sh\n\
+npm run dev    # server/index.mjs on port 8787 and agui dev on http://localhost:4400; agui dev sends /api/... to the server\n\
+npm run build  # dist/\n\
+npm start      # the server alone: the API and dist/ on http://localhost:8787 (PORT=3000 npm start for another port)\n\
+```\n\n\
+The pages call your server with addresses on the same site, like `\"url\": \"/api/users\"` in `src/api/users.json`: no host, so no `allowHosts`. While you work, `agui dev` passes every address under `/api` to the server (`\"proxy\"` in `agui.json`). Online, the server itself hosts `dist/` and the API, so the same addresses work. Add a route in `server/index.mjs` (`\"GET /api/things\"`), then a file in `src/api/` that calls it.\n".to_string(),
+        _ => "## Start\n\n\
+```sh\n\
+agui dev       # http://localhost:4400: the page updates every time a file is saved\n\
+```\n".to_string(),
+    };
+    let see = |t: &str| if examples { t.to_string() } else { String::new() };
+    format!("# {name}\n\n\
+A site written in AGUI: JSON that the AGUI compiler checks and solidUI draws. Made with the `{tpl_name}` template of `agui init`.\n\n\
+```\n\
+{tree}\
+agui.json         settings: the registry, the folders, the servers the pages may call (allowHosts)\n\
+registry/         the components the pages may use (solidUI's design system)\n\
+```\n\n\
+{start}\n\
 Every file in `src/pages/` is a page and its path is its address (`src/pages/docs/start.json` is `/docs/start`). Link pages with `href: \"/about\"` or the action `nav.go`.\n\n\
 ```sh\n\
-agui dev       # a local server: open http://localhost:4400, the page updates every time a file is saved\n\
 agui test      # every page must compile with no errors and no warnings and run, every link must reach a page (exit code 1 if not)\n\
 agui build     # dist/: an index.html per page, public/, styles.css, the pages and the runtime, ready for any static host\n\
-agui check src/pages/users.json   # check one page: errors come back with a path and a fix\n\
+agui check src/pages/index.json   # check one page: errors come back with a path and a fix\n\
 ```\n\n\
 ## Components, state, API calls and styles\n\n\
-- **Components**: a file in `src/components/` defines components under `components` (props and a template). Every page may use them by name, like `PageHeader`. Change one there and every page changes.\n\
-- **State**: a page declares its own `state` (numbers, text, lists) and changes it with actions (`state.set`, `list.append`, ...); it starts again when the page opens. A state in `src/state/` is global: any page may use it without declaring it, and its value stays while the person moves between pages. See `src/state/todos.json`, used by `/todos` and `/`.\n\
-- **API calls**: a file in `src/api/` holds a server's `resources` (GET into state, with loading and error states), `mutations` (POST, PUT, PATCH, DELETE when a button says so) and the state they fill. A page that uses one of them gets the whole file; the page itself only shows it. See `src/api/users.json` and `src/pages/users.json`. Every server must be in `allowHosts` in `agui.json`.\n\
-- **Styles**: solidUI's components have their own look; Box props set space, color and size. For more, put CSS in `src/styles.css` and use its classes on an element: `{ \"kind\": \"element\", \"tag\": \"div\", \"props\": { \"class\": \"panel\" } }`. About 430 Tailwind classes (`flex`, `gap-4`, `p-6`, `rounded-xl`, ...) come with solidUI. For all of Tailwind, see the top of `src/styles.css`.\n\n\
+- **Components**: a file in `src/components/` defines components under `components` (props and a template). Every page may use them by name{see_c}. Change one there and every page changes.\n\
+- **State**: a page declares its own `state` (numbers, text, lists) and changes it with actions (`state.set`, `list.append`, ...); it starts again when the page opens. A state in `src/state/` is global: any page may use it without declaring it, and its value stays while the person moves between pages.{see_s}\n\
+- **API calls**: a file in `src/api/` holds a server's `resources` (GET into state, with loading and error states), `mutations` (POST, PUT, PATCH, DELETE when a button says so) and the state they fill. A page that uses one of them gets the whole file; the page itself only shows it.{see_a} Another server's host must be in `allowHosts` in `agui.json`; your own server is called with `/api/...` addresses (see the `server` template).\n\
+- **Styles**: solidUI's components have their own look; Box props set space, color and size. For more, put CSS in `src/styles.css` and use its classes on an element: `{{ \"kind\": \"element\", \"tag\": \"div\", \"props\": {{ \"class\": \"card\" }} }}`. About 430 Tailwind classes (`flex`, `gap-4`, `p-6`, `rounded-xl`, ...) come with solidUI.\n\n\
 `agui dev --port 8080` picks the port; `agui dev --host 0.0.0.0` opens it to other devices on your network.\n\n\
 ## With an AI agent\n\n\
-The AGUI skill is already here, in `.claude/skills/agui/`: Claude Code finds it by itself. `AGENTS.md` tells Codex, Cursor, Copilot and other agents how this project is laid out, to read the skill and to check every change; `CLAUDE.md` and `GEMINI.md` bring the same notes to Claude Code and Gemini CLI, `.claude/settings.json` lets Claude Code run `agui check`, `agui test` and `agui build` without asking, and `.mcp.json`, `.cursor/mcp.json` and `.gemini/settings.json` start the AGUI MCP server (`agui mcp`). Open this folder in your agent and ask, for example, *\"Add a pricing page and link it from the top bar\"*.\n";
+The AGUI skill is already here, in `.claude/skills/agui/`: Claude Code finds it by itself. `AGENTS.md` tells Codex, Cursor, Copilot and other agents how this project is laid out, to read the skill and to check every change; `CLAUDE.md` and `GEMINI.md` bring the same notes to Claude Code and Gemini CLI, `.claude/settings.json` lets Claude Code run `agui check`, `agui test` and `agui build` without asking, and `.mcp.json`, `.cursor/mcp.json` and `.gemini/settings.json` start the AGUI MCP server (`agui mcp`). Open this folder in your agent and ask, for example, *\"Add a pricing page and link it from the top bar\"*.\n",
+        tpl_name = tpl.name,
+        see_c = see(", like `PageHeader` (`src/components/page-header.json`)"),
+        see_s = see(" See `src/state/todos.json`, used by `/todos` and `/`."),
+        see_a = see(" See `src/api/users.json` and `src/pages/users.json`."),
+    )
+}
+
+/// AGENTS.md of a new project: the notes, and what is special about its template.
+fn agents(tpl: &Template) -> String {
+    let mut s = AGENTS.to_string();
+    let extra = match tpl.name {
+        "base" | "landing" => "\n## This project\n\nMade with the `".to_string() + tpl.name + "` template: `src/components/`, `src/state/` and `src/api/` are empty. The rules above say how to fill them; `agui init my-app` (the basic template) has a working example of each.\n",
+        "tailwind" => "\n## This project: Tailwind\n\n- The CSS is written in `src/app.css`; Tailwind writes `src/styles.css` from it and from the classes the pages use. Never edit `src/styles.css`.\n- Any Tailwind class may be used in `class` (`bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`). After you add a class that no page used before, run `npm run css` (or keep `npm run dev` running), then `agui check`: until Tailwind has written the class, `agui check` says UI2016.\n".to_string(),
+        "server" => "\n## This project: a server of its own\n\n- `server/index.mjs` is the backend (plain Node, no packages): the routes are in `routes` (`\"GET /api/users\"`, `\"POST /api/users\"`), each returns `[status, JSON]`. The data lives in memory.\n- A page calls it with an address on the same site: `\"url\": \"/api/users\"` in a file of `src/api/` (no host, so no `allowHosts`). `agui dev` passes `/api/...` to the server (`\"proxy\"` in `agui.json`); `npm run dev` starts both.\n- A new API: add the route in `server/index.mjs`, then a file in `src/api/` with the `resources` / `mutations` that call it and the `state` they fill, then the page that shows it.\n".to_string(),
+        _ => String::new(),
+    };
+    s.push_str(&extra);
+    s
+}
 
 // The AGUI skill, so the AI agent working in the project knows the language from the first prompt. Taken from skills/agui
 // in this repository when agui is built, so it always matches this version of the compiler. Claude Code finds it in
@@ -96,11 +272,11 @@ This site is written in AGUI: a JSON UI language that a compiler checks. It is n
 - Link to a page with its address: `href: \"/about\"` where a component takes it (Navbar `links`, Footer `columns`, Breadcrumb `items`, and props like `actionHref`, `primaryHref`, `buttonHref`, `ctaHref`), or, from a Button or anything with an event, the action `{ \"action\": \"nav.go\", \"to\": \"/about\" }`. `/about#team` opens a part of a page. Pages change without a reload. A link to an address that has no page is an error (UI4010) that names the pages that exist.
 - Every page fills the whole window. For a narrow centered block, put a `Box` with `maxWidth`, `marginX: \"auto\"` and `width: \"full\"` inside the page.
 
-## Components, state, API calls and styles (each has a working example in the starter)
+## Components, state, API calls and styles (the basic template has a working example of each)
 
 - Components: `src/components/page-header.json`. A component two pages need goes in `src/components/`, not copied into each page. Use it by name: `{ \"kind\": \"component\", \"name\": \"PageHeader\", \"props\": { \"title\": \"Pricing\" } }`. A component only one page needs may stay in that page's own `components`.
 - State: `src/state/todos.json` (global) and `src/pages/todos.json`. A page's own `state` starts again when the page opens. A state that several pages share, or that must survive moving between pages (a cart, the signed-in user, a list), goes in `src/state/`; pages use it (`state.todos`, actions with `target: \"todos\"`) without declaring it. Actions: `state.set`, `state.update`, `list.append`, `list.set`, `list.remove`, `list.clear`.
-- API calls: `src/api/users.json` and `src/pages/users.json`. Put each server in its own file in `src/api/`: `resources` GET into state (`into`, `path`, `loading`, `error`, `resource.refetch`); `mutations` POST, PUT, PATCH or DELETE from a button (`mutation.run`), with `body`, `then`; and the `state` they fill. The page only shows that state and runs `mutation.run` / `resource.refetch`. Only `https://` addresses, and the host must be in `allowHosts` in `agui.json` (add it there when you call a new server).
+- API calls: `src/api/users.json` and `src/pages/users.json`. Put each server in its own file in `src/api/`: `resources` GET into state (`into`, `path`, `loading`, `error`, `resource.refetch`); `mutations` POST, PUT, PATCH or DELETE from a button (`mutation.run`), with `body`, `then`; and the `state` they fill. The page only shows that state and runs `mutation.run` / `resource.refetch`. Another server: an `https://` address whose host is in `allowHosts` in `agui.json` (add it there when you call a new server). The project's own server: an address on the same site, like `/api/users` (no host; `agui dev` passes it on with `\"proxy\"` in `agui.json`).
 - What a page defines itself wins over a shared file with the same name. A mistake in a shared file is reported on the page that uses it, with `(in src/api/users.json)`.
 - Styles: first the components' own props and Box props (padding, background, radius, ...). For anything more, write CSS in `src/styles.css` and use its classes with an element: `{ \"kind\": \"element\", \"tag\": \"div\", \"props\": { \"class\": \"panel\" }, \"children\": [...] }`. A class must be defined in `src/styles.css` or listed by the registry (solidUI lists about 430 Tailwind classes); any other class is error UI2016. Do not invent classes: add them to `src/styles.css` first.
 
@@ -141,38 +317,96 @@ const MCP_JSON: &str = r#"{
 "#;
 
 pub fn init(args: &[String]) -> Result<ExitCode, String> {
-    let dir = args.first().filter(|a| !a.starts_with('-')).ok_or("usage: agui init <folder>")?;
-    let root = Path::new(dir);
+    let ask = crate::prompt::interactive() && !args.iter().any(|a| a == "--yes" || a == "-y");
+    let flag_template = crate::flag(args, "--template");
+    let mut positional = vec![];
+    let mut i = 0;
+    while i < args.len() {
+        if args[i] == "--template" {
+            i += 2;
+            continue;
+        }
+        if !args[i].starts_with('-') {
+            positional.push(args[i].clone());
+        }
+        i += 1;
+    }
+    if ask {
+        crate::banner::print();
+    }
+    let dir = match positional.first() {
+        Some(d) => d.clone(),
+        None if ask => crate::prompt::text("Project name", "my-app")?,
+        None => return Err("usage: agui init <folder> [--template basic|base|tailwind|landing|server] [--yes]".into()),
+    };
+    if dir.is_empty() || dir.chars().any(|c| c.is_control()) {
+        return Err(format!("'{dir}' is not a folder name"));
+    }
+    let tpl = match flag_template {
+        Some(t) => template(&t)?,
+        None if ask => {
+            let options: Vec<(&str, &str)> = TEMPLATES.iter().map(|t| (t.name, t.hint)).collect();
+            &TEMPLATES[crate::prompt::select("Which template?", &options, 0)?]
+        }
+        None => &TEMPLATES[0],
+    };
+    let root = Path::new(&dir);
     if ["agui.json", "ui.json", "pages", "src/pages"].iter().any(|f| root.join(f).exists()) {
         return Err(format!("{dir} already has an agui.json, ui.json, pages/ or src/pages/: nothing was changed"));
     }
+    let name = display_name(&dir);
+    let slug = package_name(&dir);
     std::fs::create_dir_all(root.join("registry")).map_err(|e| format!("cannot create {dir}: {e}"))?;
     for sub in ["src/pages", "src/components", "src/state", "src/api", "public", ".claude/skills/agui", ".cursor", ".gemini"] {
         std::fs::create_dir_all(root.join(sub)).map_err(|e| format!("cannot create {dir}/{sub}: {e}"))?;
     }
     std::fs::write(root.join("public/logo.png"), LOGO).map_err(|e| format!("cannot write public/logo.png: {e}"))?;
-    let files = [("README.md", README), ("registry/manifest.json", MANIFEST), ("AGENTS.md", AGENTS),
+    let readme = readme(&name, tpl);
+    let agents = agents(tpl);
+    let files = [("README.md", readme.as_str()), ("registry/manifest.json", MANIFEST), ("AGENTS.md", agents.as_str()),
         ("CLAUDE.md", CLAUDE_MD), ("GEMINI.md", GEMINI_MD), (".claude/settings.json", CLAUDE_SETTINGS),
-        (".mcp.json", MCP_JSON), (".cursor/mcp.json", MCP_JSON), (".gemini/settings.json", MCP_JSON)];
-    for (name, text) in STARTER.into_iter().chain(files).chain(SKILL) {
-        std::fs::write(root.join(name), text).map_err(|e| format!("cannot write {name}: {e}"))?;
+        (".mcp.json", MCP_JSON), (".cursor/mcp.json", MCP_JSON), (".gemini/settings.json", MCP_JSON), (".gitignore", GITIGNORE)];
+    for (path, text) in tpl.files().into_iter().chain(files).chain(SKILL.iter().copied()) {
+        let target = root.join(path);
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+        }
+        let text = text.replace("My AGUI app", &name).replace("\"my-agui-app\"", &format!("\"{slug}\""));
+        std::fs::write(&target, text).map_err(|e| format!("cannot write {path}: {e}"))?;
     }
-    crate::banner::print();
-    eprintln!("  {} {dir}/", crate::banner::purple("Created"));
-    for line in [
-        "src/pages/        layout.json (top bar, footer), index.json /, todos.json /todos (state), users.json /users (API calls), about.json /about",
-        "src/components/   shared components (PageHeader), on every page",
-        "src/state/        global state (todos), kept while moving between pages",
-        "src/api/          servers: GET (resources) and POST (mutations) for users",
-        "src/styles.css    your CSS and classes (Tailwind too)",
-        "public/           files served as they are (logo.png is /logo.png)",
-        "agui.json, registry/manifest.json (solidUI), README.md",
-    ] {
+    if !ask {
+        crate::banner::print();
+    }
+    eprintln!("  {} {dir}/ {}", crate::banner::purple("Created"), crate::banner::dim(&format!("({} template)", tpl.name)));
+    for line in tpl.tree {
         eprintln!("    {line}");
     }
+    eprintln!("    agui.json, registry/manifest.json (solidUI), README.md");
     eprintln!("  {} the AGUI skill, AGENTS.md and the AGUI MCP server for Claude Code, Cursor and Gemini CLI: AI agents know AGUI from the first prompt\n", crate::banner::purple("Added  "));
-    eprintln!("  Next:\n    cd {dir}\n    agui dev      {}\n", crate::banner::dim("then open the address it prints"));
+    eprintln!("  Next:\n    cd {dir}\n    {}      {}\n", tpl.run, crate::banner::dim("then open the address it prints"));
     Ok(ExitCode::SUCCESS)
+}
+
+/// The app's name for people, from the folder: `my-shop` is "My Shop".
+fn display_name(dir: &str) -> String {
+    let base = Path::new(dir).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| dir.to_string());
+    let words: Vec<String> = base
+        .split(['-', '_', ' ', '.'])
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            let mut c = w.chars();
+            c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+        })
+        .collect();
+    if words.is_empty() { "My AGUI app".to_string() } else { words.join(" ") }
+}
+
+/// The name in package.json: lower case, letters, digits, `-`.
+fn package_name(dir: &str) -> String {
+    let base = Path::new(dir).file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let s: String = base.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+    let s = s.trim_matches('-').to_string();
+    if s.is_empty() { "my-agui-app".into() } else { s }
 }
 
 /// What agui.json says: the document, its registry, where the artifact goes, the servers it may talk to.

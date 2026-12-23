@@ -27,7 +27,8 @@
           },
           {
             "kind": "component",
-            "name": "Row",
+            "name": "Box",
+            "props": { "direction": "row", "align": "end", "gap": "sm" },
             "children": [
               {
                 "kind": "component",
@@ -63,7 +64,8 @@
             "children": [
               {
                 "kind": "component",
-                "name": "Row",
+                "name": "Box",
+                "props": { "direction": "row", "align": "center", "gap": "sm" },
                 "children": [
                   {
                     "kind": "component",
@@ -99,7 +101,8 @@
           },
           {
             "kind": "component",
-            "name": "Row",
+            "name": "Box",
+            "props": { "direction": "row", "align": "center", "gap": "sm" },
             "children": [
               {
                 "kind": "component",

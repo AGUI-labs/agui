@@ -141,22 +141,20 @@ box.id = "agui-errors";
 box.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;max-height:60vh;overflow:auto;margin:0;padding:14px 16px;border-radius:10px;background:#2b0b0b;color:#ffd7d7;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:99999";
 box.hidden = true;
 document.body.append(box);
+// live reload: one open connection (Server-Sent Events); the dev server sends the build state when a file changes
 let seen = -1, down = false;
-async function poll() {
-  try {
-    const s = await (await fetch("/__agui/status", { cache: "no-store" })).json();
-    if (down) { down = false; box.hidden = true; }
-    if (s.version !== seen) {
-      const first = seen === -1; seen = s.version;
-      if (s.ok) { box.hidden = true; if (!first) { await show(); console.info("[agui] updated"); } }
-      else { box.textContent = "agui: the document has errors, so the page shows the last good version.\n\n" + s.report; box.hidden = false; }
-    }
-  } catch {
-    if (!down) { down = true; box.textContent = "agui: the dev server stopped. Run agui dev again, then reload this page."; box.hidden = false; }
-  }
-  setTimeout(poll, 400);
-}
-poll();
+const events = new EventSource("/__agui/events");
+events.onmessage = async (e) => {
+  const s = JSON.parse(e.data);
+  if (down) { down = false; box.hidden = true; }
+  if (s.version === seen) return;
+  const first = seen === -1; seen = s.version;
+  if (s.ok) { box.hidden = true; if (!first) { await show(); console.info("[agui] updated"); } }
+  else { box.textContent = "agui: the document has errors, so the page shows the last good version.\n\n" + s.report; box.hidden = false; }
+};
+events.onerror = () => {
+  if (!down && events.readyState !== EventSource.OPEN) { down = true; box.textContent = "agui: the dev server stopped. Run agui dev again: this page reconnects by itself."; box.hidden = false; }
+};
 "#;
 
 /// What the dev server knows about the latest build. `version` goes up after every build, good or bad.
@@ -236,6 +234,18 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
         }
         s.flush()
     };
+    // agui.json "proxy": {"/api": "http://localhost:8787"}: the project's own server answers these addresses, so a page calls
+    // "/api/users" in agui dev the same way it does when that server hosts the built site
+    if artifact_name == ROUTES {
+        if let Some(target) = proxy_target(std::path::Path::new("."), path) {
+            let url = format!("{}{}", target.trim_end_matches('/'), target_path(target_of(&head), path));
+            let body = read_body(&mut s, &buf, &head)?;
+            let (code, ctype, bytes) = forward(method, &url, &head, &body);
+            write!(s, "HTTP/1.1 {code}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n", bytes.len())?;
+            s.write_all(&bytes)?;
+            return s.flush();
+        }
+    }
     if method != "GET" && method != "HEAD" {
         return send(&mut s, "405 Method Not Allowed", "text/plain; charset=utf-8", b"only GET and HEAD");
     }
@@ -254,6 +264,9 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
                 None => send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"no good build of this page yet: fix the errors shown in the terminal"),
             };
         }
+    }
+    if path == "/__agui/events" {
+        return events(s, state);
     }
     if path == "/__agui/status" {
         let st = state.lock().unwrap();
@@ -285,6 +298,105 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
         return send(&mut s, "200 OK", "text/html; charset=utf-8", page.as_bytes());
     }
     send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"not found")
+}
+
+/// Live reload: a Server-Sent Events stream that sends the build state now and after every build (a comment every 15 s keeps
+/// the connection open). Ends when the page goes away.
+fn events(mut s: TcpStream, state: &Mutex<Status>) -> std::io::Result<()> {
+    write!(s, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: keep-alive\r\n\r\nretry: 1000\n\n")?;
+    let mut sent: Option<u64> = None;
+    let mut quiet = std::time::Instant::now();
+    loop {
+        let msg = {
+            let st = state.lock().unwrap();
+            (sent != Some(st.version)).then(|| (st.version, serde_json::json!({ "version": st.version, "ok": st.ok, "report": st.report }).to_string()))
+        };
+        if let Some((v, body)) = msg {
+            write!(s, "data: {body}\n\n")?;
+            s.flush()?;
+            sent = Some(v);
+            quiet = std::time::Instant::now();
+        } else if quiet.elapsed() > Duration::from_secs(15) {
+            s.write_all(b": ping\n\n")?;
+            s.flush()?;
+            quiet = std::time::Instant::now();
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// The server that answers `path`, from agui.json "proxy" (`{"/api": "http://localhost:8787"}`): the longest prefix that is the
+/// whole path or is followed by `/`.
+pub fn proxy_target(project: &std::path::Path, path: &str) -> Option<String> {
+    let cfg = crate::pages::config(project);
+    let map = cfg.get("proxy")?.as_object()?;
+    map.iter()
+        .filter(|(prefix, to)| {
+            let p = prefix.trim_end_matches('/');
+            !p.is_empty() && to.as_str().is_some_and(|t| t.starts_with("http://") || t.starts_with("https://")) && (path == p || path.starts_with(&format!("{p}/")))
+        })
+        .max_by_key(|(prefix, _)| prefix.len())
+        .and_then(|(_, to)| to.as_str().map(String::from))
+}
+
+/// The request line's target: `/api/users?q=1`.
+fn target_of(head: &str) -> &str {
+    head.lines().next().and_then(|l| l.split_whitespace().nth(1)).unwrap_or("/")
+}
+
+/// The path and query to send on (the fragment never reaches a server).
+fn target_path<'a>(target: &'a str, path: &'a str) -> &'a str {
+    if target.starts_with('/') { target.split('#').next().unwrap_or(path) } else { path }
+}
+
+/// The request body: what came with the head, then the rest up to Content-Length (at most 10 MB).
+fn read_body(s: &mut TcpStream, buf: &[u8], head: &str) -> std::io::Result<Vec<u8>> {
+    let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") else { return Ok(vec![]) };
+    let len = header(head, "content-length").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0).min(10 << 20);
+    let mut body = buf[end + 4..].to_vec();
+    let mut chunk = [0u8; 8192];
+    while body.len() < len {
+        let n = s.read(&mut chunk)?;
+        if n == 0 {
+            break;
+        }
+        body.extend_from_slice(&chunk[..n]);
+    }
+    body.truncate(len);
+    Ok(body)
+}
+
+fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
+    head.lines().skip(1).take_while(|l| !l.is_empty()).find_map(|l| {
+        let (k, v) = l.split_once(':')?;
+        k.trim().eq_ignore_ascii_case(name).then(|| v.trim())
+    })
+}
+
+/// Sends the request on and returns the answer: status line, content type, body. A server that does not answer is a 502
+/// that says how to start it.
+fn forward(method: &str, url: &str, head: &str, body: &[u8]) -> (String, String, Vec<u8>) {
+    let agent = ureq::AgentBuilder::new().timeout(Duration::from_secs(30)).redirects(0).build();
+    let mut req = agent.request(method, url);
+    for h in ["content-type", "accept", "authorization", "cookie"] {
+        if let Some(v) = header(head, h) {
+            req = req.set(h, v);
+        }
+    }
+    let res = if body.is_empty() && (method == "GET" || method == "HEAD" || method == "DELETE") { req.call() } else { req.send_bytes(body) };
+    let resp = match res {
+        Ok(r) => r,
+        Err(ureq::Error::Status(_, r)) => r,
+        Err(e) => {
+            let msg = format!("the server for this address does not answer ({url}): {e}. Start it next to agui dev (in a project from the server template: npm run dev)");
+            return ("502 Bad Gateway".into(), "text/plain; charset=utf-8".into(), msg.into_bytes());
+        }
+    };
+    let code = format!("{} {}", resp.status(), resp.status_text());
+    let ctype = resp.header("content-type").unwrap_or("application/octet-stream").to_string();
+    let mut bytes = vec![];
+    let _ = resp.into_reader().take(50 << 20).read_to_end(&mut bytes);
+    (code, ctype, bytes)
 }
 
 /// `agui build` in a project: the page, the artifact and the runtime in one folder that any static server can host.

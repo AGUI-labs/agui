@@ -1,0 +1,104 @@
+{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Layout",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Box",
+        "props": {
+          "direction": "column",
+          "gap": "md",
+          "padding": "xl",
+          "maxWidth": "lg",
+          "marginX": "auto",
+          "width": "full"
+        },
+        "children": [
+          {
+            "kind": "component",
+            "name": "PageHeader",
+            "props": {
+              "title": "Users",
+              "subtitle": "The API is in src/api/users.json: a resource reads the list (GET) when the page opens, a mutation sends a new user (POST) when you press Add. This page only shows them. The server is in allowHosts in agui.json."
+            }
+          },
+          {
+            "kind": "component",
+            "name": "Box",
+            "props": { "direction": "row", "align": "end", "gap": "sm" },
+            "children": [
+              {
+                "kind": "component",
+                "name": "Input",
+                "props": { "label": "Name", "placeholder": "Ada Lovelace", "value": { "bind": "state.newName" } },
+                "on": { "change": [{ "action": "state.set", "target": "newName", "value": { "bind": "event.value" } }] }
+              },
+              {
+                "kind": "component",
+                "name": "Button",
+                "props": {
+                  "label": "Add",
+                  "variant": "primary",
+                  "disabled": {
+                    "fn": "or",
+                    "args": [
+                      { "bind": "state.saving" },
+                      { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.newName" }] }, 0] }
+                    ]
+                  }
+                },
+                "on": { "press": [{ "action": "mutation.run", "mutation": "addUser" }] }
+              },
+              {
+                "kind": "component",
+                "name": "Button",
+                "props": { "label": "Reload", "variant": "secondary", "disabled": { "bind": "state.usersLoading" } },
+                "on": { "press": [{ "action": "resource.refetch", "resource": "users" }] }
+              }
+            ]
+          },
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
+              "text": { "fn": "concat", "args": ["Saved on the server with id ", { "bind": "state.savedId" }] }
+            },
+            "visible": { "fn": "gt", "args": [{ "bind": "state.savedId" }, 0] }
+          },
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": { "text": { "bind": "state.saveError" } },
+            "visible": { "fn": "gt", "args": [{ "fn": "length", "args": [{ "bind": "state.saveError" }] }, 0] }
+          },
+          {
+            "kind": "component",
+            "name": "Box",
+            "props": { "direction": "row", "align": "center", "gap": "sm" },
+            "visible": { "bind": "state.usersLoading" },
+            "children": [
+              { "kind": "component", "name": "Spinner" },
+              { "kind": "component", "name": "Text", "props": { "text": "Loading users..." } }
+            ]
+          },
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": { "text": { "bind": "state.usersError" } },
+            "visible": { "fn": "gt", "args": [{ "fn": "length", "args": [{ "bind": "state.usersError" }] }, 0] }
+          },
+          {
+            "kind": "component",
+            "name": "Table",
+            "props": {
+              "columns": [{ "key": "name", "label": "Name" }, { "key": "email", "label": "Email" }],
+              "rows": { "bind": "state.users" }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

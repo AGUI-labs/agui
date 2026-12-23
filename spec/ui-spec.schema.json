@@ -90,7 +90,7 @@
         "properties": {
           "url": {
             "type": "string",
-            "pattern": "^https://"
+            "pattern": "^(https://|/(?!/))"
           },
           "into": {
             "type": "string"
@@ -174,7 +174,7 @@
           },
           "url": {
             "type": "string",
-            "pattern": "^https://"
+            "pattern": "^(https://|/(?!/))"
           },
           "body": {
             "type": "object",

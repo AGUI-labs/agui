@@ -1,0 +1,7 @@
+/* Your CSS, with all of Tailwind. npm run dev (or npm run build) turns this file into src/styles.css, with only the classes
+   your pages and components use; agui reads src/styles.css and allows every class in it. Edit this file, not src/styles.css. */
+@import "tailwindcss" source(none);
+@source "./pages";
+@source "./components";
+
+/* Your own classes go under here, like: .card { @apply rounded-xl p-6; } */

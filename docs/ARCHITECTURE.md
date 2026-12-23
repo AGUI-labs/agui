@@ -369,7 +369,7 @@ In plain words: "make a GET request to this address; take `data.temperature` out
 
 Rules (all enforced by the compiler and the host):
 
-- **https only.** Other schemes are UI4004.
+- **https, or a path on the same site.** `https://host/...`, or `/api/...` (the site's own server, no host). Other schemes and `//host` are UI4004.
 - **GET only.** A resource never sends a body. Sending (POST, PUT, PATCH, DELETE) is a separate `mutations` block started by `mutation.run` from an event; see `spec/mutations.md`.
 - `{city}` in the URL is filled with the current value of the state `city`, percent-encoded, at the moment each request starts. Placeholders are allowed **after** the host only, never inside it, so a state value can never choose which server is contacted.
 - **A secret cannot go into a URL** (UI3020): not a state bound to a password field, and not a state named like a secret.
@@ -597,7 +597,7 @@ The host is the code around the runtime. For the browser it is `packages/web/src
 2. Apply the runtime's instructions to the real page (create elements, set props, insert).
 3. For each `component` node, ask the registry **implementation** to build it.
 4. Turn user events back into `dispatch(node, event, payload)` calls.
-5. Perform `fetch` effects safely: **https only, no cookies (`credentials: "omit"`), 15 second timeout**.
+5. Perform `fetch` effects safely: **https or a same-site `/path` only, no cookies (`credentials: "omit"`), 15 second timeout**.
 6. Perform `nav` effects: a `#anchor` changes the hash; anything else leaves the page (or calls your router hook `onNavigate`).
 7. Clean up: when a node is removed for good, call its `dispose()`; when the app is disposed, dispose everything.
 
@@ -665,7 +665,7 @@ There is simply no way to write these in AGUI:
 
 | Capability | Control |
 |---|---|
-| **Fetch data** from https servers (GET) | Host policy `--allow-host` / `--deny-external` (UI4006), https only (UI4004), no cookies, 15 s timeout |
+| **Fetch data** from https servers, or the site's own `/api` (GET) | Host policy `--allow-host` / `--deny-external` (UI4006), https or a same-site path only (UI4004), no cookies, 15 s timeout |
 | **Navigate / link** to other sites | Same host policy applies to `nav.go` and `href`/`src` |
 | **Put state into a URL** (`{state}`) | Only after the host; a **password field's state or a secret-named state is rejected (UI3020)** |
 

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url"; import { spawnSync } from "node:child_
 import puppeteer from "../../tools/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js";
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../..");
 let fails = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
-const agui = path.join(root, "target/release/agui"), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-starter-")), proj = path.join(tmp, "app");
+const agui = path.join(root, "target/release/agui"), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-starter-")), proj = path.join(tmp, "my-shop");
 const run = (args, cwd = proj) => spawnSync(agui, args, { cwd, encoding: "utf8" });
 let r = run(["init", proj], tmp);
 const P = (f) => path.join(proj, f), read = (f) => fs.readFileSync(P(f), "utf8");
@@ -61,7 +61,7 @@ try {
   await dp.waitForSelector("#app h1", { timeout: 20000 });
   await dp.waitForFunction(() => document.querySelector("#app img")?.complete, { timeout: 10000 });
   const text = () => dp.evaluate(() => document.getElementById("app").innerText);
-  ok(/Hello AGUI/.test(await text()) && /Clicks: 0/.test(await text()) && /My AGUI app/.test(await text()) && /Made with AGUI/.test(await text()), "the home page shows inside the layout: top bar, Hello AGUI and the counter, footer");
+  ok(/Hello AGUI/.test(await text()) && /Clicks: 0/.test(await text()) && /My Shop/.test(await text()) && /Made with AGUI/.test(await text()), "the home page shows inside the layout: top bar, Hello AGUI and the counter, footer");
   const solid = await dp.evaluate(() => ({ kit: !!document.querySelector('link[href="/agui/kit/agui-kit.css"]'), button: [...document.querySelectorAll("#app button")].find((b) => /Click me/.test(b.textContent))?.dataset.variant, font: getComputedStyle(document.querySelector("#app h1")).fontFamily }));
   ok(solid.kit && solid.button === "primary" && /allo/i.test(solid.font), `it is drawn with solidUI's components, CSS and font (${solid.button}, ${solid.font.slice(0, 30)})`);
   for (let k = 0; k < 2; k++) await dp.evaluate(() => [...document.querySelectorAll("#app button")].find((b) => /Click me/.test(b.textContent)).click());
@@ -76,7 +76,7 @@ try {
   ok(look.h1 === "Hello AGUI" && look.mid < 4, `"Hello AGUI" is centred (${look.h1}, ${look.mid}px off)`);
   ok(look.wide === 1200, `the site fills the window (${look.wide}px of 1200)`);
   // the footer sits at the bottom of the window on a short page; src/styles.css and the solidUI Tailwind classes style the cards
-  const extra = await dp.evaluate(() => { const f = [...document.querySelectorAll("#app *")].find((e) => /© My AGUI app/.test(e.textContent) && e.children.length > 1 && /Made with AGUI/.test(e.textContent));
+  const extra = await dp.evaluate(() => { const f = [...document.querySelectorAll("#app *")].find((e) => /© My Shop/.test(e.textContent) && e.children.length > 1 && /Made with AGUI/.test(e.textContent));
     const p = document.querySelector("#app .panel"), g = document.querySelector("#app .gradient-text"), t = document.querySelector("#app .flex.items-center");
     return { footBottom: Math.round(f.getBoundingClientRect().bottom), win: Math.max(innerHeight, document.documentElement.scrollHeight), radius: getComputedStyle(p).borderRadius, clip: getComputedStyle(g).backgroundClip, flex: getComputedStyle(t).display, firstCss: document.head.querySelector("link[rel=stylesheet]")?.getAttribute("href") ?? "" }; });
   ok(extra.footBottom === extra.win, `the footer is at the bottom of the page (${extra.footBottom} of ${extra.win})`);
@@ -85,8 +85,8 @@ try {
   await dp.evaluate(() => { window.__still = 1; });
   await dp.evaluate(() => [...document.querySelectorAll("#app a")].find((a) => a.textContent.trim() === "About").click());
   await dp.waitForFunction(() => /^About$/.test(document.querySelector("#app h1")?.textContent ?? ""), { timeout: 10000 });
-  ok(new URL(dp.url()).pathname === "/about" && (await dp.evaluate(() => window.__still)) === 1 && /My AGUI app/.test(await text()), `the About link opens /about inside the same layout, without a reload (${new URL(dp.url()).pathname})`);
-  const short = await dp.evaluate(() => { const f = [...document.querySelectorAll("#app *")].find((e) => /© My AGUI app/.test(e.textContent) && e.children.length > 1 && /Made with AGUI/.test(e.textContent)); return [Math.round(f.getBoundingClientRect().bottom), innerHeight, document.documentElement.scrollHeight]; });
+  ok(new URL(dp.url()).pathname === "/about" && (await dp.evaluate(() => window.__still)) === 1 && /My Shop/.test(await text()), `the About link opens /about inside the same layout, without a reload (${new URL(dp.url()).pathname})`);
+  const short = await dp.evaluate(() => { const f = [...document.querySelectorAll("#app *")].find((e) => /© My Shop/.test(e.textContent) && e.children.length > 1 && /Made with AGUI/.test(e.textContent)); return [Math.round(f.getBoundingClientRect().bottom), innerHeight, document.documentElement.scrollHeight]; });
   ok(short[0] === short[1] && short[2] === short[1], `on a short page (/about) the footer is at the bottom of the window, no scroll (${short.join(", ")})`);
   // nav.go from a button goes back to /
   await dp.evaluate(() => [...document.querySelectorAll("#app button")].find((b) => /Back home/.test(b.textContent)).click());
@@ -99,7 +99,7 @@ try {
   // opening an address directly (a page from a folder) and an address with no page
   await dp.goto(`http://localhost:${port}/docs/start`);
   await dp.waitForFunction(() => /Start here/.test(document.querySelector("#app h1")?.textContent ?? ""), { timeout: 10000 });
-  ok(/My AGUI app/.test(await text()), "opening /docs/start directly shows src/pages/docs/start.json in the layout");
+  ok(/My Shop/.test(await text()), "opening /docs/start directly shows src/pages/docs/start.json in the layout");
   await dp.goto(`http://localhost:${port}/nope`);
   await dp.waitForFunction(() => /No page for \/nope/.test(document.getElementById("app").innerText), { timeout: 10000 });
   ok(/\/about/.test(await text()), "an address with no page says so and lists the pages");

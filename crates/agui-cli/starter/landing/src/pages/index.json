@@ -1,0 +1,112 @@
+{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Layout",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Hero",
+        "props": {
+          "badge": "New",
+          "title": "Ship your product page today",
+          "subtitle": "This landing page is src/pages/index.json: a Hero, features, quotes, prices and a call to action, all solidUI blocks. Change the words and save.",
+          "primaryLabel": "See pricing",
+          "primaryHref": "/#pricing",
+          "secondaryLabel": "About us",
+          "secondaryHref": "/about"
+        }
+      },
+      {
+        "kind": "component",
+        "name": "Section",
+        "props": { "title": "Features", "subtitle": "Three reasons to pick us." },
+        "children": [
+          {
+            "kind": "element",
+            "tag": "div",
+            "props": { "id": "features" },
+            "children": [
+              {
+                "kind": "component",
+                "name": "Grid",
+                "props": { "columns": 3, "gap": "md" },
+                "children": [
+                  { "kind": "component", "name": "Feature", "props": { "icon": "🚀", "title": "Fast", "text": "Pages load at once and change without a reload." } },
+                  { "kind": "component", "name": "Feature", "props": { "icon": "layers", "title": "Simple", "text": "Every page is one JSON file that the compiler checks." } },
+                  { "kind": "component", "name": "Feature", "props": { "icon": "eye", "title": "Clear", "text": "Mistakes come back with where they are and how to fix them." } }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "component",
+        "name": "Section",
+        "props": { "title": "What people say", "tone": "muted" },
+        "children": [
+          {
+            "kind": "component",
+            "name": "Grid",
+            "props": { "columns": 2, "gap": "md" },
+            "children": [
+              { "kind": "component", "name": "Testimonial", "props": { "quote": "We had our page up in an afternoon.", "name": "Asha Rao", "role": "Founder" } },
+              { "kind": "component", "name": "Testimonial", "props": { "quote": "Our AI agent writes the pages and agui checks them.", "name": "Leo Martin", "role": "Engineer" } }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "component",
+        "name": "Section",
+        "props": { "title": "Pricing", "subtitle": "Start free, pay when you grow." },
+        "children": [
+          {
+            "kind": "element",
+            "tag": "div",
+            "props": { "id": "pricing" },
+            "children": [
+              {
+                "kind": "component",
+                "name": "Grid",
+                "props": { "columns": 3, "gap": "md" },
+                "children": [
+                  {
+                    "kind": "component",
+                    "name": "PricingPlan",
+                    "props": { "name": "Free", "price": "$0", "period": "/month", "features": ["1 site", "Community help"], "ctaLabel": "Start", "ctaHref": "/about" }
+                  },
+                  {
+                    "kind": "component",
+                    "name": "PricingPlan",
+                    "props": {
+                      "name": "Pro",
+                      "price": "$12",
+                      "period": "/month",
+                      "features": ["10 sites", "Email help", "Your own domain"],
+                      "ctaLabel": "Go Pro",
+                      "ctaHref": "/about",
+                      "highlighted": true,
+                      "badge": "Popular"
+                    }
+                  },
+                  {
+                    "kind": "component",
+                    "name": "PricingPlan",
+                    "props": { "name": "Team", "price": "$39", "period": "/month", "features": ["Unlimited sites", "Priority help"], "ctaLabel": "Talk to us", "ctaHref": "/about" }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "component",
+        "name": "CallToAction",
+        "props": { "title": "Ready to start?", "text": "Make the page yours: change this file and save.", "buttonLabel": "See pricing", "buttonHref": "/#pricing" }
+      }
+    ]
+  }
+}

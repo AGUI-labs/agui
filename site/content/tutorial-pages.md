@@ -190,7 +190,7 @@ A page that uses any state, resource or mutation of the file gets the **whole fi
 { "kind": "component", "name": "Button", "props": { "label": "Add" }, "on": { "press": [{ "action": "mutation.run", "mutation": "addUser" }] } }
 ```
 
-A page that uses nothing of the file does not get it, so it sends no request. Every server must be in `allowHosts` in `agui.json`, and only `https://` addresses are allowed.
+A page that uses nothing of the file does not get it, so it sends no request. Another server must be in `allowHosts` in `agui.json`, with an `https://` address. A server of your own is called with a path on the same site, like `"url": "/api/users"`: see [Templates and a server of your own](tutorial-templates.md).
 
 **A mistake in a shared file** is shown on the page that uses it, and names the file:
 

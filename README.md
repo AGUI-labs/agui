@@ -122,7 +122,7 @@ cargo install --path crates/agui-cli --force
 
 ## Quick start
 
-Create a project and run it:
+Create a project and run it (in a terminal, `agui init` asks for a template: basic, base, tailwind, landing or server):
 
 ```sh
 agui init my-app

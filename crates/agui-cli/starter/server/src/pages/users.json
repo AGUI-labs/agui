@@ -21,12 +21,13 @@
             "name": "PageHeader",
             "props": {
               "title": "Users",
-              "subtitle": "The API is in src/api/users.json: a resource reads the list (GET) when the page opens, a mutation sends a new user (POST) when you press Add. This page only shows them. The server is in allowHosts in agui.json."
+              "subtitle": "These users come from your own server, server/index.mjs, at /api/users. src/api/users.json reads them (GET) when the page opens and sends a new one (POST) when you press Add. agui dev passes /api to the server (proxy in agui.json)."
             }
           },
           {
             "kind": "component",
-            "name": "Row",
+            "name": "Box",
+            "props": { "direction": "row", "align": "end", "gap": "sm" },
             "children": [
               {
                 "kind": "component",
@@ -74,7 +75,8 @@
           },
           {
             "kind": "component",
-            "name": "Row",
+            "name": "Box",
+            "props": { "direction": "row", "align": "center", "gap": "sm" },
             "visible": { "bind": "state.usersLoading" },
             "children": [
               { "kind": "component", "name": "Spinner" },

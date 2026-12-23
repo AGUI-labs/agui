@@ -123,10 +123,10 @@ export const FEATURES: { title: string; text: string; file: string; code: string
  * starter project; the long hashes are cut).
  */
 export const COMMANDS: { cmd: string; title: string; text: string; href: string; out: string }[] = [
-  { cmd: "agui init", title: "Start a project", href: "#/getting-started", text: "Make a new site that compiles at once: src/pages/ (each file is a page at its own address), a shared layout, components, global state, an API file, your CSS and public/.",
+  { cmd: "agui init", title: "Start a project", href: "#/getting-started", text: "Make a new site that compiles at once: src/pages/ (each file is a page at its own address), a shared layout, components, global state, an API file, your CSS and public/. Pick a template: basic, base, tailwind, landing or server.",
     out: `$ agui init my-app
 
-  Created my-app/
+  Created my-app/ (basic template)
     src/pages/        layout.json (top bar, footer), index.json /, todos.json /todos (state), users.json /users (API calls), about.json /about
     src/components/   shared components (PageHeader), on every page
     src/state/        global state (todos), kept while moving between pages

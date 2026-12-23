@@ -1,0 +1,11 @@
+{
+  "name": "my-agui-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "agui build",
+    "start": "node server/index.mjs",
+    "test": "agui test"
+  }
+}

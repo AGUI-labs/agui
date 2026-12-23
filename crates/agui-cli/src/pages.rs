@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 pub const LAYOUT: &str = "layout.json";
 
-fn config(project: &Path) -> Value {
+pub fn config(project: &Path) -> Value {
     std::fs::read_to_string(project.join("agui.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null)
 }
 

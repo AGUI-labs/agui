@@ -35,7 +35,7 @@ Button: `"on": { "press": [ { "action": "mutation.run", "mutation": "signIn" } ]
 ## Rules (the compiler checks all of them)
 
 1. `method` is one of POST, PUT, PATCH, DELETE. GET stays a resource.
-2. `url`: https only, same host allow-list and `{state}` placeholders as resources (UI4004, UI4006, UI3019).
+2. `url`: `https://`, or a path on the site that serves the page (`/api/users`), with the same host allow-list and `{state}` placeholders as resources (UI4004, UI4006, UI3019).
 3. `body`: an object of JSON key to state name (a flat map, like `fields`). The runtime sends the current values as JSON (`content-type: application/json`). A key that names a missing state is an error. Passwords may be sent in a body (the whole point of a login); they stay forbidden in a url (UI3020).
 4. A mutation never runs on load and never by itself. Only `mutation.run` from an event starts it. A second `mutation.run` while one is in flight is ignored (no double submit).
 5. `loading` (boolean state) and `error` (string state) work like on resources. `into`/`path`/`fields` store the answer the same way.

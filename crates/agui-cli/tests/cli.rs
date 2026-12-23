@@ -326,7 +326,7 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
         assert!(d.join("dist").join(f).is_file(), "dist/{f} is missing");
     }
     let page = std::fs::read_to_string(d.join("dist/index.html")).unwrap();
-    assert!(page.contains("\"/agui/index.mjs\"") && page.contains("/routes.json") && !page.contains("__agui/status"), "the built page has no dev part");
+    assert!(page.contains("\"/agui/index.mjs\"") && page.contains("/routes.json") && !page.contains("__agui/"), "the built page has no dev part");
     assert_eq!(std::fs::read_to_string(d.join("dist/about/index.html")).unwrap(), page, "every route has the same page");
     let routes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("dist/routes.json")).unwrap()).unwrap();
     assert_eq!(routes, serde_json::json!({"routes": {"/": "pages/index.artifact.json", "/about": "pages/about.artifact.json", "/todos": "pages/todos.artifact.json", "/users": "pages/users.artifact.json"}, "sharedState": ["todos"]}));
@@ -386,11 +386,11 @@ fn dev_serves_the_page_and_rebuilds_on_save() {
     let result = std::panic::catch_unwind(|| {
         assert!(log.contains(&format!("Local:    http://localhost:{port}/")), "{log}");
         let (status, page) = get(port, "/");
-        assert!(status.contains("200") && page.contains("\"/agui/index.mjs\"") && page.contains("/__agui/status"), "{status}");
+        assert!(status.contains("200") && page.contains("\"/agui/index.mjs\"") && page.contains("/__agui/events"), "{status}");
         assert!(get(port, "/pages/index.artifact.json").1.contains("\"solidui\""));
         assert!(get(port, "/routes.json").1.contains("\"/about\":\"pages/about.artifact.json\""));
         // a route (and any address without a file extension) gets the page, which shows the page for the address
-        assert!(get(port, "/about").1.contains("/__agui/status") && get(port, "/about/").0.contains("200"));
+        assert!(get(port, "/about").1.contains("/__agui/events") && get(port, "/about/").0.contains("200"));
         assert!(get(port, "/pages/../agui.json").0.contains("404") && get(port, "/pages/nope.artifact.json").0.contains("404"));
         // public/ is served as it is, the project's CSS at /styles.css, and nothing outside public/
         assert!(get(port, "/logo.png").0.contains("200") && get(port, "/styles.css").1.contains(".panel"));
@@ -475,4 +475,116 @@ fn mcp_in_a_project_lists_the_tools_and_checks_with_the_project_registry() {
     let link: serde_json::Value = serde_json::from_str(&text(7)).unwrap();
     assert_eq!(link["diagnostics"][0]["code"], "UI4010", "{link}");
     assert_eq!(link["diagnostics"][0]["hint"]["didYouMean"], "/about", "{link}");
+}
+
+
+#[test]
+fn every_template_inits_tests_and_builds() {
+    for t in ["basic", "base", "tailwind", "landing", "server"] {
+        let d = tmp(&format!("tpl-{t}"));
+        let (code, _, err) = agui_in(&d, &["init", "my-shop", "--template", t, "--yes"]);
+        assert_eq!(code, 0, "{t}: {err}");
+        assert!(err.contains(&format!("({t} template)")), "{err}");
+        let app = d.join("my-shop");
+        let (code, out, err) = agui_in(&app, &["test"]);
+        assert_eq!(code, 0, "{t}: {out}{err}");
+        assert!(err.contains(" 0 failed"), "{err}");
+        assert_eq!(agui_in(&app, &["build"]).0, 0, "{t}");
+        // the folder name is the app's name, in the top bar and the README
+        let layout = std::fs::read_to_string(app.join("src/pages/layout.json")).unwrap();
+        assert!(layout.contains("\"My Shop\"") && !layout.contains("My AGUI app"), "{t}");
+        assert!(std::fs::read_to_string(app.join("README.md")).unwrap().starts_with("# My Shop\n"), "{t}");
+        assert!(app.join(".gitignore").is_file() && app.join("src/components").is_dir() && app.join("src/api").is_dir());
+        let npm = app.join("package.json").is_file();
+        assert_eq!(npm, t == "tailwind" || t == "server", "{t}");
+        if npm {
+            assert!(std::fs::read_to_string(app.join("package.json")).unwrap().contains("\"name\": \"my-shop\""), "{t}");
+        }
+    }
+    // an unknown template says which exist; without a terminal and a folder, init says how to call it
+    let d = tmp("tpl-bad");
+    let (code, _, err) = agui_in(&d, &["init", "x", "--template", "tailwnd"]);
+    assert!(code != 0 && err.contains("basic, base, tailwind, landing, server"), "{err}");
+    let (code, _, err) = agui_in(&d, &["init"]);
+    assert!(code != 0 && err.contains("usage: agui init"), "{err}");
+}
+
+#[test]
+fn a_page_calls_its_own_server_and_dev_passes_it_on() {
+    use std::io::{Read, Write};
+    let d = tmp("proxy");
+    assert_eq!(agui_in(&d, &["init", "app", "--template", "server", "--yes"]).0, 0);
+    let app = d.join("app");
+    // "/api/users" (this site) compiles with no allowHosts; "//evil.example/x" and "http://..." do not
+    let api = std::fs::read_to_string(app.join("src/api/users.json")).unwrap();
+    assert!(api.contains("\"url\": \"/api/users\""));
+    let (code, out, _) = agui_in(&app, &["check", "src/pages/users.json"]);
+    assert_eq!(code, 0, "{out}");
+    for bad in ["//evil.example/users", "http://localhost:8787/api/users"] {
+        std::fs::write(app.join("src/api/users.json"), api.replacen("\"/api/users\"", &format!("\"{bad}\""), 1)).unwrap();
+        let (code, out, _) = agui_in(&app, &["check", "src/pages/users.json"]);
+        assert!(code == 1 && out.contains("UI4004"), "{bad}: {out}");
+    }
+    std::fs::write(app.join("src/api/users.json"), &api).unwrap();
+    // a stand-in for the project's server: answers with what it got
+    let backend = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let bport = backend.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        for mut c in backend.incoming().flatten() {
+            let mut buf = vec![0u8; 8192];
+            let mut got = Vec::new();
+            loop {
+                let n = c.read(&mut buf).unwrap_or(0);
+                got.extend_from_slice(&buf[..n]);
+                let text = String::from_utf8_lossy(&got).to_string();
+                let done = text.split_once("\r\n\r\n").is_some_and(|(h, b)| {
+                    let len = h.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0))).unwrap_or(0);
+                    b.len() >= len
+                });
+                if n == 0 || done {
+                    break;
+                }
+            }
+            let text = String::from_utf8_lossy(&got).to_string();
+            let line = text.lines().next().unwrap_or("").to_string();
+            let body = text.split_once("\r\n\r\n").map(|x| x.1.to_string()).unwrap_or_default();
+            let answer = serde_json::json!({ "line": line, "body": body }).to_string();
+            let _ = write!(c, "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{answer}", answer.len());
+        }
+    });
+    let cfg = std::fs::read_to_string(app.join("agui.json")).unwrap().replace("http://localhost:8787", &format!("http://127.0.0.1:{bport}"));
+    std::fs::write(app.join("agui.json"), cfg).unwrap();
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args(["dev", "--port", &port.to_string()]).current_dir(&app).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+    let start = std::time::Instant::now();
+    while std::net::TcpStream::connect(("127.0.0.1", port)).is_err() && start.elapsed().as_secs() < 10 {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let result = std::panic::catch_unwind(|| {
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        let body = r#"{"name":"Ada"}"#;
+        write!(s, "POST /api/users?x=1 HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).unwrap();
+        assert!(out.starts_with("HTTP/1.1 201"), "{out}");
+        assert!(out.contains("POST /api/users?x=1 HTTP/1.1") && out.contains(r#"{\"name\":\"Ada\"}"#), "{out}");
+        // /apix is not under /api: a page address, not the server
+        assert!(get(port, "/apix").0.contains("200") && !get(port, "/apix").1.contains("\"line\""));
+        // live reload: one open stream that sends the build state at once
+        let mut ev = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(ev, "GET /__agui/events HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+        ev.set_read_timeout(Some(std::time::Duration::from_secs(5))).unwrap();
+        let mut got = String::new();
+        let mut b = [0u8; 1024];
+        while !got.contains("data: ") {
+            let n = ev.read(&mut b).unwrap();
+            got.push_str(&String::from_utf8_lossy(&b[..n]));
+        }
+        assert!(got.contains("text/event-stream") && got.contains("\"ok\":true"), "{got}");
+    });
+    let _ = child.kill();
+    let _ = child.wait();
+    if let Err(e) = result {
+        std::panic::resume_unwind(e);
+    }
 }

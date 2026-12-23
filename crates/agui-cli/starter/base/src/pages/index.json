@@ -1,0 +1,31 @@
+{
+  "specVersion": "1",
+  "state": { "count": { "type": "number", "initial": 0 } },
+  "root": {
+    "kind": "component",
+    "name": "Layout",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Box",
+        "props": { "direction": "column", "align": "center", "textAlign": "center", "gap": "md", "padding": "xl" },
+        "children": [
+          { "kind": "component", "name": "Image", "props": { "src": "/logo.png", "alt": "AGUI logo" } },
+          { "kind": "component", "name": "Heading", "props": { "text": "Hello AGUI", "level": 1 } },
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": { "text": "This page is src/pages/index.json. Add a page: a new file in src/pages/ is a new address." }
+          },
+          {
+            "kind": "component",
+            "name": "Button",
+            "props": { "label": "Click me" },
+            "on": { "press": [{ "action": "state.update", "target": "count", "op": "inc" }] }
+          },
+          { "kind": "component", "name": "Text", "props": { "text": { "fn": "concat", "args": ["Clicks: ", { "bind": "state.count" }] } } }
+        ]
+      }
+    ]
+  }
+}

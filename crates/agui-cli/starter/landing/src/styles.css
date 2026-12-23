@@ -1,0 +1,6 @@
+/* Your own CSS, loaded on every page; agui dev reloads it on every save. Plain rules win over the components' own CSS.
+
+   Use a class from here on an element:  { "kind": "element", "tag": "div", "props": { "class": "card" }, "children": [...] }
+   Every class this file defines may be used; any other class is an error (UI2016) unless the registry lists it.
+   solidUI's registry already lists about 430 Tailwind classes (flex, gap-4, p-6, rounded-xl, text-sm, ...).
+   For all of Tailwind, start a project with:  agui init my-app --template tailwind */

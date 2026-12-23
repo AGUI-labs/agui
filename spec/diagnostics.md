@@ -160,7 +160,7 @@ A resource is one HTTPS GET whose JSON answer lands in a declared state. It is d
 
 | Field | Meaning |
 |---|---|
-| `url` | required, `https://` only (UI4004 otherwise). May contain `{state}` placeholders after the host (spec 1.5): the current value of a declared string, number or boolean state, percent-encoded, at the time each request starts. A placeholder in the host, an unmatched brace, a name that is not a state identifier or an array state is UI3019; an undeclared state is UI3015. Changing a placeholder state does not fetch by itself: set it and `resource.refetch` in the same handler |
+| `url` | required: `https://host/...`, or a path on the site that serves the page, `/api/...` (no host, so no other server: `//host` is refused). Anything else is UI4004. May contain `{state}` placeholders after the host (spec 1.5): the current value of a declared string, number or boolean state, percent-encoded, at the time each request starts. A placeholder in the host, an unmatched brace, a name that is not a state identifier or an array state is UI3019; an undeclared state is UI3015. Changing a placeholder state does not fetch by itself: set it and `resource.refetch` in the same handler |
 | `into` | the state that receives the value (a scalar or an array state). Use `into` or `fields`, not both |
 | `path` | optional with `into`: dot path into the JSON, `data.city`, `items.0.title` |
 | `fields` | instead of `into`: `{ "<state>": "<path>", ... }`. One request fills several states, for example `{"city": "city", "temp": "main.tempC"}`. All or nothing: if one field does not convert, none is written and `error` says which (`temp: expected a number, got a string`) |

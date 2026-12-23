@@ -194,8 +194,10 @@
     // Navigation: #anchor changes the hash; anything else leaves the page. Pass opts.onNavigate for client-side routing.
     /** @param {string} to */
     function navigate(to) { if (to.startsWith("#")) location.hash = to; else location.assign(to); }
-    // A resource is a GET of an https URL. No cookies are sent, and a request that takes over 15 s counts as failed.
+    // A resource is a GET of an https URL, or of a /path on the site that serves the page (its own server, like /api/users).
+    // No cookies are sent, and a request that takes over 15 s counts as failed.
     let alive = true;
+    const sameSite = (/** @type {string} */ u) => u.startsWith("/") && !u.startsWith("//") && !/[\s\\]/.test(u);
     /**
      * @param {string} resource
      * @param {string} url
@@ -203,7 +205,7 @@
      */
     function doFetch(resource, url, id) {
       const answer = (/** @type {boolean} */ ok, /** @type {string} */ body) => { if (alive) run(rt.resource_result(resource, id, ok, body)); };
-      if (!url.startsWith("https://")) return answer(false, "only https URLs are fetched");
+      if (!url.startsWith("https://") && !sameSite(url)) return answer(false, "only https URLs and this site's own /paths are fetched");
       const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
       (opts.fetch || fetch)(url, { credentials: "omit", signal: ctl.signal })
         .then((r) => (r.ok ? r.text() : Promise.reject(new Error("request failed: " + r.status))))
@@ -222,7 +224,7 @@
      */
     function doMutate(mutation, method, url, body, id) {
       const answer = (/** @type {boolean} */ ok, /** @type {string} */ text) => { if (alive) run(rt.mutation_result(mutation, id, ok, text)); };
-      if (!url.startsWith("https://")) return answer(false, "only https URLs are fetched");
+      if (!url.startsWith("https://") && !sameSite(url)) return answer(false, "only https URLs and this site's own /paths are fetched");
       const go = () => {
         const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
         /** @type {RequestInit} */

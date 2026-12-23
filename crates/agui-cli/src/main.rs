@@ -4,6 +4,7 @@ use agui_types::Diagnostic;
 mod banner;
 mod mcp;
 mod pages;
+mod prompt;
 mod scaffold;
 mod source;
 mod web;
@@ -40,7 +41,10 @@ registry check   is this manifest something agents can rely on? Errors: wrong ty
         {name, doc} or {name, code}, like vendor/solidui/gallery.json) every example must compile and every component must be
         used by at least one example.
 In a project folder (made by agui init, with an agui.json):
-init    agui init <folder>: a starter site (src/pages/, src/components/, src/state/, src/api/, src/styles.css, public/, agui.json, solidUI's manifest) that compiles at once
+init    agui init [folder] [--template basic|base|tailwind|landing|server] [--yes]: a starter site that compiles at once. In a
+        terminal it asks for the name and the template; --yes (or no terminal) takes basic. Templates: basic (pages, state,
+        API, styles), base (the least), tailwind (all of Tailwind, npm), landing (a product page), server (a Node backend
+        of your own for /api, npm)
 dev     agui dev [--port <n>] [--host <address>]: build the document, serve the page at http://localhost:4400 (the next free port
         if that one is taken) and build and update the page again every time the document is saved. Errors show in the terminal
         and over the page. --port: this port or stop. --host 0.0.0.0: also open it to other devices on the network.

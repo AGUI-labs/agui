@@ -82,7 +82,9 @@ agui init my-app
 cd my-app
 ```
 
-`agui init` makes a small project that works at once, like `bun create`:
+In a terminal, `agui init` asks which template to start from, like `create-vite`: press Enter for **basic**, the one this guide uses. `agui init` with no folder asks for the name too. The other templates are `base` (the least), `tailwind` (all of Tailwind), `landing` (a product page) and `server` (a Node backend of your own); see [Templates and a server of your own](tutorial-templates.md). `agui init my-app --template basic --yes` never asks.
+
+The basic template makes a small project that works at once:
 
 | File | What it is |
 |---|---|
