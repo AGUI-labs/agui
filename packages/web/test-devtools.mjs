@@ -70,10 +70,14 @@ try {
   ok(err.startsWith("Errors|") && /Buton/.test(err), "a bad save opens Errors by itself with the message");
   fs.writeFileSync(f, good);
   await p.waitForFunction(() => !/** @type {any} */ (document.querySelector("agui-devtools")).shadowRoot.querySelector(".b.bad"), { timeout: 10000 }).catch(() => {});
-  ok(await sh(`return root.querySelector(".win").hidden`), "a good save again closes it");
+  ok(await sh(`return getComputedStyle(root.querySelector(".win")).display === "none"`), "a good save again closes it");
+  await open("Events"); await sleep(100);
+  ok(await sh(`return getComputedStyle(root.querySelector(".win")).display !== "none"`), "a tool's window shows on the screen");
+  await sh(`root.querySelector('.head button[title="Close"]').click()`); await sleep(100);
+  ok(await sh(`return getComputedStyle(root.querySelector(".win")).display === "none"`), "the × of the window closes it on the screen");
   await open("Events"); await sleep(100);
   await p.keyboard.press("Escape"); await sleep(100);
-  ok(await sh(`return root.querySelector(".win").hidden`), "Esc closes the open tool");
+  ok(await sh(`return getComputedStyle(root.querySelector(".win")).display === "none"`), "Esc closes the open tool");
   await sh(`root.querySelector('.ic.x').click()`); await sleep(100);
   ok(await sh(`return root.querySelectorAll(".ic").length === 0 && !!root.querySelector(".ver.btnish")`), "the × puts the toolbar away and leaves the AGUI mark");
   await p.reload({ waitUntil: "load" }); await sleep(1200);

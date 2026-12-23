@@ -12,6 +12,7 @@
 const CSS = `
 :host { all: initial; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; } /* the window and the outline are display: flex/block, which would beat the attribute */
 .bar { position: fixed; left: 12px; bottom: 12px; z-index: 2147483647; display: flex; align-items: center; gap: 2px; padding: 5px 6px;
   border-radius: 8px; background: #1f2125; border: 1px solid #34373d; box-shadow: 0 6px 24px rgba(0,0,0,.35); font: 12px/1 ui-sans-serif, system-ui, sans-serif; }
 .ic { position: relative; width: 34px; height: 30px; display: grid; place-items: center; border-radius: 5px; border: 1.5px solid transparent;
