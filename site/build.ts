@@ -27,7 +27,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const dist = path.join(here, "dist");
 const read = (p: string) => fs.readFileSync(path.join(here, p), "utf8");
-const ICON = "data:image/png;base64," + fs.readFileSync(path.join(here, "../docs/assets/agui-icon-64.png")).toString("base64");
+// the AGUI mark for a dark background (top bar, footer) and the app icon (the tab)
+const ICON = "data:image/svg+xml;base64," + fs.readFileSync(path.join(here, "../docs/assets/agui-mark-dark.svg")).toString("base64");
+const FAVICON = "data:image/png;base64," + fs.readFileSync(path.join(here, "../docs/assets/agui-icon-64.png")).toString("base64");
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const lives: Live[] = [];
@@ -421,7 +423,7 @@ const page = `<!DOCTYPE html>
 <html lang="en" data-theme="dark" data-preset="ink"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AGUI: JSON UI language for AI agents</title>
 <meta name="description" content="AGUI is a JSON UI language that AI agents write, a Rust compiler that checks it and explains every mistake, and a Rust runtime that runs it. Documentation, ${nComp} components with live preview, and a playground.">
-<link rel="icon" href="${ICON}">
+<link rel="icon" href="${FAVICON}">
 <link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="style.css">
 </head><body>
 ${BOOT}

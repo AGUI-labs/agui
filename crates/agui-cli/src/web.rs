@@ -19,6 +19,7 @@ pub const ASSETS: &[(&str, &str, &[u8])] = &[
     ("agui/pkg-esm/agui_runtime_bg.wasm", "application/wasm", include_bytes!("../../../packages/web/pkg-esm/agui_runtime_bg.wasm")),
     // the look of the Native kit (registry minimal-ui), the components `agui init` starts with
     ("agui/logo.png", "image/png", include_bytes!("../../../docs/assets/agui-logo.png")),
+    ("agui/icon.png", "image/png", include_bytes!("../../../docs/assets/agui-icon-64.png")),
     ("agui/native.css", "text/css", include_bytes!("../../../site/src/native.css")),
     // the real solidUI components (registry solidui, what `agui init` starts with), bundled from the solidUI repo by tools/sync-site.ts,
     // and the fonts their CSS asks for at /fonts
@@ -47,7 +48,7 @@ pub fn page(artifact: &str, dev: bool) -> String {
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AGUI app</title>
-<link rel="icon" href="{base}agui/logo.png">
+<link rel="icon" href="{base}agui/icon.png">
 <style>
 :root[data-theme=dark]{{--n-bg:#0e0a0c;--n-fill:#1b1519;--n-line:#2e262b}}
 :root{{--color-bg-base:#0e0a0c}}html,body{{background:#0e0a0c;margin:0}}body{{padding:0;color-scheme:dark}}
