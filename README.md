@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/agui-app-icon.svg" alt="AGUI logo" width="96" height="96"/>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/agui-mark-dark.svg"/><img src="docs/assets/agui-mark.svg" alt="AGUI logo" width="96" height="96"/></picture>
 </p>
 <h1 align="center">AGUI</h1>
 

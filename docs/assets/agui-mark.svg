@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" role="img" aria-label="AGUI">
+<defs><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><path d="M60 111 L92 140 L172 63" stroke="#000" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<g><path d="M27 172 L95 24 L164 172" stroke="#17121F" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" mask="url(#cut)"/>
+<path d="M60 111 L92 140 L172 63" stroke="#6246D9" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>
