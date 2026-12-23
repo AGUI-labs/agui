@@ -21,13 +21,10 @@ pub const ASSETS: &[(&str, &str, &[u8])] = &[
     ("agui/logo.png", "image/png", include_bytes!("../../../docs/assets/agui-logo.png")),
     ("agui/icon.png", "image/png", include_bytes!("../../../docs/assets/agui-icon-64.png")),
     ("agui/native.css", "text/css", include_bytes!("../../../site/src/native.css")),
-    // the real solidUI components (registry solidui, what `agui init` starts with), bundled from the solidUI repo by tools/sync-site.ts,
-    // and the fonts their CSS asks for at /fonts
+    // the real solidUI components (registry solidui, what `agui init` starts with), bundled from the solidUI repo by tools/sync-site.ts.
+    // No font files: a page uses the computer's own font until the project sets one (see the font rule in `page`)
     ("agui/kit/agui-kit.js", "text/javascript", include_bytes!("../../../site/kit/agui-kit.js")),
     ("agui/kit/agui-kit.css", "text/css", include_bytes!("../../../site/kit/agui-kit.css")),
-    ("fonts/allo-variable-friendly-latin.woff2", "font/woff2", include_bytes!("../../../site/fonts/allo-variable-friendly-latin.woff2")),
-    ("fonts/allo-variable-friendly.woff2", "font/woff2", include_bytes!("../../../site/fonts/allo-variable-friendly.woff2")),
-    ("fonts/PaperMono-Variable.woff2", "font/woff2", include_bytes!("../../../site/fonts/PaperMono-Variable.woff2")),
 ];
 
 // solidUI's components, one chunk each (made by build.rs from site/kit/chunks): the kit loads a page's chunks when it draws the page
@@ -62,6 +59,9 @@ pub fn page(artifact: &str, dev: bool) -> String {
 :root[data-theme=dark]{{--n-bg:#0e0a0c;--n-fill:#1b1519;--n-line:#2e262b}}
 :root[data-theme=dark]{{color-scheme:dark}}:root[data-theme=light]{{color-scheme:light}}html,body{{background:var(--color-bg-base,var(--n-bg));margin:0}}body{{padding:0}}
 html[data-theme=dark],html[data-theme=dark] body{{background:#0e0a0c}}
+/* the computer's own fonts, so a page downloads none. A project sets its own in src/styles.css: :root {{ --font-sans: "Inter", sans-serif; }}
+   (a plain :root rule wins over this :where one; this one wins over the components' font, which is in a Tailwind layer) */
+:where(:root){{--font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}}
 /* every screen gets the whole window: a landing page, a dashboard, an app */
 #app{{min-height:100vh}}
 #app .figure figcaption:empty{{display:none}}

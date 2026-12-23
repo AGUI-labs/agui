@@ -15,6 +15,7 @@ A project made with `agui init` is a **site**. Everything you write is in `src/`
 - How to share a top bar and a footer between pages with `src/pages/layout.json`
 - How to share components, state and API calls with `src/components/`, `src/state/` and `src/api/`
 - How to style pages with `src/styles.css` (and Tailwind), and serve files from `public/`
+- How to use your own font
 - How the dark and light themes work, and the toggle
 - How to link pages: `href` and `nav.go`
 - How `agui check`, `agui test`, `agui dev` and `agui build` work with pages
@@ -222,6 +223,26 @@ The components have their own look, and Box props set space, color and size. For
   ```
 
   and run `npx @tailwindcss/cli -i src/app.css -o src/styles.css --watch` next to `agui dev`. Tailwind writes `src/styles.css` with every class your pages use (`bg-sky-500`, `hover:bg-sky-600`, ...), and agui allows them.
+
+## Fonts
+
+A page uses the computer's own font (San Francisco on a Mac, Segoe UI on Windows, Roboto on Android), so it downloads no font file. To use your own, put the font in `public/fonts/` and name it in `src/styles.css`:
+
+```css
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace; /* code and numbers */
+}
+```
+
+Every component follows `--font-sans`. Use a plain `:root` rule as above, also in a Tailwind project (in `src/app.css`, not inside `@theme`). A font from a server works too: `@import url("https://fonts.example.com/inter.css");` at the top of the file.
 
 ## Dark and light
 

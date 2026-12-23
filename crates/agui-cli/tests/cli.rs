@@ -322,9 +322,11 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
     let d = project("site");
     let (code, _, err) = agui_in(&d, &["build"]);
     assert_eq!(code, 0, "{err}");
-    for f in ["index.html", "about/index.html", "todos/index.html", "users/index.html", "routes.json", "logo.png", "styles.css", "pages/index.artifact.json", "pages/about.artifact.json", "agui/index.mjs", "agui/src/host.js", "agui/pkg-esm/agui_runtime.js", "agui/pkg-esm/agui_runtime_bg.wasm", "agui/native.css", "agui/kit/agui-kit.js", "agui/kit/agui-kit.css", "fonts/PaperMono-Variable.woff2"] {
+    for f in ["index.html", "about/index.html", "todos/index.html", "users/index.html", "routes.json", "logo.png", "styles.css", "pages/index.artifact.json", "pages/about.artifact.json", "agui/index.mjs", "agui/src/host.js", "agui/pkg-esm/agui_runtime.js", "agui/pkg-esm/agui_runtime_bg.wasm", "agui/native.css", "agui/kit/agui-kit.js", "agui/kit/agui-kit.css"] {
         assert!(d.join("dist").join(f).is_file(), "dist/{f} is missing");
     }
+    // no font files: the page uses the computer's fonts until the project adds its own
+    assert!(!d.join("dist/fonts").exists(), "dist/fonts should not be written");
     let page = std::fs::read_to_string(d.join("dist/index.html")).unwrap();
     assert!(page.contains("\"/agui/index.mjs\"") && page.contains("/routes.json") && !page.contains("__agui/"), "the built page has no dev part");
     assert_eq!(std::fs::read_to_string(d.join("dist/about/index.html")).unwrap(), page, "every route has the same page");
@@ -395,7 +397,8 @@ fn dev_serves_the_page_and_rebuilds_on_save() {
         // public/ is served as it is, the project's CSS at /styles.css, and nothing outside public/
         assert!(get(port, "/logo.png").0.contains("200") && get(port, "/styles.css").1.contains(".panel"));
         assert!(get(port, "/../agui.json").0.contains("404") && get(port, "/.hidden").0.contains("404") && get(port, "/%2e%2e/agui.json").0.contains("404"));
-        assert!(get(port, "/agui/kit/agui-kit.js").0.contains("200") && get(port, "/fonts/allo-variable-friendly.woff2").0.contains("200"));
+        // the components, and no font files: the page uses the computer's fonts until the project adds its own
+        assert!(get(port, "/agui/kit/agui-kit.js").0.contains("200") && get(port, "/fonts/allo-variable-friendly.woff2").0.contains("404"));
         assert!(get(port, "/agui/pkg-esm/agui_runtime_bg.wasm").0.contains("200"));
         assert!(get(port, "/agui.json").0.contains("404") && get(port, "/../ui.json").0.contains("404"));
         let v0: serde_json::Value = serde_json::from_str(&get(port, "/__agui/status").1).unwrap();

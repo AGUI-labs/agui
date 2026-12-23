@@ -209,6 +209,7 @@ public/                      files served as they are: public/logo.png is /logo.
 - When you add a page that belongs in the menu, add it to the Navbar `links` in `src/pages/layout.json` too.
 - Each page fills the whole window. For a narrow, centered block use a `Box` with `maxWidth` and `align` inside the page.
 - A class in `class` must come from `src/styles.css` or the registry's list (UI2016 otherwise); add a new class to `src/styles.css` before using it. With Tailwind (a `src/app.css` and a `package.json`), any Tailwind class works once Tailwind has written it into `src/styles.css` (`npm run css`, or `npm run dev` running).
+- Fonts: pages use the computer's own font. For another one, put the file in `public/fonts/`, add an `@font-face` to `src/styles.css` and set `:root { --font-sans: "Name", sans-serif; }` there (a plain `:root` rule, also with Tailwind).
 - A project with a `server/` folder has a backend of its own: pages call it with same-site paths, `"url": "/api/things"` (no host, no `allowHosts`); `agui dev` passes `/api` to it (`"proxy"` in `agui.json`). A new API = a route in `server/index.mjs` + a file in `src/api/`. A picture in `public/` is used by its address (`"src": "/logo.png"`).
 - Check one page with `agui check src/pages/about.json` (the layout, the shared files, the classes and the routes are taken into account; a mistake in a shared file ends with `(in src/api/users.json)`); `agui test` checks every page and every link.
 
