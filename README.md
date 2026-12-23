@@ -26,6 +26,9 @@
   <a href="site/content/roadmap.md">Roadmap</a>
 </div>
 
+> [!WARNING]
+> **AGUI is early pre-alpha and will change a lot, with no backward compatibility before 1.0.** The JSON language, the `agui` command and the templates can change between versions. Some features are [not built yet](site/content/roadmap.md). The safety checks have not been audited by an outside team. **Do not use it in production.**
+
 ### [Read the step-by-step guide →](site/content/getting-started.md)
 
 ## What is AGUI?
