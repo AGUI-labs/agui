@@ -22,8 +22,8 @@ try {
   await p.goto(`http://localhost:${port}/users`, { waitUntil: "load" });
   await p.waitForFunction(() => /Grace Hopper/.test(document.getElementById("app")?.innerText || ""), { timeout: 15000 });
   await sleep(500);
-  const bar = await sh(`return [...root.querySelectorAll(".ic")].map((x) => x.title).join(",") + "|" + root.querySelector(".ver").textContent`);
-  ok(bar.startsWith("Errors,Server calls,Reactivity graph,Components,Events|agui "), `the toolbar has the five tools and the version: ${bar}`);
+  const bar = await sh(`return [...root.querySelectorAll(".ic:not(.x)")].map((x) => x.title).join(",") + "|" + root.querySelector(".ver").textContent`);
+  ok(/^Errors,Server calls,Reactivity graph,Components,Events\|v\d/.test(bar), `the toolbar has the five tools and the version: ${bar}`);
 
   const inputs = await p.$$("#app input"); await inputs[0].type("Linus"); await inputs[1].type("linus@example.com");
   await p.evaluate(() => /** @type {HTMLElement} */ ([...document.querySelectorAll("#app button")].find((x) => x.textContent?.trim() === "Add")).click());
@@ -71,6 +71,15 @@ try {
   fs.writeFileSync(f, good);
   await p.waitForFunction(() => !/** @type {any} */ (document.querySelector("agui-devtools")).shadowRoot.querySelector(".b.bad"), { timeout: 10000 }).catch(() => {});
   ok(await sh(`return root.querySelector(".win").hidden`), "a good save again closes it");
+  await open("Events"); await sleep(100);
+  await p.keyboard.press("Escape"); await sleep(100);
+  ok(await sh(`return root.querySelector(".win").hidden`), "Esc closes the open tool");
+  await sh(`root.querySelector('.ic.x').click()`); await sleep(100);
+  ok(await sh(`return root.querySelectorAll(".ic").length === 0 && !!root.querySelector(".ver.btnish")`), "the × puts the toolbar away and leaves the AGUI mark");
+  await p.reload({ waitUntil: "load" }); await sleep(1200);
+  ok(await sh(`return root.querySelectorAll(".ic").length === 0`), "it stays away after a reload");
+  await sh(`root.querySelector('.ver.btnish').click()`); await sleep(100);
+  ok(await sh(`return root.querySelectorAll(".ic").length === 6`), "the mark brings the toolbar back");
   ok(errs.length === 0, "no page errors " + errs.join("; "));
 } finally { await browser.close(); dev.kill(); }
 console.log(fails ? `${fails} failed` : "all passed");

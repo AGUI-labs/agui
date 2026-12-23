@@ -1,10 +1,10 @@
 // AGUI developer tools, in `agui dev` only (a built site never has them): a toolbar at the bottom left, and one window per tool.
-//   ⚠  Errors           the compiler's messages when a save has errors (the page keeps its last good version)
-//   ƒ  Server calls     every resource and mutation: request, answer, time, size, what the cache did; the cache itself
-//   ⟲  Reactivity graph what writes each state (events, resources, mutations) and what reads it (components, props); click a
+//   Errors              the compiler's messages when a save has errors (the page keeps its last good version)
+//   Server calls        every resource and mutation: request, answer, time, size, what the cache did; the cache itself
+//   Reactivity graph    what writes each state (events, resources, mutations) and what reads it (components, props); click a
 //                       state to see and change its value
-//   ⊞  Components       the tree the page drew; hover a row to find it on the page, click it for its props
-//   ⚡ Events           what the person did: component, event, payload
+//   Components          the tree the page drew; hover a row to find it on the page, click it for its props
+//   Events              what the person did: component, event, payload
 // It reads the page through `app.debug` (packages/web/src/host.js). Everything it shows is set as text, never as HTML.
 //
 //   attach({ getApp: () => app })  ->  { errors(text | null) }
@@ -13,33 +13,37 @@ const CSS = `
 :host { all: initial; }
 * { box-sizing: border-box; }
 .bar { position: fixed; left: 12px; bottom: 12px; z-index: 2147483647; display: flex; align-items: center; gap: 2px; padding: 5px 6px;
-  border-radius: 999px; background: #1f2125; border: 1px solid #34373d; box-shadow: 0 6px 24px rgba(0,0,0,.35); font: 12px/1 ui-sans-serif, system-ui, sans-serif; }
-.ic { position: relative; width: 34px; height: 30px; display: grid; place-items: center; border-radius: 10px; border: 1.5px solid transparent;
+  border-radius: 8px; background: #1f2125; border: 1px solid #34373d; box-shadow: 0 6px 24px rgba(0,0,0,.35); font: 12px/1 ui-sans-serif, system-ui, sans-serif; }
+.ic { position: relative; width: 34px; height: 30px; display: grid; place-items: center; border-radius: 5px; border: 1.5px solid transparent;
   background: none; color: #a9adb6; cursor: pointer; padding: 0; }
 .ic:hover { color: #fff; background: #2b2e33; }
 .ic.on { color: #fff; border-color: #5b8def; background: #23272e; }
 .ic svg { width: 17px; height: 17px; }
-.ic .b { position: absolute; top: 1px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 999px; background: #3a3e45; color: #e5e7eb; font: 600 9px/15px ui-sans-serif, system-ui, sans-serif; }
+.ic .b { position: absolute; top: 1px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 4px; background: #3a3e45; color: #e5e7eb; font: 600 9px/15px ui-sans-serif, system-ui, sans-serif; }
 .ic .b.bad { background: #dc2626; color: #fff; }
 .ic .b.busy { background: #d97706; color: #fff; }
 .sep { width: 1px; height: 18px; background: #3a3e45; margin: 0 6px; }
-.ver { display: flex; align-items: center; gap: 6px; padding: 0 6px 0 2px; color: #c4b5fd; }
-.ver svg { width: 18px; height: 18px; }
-.ver .v { white-space: nowrap; padding: 4px 8px; border-radius: 999px; background: #2a2440; color: #c4b5fd; font: 600 11px/1 ui-monospace, Menlo, monospace; }
+.ver { display: flex; align-items: center; gap: 7px; padding: 0 6px 0 2px; }
+.ver svg { width: 20px; height: 20px; }
+.ver.btnish { border: 0; background: none; cursor: pointer; padding: 4px 6px; border-radius: 5px; }
+.ver.btnish:hover { background: #2b2e33; }
+.ic.x { width: 26px; margin-left: 2px; }
+.ic.x svg { width: 14px; height: 14px; }
+.ver .v { white-space: nowrap; color: #8b9099; font: 500 11px/1 ui-monospace, Menlo, monospace; }
 .win { position: fixed; left: 12px; bottom: 56px; z-index: 2147483646; width: min(920px, calc(100vw - 24px)); height: min(560px, calc(100vh - 80px));
-  display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: #26282c; color: #e3e5e8; border: 1px solid #34373d;
+  display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; background: #26282c; color: #e3e5e8; border: 1px solid #34373d;
   box-shadow: 0 18px 50px rgba(0,0,0,.45); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .win.big { width: calc(100vw - 24px); height: calc(100vh - 80px); }
 .head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #1f2125; border-bottom: 1px solid #34373d; flex: none; }
 .head .title { display: flex; align-items: center; gap: 8px; font: 500 13px/1 ui-sans-serif, system-ui, sans-serif; color: #f3f4f6; white-space: nowrap; }
 .head .title svg { width: 15px; height: 15px; color: #8fb3ff; }
-.head input { flex: 1; max-width: 300px; padding: 6px 10px; border-radius: 8px; border: 1px solid #3a3e45; background: #2b2e33; color: #eee; font: 12px ui-sans-serif, system-ui, sans-serif; outline: none; }
+.head input { flex: 1; max-width: 300px; padding: 6px 10px; border-radius: 4px; border: 1px solid #3a3e45; background: #2b2e33; color: #eee; font: 12px ui-sans-serif, system-ui, sans-serif; outline: none; }
 .head input:focus { border-color: #5b8def; }
 .grow { flex: 1; }
 .muted { color: #8b9099; }
-.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px; background: #2f3238; color: #d1d5db; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; }
-.pill i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
-.btn { padding: 5px 9px; border-radius: 8px; border: 1px solid #3a3e45; background: #2b2e33; color: #e5e7eb; font: 500 11px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 4px; background: #2f3238; color: #d1d5db; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; }
+.pill i { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
+.btn { padding: 5px 9px; border-radius: 4px; border: 1px solid #3a3e45; background: #2b2e33; color: #e5e7eb; font: 500 11px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
 .btn:hover { border-color: #5b8def; }
 .btn svg { width: 14px; height: 14px; display: block; }
 .body { flex: 1; min-height: 0; display: flex; }
@@ -54,13 +58,13 @@ const CSS = `
 .m { font-weight: 700; color: #93c5fd; }
 .ok { color: #86efac; } .no { color: #fca5a5; } .mid { color: #fcd34d; }
 .k { color: #c4b5fd; }
-pre { margin: 6px 0 12px; padding: 8px 10px; border-radius: 8px; background: #1c1e21; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto; }
+pre { margin: 6px 0 12px; padding: 8px 10px; border-radius: 4px; background: #1c1e21; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto; }
 h4 { margin: 10px 0 4px; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; color: #8b9099; text-transform: uppercase; letter-spacing: .04em; }
 .err { padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; color: #ffd7d7; overflow: auto; flex: 1; }
 .tree .row { display: flex; align-items: center; gap: 6px; padding: 3px 8px; white-space: nowrap; cursor: default; }
 .tree .row:hover, .tree .row.sel { background: #2c3036; }
 .tree .tw { width: 12px; color: #8b9099; cursor: pointer; text-align: center; }
-.tree .dot { width: 7px; height: 7px; border-radius: 50%; background: #5b8def; flex: none; }
+.tree .dot { width: 7px; height: 7px; border-radius: 2px; background: #5b8def; flex: none; }
 .tree .dot.el { background: #6b7280; }
 .tree .nm { font-weight: 700; color: #e5e7eb; }
 .tree .nm.el { font-weight: 400; color: #9ca3af; }
@@ -68,15 +72,15 @@ h4 { margin: 10px 0 4px; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; 
 .graph { position: relative; display: grid; grid-template-columns: repeat(3, minmax(170px, 1fr)); gap: 64px; padding: 14px 16px; min-height: 100%; min-width: 640px; }
 .graph svg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .col h4 { margin: 0 0 8px; }
-.gn { position: relative; margin-bottom: 8px; padding: 6px 9px; border-radius: 8px; background: #1e2023; border: 1px solid #34373d; border-left: 3px solid #888; cursor: pointer; }
+.gn { position: relative; margin-bottom: 8px; padding: 6px 9px; border-radius: 4px; background: #1e2023; border: 1px solid #34373d; border-left: 3px solid #888; cursor: pointer; }
 .gn:hover { border-color: #5b8def; }
 .gn.sel { border-color: #5b8def; background: #232a38; }
 .gn.dim { opacity: .3; }
 .gn .a { font-weight: 700; color: #f3f4f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gn .b { color: #8b9099; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-state { border-left-color: #5b8def; } .c-res { border-left-color: #a78bfa; } .c-ev { border-left-color: #4ade80; } .c-rd { border-left-color: #f59e0b; }
-textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; border: 1px solid #3a3e45; border-radius: 8px; font: inherit; padding: 8px; }
-.note { position: absolute; left: 12px; bottom: 10px; padding: 6px 10px; border-radius: 8px; background: #1f2125; border: 1px solid #34373d; color: #9ca3af; }
+textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; border: 1px solid #3a3e45; border-radius: 4px; font: inherit; padding: 8px; }
+.note { position: absolute; left: 12px; bottom: 10px; padding: 6px 10px; border-radius: 4px; background: #1f2125; border: 1px solid #34373d; color: #9ca3af; }
 .hl { position: fixed; z-index: 2147483645; pointer-events: none; border: 2px solid #5b8def; background: rgba(91,141,239,.12); border-radius: 3px; }
 .hl span { position: absolute; left: -2px; top: -20px; padding: 2px 6px; background: #5b8def; color: #fff; font: 600 11px/1.3 ui-sans-serif, system-ui, sans-serif; border-radius: 3px; white-space: nowrap; }
 table { width: 100%; border-collapse: collapse; }
@@ -85,15 +89,18 @@ th { position: sticky; top: 0; background: #26282c; color: #8b9099; font-weight:
 `;
 
 const ICONS = {
-  errors: '<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/>',
-  server: '<path d="M15 4c-3 0-3.5 2-4 5l-1.5 8c-.4 2-1.2 3-3.5 3"/><path d="M8 10h8"/>',
-  graph: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11 15.8 7M8.2 13l7.6 4"/>',
-  tree: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
-  events: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',
-  logo: '<path d="M12 3 3 21h4l5-10 5 10h4L12 3z"/><path d="m8.5 15 3 3 5-6" stroke="#a78bfa"/>',
+  // our own drawings, one idea each
+  errors: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>', // a stop sign: something did not compile
+  server: '<path d="M7 20V5M3.5 8.5 7 5l3.5 3.5"/><path d="M17 4v15M13.5 15.5 17 19l3.5-3.5"/>', // a request goes up, its answer comes down
+  graph: '<rect x="2" y="3" width="5" height="5" rx="1"/><rect x="2" y="16" width="5" height="5" rx="1"/><circle cx="12" cy="12" r="2.8"/><rect x="17" y="3" width="5" height="5" rx="1"/><rect x="17" y="16" width="5" height="5" rx="1"/><path d="M7 6.5l2.8 3.6M7 17.5l2.8-3.6M14.2 10.1 17 6.5M14.2 13.9 17 17.5"/>', // writes -> a state -> reads
+  tree: '<rect x="3" y="3.5" width="18" height="17" rx="1.5"/><rect x="7" y="8" width="10" height="4" rx="1"/><path d="M7 16h6"/>', // a component holding others
+  events: '<path d="M5 3.5 18.5 10l-5.8 1.7L10 17.5 5 3.5z"/><path d="m13 12 5 5"/>', // a pointer: what the person did
   max: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
+/** the AGUI mark (docs/assets/agui-mark-dark.svg): the A with its violet tick */
+const LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none"><defs><mask id="agui-dt-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><path d="M60 111 L92 140 L172 63" stroke="#000" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><path d="M27 172 L95 24 L164 172" stroke="#F4F2F7" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" mask="url(#agui-dt-cut)"/><path d="M60 111 L92 140 L172 63" stroke="#9B82FF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function logo() { const t = document.createElement("template"); t.innerHTML = LOGO; return /** @type {Node} */ (t.content.firstChild); } // fixed markup from this file
 /** @param {keyof typeof ICONS} n */
 function icon(n) {
   const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -128,8 +135,8 @@ export function attach(o) {
   document.documentElement.append(hostEl);
 
   const KEY = "agui-devtools";
-  /** @type {{ open: string | null, big: boolean }} */
-  let ui = { open: null, big: false };
+  /** @type {{ open: string | null, big: boolean, hidden: boolean }} */
+  let ui = { open: null, big: false, hidden: false };
   try { Object.assign(ui, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { /* start closed */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* no storage */ } };
 
@@ -176,6 +183,8 @@ export function attach(o) {
   let queued = false;
   const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; draw(); }); } };
   setInterval(bind, 400);
+  // Esc closes the open tool (not while typing in the page)
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && ui.open && (e.composedPath()[0] === document.body || shadow.contains(/** @type {Node} */ (e.composedPath()[0])))) { ui.open = null; editing = false; save(); draw(); } });
 
   function rectOf(/** @type {Node | undefined} */ el) {
     if (!el || !(el instanceof Element || el instanceof Text)) return null;
@@ -379,9 +388,16 @@ export function attach(o) {
   function draw() {
     const busy = calls.some((c) => !c.done);
     const badge = (/** @type {string} */ t) => t === "errors" && errorText ? h("span", { class: "b bad" }, ["1"]) : t === "server" && busy ? h("span", { class: "b busy" }, ["…"]) : null;
+    if (ui.hidden) {
+      // put away: only the AGUI mark stays, and it brings the toolbar back
+      bar.replaceChildren(h("button", { class: "ver btnish", title: "Show the AGUI developer tools", onclick: () => { ui.hidden = false; save(); draw(); } }, [logo(), errorText ? h("span", { class: "no" }, ["1 error"]) : null]));
+      win.hidden = true; hl.hidden = true;
+      return;
+    }
     bar.replaceChildren(
       ...TOOLS.map(([id, title]) => h("button", { class: "ic" + (ui.open === id ? " on" : ""), title, onclick: () => { ui.open = ui.open === id ? null : id; filter = ""; editing = false; save(); draw(); } }, [icon(id), badge(id)])),
-      h("span", { class: "sep" }), h("span", { class: "ver", title: "AGUI" }, [icon("logo"), h("span", { class: "v" }, [version ? "agui " + version : "agui"])]));
+      h("span", { class: "sep" }), h("span", { class: "ver", title: "AGUI" + (version ? " " + version : "") }, [logo(), version ? h("span", { class: "v" }, ["v" + version]) : null]),
+      h("button", { class: "ic x", title: "Hide the toolbar", onclick: () => { ui.hidden = true; ui.open = null; save(); draw(); } }, [icon("close")]));
     win.hidden = !ui.open;
     if (!ui.open) { hl.hidden = true; return; }
     const scroller = win.querySelector(".scroll, .list");
@@ -399,7 +415,7 @@ export function attach(o) {
     errors(text) {
       const had = errorText;
       errorText = text;
-      if (text && text !== had) ui.open = "errors";
+      if (text && text !== had) { ui.open = "errors"; ui.hidden = false; }
       else if (!text && had && ui.open === "errors") ui.open = null;
       draw();
     },

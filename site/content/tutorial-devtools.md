@@ -9,19 +9,19 @@ order: 10.7
 
 Run `agui dev` and open a page. At the bottom left there is a toolbar:
 
-![The toolbar: Errors, Server calls, Reactivity graph, Components, Events, and the agui version](images/devtools-toolbar.webp)
+![The toolbar: Errors, Server calls, Reactivity graph, Components, Events, then the AGUI mark and the version](images/devtools-toolbar.webp)
 
-Each icon opens its tool in a window over the page. Click the icon again, or the × at the window's top right, to close it; the button beside the × makes the window fill the screen. The toolbar remembers which tool was open, so a reload keeps it.
+Each icon opens its tool in a window over the page. Click the icon again, or the × at the window's top right, to close it; the button beside the × makes the window fill the screen. Esc closes it too. The × at the end of the toolbar puts the toolbar away: only the AGUI mark stays at the bottom left, and a click on it brings the toolbar back (an error brings it back by itself). The toolbar remembers all this, and which tool was open, so a reload keeps it.
 
 The tools exist only in `agui dev`. A built site (`agui build`, `agui start`) has none of it: nothing to turn off before you ship.
 
-| Icon | Tool | Use it to answer |
-|---|---|---|
-| ⚠ | Errors | Why did my change not show? |
-| ƒ | Server calls | Did the page ask the server? What did it send, what came back, how long did it take? |
-| ⟲ | Reactivity graph | What changes this state, and what on the screen follows it? |
-| ⊞ | Components | What did the page draw, and with which props? |
-| ⚡ | Events | What did the person do, and with what payload? |
+| Tool (icon) | Use it to answer |
+|---|---|
+| Errors (a circle with !) | Why did my change not show? |
+| Server calls (an arrow up, an arrow down) | Did the page ask the server? What did it send, what came back, how long did it take? |
+| Reactivity graph (boxes joined through a circle) | What changes this state, and what on the screen follows it? |
+| Components (a box in a box) | What did the page draw, and with which props? |
+| Events (a pointer) | What did the person do, and with what payload? |
 
 ## Errors
 
