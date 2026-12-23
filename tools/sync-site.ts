@@ -3,7 +3,7 @@
 // Refreshes what the docs site (site/) shows about solidUI, so it never lags behind the registry:
 //   site/data/manifest.json, gallery.json, lists.json   from vendor/solidui (solidUI's registry, pulled by tools/vendor-solidui.ts)
 //   site/data/solid-catalog.json                        solidUI's own component catalog (src/inspector/catalog.ts, read with bun)
-//   site/kit/agui-kit.js + .css                         the real solidUI components, bundled (vite.agui-kit.config.ts in solidUI)
+//   site/kit/agui-kit.js + .css + chunks/               the real solidUI components, bundled (vite.agui-kit.config.ts in solidUI)
 // Run it after changing solidUI's agui/registry or any solidUI component, then `node site/build.ts`.
 // (tools/sync-solidui.ts is the other direction: AGUI -> solidUI's own /agui pages.) Needs bun and a built agui binary.
 import { spawnSync } from "node:child_process";
@@ -30,5 +30,8 @@ if (!Array.isArray(parsed) || parsed.length < 50) { console.error("the catalog l
 fs.writeFileSync(path.join(data, "solid-catalog.json"), JSON.stringify(parsed));
 run("bunx", ["vite", "build", "-c", "vite.agui-kit.config.ts"], { cwd: from });
 for (const f of ["js", "css"]) fs.copyFileSync(path.join(from, "dist-agui-kit", `agui-kit.${f}`), path.join(root, "site/kit", `agui-kit.${f}`));
+// each component's code is a chunk of its own (loaded when a page uses it): replace the whole folder, so no old chunk stays behind
+fs.rmSync(path.join(root, "site/kit/chunks"), { recursive: true, force: true });
+fs.cpSync(path.join(from, "dist-agui-kit/chunks"), path.join(root, "site/kit/chunks"), { recursive: true });
 const reg = Object.keys(JSON.parse(fs.readFileSync(path.join(data, "manifest.json"), "utf8")).components).length;
 console.log(`site refreshed: ${reg} registry components, ${parsed.length} catalog entries, kit rebuilt. Now: node site/build.ts`);

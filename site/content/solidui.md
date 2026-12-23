@@ -138,13 +138,10 @@ The manifest and the documents do not mention Solid. To support React, keep the 
 
 ## How this page shows the real components
 
-solidUI is built into one standalone bundle (`kit/agui-kit.js` and `kit/agui-kit.css`, from `src/agui/kit-entry.ts` and `vite.agui-kit.config.ts` in solidUI). Each preview on this site is a small page in an iframe that loads that bundle and the AGUI runtime. The iframe keeps solidUI's global styles from touching the docs, and lets popups (Modal, Select, Tooltip) work. To refresh the bundle after changing solidUI:
+solidUI is built into a standalone bundle (`kit/agui-kit.js`, `kit/agui-kit.css` and `kit/chunks/`, from `src/agui/kit-entry.ts` and `vite.agui-kit.config.ts` in solidUI). `agui-kit.js` is small (about 5 KB gzip): each component's code is a chunk of its own, and the AGUI host loads only the chunks of the components a page uses, before it draws the page. A page with a Navbar, a Card and a Button never downloads the Kanban, the editor or the icon set. Each preview on this site is a small page in an iframe that loads that bundle and the AGUI runtime. The iframe keeps solidUI's global styles from touching the docs, and lets popups (Modal, Select, Tooltip) work. To refresh the bundle after changing solidUI (it rebuilds the kit, copies it with its chunks, and checks it against the manifest):
 
 ```sh
-cd solidUI && bunx vite build -c vite.agui-kit.config.ts
-cp dist-agui-kit/agui-kit.* ../agui/site/kit/ && rm -rf dist-agui-kit
-sed -i '' 's#url(/fonts/#url(../fonts/#g' ../agui/site/kit/agui-kit.css     # fonts are copied next to it
-cd ../agui && node site/build.ts
+cd agui && node tools/pull-solidui.ts && node site/build.ts
 ```
 
 ## Next

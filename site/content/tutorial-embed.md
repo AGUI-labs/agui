@@ -60,6 +60,8 @@ await mount(root, artifact, { ...solidUi, Rating: myRating });
 
 How to write one is in [Components: use and create](tutorial-components.md).
 
+**Loading only what a page uses.** An implementation may have a `load(names)` method (not enumerable, so it is not a component). `mount` calls it with the names of the components the artifact draws and waits for it, next to loading the wasm. solidUI's kit uses it to fetch only those components' code. A plain object without `load` works as before.
+
 ## 4. Check in the browser too
 
 The compiler also ships as wasm (`packages/web/compiler-esm`, about 166 KB gzipped). That is how the [playground](#/playground) works: the same Rust code as the CLI runs in your tab. Use it to validate a document before mounting when it comes from an untrusted or AI source.

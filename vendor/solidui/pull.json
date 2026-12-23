@@ -3,9 +3,9 @@
   "manifestVersion": "0.7.0",
   "components": 86,
   "manifestSha256": "8ee6982c74137ea00f1f4980969813e48cb3b224c29ac42e1794c78b074e6124",
-  "kitSha256": "ceb8477026fe215ca3f20347dfda6e5e15d31283d3115adaef267417987ad694",
+  "kitSha256": "92fb8250caec3d89ebfa4cbbf46785aa441c1a9da8c24762d0faf9ab9969bb3d",
   "solidUI": {
-    "commit": "fc0dc6ba315b07bea0d1427fcebfd5b390f28423",
+    "commit": "2b1f37f0bccf5cb3b2b866835f1855d1526ca994",
     "uncommittedChanges": false
   }
 }

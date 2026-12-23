@@ -758,7 +758,7 @@ pub fn build_site() -> Result<ExitCode, String> {
     eprintln!(
         "ok: built {d}/ ({files} files, {kb} KB): index.html, {name} and agui/ (the runtime).\n    Host the folder on any static server, for example: npx serve {d}",
         d = dir.display(),
-        files = web::ASSETS.len() + 2,
+        files = web::assets().count() + 2,
         kb = bytes.div_ceil(1024)
     );
     Ok(ExitCode::SUCCESS)

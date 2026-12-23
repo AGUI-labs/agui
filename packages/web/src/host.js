@@ -122,6 +122,17 @@
     }
     target.__aguiEarly = null;
   }
+  /** Every component an artifact can draw: each node of kind "component", also inside list templates. @param {unknown} v */
+  function componentNames(v, out = new Set()) {
+    if (Array.isArray(v)) for (const x of v) componentNames(x, out);
+    else if (v && typeof v === "object") {
+      const o = /** @type {Record<string, unknown>} */ (v);
+      if (o.kind === "component" && typeof o.name === "string") out.add(o.name);
+      for (const k in o) if (o[k] && typeof o[k] === "object") componentNames(o[k], out);
+    }
+    return /** @type {Set<string>} */ (out);
+  }
+
   /**
    * @param {RuntimeApi} api
    * @param {Element} target
@@ -134,7 +145,10 @@
     /** @type {Element} */
     let root = opts.hydrate ? document.createElement("div") : target;
     const T = opts.timings || {}; let t = performance.now(); const lap = (/** @type {string} */ k) => { const n = performance.now(); T[k] = (T[k] || 0) + n - t; t = n; };
+    // a kit that loads each component's code when a page needs it (solidUI's) has load(names): fetch this page's, next to the wasm
+    const loading = typeof impl.load === "function" ? impl.load(componentNames(typeof artifactJson === "string" ? JSON.parse(artifactJson) : artifactJson)) : undefined;
     await api.init(opts.wasm); // bytes, URL or Response of agui_runtime_bg.wasm
+    await loading;
     lap("instantiate");
     const rt = new api.AguiRuntime(typeof artifactJson === "string" ? artifactJson : JSON.stringify(artifactJson));
     lap("parse+compile");

@@ -30,6 +30,14 @@ pub const ASSETS: &[(&str, &str, &[u8])] = &[
     ("fonts/PaperMono-Variable.woff2", "font/woff2", include_bytes!("../../../site/fonts/PaperMono-Variable.woff2")),
 ];
 
+// solidUI's components, one chunk each (made by build.rs from site/kit/chunks): the kit loads a page's chunks when it draws the page
+include!(concat!(env!("OUT_DIR"), "/kit_chunks.rs"));
+
+/// Every file a site needs next to its pages: `ASSETS` and the kit's chunks.
+pub fn assets() -> impl Iterator<Item = &'static (&'static str, &'static str, &'static [u8])> {
+    ASSETS.iter().chain(KIT_CHUNKS.iter())
+}
+
 /// What `page` mounts for a project with a pages/ folder: the routes table, then the page for the address.
 pub const ROUTES: &str = "@routes";
 
@@ -282,7 +290,7 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
             None => send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"no good build yet: fix the errors shown in the terminal"),
         };
     }
-    if let Some((_, ctype, bytes)) = ASSETS.iter().find(|(p, _, _)| path.strip_prefix('/') == Some(*p)) {
+    if let Some((_, ctype, bytes)) = assets().find(|(p, _, _)| path.strip_prefix('/') == Some(*p)) {
         return send(&mut s, "200 OK", ctype, bytes);
     }
     if artifact_name == ROUTES {
@@ -413,7 +421,7 @@ pub fn write_site(dir: &std::path::Path, artifact_name: &str, artifact: &str) ->
     };
     let mut total = w("index.html", page(artifact_name, false).as_bytes())?;
     total += w(artifact_name, artifact.as_bytes())?;
-    for (rel, _, bytes) in ASSETS {
+    for (rel, _, bytes) in assets() {
         total += w(rel, bytes)?;
     }
     Ok(total)
@@ -507,7 +515,7 @@ pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &
     for (rel, text) in artifacts {
         total += w(rel, text.as_bytes())?;
     }
-    for (rel, _, bytes) in ASSETS {
+    for (rel, _, bytes) in assets() {
         total += w(rel, bytes)?;
     }
     Ok(total)
