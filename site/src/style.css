@@ -469,9 +469,12 @@ body.home-on .topbar{padding:0 max(24px,calc((100% - 1200px) / 2 + 32px))}
 .eyebrow:hover{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 16%,transparent)}.eyebrow:hover svg{transform:translateX(3px)}
 @media(prefers-reduced-motion:reduce){.eyebrow svg{transition:none}}
 /* inner pages: the top bar, the section tabs and the page use the middle 75% of a wide screen (never narrower than 1280px) */
-body:not(.home-on){--edge:max(24px,min(12.5%,calc(50% - 640px)))}
+body:not(.home-on){--edge:max(24px,min(12.5vw,calc(50vw - 640px)))}
 body:not(.home-on) .topbar,body:not(.home-on) .tabrow{padding-left:var(--edge);padding-right:var(--edge)}
-body:not(.home-on) .app{margin:0 var(--edge);border-left:1px solid var(--color-border-subtle);border-right:1px solid var(--color-border-subtle)}
+/* the frame: a line at each edge. The page scrolls in #scroll, which reaches the right side of the window so its scrollbar is the
+   window's own (at the screen edge, not on the frame line); the right line is drawn in #scroll and the content keeps clear of it */
+body:not(.home-on) .app{margin:0 0 0 var(--edge);border-left:1px solid var(--color-border-subtle)}
+body:not(.home-on) #scroll{padding-right:calc(var(--edge) + 1px);background:linear-gradient(var(--color-border-subtle),var(--color-border-subtle)) no-repeat calc(100% - var(--edge)) 0/1px 100%}
 body:not(.home-on) .tabrow{padding-left:calc(var(--edge) - 12px)}
 @media(max-width:900px){body:not(.home-on) .app{margin:0;border:0}body:not(.home-on) .topbar{padding:0 12px}body:not(.home-on) .tabrow{padding:0 12px}}
 /* one look only: dark, on #0E0A0C; the surfaces are lighter steps of the same colour */
@@ -525,6 +528,8 @@ body{font-size:14px}
 .page[data-page=ai]{max-width:1240px;margin:0 auto}
 .ai-wrap{display:grid;grid-template-columns:minmax(0,1fr) 248px;gap:36px;align-items:start}
 .ai-rail{position:sticky;top:24px;max-height:calc(100vh - 220px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px}
+/* one scrollbar on the page: the rail scrolls by wheel and touch without a bar of its own; a fade at the bottom says there is more */
+.ai-rail{scrollbar-width:none;padding-bottom:56px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent)}.ai-rail::-webkit-scrollbar{display:none}
 .ai-rh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font:600 11px var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-primary)}
 .ai-cnt{padding:2px 7px;border:1px solid var(--color-border-subtle);border-radius:99px;background:var(--color-bg-surface-2);font:9.5px var(--font-mono);letter-spacing:0;color:var(--color-text-tertiary)}
 .ai-rnav{display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--color-border-subtle)}
@@ -541,7 +546,7 @@ body{font-size:14px}
 .ai-qh{margin-bottom:6px;font:10px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--color-text-tertiary)}
 .ai-qr{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.ai-qr span{color:var(--color-text-tertiary)}.ai-qr b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--color-text-primary)}.ai-qr b.mono{font:500 11px var(--font-mono)}
 @media(min-width:1180px){.ai-chips{display:none!important}}
-@media(max-width:1179px){.ai-wrap{grid-template-columns:1fr}.ai-rail{position:static;max-height:none}}
+@media(max-width:1179px){.ai-wrap{grid-template-columns:1fr}.ai-rail{position:static;max-height:none;padding-bottom:12px;-webkit-mask-image:none;mask-image:none}}
 /* the prompt box */
 .ai-dock .ai-comp{box-shadow:none}
 .ai-comp{border-radius:4px;transition:border-color .15s,box-shadow .15s}
