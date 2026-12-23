@@ -266,6 +266,9 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
         }
     }
     if method != "GET" && method != "HEAD" {
+        // read what the request sent first: closing with unread bytes resets the connection (Linux), and the client never
+        // gets the answer
+        let _ = read_body(&mut s, &buf, &head);
         return send(&mut s, "405 Method Not Allowed", "text/plain; charset=utf-8", b"only GET and HEAD");
     }
     if path == "/" || path == "/index.html" {
@@ -361,6 +364,7 @@ fn answer_start(mut s: TcpStream, project: &std::path::Path, out: &std::path::Pa
         }
     }
     if method != "GET" && method != "HEAD" {
+        let _ = read_body(&mut s, &buf, &head); // unread bytes would reset the connection before the answer arrives
         return send(&mut s, "405 Method Not Allowed", "text/plain; charset=utf-8", b"only GET and HEAD", "no-store");
     }
     // a file of the site; an address without an extension is a page: <route>/index.html, else index.html (the page script
