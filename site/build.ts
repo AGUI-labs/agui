@@ -411,6 +411,12 @@ const footer = `<footer class="foot"><div class="foot-in"><div class="foot-brand
 ${FOOT_COLS.map(([h, ls]) => `<div class="foot-col"><h4>${h}</h4>${ls.map(([t, u]) => `<a href="${u}"${u.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}>${esc(t)}</a>`).join("")}</div>`).join("")}</div>
 <div class="foot-bar"><span>AGUI is open source under the Apache License 2.0.</span><span class="mono">v0.1 · beta</span></div></footer>`;
 
+// Before the first paint (app.js is a module and runs later), set what route() in app.js sets, so a refresh does not show the docs
+// frame with every section first and then the page: the body classes, the open page, and the sidebar's section. route() takes over.
+const SECS: Record<string, string> = {};
+for (const m of html.matchAll(/<section class="page[^"]*" data-page="([^"]+)"([^>]*)>/g)) SECS[m[1]] = /data-sec="([^"]*)"/.exec(m[2])?.[1] ?? "";
+const BOOT = `<script>(()=>{try{const S=${JSON.stringify(SECS)};let v=location.hash.replace(/^#\\/?/,"")||"overview";if(!(v in S))v="notfound";const s=S[v],b=document.body;b.classList.toggle("home-on",v==="overview");b.classList.toggle("wide",!s);b.dataset.sec=s||"tools";window.__sec=s||"tools";const st=document.createElement("style");st.textContent='body:not(.routed) .page[data-page="'+CSS.escape(v)+'"]{display:block}';document.head.append(st)}catch(e){}})()</script>`;
+
 const page = `<!DOCTYPE html>
 <html lang="en" data-theme="dark" data-preset="ink"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AGUI: JSON UI language for AI agents</title>
@@ -418,13 +424,14 @@ const page = `<!DOCTYPE html>
 <link rel="icon" href="${ICON}">
 <link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="style.css">
 </head><body>
+${BOOT}
 <header class="topbar"><button class="ibtn" id="menu" aria-label="Menu">${ic("menu")}</button><a class="brand" href="#/"><img class="logo" width="28" height="28" src="${ICON}" alt="" aria-hidden="true">AGUI</a>
 <nav class="tnav" aria-label="Main"><a href="#/introduction" data-top="docs">Docs</a><a href="#/components" data-top="components">Components</a><a href="#/playground" data-top="playground">Playground</a><a href="#/ai" data-top="ai">AI Playground</a></nav>
 <div class="tsearch"><label class="search">${ic("search", 15)}<input id="q" placeholder="Search docs and components…" aria-label="Search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qres"><kbd>/</kbd></label><div class="qres" id="qres" role="listbox" hidden></div></div>
 <div class="tr"><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a></div></header>
 <nav class="tabrow" id="tabrow" aria-label="Sections">${tabrow}</nav>
 <div class="app" id="app">
-<aside class="side"><nav class="nav" id="nav" aria-label="Documentation">${nav.replace("@@ACC@@", navAcc)}</nav></aside>
+<aside class="side"><nav class="nav" id="nav" aria-label="Documentation">${nav.replace("@@ACC@@", navAcc)}</nav></aside><script>document.getElementById("nav").dataset.cur=window.__sec||"tools"</script>
 <div class="scrim"></div>
 <div class="col"><main id="scroll"><div class="shell"><div class="body"><nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>${html}<div class="pn" id="pn"></div><div class="pfoot" id="pfoot"></div></div><aside class="rail" id="rail"></aside></div>${footer}</main></div></div>
 <script>window.SITE=${JSON.stringify({ lives, samples, mocks: MOCKS, hero: { code: HERO, typo: HERO_TYPO } }).replace(/</g, "\\u003c")}</script>

@@ -660,7 +660,7 @@ function route() {
   const page = $(`[data-page="${v}"]`);
   $$(".page").forEach((p) => p.classList.toggle("on", p === page));
   const sec = page.dataset.sec || "", wide = !sec;
-  document.body.classList.toggle("wide", wide); document.body.classList.toggle("home-on", v === "overview"); document.body.dataset.sec = sec || "tools"; $("#nav").dataset.cur = sec || "tools";
+  document.body.classList.add("routed"); document.body.classList.toggle("wide", wide); document.body.classList.toggle("home-on", v === "overview"); document.body.dataset.sec = sec || "tools"; $("#nav").dataset.cur = sec || "tools";
   $$("#tabrow a").forEach((a) => a.classList.toggle("on", a.dataset.tab === sec));
   const top = DOC_SECS.includes(sec) ? "docs" : sec === "components" ? "components" : v;
   $$(".tnav a").forEach((a) => a.classList.toggle("on", a.dataset.top === top));
