@@ -50,7 +50,7 @@ $Grad = @("38;2;228;216;255", "38;2;203;187;251", "38;2;177;158;246", "38;2;152;
 Write-Host ""
 for ($i = 0; $i -lt $Art.Count; $i++) { Write-Host ("  " + (Paint $Art[$i] $Grad[$i])) }
 Write-Host ""
-Write-Host ("  " + (Paint "agui v$Version beta" "1;38;2;179;166;255") + " was installed successfully to " + (Paint $Agui "1;38;2;179;166;255"))
+Write-Host ("  " + (Paint "agui v$Version pre-alpha" "1;38;2;179;166;255") + " was installed successfully to " + (Paint $Agui "1;38;2;179;166;255"))
 Write-Host ""
 if (-not (($env:Path -split ";") -contains $CargoBin)) {
   Info "  $CargoBin is not on your PATH yet: open a new terminal, or add it in Settings > System > About > Advanced system settings > Environment Variables."

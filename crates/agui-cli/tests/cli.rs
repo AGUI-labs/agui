@@ -208,38 +208,38 @@ fn test_passes_a_new_project_and_runs_its_first_screen() {
     let d = project("test-ok");
     let (code, out, err) = agui_in(&d, &["test"]);
     assert_eq!(code, 0, "{out}{err}");
-    assert!(out.contains("ok   pages/layout.json compiles against solidui@") && out.contains("ok   pages/index.json (/) runs: the runtime built the first screen") && out.contains("ok   pages/about.json (/about) runs"), "{out}");
-    assert!(err.contains("5 passed, 0 failed"), "{err}");
+    assert!(out.contains("ok   src/pages/layout.json compiles against solidui@") && out.contains("ok   src/pages/index.json (/) runs: the runtime built the first screen") && out.contains("ok   src/pages/about.json (/about) runs"), "{out}");
+    assert!(err.contains("9 passed, 0 failed"), "{err}");
 }
 
 #[test]
 fn test_fails_on_an_error_and_on_a_warning() {
     let d = project("test-bad");
-    let ui = std::fs::read_to_string(d.join("pages/index.json")).unwrap();
-    std::fs::write(d.join("pages/index.json"), ui.replace(r#""name": "Button""#, r#""name": "Buton""#)).unwrap();
+    let ui = std::fs::read_to_string(d.join("src/pages/index.json")).unwrap();
+    std::fs::write(d.join("src/pages/index.json"), ui.replace(r#""name": "Button""#, r#""name": "Buton""#)).unwrap();
     let (code, out, _) = agui_in(&d, &["test"]);
     assert_eq!(code, 1);
-    assert!(out.contains("UI2001") && out.contains("FAIL pages/index.json (/)") && out.contains("skip pages/index.json (/) runs") && out.contains("ok   pages/about.json (/about) runs"), "{out}");
+    assert!(out.contains("UI2001") && out.contains("FAIL src/pages/index.json (/)") && out.contains("skip src/pages/index.json (/) runs") && out.contains("ok   src/pages/about.json (/about) runs"), "{out}");
     // a warning only (state shown but never changed): still a failure for agui test, while agui check passes
     let warn = ui.replace(",\n            \"on\": { \"press\": [{ \"action\": \"state.update\", \"target\": \"count\", \"op\": \"inc\" }] }", "");
     assert_ne!(warn, ui, "the template changed: update this test");
-    std::fs::write(d.join("pages/index.json"), &warn).unwrap();
-    assert_eq!(agui_in(&d, &["check", "pages/index.json"]).0, 0);
+    std::fs::write(d.join("src/pages/index.json"), &warn).unwrap();
+    assert_eq!(agui_in(&d, &["check", "src/pages/index.json"]).0, 0);
     let (code, out, _) = agui_in(&d, &["test"]);
     assert_eq!(code, 1, "{out}");
-    assert!(out.contains("0 error(s), 1 warning(s)") && out.contains("ok   pages/index.json (/) runs"), "{out}");
+    assert!(out.contains("0 error(s), 1 warning(s)") && out.contains("ok   src/pages/index.json (/) runs"), "{out}");
 }
 
 #[test]
 fn pages_route_by_file_take_the_layout_and_check_their_links() {
     let d = project("pages");
     // a page in a folder: its address is its path; it uses Layout from pages/layout.json without defining it
-    std::fs::create_dir_all(d.join("pages/docs")).unwrap();
+    std::fs::create_dir_all(d.join("src/pages/docs")).unwrap();
     let page = r#"{ "specVersion": "1", "root": { "kind": "component", "name": "Layout", "children": [
         { "kind": "component", "name": "Navbar", "props": { "brand": "Docs", "links": [{ "label": "Pricing", "href": "/pricing" }], "actionLabel": "Home", "actionHref": "/" } },
         { "kind": "component", "name": "Button", "props": { "label": "About" }, "on": { "press": [{ "action": "nav.go", "to": "/abuot" }] } } ] } }"#;
-    std::fs::write(d.join("pages/docs/start.json"), page).unwrap();
-    let (code, out, _) = agui_in(&d, &["check", "pages/docs/start.json", "--json"]);
+    std::fs::write(d.join("src/pages/docs/start.json"), page).unwrap();
+    let (code, out, _) = agui_in(&d, &["check", "src/pages/docs/start.json", "--json"]);
     assert_eq!(code, 1, "{out}");
     let rep: serde_json::Value = serde_json::from_str(&out).unwrap();
     let diags = rep["diagnostics"].as_array().unwrap();
@@ -248,16 +248,73 @@ fn pages_route_by_file_take_the_layout_and_check_their_links() {
     assert_eq!(diags[1]["pointer"], "/root/children/1/on/press/0/to");
     assert_eq!(diags[1]["hint"]["didYouMean"], "/about");
     assert_eq!(diags[0]["pointer"], "/root/children/0/props/links/0/href");
-    assert_eq!(diags[0]["hint"]["allowed"], serde_json::json!(["/", "/about", "/docs/start"]));
+    assert_eq!(diags[0]["hint"]["allowed"], serde_json::json!(["/", "/about", "/docs/start", "/todos", "/users"]));
     // links to the page's own anchors, other sites and files are not page links
     let fixed = page.replace("/pricing", "/about#team").replace("/abuot", "https://example.com/x");
-    std::fs::write(d.join("pages/docs/start.json"), fixed).unwrap();
-    assert_eq!(agui_in(&d, &["check", "pages/docs/start.json"]).0, 0);
+    std::fs::write(d.join("src/pages/docs/start.json"), fixed).unwrap();
+    assert_eq!(agui_in(&d, &["check", "src/pages/docs/start.json"]).0, 0);
     // a name that cannot be an address is refused with the reason
-    std::fs::write(d.join("pages/About Us.json"), page).unwrap();
+    std::fs::write(d.join("src/pages/About Us.json"), page).unwrap();
     let (code, _, err) = agui_in(&d, &["test"]);
     assert_eq!(code, 2);
     assert!(err.contains("lower-case letters, digits and '-'"), "{err}");
+    std::fs::remove_file(d.join("src/pages/About Us.json")).unwrap();
+    // a class from src/styles.css may be used on an element; a misspelt one is UI2016 with the class it meant
+    let styled = r#"{ "specVersion": "1", "root": { "kind": "component", "name": "Layout", "children": [
+        { "kind": "element", "tag": "div", "props": { "class": "panel flex gap-2" } },
+        { "kind": "element", "tag": "div", "props": { "class": "panle" } } ] } }"#;
+    std::fs::write(d.join("src/pages/styled.json"), styled).unwrap();
+    let (code, out, _) = agui_in(&d, &["check", "src/pages/styled.json", "--json"]);
+    let rep: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(code, 1, "{out}");
+    assert_eq!(rep["diagnostics"].as_array().unwrap().len(), 1, "{out}");
+    assert_eq!(rep["diagnostics"][0]["code"], "UI2016");
+    assert_eq!(rep["diagnostics"][0]["hint"]["didYouMean"], "panel");
+    // a project from before src/ (pages/ at the top) still works
+    let old = tmp("pages-old");
+    std::fs::rename(d.join("src/pages"), old.join("pages")).unwrap();
+    std::fs::rename(d.join("registry"), old.join("registry")).unwrap();
+    std::fs::rename(d.join("src"), old.join("src")).unwrap();
+    std::fs::write(old.join("agui.json"), r#"{ "registry": "registry/manifest.json", "out": "dist" }"#).unwrap();
+    std::fs::remove_file(old.join("pages/styled.json")).unwrap();
+    std::fs::remove_file(old.join("pages/docs/start.json")).unwrap();
+    let (code, out, err) = agui_in(&old, &["test"]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains("ok   pages/about.json (/about) runs"), "{out}");
+}
+
+#[test]
+fn shared_components_state_and_api_reach_the_pages_that_use_them() {
+    let d = project("shared");
+    // a page uses PageHeader (src/components), the global todos (src/state) and the users API (src/api) without declaring them
+    let page = r#"{ "specVersion": "1", "root": { "kind": "component", "name": "Layout", "children": [
+        { "kind": "component", "name": "PageHeader", "props": { "title": "Mixed" } },
+        { "kind": "component", "name": "Text", "props": { "text": { "fn": "concat", "args": [{ "fn": "length", "args": [{ "bind": "state.todos" }] }, " todos"] } } },
+        { "kind": "component", "name": "Button", "props": { "label": "Reload users" }, "on": { "press": [{ "action": "resource.refetch", "resource": "users" }] } },
+        { "kind": "component", "name": "Table", "props": { "columns": [{ "key": "name", "label": "Name" }], "rows": { "bind": "state.users" } } } ] } }"#;
+    std::fs::write(d.join("src/pages/mixed.json"), page).unwrap();
+    let (code, out, err) = agui_in(&d, &["check", "src/pages/mixed.json"]);
+    assert_eq!(code, 0, "{out}{err}");
+    // the about page uses none of them: it gets no API (no request) and no global state
+    let (code, out, _) = agui_in(&d, &["build"]);
+    assert_eq!(code, 0, "{out}");
+    let about: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("dist/pages/about.artifact.json")).unwrap()).unwrap();
+    assert!(about["state"].get("todos").is_none() && about["state"].get("users").is_none(), "{}", about["state"]);
+    let mixed: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("dist/pages/mixed.artifact.json")).unwrap()).unwrap();
+    assert!(mixed["state"].get("todos").is_some() && mixed["state"].get("users").is_some(), "{}", mixed["state"]);
+    // a mistake in a shared file names the file
+    let api = std::fs::read_to_string(d.join("src/api/users.json")).unwrap();
+    std::fs::write(d.join("src/api/users.json"), api.replace(r#""into": "users""#, r#""inot": "users""#)).unwrap();
+    let (code, out, _) = agui_in(&d, &["check", "src/pages/mixed.json"]);
+    assert_eq!(code, 1);
+    assert!(out.contains("UI1014") && out.contains("(in src/api/users.json)") && out.contains("/resources/users/inot"), "{out}");
+    std::fs::write(d.join("src/api/users.json"), &api).unwrap();
+    // a link in a shared component to a page that does not exist fails agui test, named by its file
+    let comp = std::fs::read_to_string(d.join("src/components/page-header.json")).unwrap();
+    std::fs::write(d.join("src/components/page-header.json"), comp.replace(r#""level": 1 } }"#, r#""level": 1 } }, { "kind": "component", "name": "Breadcrumb", "props": { "items": [{ "label": "Home", "href": "/hom" }] } }"#)).unwrap();
+    let (code, out, _) = agui_in(&d, &["test"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("FAIL src/components/page-header.json") && out.contains("UI4010"), "{out}");
 }
 
 #[test]
@@ -265,14 +322,16 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
     let d = project("site");
     let (code, _, err) = agui_in(&d, &["build"]);
     assert_eq!(code, 0, "{err}");
-    for f in ["index.html", "about/index.html", "routes.json", "pages/index.artifact.json", "pages/about.artifact.json", "agui/index.mjs", "agui/src/host.js", "agui/pkg-esm/agui_runtime.js", "agui/pkg-esm/agui_runtime_bg.wasm", "agui/native.css", "agui/kit/agui-kit.js", "agui/kit/agui-kit.css", "fonts/PaperMono-Variable.woff2"] {
+    for f in ["index.html", "about/index.html", "todos/index.html", "users/index.html", "routes.json", "logo.png", "styles.css", "pages/index.artifact.json", "pages/about.artifact.json", "agui/index.mjs", "agui/src/host.js", "agui/pkg-esm/agui_runtime.js", "agui/pkg-esm/agui_runtime_bg.wasm", "agui/native.css", "agui/kit/agui-kit.js", "agui/kit/agui-kit.css", "fonts/PaperMono-Variable.woff2"] {
         assert!(d.join("dist").join(f).is_file(), "dist/{f} is missing");
     }
     let page = std::fs::read_to_string(d.join("dist/index.html")).unwrap();
     assert!(page.contains("\"/agui/index.mjs\"") && page.contains("/routes.json") && !page.contains("__agui/status"), "the built page has no dev part");
     assert_eq!(std::fs::read_to_string(d.join("dist/about/index.html")).unwrap(), page, "every route has the same page");
     let routes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("dist/routes.json")).unwrap()).unwrap();
-    assert_eq!(routes, serde_json::json!({"/": "pages/index.artifact.json", "/about": "pages/about.artifact.json"}));
+    assert_eq!(routes, serde_json::json!({"routes": {"/": "pages/index.artifact.json", "/about": "pages/about.artifact.json", "/todos": "pages/todos.artifact.json", "/users": "pages/users.artifact.json"}, "sharedState": ["todos"]}));
+    assert!(std::fs::read_to_string(d.join("dist/styles.css")).unwrap().contains(".panel"), "the project's CSS is in the site");
+    assert_eq!(std::fs::read(d.join("dist/logo.png")).unwrap(), std::fs::read(d.join("public/logo.png")).unwrap(), "public/ is copied as it is");
     let art: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("dist/pages/index.artifact.json")).unwrap()).unwrap();
     assert!(art.pointer("/pins/registry/solidui").is_some(), "a new project uses solidUI's design system");
     // the wasm in the site is the one in packages/web
@@ -280,7 +339,7 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
     assert_eq!(std::fs::read(d.join("dist/agui/pkg-esm/agui_runtime_bg.wasm")).unwrap(), wasm);
     // a broken document writes nothing and says so
     std::fs::remove_dir_all(d.join("dist")).unwrap();
-    std::fs::write(d.join("pages/index.json"), BAD).unwrap();
+    std::fs::write(d.join("src/pages/index.json"), BAD).unwrap();
     let (code, _, err) = agui_in(&d, &["build"]);
     assert_eq!(code, 1);
     assert!(err.contains("Nothing written") && !d.join("dist/index.html").exists(), "{err}");
@@ -333,6 +392,9 @@ fn dev_serves_the_page_and_rebuilds_on_save() {
         // a route (and any address without a file extension) gets the page, which shows the page for the address
         assert!(get(port, "/about").1.contains("/__agui/status") && get(port, "/about/").0.contains("200"));
         assert!(get(port, "/pages/../agui.json").0.contains("404") && get(port, "/pages/nope.artifact.json").0.contains("404"));
+        // public/ is served as it is, the project's CSS at /styles.css, and nothing outside public/
+        assert!(get(port, "/logo.png").0.contains("200") && get(port, "/styles.css").1.contains(".panel"));
+        assert!(get(port, "/../agui.json").0.contains("404") && get(port, "/.hidden").0.contains("404") && get(port, "/%2e%2e/agui.json").0.contains("404"));
         assert!(get(port, "/agui/kit/agui-kit.js").0.contains("200") && get(port, "/fonts/allo-variable-friendly.woff2").0.contains("200"));
         assert!(get(port, "/agui/pkg-esm/agui_runtime_bg.wasm").0.contains("200"));
         assert!(get(port, "/agui.json").0.contains("404") && get(port, "/../ui.json").0.contains("404"));
@@ -340,7 +402,7 @@ fn dev_serves_the_page_and_rebuilds_on_save() {
         assert_eq!(v0["ok"], true);
         // a broken save: a new version that is not ok, with the compiler's message; the last good artifact is still served
         std::thread::sleep(std::time::Duration::from_millis(1100));
-        std::fs::write(d.join("pages/index.json"), BAD).unwrap();
+        std::fs::write(d.join("src/pages/index.json"), BAD).unwrap();
         let mut v1 = v0.clone();
         for _ in 0..40 {
             std::thread::sleep(std::time::Duration::from_millis(150));
@@ -376,16 +438,16 @@ fn mcp_in_a_project_lists_the_tools_and_checks_with_the_project_registry() {
         let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join(f)).unwrap()).unwrap();
         assert_eq!(v["mcpServers"]["agui"]["args"][0], "mcp", "{f}");
     }
-    let bad = std::fs::read_to_string(d.join("pages/index.json")).unwrap().replace(r#""name": "Button""#, r#""name": "Buton""#);
+    let bad = std::fs::read_to_string(d.join("src/pages/index.json")).unwrap().replace(r#""name": "Button""#, r#""name": "Buton""#);
     let msgs = [
         serde_json::json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}}),
         serde_json::json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
         serde_json::json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
-        serde_json::json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "agui_check", "arguments": {"file": "pages/index.json"}}}),
+        serde_json::json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "agui_check", "arguments": {"file": "src/pages/index.json"}}}),
         serde_json::json!({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "agui_check", "arguments": {"document": bad}}}),
         serde_json::json!({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "agui_component", "arguments": {"name": "Buton"}}}),
         serde_json::json!({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "agui_components", "arguments": {"index": true}}}),
-        serde_json::json!({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "agui_check", "arguments": {"file": "pages/about.json"}}}),
+        serde_json::json!({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "agui_check", "arguments": {"file": "src/pages/about.json"}}}),
         serde_json::json!({"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"name": "agui_check", "arguments": {"document": bad.replace("\"Buton\"", "\"Button\"").replace("\"op\": \"inc\" }]", "\"op\": \"inc\" }, { \"action\": \"nav.go\", \"to\": \"/abot\" }]")}}}),
     ];
     let input: String = msgs.iter().map(|m| format!("{m}\n")).collect();

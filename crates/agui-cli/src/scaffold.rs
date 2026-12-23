@@ -12,101 +12,57 @@ use std::time::{Duration, SystemTime};
 // The design system a new project starts with: solidUI's registry (pinned in vendor/solidui), drawn by the real solidUI components.
 const MANIFEST: &str = include_str!("../../../vendor/solidui/manifest.json");
 
-// The starter site: a layout (top bar and footer around every page) and two pages, so an agent sees from the first prompt
-// how pages, links and the layout work. Keep the Button at /root/children/0/children/3 in index.json: the getting-started
-// guide changes it to "Buton" to show an error.
-const PAGE_LAYOUT: &str = r#"{
-  "specVersion": "1",
-  "meta": { "registry": "registry/manifest.json" },
-  "components": {
-    "Layout": {
-      "template": {
-        "kind": "component", "name": "Column", "props": { "gap": "lg" },
-        "children": [
-          { "kind": "component", "name": "Navbar",
-            "props": { "brand": "My AGUI app", "links": [{ "label": "Home", "href": "/" }, { "label": "About", "href": "/about" }] } },
-          { "kind": "slot" },
-          { "kind": "component", "name": "Box", "props": { "padding": "xl", "textAlign": "center" },
-            "children": [{ "kind": "component", "name": "Text", "props": { "text": "Made with AGUI. Every page is a file in pages/, and this frame is pages/layout.json." } }] }
-        ]
-      }
-    }
-  },
-  "root": {
-    "kind": "component", "name": "Layout",
-    "children": [{ "kind": "component", "name": "Text", "props": { "text": "Each page shows here, between the top bar and the footer." } }]
-  }
-}
-"#;
-
-const PAGE_INDEX: &str = r#"{
-  "specVersion": "1",
-  "meta": { "registry": "registry/manifest.json" },
-  "state": {
-    "count": { "type": "number", "initial": 0 }
-  },
-  "root": {
-    "kind": "component", "name": "Layout",
-    "children": [
-      { "kind": "component", "name": "Box", "props": { "direction": "column", "align": "center", "textAlign": "center", "gap": "md", "padding": "xl" },
-        "children": [
-          { "kind": "component", "name": "Image", "props": { "src": "/agui/logo.png", "alt": "AGUI logo" } },
-          { "kind": "component", "name": "Heading", "props": { "text": "Hello AGUI", "level": 1 } },
-          { "kind": "component", "name": "Text",
-            "props": { "text": "This page is pages/index.json, checked by the AGUI compiler and drawn with solidUI. Change it and save: the page updates by itself." } },
-          { "kind": "component", "name": "Button", "props": { "label": "Click me" },
-            "on": { "press": [{ "action": "state.update", "target": "count", "op": "inc" }] } },
-          { "kind": "component", "name": "Text", "props": { "text": { "fn": "concat", "args": ["Clicks: ", { "bind": "state.count" }] } } }
-        ] }
-    ]
-  }
-}
-"#;
-
-const PAGE_ABOUT: &str = r#"{
-  "specVersion": "1",
-  "meta": { "registry": "registry/manifest.json" },
-  "root": {
-    "kind": "component", "name": "Layout",
-    "children": [
-      { "kind": "component", "name": "Box", "props": { "direction": "column", "align": "start", "gap": "md", "padding": "xl", "maxWidth": "lg" },
-        "children": [
-          { "kind": "component", "name": "Heading", "props": { "text": "About", "level": 1 } },
-          { "kind": "component", "name": "Text",
-            "props": { "text": "This page is pages/about.json, so its address is /about. Add pages/pricing.json and /pricing exists; pages/docs/start.json is /docs/start." } },
-          { "kind": "component", "name": "Button", "props": { "label": "Back home", "variant": "secondary" },
-            "on": { "press": [{ "action": "nav.go", "to": "/" }] } }
-        ] }
-    ]
-  }
-}
-"#;
-
-const CONFIG: &str = r#"{
-  "registry": "registry/manifest.json",
-  "out": "dist",
-  "allowHosts": []
-}
-"#;
+// The starter site, from crates/agui-cli/starter (real files, so they are easy to read and change): src/pages/ (a layout with a
+// top bar and a footer, and four pages that show state, API calls and styles), src/components/, src/state/ and src/api/ (what
+// the pages share), src/styles.css (the project's own CSS) and public/ (served as it is). Keep the Button at /root/children/0/children/3 in index.json: the getting-started guide changes it
+// to "Buton" to show an error.
+const STARTER: [(&str, &str); 10] = [
+    ("agui.json", include_str!("../starter/agui.json")),
+    ("src/styles.css", include_str!("../starter/src/styles.css")),
+    ("src/components/page-header.json", include_str!("../starter/src/components/page-header.json")),
+    ("src/state/todos.json", include_str!("../starter/src/state/todos.json")),
+    ("src/api/users.json", include_str!("../starter/src/api/users.json")),
+    ("src/pages/layout.json", include_str!("../starter/src/pages/layout.json")),
+    ("src/pages/index.json", include_str!("../starter/src/pages/index.json")),
+    ("src/pages/todos.json", include_str!("../starter/src/pages/todos.json")),
+    ("src/pages/users.json", include_str!("../starter/src/pages/users.json")),
+    ("src/pages/about.json", include_str!("../starter/src/pages/about.json")),
+];
+const LOGO: &[u8] = include_bytes!("../../../docs/assets/agui-logo.png");
 
 const README: &str = "# My AGUI project\n\n\
-A site written in AGUI. Every file in `pages/` is a page, and its place in the folder is its address:\n\n\
+A site written in AGUI: JSON that the AGUI compiler checks and solidUI draws.\n\n\
 ```\n\
-pages/layout.json        the frame around every page (top bar, footer): a component named Layout\n\
-pages/index.json         /\n\
-pages/about.json         /about\n\
-pages/docs/start.json    /docs/start   (a folder is a part of the address)\n\
+agui.json                  settings: the registry, the folders, the servers the pages may call (allowHosts)\n\
+registry/manifest.json     the components the pages may use (solidUI's design system)\n\
+public/                    files served as they are: public/logo.png is /logo.png\n\
+src/\n\
+  components/page-header.json   components every page may use (PageHeader)\n\
+  state/todos.json         global state: kept while the person moves between pages\n\
+  api/users.json           the users server: GET the list, POST a new user\n\
+  styles.css               your CSS, on every page; its classes may be used in the pages\n\
+  pages/\n\
+    layout.json            the frame around every page: top bar and footer (a component named Layout)\n\
+    index.json             /        a counter, the number of todos, and cards styled from styles.css\n\
+    todos.json             /todos   state: the todo list, add, tick, remove\n\
+    users.json             /users   API calls: the users from src/api/users.json, a form to add one\n\
+    about.json             /about\n\
 ```\n\n\
-`registry/manifest.json` lists the components the pages may use: solidUI's design system (86 components, drawn by the real solidUI components). Swap in another manifest or an https link in `agui.json`.\n\n\
+Every file in `src/pages/` is a page and its path is its address (`src/pages/docs/start.json` is `/docs/start`). Link pages with `href: \"/about\"` or the action `nav.go`.\n\n\
 ```sh\n\
 agui dev       # a local server: open http://localhost:4400, the page updates every time a file is saved\n\
 agui test      # every page must compile with no errors and no warnings and run, every link must reach a page (exit code 1 if not)\n\
-agui build     # dist/: an index.html per page, the pages and the runtime, ready for any static host\n\
-agui check pages/about.json   # check one page: errors come back with a path and a fix\n\
+agui build     # dist/: an index.html per page, public/, styles.css, the pages and the runtime, ready for any static host\n\
+agui check src/pages/users.json   # check one page: errors come back with a path and a fix\n\
 ```\n\n\
+## Components, state, API calls and styles\n\n\
+- **Components**: a file in `src/components/` defines components under `components` (props and a template). Every page may use them by name, like `PageHeader`. Change one there and every page changes.\n\
+- **State**: a page declares its own `state` (numbers, text, lists) and changes it with actions (`state.set`, `list.append`, ...); it starts again when the page opens. A state in `src/state/` is global: any page may use it without declaring it, and its value stays while the person moves between pages. See `src/state/todos.json`, used by `/todos` and `/`.\n\
+- **API calls**: a file in `src/api/` holds a server's `resources` (GET into state, with loading and error states), `mutations` (POST, PUT, PATCH, DELETE when a button says so) and the state they fill. A page that uses one of them gets the whole file; the page itself only shows it. See `src/api/users.json` and `src/pages/users.json`. Every server must be in `allowHosts` in `agui.json`.\n\
+- **Styles**: solidUI's components have their own look; Box props set space, color and size. For more, put CSS in `src/styles.css` and use its classes on an element: `{ \"kind\": \"element\", \"tag\": \"div\", \"props\": { \"class\": \"panel\" } }`. About 430 Tailwind classes (`flex`, `gap-4`, `p-6`, `rounded-xl`, ...) come with solidUI. For all of Tailwind, see the top of `src/styles.css`.\n\n\
 `agui dev --port 8080` picks the port; `agui dev --host 0.0.0.0` opens it to other devices on your network.\n\n\
 ## With an AI agent\n\n\
-The AGUI skill is already here, in `.claude/skills/agui/`: Claude Code finds it by itself. `AGENTS.md` tells Codex, Cursor, Copilot and other agents how pages, links and the layout work, to read the skill and to check every change; `CLAUDE.md` and `GEMINI.md` bring the same notes to Claude Code and Gemini CLI, `.claude/settings.json` lets Claude Code run `agui check`, `agui test` and `agui build` without asking, and `.mcp.json`, `.cursor/mcp.json` and `.gemini/settings.json` start the AGUI MCP server (`agui mcp`). Open this folder in your agent and ask, for example, *\"Add a pricing page and link it from the top bar\"*.\n";
+The AGUI skill is already here, in `.claude/skills/agui/`: Claude Code finds it by itself. `AGENTS.md` tells Codex, Cursor, Copilot and other agents how this project is laid out, to read the skill and to check every change; `CLAUDE.md` and `GEMINI.md` bring the same notes to Claude Code and Gemini CLI, `.claude/settings.json` lets Claude Code run `agui check`, `agui test` and `agui build` without asking, and `.mcp.json`, `.cursor/mcp.json` and `.gemini/settings.json` start the AGUI MCP server (`agui mcp`). Open this folder in your agent and ask, for example, *\"Add a pricing page and link it from the top bar\"*.\n";
 
 // The AGUI skill, so the AI agent working in the project knows the language from the first prompt. Taken from skills/agui
 // in this repository when agui is built, so it always matches this version of the compiler. Claude Code finds it in
@@ -121,23 +77,41 @@ const AGENTS: &str = "# AGUI project: notes for AI agents
 
 This site is written in AGUI: a JSON UI language that a compiler checks. It is not HTML, JSX or JavaScript.
 
+## Where things are
+
+- `src/pages/` the pages. `src/pages/layout.json` is the frame around every page (not a page).
+- `src/components/` components every page may use (each file: `{ \"components\": { \"Name\": { \"props\": ..., \"template\": ... } } }`).
+- `src/state/` global state (each file: `{ \"state\": { ... } }`): any page may use it, and its value is kept between pages.
+- `src/api/` one file per server: `state`, `resources` and `mutations`. A page that uses any of them gets the whole file.
+- `src/styles.css` the project's CSS, loaded on every page after the components' CSS.
+- `public/` files served as they are: `public/logo.png` is `/logo.png` (use it as an image `src`).
+- `agui.json` the registry, the folders, and `allowHosts` (the servers pages may call).
+- `registry/manifest.json` the components and props you may use.
+
 ## Pages, links and the layout
 
-- Every file in `pages/` is a page, and its path is its address: `pages/index.json` is `/`, `pages/about.json` is `/about`, `pages/docs/index.json` is `/docs`, `pages/docs/start.json` is `/docs/start`. File and folder names: lower-case letters, digits and `-`.
-- A new page = a new file in `pages/`. Then link to it from the top bar in `pages/layout.json` (the Navbar's `links`) if it belongs there.
-- `pages/layout.json` is the frame around every page. It defines a component named `Layout` under `components`, with `{\"kind\": \"slot\"}` where the page goes. Its `components` and `state` are added to every page, so a page wraps its content in it: `\"root\": { \"kind\": \"component\", \"name\": \"Layout\", \"children\": [ ...the page... ] }`. Change the top bar or the footer once, in the layout, never copy it into pages.
+- Every file in `src/pages/` is a page, and its path is its address: `src/pages/index.json` is `/`, `src/pages/about.json` is `/about`, `src/pages/docs/index.json` is `/docs`, `src/pages/docs/start.json` is `/docs/start`. File and folder names: lower-case letters, digits and `-`.
+- A new page = a new file in `src/pages/`. Then link to it from the top bar in `src/pages/layout.json` (the Navbar's `links`, and the Footer's `columns`) if it belongs there.
+- `src/pages/layout.json` defines a component named `Layout` under `components`, with `{\"kind\": \"slot\"}` where the page goes (inside a Box with `grow`, so the footer stays at the bottom). Its `components` and `state` are added to every page, so a page wraps its content in it: `\"root\": { \"kind\": \"component\", \"name\": \"Layout\", \"children\": [ ...the page... ] }`. Change the top bar or the footer once, in the layout, never copy it into pages.
 - Link to a page with its address: `href: \"/about\"` where a component takes it (Navbar `links`, Footer `columns`, Breadcrumb `items`, and props like `actionHref`, `primaryHref`, `buttonHref`, `ctaHref`), or, from a Button or anything with an event, the action `{ \"action\": \"nav.go\", \"to\": \"/about\" }`. `/about#team` opens a part of a page. Pages change without a reload. A link to an address that has no page is an error (UI4010) that names the pages that exist.
-- Each page has its own `state`; a value the top bar needs (a menu open or closed) goes in the layout's `state`. To show which page is open, give `Layout` a prop (like `active`) and set it in each page.
-- Every page fills the whole window. For a narrow centered block, put a `Box` with `maxWidth` and `align` inside the page.
+- Every page fills the whole window. For a narrow centered block, put a `Box` with `maxWidth`, `marginX: \"auto\"` and `width: \"full\"` inside the page.
+
+## Components, state, API calls and styles (each has a working example in the starter)
+
+- Components: `src/components/page-header.json`. A component two pages need goes in `src/components/`, not copied into each page. Use it by name: `{ \"kind\": \"component\", \"name\": \"PageHeader\", \"props\": { \"title\": \"Pricing\" } }`. A component only one page needs may stay in that page's own `components`.
+- State: `src/state/todos.json` (global) and `src/pages/todos.json`. A page's own `state` starts again when the page opens. A state that several pages share, or that must survive moving between pages (a cart, the signed-in user, a list), goes in `src/state/`; pages use it (`state.todos`, actions with `target: \"todos\"`) without declaring it. Actions: `state.set`, `state.update`, `list.append`, `list.set`, `list.remove`, `list.clear`.
+- API calls: `src/api/users.json` and `src/pages/users.json`. Put each server in its own file in `src/api/`: `resources` GET into state (`into`, `path`, `loading`, `error`, `resource.refetch`); `mutations` POST, PUT, PATCH or DELETE from a button (`mutation.run`), with `body`, `then`; and the `state` they fill. The page only shows that state and runs `mutation.run` / `resource.refetch`. Only `https://` addresses, and the host must be in `allowHosts` in `agui.json` (add it there when you call a new server).
+- What a page defines itself wins over a shared file with the same name. A mistake in a shared file is reported on the page that uses it, with `(in src/api/users.json)`.
+- Styles: first the components' own props and Box props (padding, background, radius, ...). For anything more, write CSS in `src/styles.css` and use its classes with an element: `{ \"kind\": \"element\", \"tag\": \"div\", \"props\": { \"class\": \"panel\" }, \"children\": [...] }`. A class must be defined in `src/styles.css` or listed by the registry (solidUI lists about 430 Tailwind classes); any other class is error UI2016. Do not invent classes: add them to `src/styles.css` first.
 
 ## How to work
 
 1. Before you write or change a page, read the AGUI guide: `.claude/skills/agui/SKILL.md` (layout: `LAYOUT.md`; pictures and designs: `IMAGES.md`, in the same folder).
 2. Use only the components in `registry/manifest.json` (the registry named in `agui.json`), with the props it lists.
-3. After every change run `agui check pages/<page>.json` and fix every error with its hint (`did you mean`, `allowed`). The path in the error (like `/root/children/0/children/3/name`) says where the mistake is. The layout is added for the check by itself.
+3. After every change run `agui check src/pages/<page>.json` and fix every error with its hint (`did you mean`, `allowed`). The path in the error (like `/root/children/0/children/3/name`) says where the mistake is. The layout and the classes in `src/styles.css` are taken into account by themselves.
 4. When the user is happy, `agui test` must pass: every page compiles with no errors and no warnings and runs, and every link reaches a page.
 
-If your tools include the AGUI MCP server (`agui mcp`, set up in `.mcp.json`, `.cursor/mcp.json` and `.gemini/settings.json`), you can also use `agui_components` (the design system), `agui_component` (one component in full) and `agui_check` (give it `file: \"pages/about.json\"`).
+If your tools include the AGUI MCP server (`agui mcp`, set up in `.mcp.json`, `.cursor/mcp.json` and `.gemini/settings.json`), you can also use `agui_components` (the design system), `agui_component` (one component in full) and `agui_check` (give it `file: \"src/pages/about.json\"`).
 
 `agui dev` shows the site at http://localhost:4400 and updates it on every save. `agui build` writes the site to `dist/`.
 ";
@@ -169,21 +143,33 @@ const MCP_JSON: &str = r#"{
 pub fn init(args: &[String]) -> Result<ExitCode, String> {
     let dir = args.first().filter(|a| !a.starts_with('-')).ok_or("usage: agui init <folder>")?;
     let root = Path::new(dir);
-    if root.join("agui.json").exists() || root.join("ui.json").exists() || root.join("pages").exists() {
-        return Err(format!("{dir} already has an agui.json, ui.json or pages/: nothing was changed"));
+    if ["agui.json", "ui.json", "pages", "src/pages"].iter().any(|f| root.join(f).exists()) {
+        return Err(format!("{dir} already has an agui.json, ui.json, pages/ or src/pages/: nothing was changed"));
     }
     std::fs::create_dir_all(root.join("registry")).map_err(|e| format!("cannot create {dir}: {e}"))?;
-    for sub in ["pages", ".claude/skills/agui", ".cursor", ".gemini"] {
+    for sub in ["src/pages", "src/components", "src/state", "src/api", "public", ".claude/skills/agui", ".cursor", ".gemini"] {
         std::fs::create_dir_all(root.join(sub)).map_err(|e| format!("cannot create {dir}/{sub}: {e}"))?;
     }
-    let files = [("pages/layout.json", PAGE_LAYOUT), ("pages/index.json", PAGE_INDEX), ("pages/about.json", PAGE_ABOUT), ("agui.json", CONFIG), ("README.md", README), ("registry/manifest.json", MANIFEST), ("AGENTS.md", AGENTS),
+    std::fs::write(root.join("public/logo.png"), LOGO).map_err(|e| format!("cannot write public/logo.png: {e}"))?;
+    let files = [("README.md", README), ("registry/manifest.json", MANIFEST), ("AGENTS.md", AGENTS),
         ("CLAUDE.md", CLAUDE_MD), ("GEMINI.md", GEMINI_MD), (".claude/settings.json", CLAUDE_SETTINGS),
         (".mcp.json", MCP_JSON), (".cursor/mcp.json", MCP_JSON), (".gemini/settings.json", MCP_JSON)];
-    for (name, text) in files.into_iter().chain(SKILL) {
+    for (name, text) in STARTER.into_iter().chain(files).chain(SKILL) {
         std::fs::write(root.join(name), text).map_err(|e| format!("cannot write {name}: {e}"))?;
     }
     crate::banner::print();
-    eprintln!("  {} {dir}/ with pages/ (layout.json, index.json at /, about.json at /about), agui.json, registry/manifest.json and README.md", crate::banner::purple("Created"));
+    eprintln!("  {} {dir}/", crate::banner::purple("Created"));
+    for line in [
+        "src/pages/        layout.json (top bar, footer), index.json /, todos.json /todos (state), users.json /users (API calls), about.json /about",
+        "src/components/   shared components (PageHeader), on every page",
+        "src/state/        global state (todos), kept while moving between pages",
+        "src/api/          servers: GET (resources) and POST (mutations) for users",
+        "src/styles.css    your CSS and classes (Tailwind too)",
+        "public/           files served as they are (logo.png is /logo.png)",
+        "agui.json, registry/manifest.json (solidUI), README.md",
+    ] {
+        eprintln!("    {line}");
+    }
     eprintln!("  {} the AGUI skill, AGENTS.md and the AGUI MCP server for Claude Code, Cursor and Gemini CLI: AI agents know AGUI from the first prompt\n", crate::banner::purple("Added  "));
     eprintln!("  Next:\n    cd {dir}\n    agui dev      {}\n", crate::banner::dim("then open the address it prints"));
     Ok(ExitCode::SUCCESS)
@@ -249,8 +235,11 @@ fn compile_project(p: &Project) -> Result<(CompileResult, String), String> {
 }
 
 fn compile_src(p: &Project, src: &str) -> Result<(CompileResult, String), String> {
-    let loaded = crate::source::load(&p.registry, false)?;
+    let mut loaded = crate::source::load(&p.registry, false)?;
     let label = format!("{}@{}", loaded.manifest.id, loaded.manifest.version);
+    if p.pages {
+        crate::pages::add_style_classes(Path::new("."), &mut loaded.manifest);
+    }
     let mut args: Vec<String> = vec![];
     for h in &p.hosts {
         args.push("--allow-host".into());
@@ -278,23 +267,38 @@ fn compile_site(p: &Project) -> Result<(Vec<Compiled>, String, Vec<crate::pages:
     let routes: Vec<String> = pages.iter().map(|pg| pg.route.clone()).collect();
     let mut out = vec![];
     let mut label = String::new();
-    let layout = Path::new(crate::pages::DIR).join(crate::pages::LAYOUT);
+    let pdir = crate::pages::dir_name(here);
+    let layout = crate::pages::dir(here).join(crate::pages::LAYOUT);
     if layout.is_file() {
         let src = std::fs::read_to_string(&layout).map_err(|e| format!("cannot read {}: {e}", layout.display()))?;
-        let (mut result, l) = compile_src(p, &src)?;
-        result.diagnostics.extend(crate::pages::check_links(&src, &routes));
+        let merged = crate::pages::with_shared(here, &src);
+        let (mut result, l) = compile_src(p, &merged.text)?;
+        merged.explain(&mut result.diagnostics);
+        result.diagnostics.extend(crate::pages::check_links(&src, &routes, &pdir));
         label = l;
-        out.push(Compiled { label: layout.display().to_string(), page: None, result });
+        out.push(Compiled { label: layout.strip_prefix(".").unwrap_or(&layout).display().to_string(), page: None, result });
     }
     for pg in &pages {
         let src = std::fs::read_to_string(&pg.file).map_err(|e| format!("cannot read {}: {e}", pg.file.display()))?;
-        let (mut result, l) = compile_src(p, &crate::pages::with_layout(here, &src))?;
-        result.diagnostics.extend(crate::pages::check_links(&src, &routes));
+        let merged = crate::pages::with_shared(here, &src);
+        let (mut result, l) = compile_src(p, &merged.text)?;
+        merged.explain(&mut result.diagnostics);
+        result.diagnostics.extend(crate::pages::check_links(&src, &routes, &pdir));
         if result.diagnostics.iter().any(|d| d.is_error()) {
             result.artifact = None;
         }
         label = l;
         out.push(Compiled { label: format!("{} ({})", pg.file.strip_prefix(".").unwrap_or(&pg.file).display(), pg.route), page: Some(pg.clone()), result });
+    }
+    // links in the shared folders (a component's template, an API's nav.go) must reach a page too; checked once per file
+    for key in ["components", "api", "state"] {
+        for f in crate::pages::json_files(&crate::pages::shared_dir(here, key)) {
+            let src = std::fs::read_to_string(&f).unwrap_or_default();
+            let diagnostics = crate::pages::check_links(&src, &routes, &pdir);
+            if !diagnostics.is_empty() {
+                out.push(Compiled { label: f.strip_prefix(".").unwrap_or(&f).display().to_string(), page: None, result: CompileResult { diagnostics, artifact: None } });
+            }
+        }
     }
     Ok((out, label, pages))
 }
@@ -373,9 +377,9 @@ fn dev_build_site(p: &Project) -> (bool, String, Vec<(String, String)>, Option<S
         }
     }
     if ok {
-        eprintln!("ok: {} page(s) -> {}/{}/ ({})", pages.len(), p.out_dir().display(), crate::pages::DIR, pages.iter().map(|pg| pg.route.as_str()).collect::<Vec<_>>().join(", "));
+        eprintln!("ok: {} page(s) -> {}/{}/ ({})", pages.len(), p.out_dir().display(), "pages", pages.iter().map(|pg| pg.route.as_str()).collect::<Vec<_>>().join(", "));
     }
-    (ok, text, arts, Some(crate::pages::routes_json(&pages)))
+    (ok, text, arts, Some(crate::pages::routes_json(&pages, &crate::pages::shared_state_names(Path::new(".")))))
 }
 
 /// The files `agui dev` watches in a site: everything in pages/ (a new page shows at once) and a local registry file.
@@ -392,7 +396,14 @@ fn site_files(p: &Project) -> Vec<String> {
         }
     }
     let mut v = vec![];
-    walk(Path::new(crate::pages::DIR), &mut v);
+    walk(&crate::pages::dir(Path::new(".")), &mut v);
+    for key in ["components", "api", "state"] {
+        walk(&crate::pages::shared_dir(Path::new("."), key), &mut v);
+    }
+    let styles = crate::pages::styles_file(Path::new("."));
+    if styles.is_file() {
+        v.push(styles.display().to_string());
+    }
     if !crate::source::is_url(&p.registry) && Path::new(&p.registry).is_file() {
         v.push(p.registry.clone());
     }
@@ -467,7 +478,9 @@ pub fn dev(args: &[String]) -> Result<ExitCode, String> {
     };
     let mut watched = files();
     if p.pages {
-        eprintln!("\n  watching pages/ and {}: the page updates on every save (Ctrl-C to stop)\n", p.registry);
+        let pd = crate::pages::dir_name(Path::new("."));
+        let what = if pd.starts_with("src/") { "src/".to_string() } else { format!("{pd}/") };
+        eprintln!("\n  watching {what} and {}: the page updates on every save (Ctrl-C to stop)\n", p.registry);
     } else {
         eprintln!("\n  watching {}: the page updates on every save (Ctrl-C to stop)\n", watched.join(", "));
     }
@@ -539,7 +552,7 @@ fn build_pages(p: &Project) -> Result<ExitCode, String> {
     }
     let dir = p.out_dir();
     let routes: Vec<String> = pages.iter().map(|pg| pg.route.clone()).collect();
-    let bytes = web::write_site_pages(&dir, &routes, &crate::pages::routes_json(&pages), &arts)?;
+    let bytes = web::write_site_pages(&dir, &routes, &crate::pages::routes_json(&pages, &crate::pages::shared_state_names(Path::new("."))), &arts)?;
     eprintln!(
         "ok: built {d}/ ({n} page(s): {list}; {kb} KB): an index.html per page, routes.json, pages/ and agui/ (the runtime).\n    Host the folder on any static server, for example: npx serve {d}",
         d = dir.display(),

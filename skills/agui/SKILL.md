@@ -183,24 +183,31 @@ When the same piece repeats with different values (inbox rows, cards, list items
 
 In the template `{"bind":"props.x"}` reads a prop, `{"kind":"slot"}` is where the children of one use go, and `{"action":"emit","event":"e"}` runs the actions the use gave to `e`. Props are declared with `type` (and optional `default`). Rule: when three or more pieces have the same structure (rows, cards, list items, table-like lines) and the data is written out in the document, you MUST define the piece once under `components` and use it per item; never write the same Box tree out three times. (Data that comes from a state array uses `each` instead.) Prefer this to copying the same Box five times: the document stays short and one edit changes every row.
 
-## A site with many pages (a `pages/` folder)
+## A site with many pages (a `src/pages/` folder)
 
-Only in a project that has a `pages/` folder (what `agui init` makes). Each file is one page and its path is its address:
+Only in a project that has a `src/pages/` folder (what `agui init` makes; older projects have `pages/` at the top, the same rules apply). Each file is one page and its path is its address:
 
 ```
-pages/layout.json        the frame around every page: defines the component Layout
-pages/index.json         /
-pages/about.json         /about
-pages/docs/index.json    /docs
-pages/docs/start.json    /docs/start
+src/pages/layout.json        the frame around every page: defines the component Layout
+src/pages/index.json         /
+src/pages/about.json         /about
+src/pages/docs/index.json    /docs
+src/pages/docs/start.json    /docs/start
+src/components/*.json        components every page may use: { "components": { "Name": {...} } }
+src/state/*.json             global state: { "state": { ... } }, kept while moving between pages
+src/api/*.json               one file per server: { "state": ..., "resources": ..., "mutations": ... }
+src/styles.css               the project's CSS: its classes may be used in `class`
+public/                      files served as they are: public/logo.png is /logo.png
 ```
 
 - A new page is a new file. Names: lower-case letters, digits and `-` (`about-us.json`, never `About Us.json`).
-- `pages/layout.json` defines `Layout` under `components`: the top bar, `{"kind":"slot"}` where the page goes, the footer. Its `components` and `state` are added to every page, so a page does not define them again; it wraps its content: `"root": { "kind": "component", "name": "Layout", "children": [ ...this page... ] }`. The top bar and footer live only in the layout.
+- `src/pages/layout.json` defines `Layout` under `components`: the top bar, `{"kind":"slot"}` where the page goes, the footer. Its `components` and `state` are added to every page, so a page does not define them again; it wraps its content: `"root": { "kind": "component", "name": "Layout", "children": [ ...this page... ] }`. The top bar and footer live only in the layout.
+- Shared files are added to a page by themselves, so the page does not declare what they define: every component in `src/components/`; a state in `src/state/` when the page uses it; a whole file of `src/api/` when the page uses one of its states, resources or mutations. What the page defines itself wins. A piece two pages need goes in a shared file, never copied into both. Server calls go in `src/api/`, and the page only shows the state and runs `mutation.run` / `resource.refetch`. A page's own `state` starts again when it opens; a state that must survive moving between pages (a cart, a list, the signed-in user) goes in `src/state/`.
 - Links to pages are plain addresses: `"href": "/about"` where a component takes one (Navbar `links`, Footer `columns`, `primaryHref`...), or from a Button `{ "action": "nav.go", "to": "/about" }`. The page changes without a reload. A link to an address with no page is error UI4010, with `didYouMean` and the pages that exist in `allowed`.
-- When you add a page that belongs in the menu, add it to the Navbar `links` in `pages/layout.json` too.
+- When you add a page that belongs in the menu, add it to the Navbar `links` in `src/pages/layout.json` too.
 - Each page fills the whole window. For a narrow, centered block use a `Box` with `maxWidth` and `align` inside the page.
-- Check one page with `agui check pages/about.json` (the layout and the routes are taken into account); `agui test` checks every page and every link.
+- A class in `class` must come from `src/styles.css` or the registry's list (UI2016 otherwise); add a new class to `src/styles.css` before using it. A picture in `public/` is used by its address (`"src": "/logo.png"`).
+- Check one page with `agui check src/pages/about.json` (the layout, the shared files, the classes and the routes are taken into account; a mistake in a shared file ends with `(in src/api/users.json)`); `agui test` checks every page and every link.
 
 ## Landing pages
 

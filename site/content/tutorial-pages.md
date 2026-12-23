@@ -1,18 +1,20 @@
 ---
 title: Pages, routes and the layout
-description: A site with many pages. Every file in pages/ is a page at its own address, pages/layout.json is the frame around them, and links move between pages without a reload.
+description: A site with many pages. Every file in src/pages/ is a page at its own address, src/pages/layout.json is the frame around them, src/components, src/state and src/api hold what pages share, and links move between pages without a reload.
 group: Tutorials
 order: 10.5
 ---
 
 # Pages, routes and the layout
 
-A project made with `agui init` is a **site**: a `pages/` folder where every file is one page. Where a file sits in the folder is the page's address, like in Next.js. One file, `pages/layout.json`, is not a page: it is the frame (top bar, footer) around every page.
+A project made with `agui init` is a **site**. Everything you write is in `src/`: a `src/pages/` folder where every file is one page, and three folders for what pages share (components, global state, API calls). Where a page file sits in the folder is the page's address, like in Next.js. One file, `src/pages/layout.json`, is not a page: it is the frame (top bar, footer) around every page.
 
 ## What you will learn
 
-- How a file's place in `pages/` becomes its address (its **route**)
-- How to share a top bar and a footer between pages with `pages/layout.json`
+- How a file's place in `src/pages/` becomes its address (its **route**)
+- How to share a top bar and a footer between pages with `src/pages/layout.json`
+- How to share components, state and API calls with `src/components/`, `src/state/` and `src/api/`
+- How to style pages with `src/styles.css` (and Tailwind), and serve files from `public/`
 - How to link pages: `href` and `nav.go`
 - How `agui check`, `agui test`, `agui dev` and `agui build` work with pages
 
@@ -20,50 +22,63 @@ A project made with `agui init` is a **site**: a `pages/` folder where every fil
 
 ```
 my-app/
-├── agui.json                 settings (registry, output folder)
-├── registry/manifest.json    the components the pages may use
-└── pages/
-    ├── layout.json           the frame around every page (not a page)
-    ├── index.json            /
-    ├── about.json            /about
-    ├── pricing.json          /pricing
-    └── docs/
-        ├── index.json        /docs
-        └── start.json        /docs/start
+├── agui.json                    settings: registry, folders, output, allowHosts
+├── registry/manifest.json       the components the pages may use
+├── public/
+│   └── logo.png                 served as it is, at /logo.png
+└── src/
+    ├── styles.css               your CSS, on every page
+    ├── components/
+    │   └── page-header.json     components every page may use
+    ├── state/
+    │   └── todos.json           global state, kept between pages
+    ├── api/
+    │   └── users.json           one file per server: GET and POST
+    └── pages/
+        ├── layout.json          the frame around every page (not a page)
+        ├── index.json           /
+        ├── todos.json           /todos
+        ├── users.json           /users
+        ├── about.json           /about
+        └── docs/
+            ├── index.json       /docs
+            └── start.json       /docs/start
 ```
 
 | File | Route |
 |---|---|
-| `pages/index.json` | `/` |
-| `pages/about.json` | `/about` |
-| `pages/docs/index.json` | `/docs` |
-| `pages/docs/start.json` | `/docs/start` |
+| `src/pages/index.json` | `/` |
+| `src/pages/about.json` | `/about` |
+| `src/pages/docs/index.json` | `/docs` |
+| `src/pages/docs/start.json` | `/docs/start` |
 
 The rules:
 
-- **A new page is a new file.** Save `pages/pricing.json` and `/pricing` exists. `agui dev` picks it up at once.
-- **A folder is a part of the address.** `pages/docs/start.json` is `/docs/start`.
-- **`index.json` is the folder's own page.** `pages/index.json` is `/`, `pages/docs/index.json` is `/docs`.
+- **A new page is a new file.** Save `src/pages/pricing.json` and `/pricing` exists. `agui dev` picks it up at once.
+- **A folder is a part of the address.** `src/pages/docs/start.json` is `/docs/start`.
+- **`index.json` is the folder's own page.** `src/pages/index.json` is `/`, `src/pages/docs/index.json` is `/docs`.
 - **Names are lower-case letters, digits and `-`**, because they are part of the address: `about-us.json` works, `About Us.json` is refused with the reason.
+
+Each folder can be moved in `agui.json`: `"pages"`, `"components"`, `"state"`, `"api"`, `"styles"` and `"public"`. A project made before `src/` (with `pages/` at the top) works as it did.
 
 ## The layout: one top bar for every page
 
-`pages/layout.json` defines a component named `Layout` under `components`. Its template is the frame: the top bar, then `{"kind": "slot"}` where the page goes, then the footer. This is the one `agui init` writes:
+`src/pages/layout.json` defines a component named `Layout` under `components`. Its template is the frame: the top bar, then `{"kind": "slot"}` where the page goes, then the footer. This is the one `agui init` writes, shortened:
 
 ```json
 {
   "specVersion": "1",
-  "meta": { "registry": "registry/manifest.json" },
   "components": {
     "Layout": {
       "template": {
-        "kind": "component", "name": "Column", "props": { "gap": "lg" },
+        "kind": "component", "name": "Box", "props": { "direction": "column" },
         "children": [
           { "kind": "component", "name": "Navbar",
-            "props": { "brand": "My AGUI app", "links": [{ "label": "Home", "href": "/" }, { "label": "About", "href": "/about" }] } },
-          { "kind": "slot" },
-          { "kind": "component", "name": "Box", "props": { "padding": "xl", "textAlign": "center" },
-            "children": [{ "kind": "component", "name": "Text", "props": { "text": "Made with AGUI." } }] }
+            "props": { "brand": "My AGUI app", "sticky": true,
+                       "links": [{ "label": "Home", "href": "/" }, { "label": "Todos", "href": "/todos" }, { "label": "About", "href": "/about" }] } },
+          { "kind": "component", "name": "Box", "props": { "direction": "column", "grow": 1 }, "children": [{ "kind": "slot" }] },
+          { "kind": "component", "name": "Footer",
+            "props": { "brand": "My AGUI app", "tagline": "Made with AGUI.", "copyright": "© My AGUI app" } }
         ]
       }
     }
@@ -74,6 +89,8 @@ The rules:
   }
 }
 ```
+
+The Box with `"grow": 1` around the slot takes the free height, so on a short page the footer stays at the bottom of the window.
 
 The `components` and `state` of the layout are added to every page before it is checked and built, so a page uses `Layout` without defining it. A page wraps its content in it:
 
@@ -97,7 +114,117 @@ The `components` and `state` of the layout are added to every page before it is 
 
 **Which page is open.** Give `Layout` a prop, like `active`, and set it in each page: `{ "kind": "component", "name": "Layout", "props": { "active": "/pricing" }, ... }`. The template reads it with `{ "bind": "props.active" }`.
 
-**State the top bar needs** (a menu open or closed) goes in the layout's `state`. Each page also has its own `state`; it starts again when you open the page.
+## Shared components: `src/components/`
+
+A file in `src/components/` defines components under `components`, the same way a page does. Every component there can be used on every page, by name:
+
+```json
+{
+  "components": {
+    "PageHeader": {
+      "props": { "title": { "type": "string" }, "subtitle": { "type": "string", "default": "" } },
+      "template": {
+        "kind": "component", "name": "Box", "props": { "direction": "column", "gap": "sm" },
+        "children": [
+          { "kind": "component", "name": "Heading", "props": { "text": { "bind": "props.title" }, "level": 1 } },
+          { "kind": "component", "name": "Text", "props": { "text": { "bind": "props.subtitle" } } }
+        ]
+      }
+    }
+  }
+}
+```
+
+```json
+{ "kind": "component", "name": "PageHeader", "props": { "title": "Pricing", "subtitle": "Pick the plan that fits you." } }
+```
+
+Change `PageHeader` once and every page that uses it changes. A component only one page needs can stay in that page's own `components`. Components are made of the registry's components, so the compiler checks them like everything else.
+
+## Global state: `src/state/`
+
+Each page has its own `state`, and it starts again every time the page opens. A state in `src/state/` is **global**:
+
+```json
+{
+  "state": {
+    "todos": {
+      "type": "array",
+      "items": { "fields": { "title": "string", "done": "boolean" } },
+      "initial": [{ "title": "Read src/pages/todos.json", "done": true }]
+    }
+  }
+}
+```
+
+- Any page uses it without declaring it: `{ "bind": "state.todos" }`, or an action with `"target": "todos"`. In the starter, `/todos` adds to the list and `/` shows how many there are.
+- Its value is kept while the person moves between pages (and when `agui dev` rebuilds after a save). A reload of the browser starts it again from `initial`.
+- Put state here when several pages need it or it must survive moving between pages: a cart, a list being built, the signed-in user's name.
+
+## API calls: `src/api/`
+
+Put each server in its own file in `src/api/`: its `resources` (GET into state), its `mutations` (POST, PUT, PATCH or DELETE from a button) and the `state` they fill:
+
+```json
+{
+  "state": {
+    "users": { "type": "array", "items": { "fields": { "name": "string", "email": "string" } }, "initial": [] },
+    "usersLoading": { "type": "boolean", "initial": false },
+    "newName": { "type": "string", "initial": "" },
+    "savedId": { "type": "number", "initial": 0 }
+  },
+  "resources": {
+    "users": { "url": "https://jsonplaceholder.typicode.com/users", "into": "users", "loading": "usersLoading" }
+  },
+  "mutations": {
+    "addUser": { "method": "POST", "url": "https://jsonplaceholder.typicode.com/users", "body": { "name": "newName" }, "into": "savedId", "path": "id",
+                 "then": [{ "action": "list.append", "target": "users", "value": { "name": { "bind": "state.newName" }, "email": "(added just now)" } }] }
+  }
+}
+```
+
+A page that uses any state, resource or mutation of the file gets the **whole file**: the page only shows the state and runs the actions.
+
+```json
+{ "kind": "component", "name": "Table", "props": { "columns": [{ "key": "name", "label": "Name" }], "rows": { "bind": "state.users" } } }
+{ "kind": "component", "name": "Button", "props": { "label": "Add" }, "on": { "press": [{ "action": "mutation.run", "mutation": "addUser" }] } }
+```
+
+A page that uses nothing of the file does not get it, so it sends no request. Every server must be in `allowHosts` in `agui.json`, and only `https://` addresses are allowed.
+
+**A mistake in a shared file** is shown on the page that uses it, and names the file:
+
+```
+error[UI1014]: Unknown field 'inot' (in src/api/users.json)
+  --> /resources/users/inot
+  = did you mean "into"?
+```
+
+What a page (or the layout) defines itself wins over a shared file with the same name.
+
+## Styles: `src/styles.css` and Tailwind
+
+The components have their own look, and Box props set space, color and size. For anything more, write CSS in `src/styles.css` and use its classes on an element:
+
+```json
+{ "kind": "element", "tag": "div", "props": { "class": "panel" }, "children": [ { "kind": "text", "value": "A card" } ] }
+```
+
+- `src/styles.css` is loaded on every page, and `agui dev` reloads it on every save. Plain rules in it win over the components' CSS.
+- Every class it defines may be used. Any other class is error UI2016 with the closest name (`panle` → `panel`), unless the registry lists it: solidUI lists about 430 Tailwind classes (`flex`, `gap-4`, `p-6`, `rounded-xl`, `text-sm`, ...).
+- **All of Tailwind** (needs Node): `npm install -D tailwindcss @tailwindcss/cli`, then write your CSS in `src/app.css` under
+
+  ```css
+  @import "tailwindcss" source(none);
+  @source "./pages";
+  @source "./components";
+  ```
+
+  and run `npx @tailwindcss/cli -i src/app.css -o src/styles.css --watch` next to `agui dev`. Tailwind writes `src/styles.css` with every class your pages use (`bg-sky-500`, `hover:bg-sky-600`, ...), and agui allows them.
+
+## Files as they are: `public/`
+
+Everything in `public/` is served at its own address and copied into `dist/` by `agui build`: `public/logo.png` is `/logo.png`, so a page writes `{ "kind": "component", "name": "Image", "props": { "src": "/logo.png", "alt": "Logo" } }`. Put pictures, icons and `robots.txt` there.
 
 ## Links between pages
 
@@ -112,10 +239,10 @@ A link to a page is its route, written as an address that starts with `/`:
 
 The page changes **without a reload**: the address bar follows and the browser's back and forward buttons work. Links to other sites (`https://...`), `mailto:` and `#anchors` work as usual.
 
-**A link to a page that does not exist is an error.** Every link that starts with `/` and has no file extension must name a page:
+**A link to a page that does not exist is an error.** Every link that starts with `/` and has no file extension must name a page (in pages and in shared files):
 
 ```
-error[UI4010]: Link to '/pricng', but there is no page for it in pages/ (add pages/pricng.json, or link to a page that exists)
+error[UI4010]: Link to '/pricng', but there is no page for it in src/pages/ (add src/pages/pricng.json, or link to a page that exists)
   --> /root/children/0/props/links/1/href
   = did you mean "/pricing"?
   = allowed: ["/","/about","/pricing"]
@@ -126,22 +253,26 @@ An AI agent reads the same message and fixes the link, or adds the page.
 ## The commands
 
 ```sh
-agui check pages/pricing.json   # one page, with the layout added and its links checked against the pages
-agui test                        # the layout and every page: no errors, no warnings, it runs, every link reaches a page
-agui dev                         # http://localhost:4400 shows every page at its address; saving any file rebuilds
-agui build                       # dist/: an index.html per page, ready for any static host
+agui check src/pages/pricing.json   # one page, with the layout, the shared files and the CSS classes added, its links checked
+agui test                           # the layout and every page: no errors, no warnings, it runs, every link reaches a page
+agui dev                            # http://localhost:4400 shows every page at its address; saving any file in src/ rebuilds
+agui build                          # dist/: an index.html per page, ready for any static host
 ```
 
 `agui test` prints one line per file:
 
 ```
-ok   pages/layout.json compiles against solidui@0.7.0: no errors, no warnings
-ok   pages/index.json (/) compiles against solidui@0.7.0: no errors, no warnings
-ok   pages/index.json (/) runs: the runtime built the first screen
-ok   pages/about.json (/about) compiles against solidui@0.7.0: no errors, no warnings
-ok   pages/about.json (/about) runs: the runtime built the first screen
+ok   src/pages/layout.json compiles against solidui@0.7.0: no errors, no warnings
+ok   src/pages/index.json (/) compiles against solidui@0.7.0: no errors, no warnings
+ok   src/pages/index.json (/) runs: the runtime built the first screen
+ok   src/pages/about.json (/about) compiles against solidui@0.7.0: no errors, no warnings
+ok   src/pages/about.json (/about) runs: the runtime built the first screen
+ok   src/pages/todos.json (/todos) compiles against solidui@0.7.0: no errors, no warnings
+ok   src/pages/todos.json (/todos) runs: the runtime built the first screen
+ok   src/pages/users.json (/users) compiles against solidui@0.7.0: no errors, no warnings
+ok   src/pages/users.json (/users) runs: the runtime built the first screen
 
-5 passed, 0 failed
+9 passed, 0 failed
 ```
 
 `agui build` writes the same small page at every route, so `/about` works on any static host (Vercel, Netlify, GitHub Pages, `npx serve`) without rewrite rules:
@@ -151,7 +282,9 @@ dist/
 ├── index.html               /
 ├── about/index.html         /about
 ├── docs/start/index.html    /docs/start
-├── routes.json              {"/": "pages/index.artifact.json", "/about": "pages/about.artifact.json", ...}
+├── routes.json              {"routes": {"/": "pages/index.artifact.json", ...}, "sharedState": ["todos"]}
+├── styles.css               src/styles.css
+├── logo.png                 everything in public/
 ├── pages/                   the checked pages (artifacts)
 └── agui/                    the runtime and the components
 ```
@@ -162,19 +295,19 @@ The page reads `routes.json`, finds the page for the address and shows it. Each 
 
 The notes `agui init` writes (`AGENTS.md`) and the AGUI skill tell the agent these rules, so you can ask in plain words:
 
-- *"Add a pricing page with three plans and link it from the top bar."* The agent writes `pages/pricing.json`, adds `{ "label": "Pricing", "href": "/pricing" }` to the Navbar in `pages/layout.json`, and runs `agui check`.
-- *"Put a Contact link in the footer of every page."* It changes only `pages/layout.json`.
-- *"Add a docs section with a getting-started page."* It writes `pages/docs/index.json` and `pages/docs/start.json`.
+- *"Add a pricing page with three plans and link it from the top bar."* The agent writes `src/pages/pricing.json`, adds `{ "label": "Pricing", "href": "/pricing" }` to the Navbar in `src/pages/layout.json`, and runs `agui check`.
+- *"Put a Contact link in the footer of every page."* It changes only `src/pages/layout.json`.
+- *"Show the products from our API on a shop page, with a cart that stays when I move between pages."* It writes `src/api/products.json`, the cart in `src/state/cart.json`, and `src/pages/shop.json`, and adds the server to `allowHosts`.
 
-The MCP tool `agui_check` does the same checks: give it `file: "pages/pricing.json"`.
+The MCP tool `agui_check` does the same checks: give it `file: "src/pages/pricing.json"`.
 
 ## A project with one document
 
-A project from before `pages/` (an `agui.json` with `"document": "ui.json"` and no `pages/` folder) works as it did: one screen, one artifact. To make it a site, move `ui.json` to `pages/index.json` and remove `document` from `agui.json`.
+A project from before pages (an `agui.json` with `"document": "ui.json"` and no pages folder) works as it did: one screen, one artifact. To make it a site, move `ui.json` to `src/pages/index.json` and remove `document` from `agui.json`.
 
 ## Not yet
 
 - Pages with a part of the address that changes (`/tours/[id]`) are not supported: make one page per address.
-- State is not shared between pages; each page starts its own `state` when it opens.
+- Global state lives in the open browser tab: a reload starts it again from `initial`.
 
 Next: [Run AGUI in your own app](tutorial-embed.md), or every option in the [CLI reference](reference-cli.md).

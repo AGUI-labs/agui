@@ -1,4 +1,5 @@
-// The project `agui init` makes: a site with pages/ (layout.json, index.json at /, about.json at /about). Every page compiles with the
+// The project `agui init` makes: a site with src/pages/ (layout.json, index.json /, todos.json /todos, users.json /users, about.json /about),
+// src/styles.css and public/. Every page compiles with the
 // layout, a bad edit or a link to a page that does not exist comes back as an error, `agui dev` rebuilds on save and picks up new pages,
 // in real Chrome the dev page draws it with the real solidUI components (dark, logo, counter) and moves between pages without a reload
 // (top-bar links, nav.go, back button, opening /about directly), `agui build` writes an index.html per route. Old ui.json projects still work.
@@ -11,45 +12,45 @@ const agui = path.join(root, "target/release/agui"), tmp = fs.mkdtempSync(path.j
 const run = (args, cwd = proj) => spawnSync(agui, args, { cwd, encoding: "utf8" });
 let r = run(["init", proj], tmp);
 const P = (f) => path.join(proj, f), read = (f) => fs.readFileSync(P(f), "utf8");
-ok(r.status === 0 && ["pages/layout.json", "pages/index.json", "pages/about.json", "agui.json", "README.md", "registry/manifest.json"].every((f) => fs.existsSync(P(f))) && !fs.existsSync(P("ui.json")), "init writes the site: pages/layout.json, pages/index.json, pages/about.json");
+ok(r.status === 0 && ["src/pages/layout.json", "src/pages/index.json", "src/pages/todos.json", "src/pages/users.json", "src/pages/about.json", "src/components/page-header.json", "src/state/todos.json", "src/api/users.json", "src/styles.css", "public/logo.png", "agui.json", "README.md", "registry/manifest.json"].every((f) => fs.existsSync(P(f))) && !fs.existsSync(P("ui.json")) && !fs.existsSync(P("pages")), "init writes the site: src/pages/ (layout and four pages), src/styles.css, public/logo.png");
 ok(["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".claude/settings.json", ".mcp.json", ".cursor/mcp.json", ".gemini/settings.json", ".claude/skills/agui/LAYOUT.md", ".claude/skills/agui/IMAGES.md"].every((f) => fs.existsSync(P(f)))
   && read(".claude/skills/agui/SKILL.md") === fs.readFileSync(path.join(root, "skills/agui/SKILL.md"), "utf8")
-  && /pages\/about\.json` is `\/about`/.test(read("AGENTS.md")) && /kind\\": \\"slot|"kind": "slot"/.test(read("AGENTS.md"))
+  && /src\/pages\/about\.json` is `\/about`/.test(read("AGENTS.md")) && /src\/styles\.css/.test(read("AGENTS.md")) && /allowHosts/.test(read("AGENTS.md")) && /kind\\": \\"slot|"kind": "slot"/.test(read("AGENTS.md"))
   && JSON.parse(read(".claude/settings.json")).permissions.allow.includes("Bash(agui check:*)")
   && JSON.parse(read(".mcp.json")).mcpServers.agui.args[0] === "mcp", "init adds the AGUI skill (same as skills/agui), the notes for AI agents (pages, links, layout) and the MCP config");
-ok(run(["init", proj], tmp).status === 2 && read("pages/index.json").includes("Hello AGUI"), "a second init refuses and changes nothing");
-ok(run(["check", "pages/index.json"]).status === 0 && run(["check", "pages/about.json"]).status === 0, "each page checks clean with the layout added");
+ok(run(["init", proj], tmp).status === 2 && read("src/pages/index.json").includes("Hello AGUI"), "a second init refuses and changes nothing");
+ok(["index", "about", "todos", "users"].every((n) => run(["check", `src/pages/${n}.json`]).status === 0), "each page checks clean with the layout added");
 r = run(["test"]);
-ok(r.status === 0 && /pages\/about\.json \(\/about\) runs/.test(r.stdout) && /5 passed, 0 failed/.test(r.stderr), "agui test checks the layout and runs every page");
+ok(r.status === 0 && /src\/pages\/users\.json \(\/users\) runs/.test(r.stdout) && /9 passed, 0 failed/.test(r.stderr), "agui test checks the layout and runs every page");
 r = run(["dev", "--once"]);
 ok(r.status === 0 && fs.existsSync(P("dist/pages/index.artifact.json")) && fs.existsSync(P("dist/pages/about.artifact.json")), "dev --once builds every page into dist/pages/");
-const good = read("pages/index.json");
-fs.writeFileSync(P("pages/index.json"), good.replace('"Button"', '"Buton"'));
+const good = read("src/pages/index.json");
+fs.writeFileSync(P("src/pages/index.json"), good.replace('"Button"', '"Buton"'));
 fs.rmSync(P("dist"), { recursive: true });
 r = run(["dev", "--once"]);
 ok(r.status === 1 && /Buton/.test(r.stdout + r.stderr) && /Button/.test(r.stdout + r.stderr) && /\/root\/children\/0\/children\/3\/name/.test(r.stdout) && !fs.existsSync(P("dist/pages/index.artifact.json")), "a bad edit comes back as an error with a suggestion and its path, nothing written");
-fs.writeFileSync(P("pages/index.json"), good);
-const about = read("pages/about.json");
-fs.writeFileSync(P("pages/about.json"), about.replace('"to": "/"', '"to": "/hom"'));
-r = run(["check", "pages/about.json", "--json"]);
+fs.writeFileSync(P("src/pages/index.json"), good);
+const about = read("src/pages/about.json");
+fs.writeFileSync(P("src/pages/about.json"), about.replace('"to": "/"', '"to": "/hom"'));
+r = run(["check", "src/pages/about.json", "--json"]);
 const rep = JSON.parse(r.stdout).diagnostics[0];
 ok(r.status === 1 && rep.code === "UI4010" && rep.hint.didYouMean === "/" && rep.hint.allowed.includes("/about"), `a link to a page that does not exist is UI4010 with the pages that exist (${rep.code} ${rep.hint.didYouMean})`);
-fs.writeFileSync(P("pages/about.json"), about);
+fs.writeFileSync(P("src/pages/about.json"), about);
 // watch mode: save a page, it is rebuilt; add a page, it is built too
 const { spawn } = await import("node:child_process");
 const w = spawn(agui, ["dev", "--port", String(4600 + Math.floor(Math.random() * 300))], { cwd: proj, stdio: "ignore" });
 await new Promise((x) => setTimeout(x, 1200));
-fs.writeFileSync(P("pages/index.json"), good.replace("Hello AGUI", "Renamed by a save"));
-fs.mkdirSync(P("pages/docs"));
-fs.writeFileSync(P("pages/docs/start.json"), about.replace('"About"', '"Start here"'));
+fs.writeFileSync(P("src/pages/index.json"), good.replace("Hello AGUI", "Renamed by a save"));
+fs.mkdirSync(P("src/pages/docs"));
+fs.writeFileSync(P("src/pages/docs/start.json"), about.replace('"About"', '"Start here"'));
 await new Promise((x) => setTimeout(x, 1500));
 w.kill();
-ok(read("dist/pages/index.artifact.json").includes("Renamed by a save") && fs.existsSync(P("dist/pages/docs/start.artifact.json")), "dev rebuilds a page when it is saved and builds a new page (pages/docs/start.json)");
-fs.writeFileSync(P("pages/index.json"), good);
+ok(read("dist/pages/index.artifact.json").includes("Renamed by a save") && fs.existsSync(P("dist/pages/docs/start.artifact.json")), "dev rebuilds a page when it is saved and builds a new page (src/pages/docs/start.json)");
+fs.writeFileSync(P("src/pages/index.json"), good);
 // build: an index.html per route, so a static host serves /about and /docs/start as they are
 r = run(["build"]);
 ok(r.status === 0 && ["dist/index.html", "dist/about/index.html", "dist/docs/start/index.html", "dist/routes.json", "dist/pages/docs/start.artifact.json"].every((f) => fs.existsSync(P(f)))
-  && JSON.parse(read("dist/routes.json"))["/docs/start"] === "pages/docs/start.artifact.json", "build writes an index.html per route, routes.json and every page");
+  && JSON.parse(read("dist/routes.json")).routes["/docs/start"] === "pages/docs/start.artifact.json" && JSON.parse(read("dist/routes.json")).sharedState.includes("todos"), "build writes an index.html per route, routes.json (routes and the global states) and every page");
 // Chrome: the dev page draws the site with the real solidUI components, dark on #0E0A0C, and moves between pages without a reload
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 const port = 4600 + Math.floor(Math.random() * 300);
@@ -74,11 +75,19 @@ try {
   ok(look.logo > 0 && look.logoW > 40 && look.logoW < 140 && look.logoMid < 4, `the AGUI logo loads from /agui/logo.png, logo-sized and centred (${look.logoW}px, ${look.logoMid}px off)`);
   ok(look.h1 === "Hello AGUI" && look.mid < 4, `"Hello AGUI" is centred (${look.h1}, ${look.mid}px off)`);
   ok(look.wide === 1200, `the site fills the window (${look.wide}px of 1200)`);
+  // the footer sits at the bottom of the window on a short page; src/styles.css and the solidUI Tailwind classes style the cards
+  const extra = await dp.evaluate(() => { const f = [...document.querySelectorAll("#app *")].find((e) => /© My AGUI app/.test(e.textContent) && e.children.length > 1 && /Made with AGUI/.test(e.textContent));
+    const p = document.querySelector("#app .panel"), g = document.querySelector("#app .gradient-text"), t = document.querySelector("#app .flex.items-center");
+    return { footBottom: Math.round(f.getBoundingClientRect().bottom), win: Math.max(innerHeight, document.documentElement.scrollHeight), radius: getComputedStyle(p).borderRadius, clip: getComputedStyle(g).backgroundClip, flex: getComputedStyle(t).display, firstCss: document.head.querySelector("link[rel=stylesheet]")?.getAttribute("href") ?? "" }; });
+  ok(extra.footBottom === extra.win, `the footer is at the bottom of the page (${extra.footBottom} of ${extra.win})`);
+  ok(extra.radius === "14px" && extra.clip === "text" && extra.flex === "flex" && extra.firstCss.startsWith("/styles.css"), `src/styles.css (panel, gradient-text) and Tailwind classes (flex) style the page, the project's CSS first (${extra.radius}, ${extra.clip}, ${extra.flex})`);
   // a top-bar link: no reload (a marker on window survives), the address changes, the About page shows
   await dp.evaluate(() => { window.__still = 1; });
   await dp.evaluate(() => [...document.querySelectorAll("#app a")].find((a) => a.textContent.trim() === "About").click());
   await dp.waitForFunction(() => /^About$/.test(document.querySelector("#app h1")?.textContent ?? ""), { timeout: 10000 });
   ok(new URL(dp.url()).pathname === "/about" && (await dp.evaluate(() => window.__still)) === 1 && /My AGUI app/.test(await text()), `the About link opens /about inside the same layout, without a reload (${new URL(dp.url()).pathname})`);
+  const short = await dp.evaluate(() => { const f = [...document.querySelectorAll("#app *")].find((e) => /© My AGUI app/.test(e.textContent) && e.children.length > 1 && /Made with AGUI/.test(e.textContent)); return [Math.round(f.getBoundingClientRect().bottom), innerHeight, document.documentElement.scrollHeight]; });
+  ok(short[0] === short[1] && short[2] === short[1], `on a short page (/about) the footer is at the bottom of the window, no scroll (${short.join(", ")})`);
   // nav.go from a button goes back to /
   await dp.evaluate(() => [...document.querySelectorAll("#app button")].find((b) => /Back home/.test(b.textContent)).click());
   await dp.waitForFunction(() => /Hello AGUI/.test(document.querySelector("#app h1")?.textContent ?? ""), { timeout: 10000 });
@@ -90,10 +99,33 @@ try {
   // opening an address directly (a page from a folder) and an address with no page
   await dp.goto(`http://localhost:${port}/docs/start`);
   await dp.waitForFunction(() => /Start here/.test(document.querySelector("#app h1")?.textContent ?? ""), { timeout: 10000 });
-  ok(/My AGUI app/.test(await text()), "opening /docs/start directly shows pages/docs/start.json in the layout");
+  ok(/My AGUI app/.test(await text()), "opening /docs/start directly shows src/pages/docs/start.json in the layout");
   await dp.goto(`http://localhost:${port}/nope`);
   await dp.waitForFunction(() => /No page for \/nope/.test(document.getElementById("app").innerText), { timeout: 10000 });
   ok(/\/about/.test(await text()), "an address with no page says so and lists the pages");
+  // state: add a todo
+  await dp.goto(`http://localhost:${port}/todos`);
+  await dp.waitForFunction(() => /Todos/.test(document.querySelector("#app h1")?.textContent ?? ""), { timeout: 10000 });
+  await (await dp.$("#app input")).type("Ship it");
+  await dp.evaluate(() => [...document.querySelectorAll("#app button")].find((b) => b.textContent.trim() === "Add").click());
+  await dp.waitForFunction(() => /3 items/.test(document.getElementById("app").innerText), { timeout: 5000 }).catch(() => {});
+  ok(/3 items/.test(await text()) && /Ship it/.test(await text()), "the Todos page adds a todo (state)");
+  // global state (src/state/todos.json): the home page sees the new todo, and the list is still there on the way back
+  await dp.evaluate(() => [...document.querySelectorAll("#app a")].find((a) => a.textContent.trim() === "Home").click());
+  await dp.waitForFunction(() => /You have \d+ todos/.test(document.getElementById("app").innerText), { timeout: 10000 });
+  const homeCount = /You have (\d+) todos/.exec(await text())?.[1];
+  await dp.evaluate(() => [...document.querySelectorAll("#app a")].find((a) => a.textContent.trim() === "Todos").click());
+  await dp.waitForFunction(() => /Todos/.test(document.querySelector("#app h1")?.textContent ?? ""), { timeout: 10000 });
+  ok(homeCount === "3" && /Ship it/.test(await text()) && /3 items/.test(await text()), `global state is kept between pages: home shows ${homeCount} todos, the new todo is still on /todos`);
+  // API calls: the Users page reads the list (GET) and sends a new user (POST); needs the network
+  await dp.goto(`http://localhost:${port}/users`);
+  const got = await dp.waitForFunction(() => document.querySelectorAll("#app table tbody tr").length >= 10, { timeout: 20000 }).then(() => true, () => false);
+  if (got) {
+    await (await dp.$("#app input")).type("Ada Lovelace");
+    await dp.evaluate(() => [...document.querySelectorAll("#app button")].find((b) => b.textContent.trim() === "Add").click());
+    const saved = await dp.waitForFunction(() => /Saved on the server with id \d+/.test(document.getElementById("app").innerText), { timeout: 20000 }).then(() => true, () => false);
+    ok(saved && /Ada Lovelace/.test(await text()), "the Users page loads users (GET) and adds one (POST)");
+  } else console.log("skip the Users page: jsonplaceholder.typicode.com did not answer (no network?)");
   ok(errs.length === 0, "no page errors " + errs.join("; "));
 } finally { d.kill(); await browser.close(); }
 // a project from before pages/ (one ui.json) still checks, tests and builds as it did

@@ -36,7 +36,7 @@ irm https://raw.githubusercontent.com/AGUI-labs/agui/main/install.ps1 | iex
 The script installs Rust first if it is missing (with [rustup](https://rustup.rs), or winget on Windows), then builds the `agui` command (a few minutes the first time) and puts it in `~/.cargo/bin`. When it is done it shows the AGUI banner, where `agui` went and what to run next:
 
 ```
-  agui v0.1.0 beta was installed successfully to ~/.cargo/bin/agui
+  agui v0.1.0 pre-alpha was installed successfully to ~/.cargo/bin/agui
 
   To get started, run:
 
@@ -86,10 +86,17 @@ cd my-app
 
 | File | What it is |
 |---|---|
-| `pages/index.json` | The home page, at `/`: the AGUI logo, "Hello AGUI", one line on what to do next, and a button that counts |
-| `pages/about.json` | A second page, at `/about`, with a button back home |
-| `pages/layout.json` | The frame around every page: a top bar with Home and About, and a footer |
-| `agui.json` | The settings: which components, where the site goes, which servers it may call |
+| `src/pages/index.json` | The home page, at `/`: the AGUI logo, "Hello AGUI", a button that counts, and three cards (state, API calls, styles) |
+| `src/pages/todos.json` | `/todos`: a todo list you can add to, tick and clear (state) |
+| `src/pages/users.json` | `/users`: users read from a server, and a form that sends a new one (API calls) |
+| `src/pages/about.json` | `/about`, with a button back home |
+| `src/pages/layout.json` | The frame around every page: a top bar (Home, Todos, Users, About) and a footer that stays at the bottom |
+| `src/components/page-header.json` | `PageHeader`, a component every page may use (a title and a line under it) |
+| `src/state/todos.json` | The todo list as global state: `/` and `/todos` share it, and it stays while you move between pages |
+| `src/api/users.json` | The users server: a GET that fills the list, a POST that adds one |
+| `src/styles.css` | Your CSS: its classes (`panel`, `gradient-text`) may be used in the pages. How to add Tailwind is at its top |
+| `public/logo.png` | Files in `public/` are served as they are: this one is `/logo.png` |
+| `agui.json` | The settings: which components, where the folders are, which servers the pages may call (`allowHosts`) |
 | `registry/manifest.json` | The list of components the screen may use: solidUI's design system (86 components). It has no code; `agui dev` and `agui build` draw them with the real solidUI components |
 | `README.md` | These steps, for later |
 | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Notes for AI agents: read the AGUI guide, use only these components, run `agui check` after every change |
@@ -101,16 +108,16 @@ Open the folder in Claude Code, Codex, Cursor or Gemini CLI and ask for a change
 
 ### Pages and links
 
-Every file in `pages/` is a page, and its place in the folder is its address, like in Next.js:
+Every file in `src/pages/` is a page, and its place in the folder is its address, like in Next.js:
 
 | File | Address |
 |---|---|
-| `pages/index.json` | `/` |
-| `pages/about.json` | `/about` |
-| `pages/docs/index.json` | `/docs` |
-| `pages/docs/start.json` | `/docs/start` |
+| `src/pages/index.json` | `/` |
+| `src/pages/about.json` | `/about` |
+| `src/pages/docs/index.json` | `/docs` |
+| `src/pages/docs/start.json` | `/docs/start` |
 
-`pages/layout.json` defines a component named `Layout`: the top bar, then `{"kind": "slot"}` where the page goes, then the footer. Every page can use it without defining it, and wraps its content in it:
+`src/pages/layout.json` defines a component named `Layout`: the top bar, then `{"kind": "slot"}` where the page goes, then the footer. Every page can use it without defining it, and wraps its content in it:
 
 ```json
 { "specVersion": "1",
@@ -119,6 +126,17 @@ Every file in `pages/` is a page, and its place in the folder is its address, li
 ```
 
 A link to a page is its address: `"href": "/about"` in a Navbar's links (or a Hero's `primaryHref`), or the action `{ "action": "nav.go", "to": "/about" }` on a button. The page changes without a reload, and the browser's back button works. A link to an address with no page is an error: `agui check` says which pages exist and which one you probably meant. More in [Pages, routes and the layout](tutorial-pages.md).
+
+### Components, state, API calls and styles
+
+What several pages share sits next to `src/pages/`, and every page gets it without declaring it:
+
+- **`src/components/`**: components (props and a template). Write `{ "kind": "component", "name": "PageHeader", "props": { "title": "Pricing" } }` on any page.
+- **`src/state/`**: global state. `/todos` adds to `todos`, `/` shows how many there are, and the list stays while you move between pages. A page's own `state` starts again each time the page opens.
+- **`src/api/`**: one file per server, with its `resources` (GET into state), `mutations` (POST, PUT, PATCH, DELETE from a button) and the state they fill. A page that uses any of them gets the whole file and only shows it. The server must be in `allowHosts` in `agui.json`.
+- **`src/styles.css`**: your CSS. Use its classes with `"class"` on an element; a class that is in neither this file nor the registry is an error (UI2016) with the closest name. About 430 Tailwind classes come with solidUI; for all of Tailwind, follow the three steps at the top of the file.
+
+A mistake in a shared file is shown on the page that uses it, ending with `(in src/api/users.json)`. More in [Pages, routes and the layout](tutorial-pages.md).
 
 ## Step 3: Run it
 
@@ -133,12 +151,12 @@ It shows the AGUI banner and where your screen runs:
   Local:    http://localhost:4400/
   Network:  use --host 0.0.0.0 to open it to other devices
 
-  watching pages/ and registry/manifest.json: the page updates on every save (Ctrl-C to stop)
+  watching src/ and registry/manifest.json: the page updates on every save (Ctrl-C to stop)
 ```
 
-Open **http://localhost:4400** in your browser. You see "Hello AGUI" on a dark page, under a top bar. Press the button: that is your `pages/index.json`, running. Click **About** in the top bar: that is `pages/about.json`.
+Open **http://localhost:4400** in your browser. You see "Hello AGUI" on a dark page, under a top bar. Press the button: that is your `src/pages/index.json`, running. Click **Todos** in the top bar and add a todo, then **Users**: the list comes from a server, and **Add** sends a new user to it.
 
-Now change `"Hello AGUI"` in `pages/index.json` to something else and save. The page updates by itself. Add a new file to `pages/` and its address works at once.
+Now change `"Hello AGUI"` in `src/pages/index.json` to something else and save. The page updates by itself. Add a new file to `src/pages/` and its address works at once.
 
 - If port 4400 is taken, `agui dev` uses the next free one and says so. Pick one yourself with `agui dev --port 8080`.
 - To open it on your phone, start it with `agui dev --host 0.0.0.0` and open the `Network:` address it prints. Both devices must be on the same Wi-Fi.
@@ -146,7 +164,7 @@ Now change `"Hello AGUI"` in `pages/index.json` to something else and save. The 
 
 ## Step 4: Make a mistake on purpose
 
-In `pages/index.json`, change `"Button"` to `"Buton"` and save. The terminal and the page both show the error (a warning that follows from it comes after):
+In `src/pages/index.json`, change the first `"Button"` to `"Buton"` and save. The terminal and the page both show the error (a warning that follows from it comes after):
 
 ```
 error[UI2001]: Component 'Buton' is not in registry 'solidui'

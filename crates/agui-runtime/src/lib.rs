@@ -1572,6 +1572,10 @@ impl Runtime {
         let i = self.art.state.keys().position(|k| k == name)?;
         self.state.get(i).cloned()
     }
+    /// The current value of a state as JSON (a host reads it, for example to keep a shared state when it shows another page).
+    pub fn state_json(&self, name: &str) -> Option<Value> {
+        self.state_value(name).map(|v| v.to_json())
+    }
 }
 
 fn kind_of(v: &Value) -> &'static str {

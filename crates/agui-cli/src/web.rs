@@ -40,6 +40,7 @@ pub fn page(artifact: &str, dev: bool) -> String {
     let multi = artifact == ROUTES;
     // a site with pages lives at the root of its host, so every page (/about, /tours/everest) finds the same files
     let base = if multi { "/" } else { "./" };
+    let dev_js = if dev { "true" } else { "false" };
     format!(
         r#"<!doctype html>
 <html lang="en" data-theme="dark" data-preset="ink" class="dark">
@@ -54,8 +55,10 @@ pub fn page(artifact: &str, dev: bool) -> String {
 #app{{min-height:100vh}}
 #app .figure figcaption:empty{{display:none}}
 /* the AGUI logo of the starter page: no picture frame, logo-sized */
-#app figure:has(img[src$="agui/logo.png"])>div{{border:0;background:none}}
-#app img[src$="agui/logo.png"]{{width:96px;height:auto;margin:0 auto 8px;border:0;border-radius:0;background:none}}
+#app figure:has(img[src$="/logo.png"])>div{{border:0;background:none}}
+#app img[src$="/logo.png"]{{width:96px;height:auto;margin:0 auto 8px;border:0;border-radius:0;background:none}}
+/* a site: the layout fills the window's height, so a Box with grow around the page keeps the footer at the bottom */
+#app.site{{display:flex;flex-direction:column}}#app.site>*{{flex:1 0 auto;display:flex;flex-direction:column}}#app.site>*>*{{flex:1 0 auto}}
 #agui-note{{max-width:520px;margin:40px auto;padding:0 20px;color:var(--n-mut)}}
 </style>
 </head>
@@ -66,13 +69,24 @@ import {{ mount, minimalUi }} from "{base}agui/index.mjs";
 const root = document.getElementById("app");
 let app;
 const css = (href) => document.querySelector(`link[href="${{href}}"]`) ? Promise.resolve() : new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.onload = l.onerror = ok; document.head.append(l); }});
-const MULTI = {multi};
+const MULTI = {multi}, DEV = {dev_js};
+if (MULTI) root.classList.add("site");
+// the project's own CSS (src/styles.css, served at /styles.css), first in the head: the components' CSS is in Tailwind layers, so
+// plain CSS (not in a layer, like .panel) still wins over it, while Tailwind utilities from the project never undo the components'
+// own (a generated .hidden after the Navbar's md:flex would hide its links). In dev it is loaded again after every save.
+function userCss() {{
+  if (!MULTI) return Promise.resolve();
+  const old = document.querySelectorAll("link[data-user-css]");
+  if (old.length && !DEV) return Promise.resolve();
+  return new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.dataset.userCss = ""; l.href = "/styles.css" + (DEV ? "?v=" + Date.now() : ""); l.onload = l.onerror = () => {{ old.forEach((o) => o.remove()); ok(); }}; document.head.prepend(l); }});
+}}
 // the page for an address: "/about/" and "/about/index.html" are "/about"
 const routeOf = (p) => {{ p = p.replace(/\/index\.html$/, "/"); return p.length > 1 ? p.replace(/\/+$/, "") : p; }};
-let routes = {{}};
+let routes = {{}}, SHARED = [], kept = {{}};
 async function artifactUrl() {{
   if (!MULTI) return "./{artifact}";
-  routes = await (await fetch("/routes.json", {{ cache: "no-store" }})).json();
+  const site = await (await fetch("/routes.json", {{ cache: "no-store" }})).json();
+  routes = site.routes || {{}}; SHARED = site.sharedState || [];
   const a = routes[routeOf(location.pathname)];
   return a ? "/" + a : null;
 }}
@@ -99,9 +113,13 @@ async function show() {{
   const r = await fetch(url, {{ cache: "no-store" }});
   if (!r.ok) return false;
   const artifact = await r.json();
+  // global state (src/state): keep its values while moving between pages, and across a save in agui dev
+  if (app) for (const n of SHARED) {{ const v = app.state(n); if (v !== undefined) kept[n] = v; }}
+  for (const n in kept) if (artifact.state?.[n]) artifact.state[n].initial = kept[n];
   const reg = Object.keys(artifact.pins?.registry ?? {{}})[0];
   // solidui: the real solidUI components and their CSS; minimal-ui: the plain-DOM Native kit
   const kit = reg === "solidui" ? (await css("{base}agui/kit/agui-kit.css"), (await import("{base}agui/kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("{base}agui/native.css"), minimalUi) : null;
+  await userCss();
   app?.dispose(); app = undefined; root.replaceChildren();
   if (!kit) {{ root.textContent = `This page has components for the registries solidui and minimal-ui; the document uses "${{reg}}". Mount the artifact in your own app with that registry's components (see packages/web in the AGUI repository).`; return true; }}
   app = await mount(root, artifact, kit, {{ onNavigate: go }});
@@ -251,6 +269,16 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
     if let Some((_, ctype, bytes)) = ASSETS.iter().find(|(p, _, _)| path.strip_prefix('/') == Some(*p)) {
         return send(&mut s, "200 OK", ctype, bytes);
     }
+    if artifact_name == ROUTES {
+        let here = std::path::Path::new(".");
+        if path == "/styles.css" {
+            let css = std::fs::read(crate::pages::styles_file(here)).unwrap_or_default();
+            return send(&mut s, "200 OK", "text/css; charset=utf-8", &css);
+        }
+        if let Some(bytes) = public_file(&crate::pages::public_dir(here), path) {
+            return send(&mut s, "200 OK", content_type(path), &bytes);
+        }
+    }
     // any other address without a file extension is a page of the site: the page script picks it from the routes
     if artifact_name == ROUTES && !path.rsplit('/').next().unwrap_or("").contains('.') && !path.starts_with("/__agui/") {
         return send(&mut s, "200 OK", "text/html; charset=utf-8", page.as_bytes());
@@ -276,6 +304,65 @@ pub fn write_site(dir: &std::path::Path, artifact_name: &str, artifact: &str) ->
     Ok(total)
 }
 
+/// A file of public/ for an address (`/logo.png`, `/img/a.jpg`), never outside the folder.
+fn public_file(public: &std::path::Path, path: &str) -> Option<Vec<u8>> {
+    let rel = path.trim_start_matches('/');
+    if rel.is_empty() || rel.split('/').any(|c| c.is_empty() || c == "." || c == ".." || c.starts_with('.')) || rel.contains('\\') || rel.contains('%') {
+        return None;
+    }
+    let base = std::fs::canonicalize(public).ok()?;
+    let file = std::fs::canonicalize(base.join(rel)).ok()?;
+    if !file.starts_with(&base) || !file.is_file() {
+        return None;
+    }
+    std::fs::read(file).ok()
+}
+
+fn content_type(path: &str) -> &'static str {
+    match path.rsplit('.').next().unwrap_or("").to_ascii_lowercase().as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "avif" => "image/avif",
+        "svg" => "image/svg+xml",
+        "ico" => "image/x-icon",
+        "css" => "text/css; charset=utf-8",
+        "js" | "mjs" => "text/javascript; charset=utf-8",
+        "json" => "application/json",
+        "txt" => "text/plain; charset=utf-8",
+        "html" => "text/html; charset=utf-8",
+        "woff2" => "font/woff2",
+        "woff" => "font/woff",
+        "pdf" => "application/pdf",
+        "mp4" => "video/mp4",
+        "webm" => "video/webm",
+        "mp3" => "audio/mpeg",
+        _ => "application/octet-stream",
+    }
+}
+
+/// Copies public/ into the site folder as it is. Returns the bytes copied.
+fn copy_public(from: &std::path::Path, to: &std::path::Path) -> Result<usize, String> {
+    let mut total = 0;
+    let Ok(rd) = std::fs::read_dir(from) else { return Ok(0) };
+    for e in rd.flatten() {
+        let p = e.path();
+        let name = e.file_name();
+        if name.to_string_lossy().starts_with('.') {
+            continue;
+        }
+        let dest = to.join(&name);
+        if p.is_dir() {
+            std::fs::create_dir_all(&dest).map_err(|e| format!("cannot create {}: {e}", dest.display()))?;
+            total += copy_public(&p, &dest)?;
+        } else if p.is_file() {
+            total += std::fs::copy(&p, &dest).map_err(|e| format!("cannot copy {}: {e}", p.display()))? as usize;
+        }
+    }
+    Ok(total)
+}
+
 /// `agui build` in a project with pages: the same page at every route (`index.html`, `about/index.html`, ...) so any static
 /// host serves /about without rewrite rules, the routes table, every page's artifact and the runtime. Returns bytes written.
 pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &str, artifacts: &[(String, String)]) -> Result<usize, String> {
@@ -288,7 +375,11 @@ pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &
         Ok(bytes.len())
     };
     let html = page(ROUTES, false);
-    let mut total = 0;
+    // public/ first, as it is, so the files AGUI writes win over one with the same name; the project's CSS at /styles.css
+    // (empty when it has none, so the page's link is never a 404)
+    let here = std::path::Path::new(".");
+    std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    let mut total = copy_public(&crate::pages::public_dir(here), dir)?;
     for r in routes {
         let rel = if r == "/" { "index.html".to_string() } else { format!("{}/index.html", r.trim_start_matches('/')) };
         total += w(&rel, html.as_bytes())?;
@@ -297,6 +388,7 @@ pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &
         total += w("index.html", html.as_bytes())?;
     }
     total += w("routes.json", routes_json.as_bytes())?;
+    total += w("styles.css", &std::fs::read(crate::pages::styles_file(here)).unwrap_or_default())?;
     for (rel, text) in artifacts {
         total += w(rel, text.as_bytes())?;
     }

@@ -1,0 +1,38 @@
+{
+  "state": {
+    "users": { "type": "array", "items": { "fields": { "name": "string", "email": "string" } }, "initial": [] },
+    "usersLoading": { "type": "boolean", "initial": false },
+    "usersError": { "type": "string", "initial": "" },
+    "newName": { "type": "string", "initial": "" },
+    "saving": { "type": "boolean", "initial": false },
+    "saveError": { "type": "string", "initial": "" },
+    "savedId": { "type": "number", "initial": 0 }
+  },
+  "resources": {
+    "users": {
+      "url": "https://jsonplaceholder.typicode.com/users",
+      "into": "users",
+      "loading": "usersLoading",
+      "error": "usersError"
+    }
+  },
+  "mutations": {
+    "addUser": {
+      "method": "POST",
+      "url": "https://jsonplaceholder.typicode.com/users",
+      "body": { "name": "newName" },
+      "into": "savedId",
+      "path": "id",
+      "loading": "saving",
+      "error": "saveError",
+      "then": [
+        {
+          "action": "list.append",
+          "target": "users",
+          "value": { "name": { "bind": "state.newName" }, "email": "(added just now)" }
+        },
+        { "action": "state.set", "target": "newName", "value": "" }
+      ]
+    }
+  }
+}

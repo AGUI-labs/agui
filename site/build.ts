@@ -203,7 +203,7 @@ const installBox = (id: string) => `<div class="inst" data-inst="${id}"><div cla
 const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const home = `<section class="page home" data-page="overview" data-title="AGUI: let AI build screens, safely">
 <div class="hero"><div class="hero-l">
-<a class="eyebrow" href="#/roadmap"><b>v0.1 beta</b> The language, compiler and runtime work today ${ARROW}</a>
+<a class="eyebrow" href="#/roadmap"><b>v0.1 pre-alpha</b> The language, compiler and runtime work today ${ARROW}</a>
 <h1>AI writes the screen.<br>AGUI <em>checks</em> it.<br>Your app shows it.</h1>
 <p class="lead">AGUI is a small JSON language for user interfaces. An AI agent writes a screen as JSON. The AGUI compiler checks it and says exactly what to fix. Then your app draws it with your own components, and no code from the AI ever runs.</p>
 ${installBox("hero")}
@@ -409,7 +409,7 @@ const FOOT_COLS: [string, [string, string][]][] = [
 ];
 const footer = `<footer class="foot"><div class="foot-in"><div class="foot-brand"><a class="brand" href="#/"><img class="logo" width="28" height="28" src="${ICON}" alt="" aria-hidden="true">AGUI</a><p>A JSON UI language for AI agents: a compiler that checks every screen, and a runtime that draws it with your components.</p><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a></div>
 ${FOOT_COLS.map(([h, ls]) => `<div class="foot-col"><h4>${h}</h4>${ls.map(([t, u]) => `<a href="${u}"${u.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}>${esc(t)}</a>`).join("")}</div>`).join("")}</div>
-<div class="foot-bar"><span>AGUI is open source under the Apache License 2.0.</span><span class="mono">v0.1 · beta</span></div></footer>`;
+<div class="foot-bar"><span>AGUI is open source under the Apache License 2.0.</span><span class="mono">v0.1 · pre-alpha</span></div></footer>`;
 
 // Before the first paint (app.js is a module and runs later), set what route() in app.js sets, so a refresh does not show the docs
 // frame with every section first and then the page: the body classes, the open page, and the sidebar's section. route() takes over.

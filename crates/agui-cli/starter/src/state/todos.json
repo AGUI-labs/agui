@@ -1,0 +1,12 @@
+{
+  "state": {
+    "todos": {
+      "type": "array",
+      "items": { "fields": { "title": "string", "done": "boolean" } },
+      "initial": [
+        { "title": "Read src/pages/todos.json", "done": true },
+        { "title": "Add a page of your own", "done": false }
+      ]
+    }
+  }
+}

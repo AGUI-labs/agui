@@ -41,6 +41,10 @@ impl AguiRuntime {
         self.rt.mutation_result(mutation, id, ok, text);
         self.rt.take_ops()
     }
+    /// The current value of state `name` as JSON text, or `null` when the document has no such state.
+    pub fn state_json(&self, name: &str) -> String {
+        self.rt.state_json(name).map(|v| v.to_string()).unwrap_or_else(|| "null".into())
+    }
     /// Things the host must do, as JSON: [["nav", "/x"], ["fetch", "name", "https://...", "3"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
     pub fn take_effects(&mut self) -> String {
         let v: Vec<Vec<String>> = self

@@ -10,8 +10,8 @@
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"/>
   <img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20WebAssembly-orange" alt="Built with Rust and WebAssembly"/>
-  <img src="https://img.shields.io/badge/version-0.1%20beta-8b6cf0" alt="Version: 0.1 beta"/>
-  <img src="https://img.shields.io/badge/status-beta-yellow" alt="Status: beta"/>
+  <img src="https://img.shields.io/badge/version-0.1%20pre--alpha-8b6cf0" alt="Version: 0.1 pre-alpha"/>
+  <img src="https://img.shields.io/badge/status-pre--alpha-yellow" alt="Status: pre-alpha"/>
 </p>
 
 <div align="center">
@@ -130,7 +130,7 @@ cd my-app
 agui dev
 ```
 
-Open **http://localhost:4400**. Every file in `pages/` is a page at its own address (`pages/about.json` is `/about`), and `pages/layout.json` is the top bar and footer around them. Change some text in `pages/index.json` and save: the page updates by itself. Make a mistake on purpose (write `Buton` instead of `Button`) and save: the error shows in the terminal **and** on the page:
+Open **http://localhost:4400**. Every file in `src/pages/` is a page at its own address (`src/pages/about.json` is `/about`), and `src/pages/layout.json` is the top bar and footer around them. Components every page may use go in `src/components/`, global state in `src/state/`, API calls in `src/api/`, your CSS in `src/styles.css` and files served as they are in `public/`. Change some text in `src/pages/index.json` and save: the page updates by itself. Make a mistake on purpose (write `Buton` instead of `Button`) and save: the error shows in the terminal **and** on the page:
 
 ```
 error[UI2001]: Component 'Buton' is not in registry 'solidui'

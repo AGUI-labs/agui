@@ -1,4 +1,6 @@
-//! Many pages in one project, routed by their place in the `pages/` folder (like Next.js):
+//! Many pages in one project, routed by their place in the pages folder (like Next.js). A project made by `agui init` keeps
+//! its source in `src/`: `src/pages/` (the pages), `src/styles.css` (its own CSS), and `public/` (files served as they are).
+//! A project from before has `pages/` at the top; agui.json can name other folders ("pages", "styles", "public").
 //!
 //!   pages/layout.json          the shared frame: its `components` (a `Layout` with `{"kind":"slot"}` where the page goes)
 //!                              and its `state` are added to every page. It is a normal document; its root is a preview.
@@ -13,8 +15,110 @@ use agui_types::Diagnostic;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
-pub const DIR: &str = "pages";
 pub const LAYOUT: &str = "layout.json";
+
+fn config(project: &Path) -> Value {
+    std::fs::read_to_string(project.join("agui.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null)
+}
+
+/// The pages folder, from the project folder: agui.json "pages", else `src/pages`, else `pages`.
+pub fn dir_name(project: &Path) -> String {
+    if let Some(d) = config(project).get("pages").and_then(Value::as_str) {
+        return d.trim_end_matches('/').to_string();
+    }
+    if project.join("src/pages").is_dir() { "src/pages".into() } else { "pages".into() }
+}
+
+pub fn dir(project: &Path) -> PathBuf {
+    project.join(dir_name(project))
+}
+
+/// Files served as they are, at the root of the site (`public/logo.png` is `/logo.png`): agui.json "public", else `public`.
+pub fn public_dir(project: &Path) -> PathBuf {
+    project.join(config(project).get("public").and_then(Value::as_str).unwrap_or("public"))
+}
+
+/// The project's own CSS, loaded on every page after the components' CSS: agui.json "styles", else `src/styles.css`.
+pub fn styles_file(project: &Path) -> PathBuf {
+    project.join(config(project).get("styles").and_then(Value::as_str).unwrap_or("src/styles.css"))
+}
+
+/// Every class the project's CSS defines (`.card`, Tailwind's `.hover\:bg-sky-500`), so `class` on an element may use them
+/// next to the registry's classes (UI2016 otherwise).
+pub fn style_classes(project: &Path) -> Vec<String> {
+    let Ok(css) = std::fs::read_to_string(styles_file(project)) else { return vec![] };
+    css_classes(&css)
+}
+
+pub fn css_classes(css: &str) -> Vec<String> {
+    // drop comments and strings, so a "." in them is not read as a class
+    let mut text = String::with_capacity(css.len());
+    let b: Vec<char> = css.chars().collect();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == '/' && b.get(i + 1) == Some(&'*') {
+            i += 2;
+            while i < b.len() && !(b[i] == '*' && b.get(i + 1) == Some(&'/')) {
+                i += 1;
+            }
+            i += 2;
+        } else if b[i] == '"' || b[i] == '\'' {
+            let q = b[i];
+            i += 1;
+            while i < b.len() && b[i] != q {
+                i += if b[i] == '\\' { 2 } else { 1 };
+            }
+            i += 1;
+        } else {
+            text.push(b[i]);
+            i += 1;
+        }
+    }
+    // a selector is the text before a '{' (after the last '{', '}' or ';'); declarations end in ';' or '}' and are skipped
+    let mut out: Vec<String> = vec![];
+    let mut seg = String::new();
+    for ch in text.chars() {
+        match ch {
+            '{' => {
+                if !seg.trim_start().starts_with('@') {
+                    selector_classes(&seg, &mut out);
+                }
+                seg.clear();
+            }
+            '}' | ';' => seg.clear(),
+            _ => seg.push(ch),
+        }
+    }
+    out
+}
+
+fn selector_classes(sel: &str, out: &mut Vec<String>) {
+    let c: Vec<char> = sel.chars().collect();
+    let mut i = 0;
+    while i < c.len() {
+        if c[i] == '.' && !(i > 0 && c[i - 1].is_ascii_digit()) {
+            let mut name = String::new();
+            let mut j = i + 1;
+            while j < c.len() {
+                if c[j] == '\\' && j + 1 < c.len() {
+                    name.push(c[j + 1]);
+                    j += 2;
+                } else if c[j].is_ascii_alphanumeric() || c[j] == '-' || c[j] == '_' {
+                    name.push(c[j]);
+                    j += 1;
+                } else {
+                    break;
+                }
+            }
+            if name.chars().next().is_some_and(|f| f.is_ascii_alphabetic() || f == '-' || f == '_') && !out.contains(&name) {
+                out.push(name);
+            }
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+}
 
 /// One page: its route (`/`, `/about`, `/tours/everest`), its file, and where its artifact goes (`pages/about.artifact.json`).
 #[derive(Clone, Debug)]
@@ -24,19 +128,19 @@ pub struct Page {
     pub artifact: String,
 }
 
-/// Is this a project with a pages/ folder? (Then dev, build, test and check work page by page.)
 pub fn active(project: &Path) -> bool {
-    project.join(DIR).is_dir()
+    dir(project).is_dir()
 }
 
 /// Every page under `pages/` (sorted by route), without layout.json. A file or folder name is a route segment:
 /// lower-case letters, digits and dashes. `index.json` is the folder's own route.
 pub fn discover(project: &Path) -> Result<Vec<Page>, String> {
-    let root = project.join(DIR);
+    let root = dir(project);
+    let name = dir_name(project);
     let mut out = vec![];
     walk(&root, &root, &mut out)?;
     if out.is_empty() {
-        return Err(format!("{DIR}/ has no pages: add {DIR}/index.json (the page at /)"));
+        return Err(format!("{name}/ has no pages: add {name}/index.json (the page at /)"));
     }
     out.sort_by(|a, b| a.route.cmp(&b.route));
     Ok(out)
@@ -69,7 +173,7 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<Page>) -> Result<(), String> {
             segs.pop();
         }
         let route = format!("/{}", segs.join("/"));
-        let artifact = format!("{DIR}/{}.artifact.json", if segs.is_empty() { "index".to_string() } else { segs.join("/") });
+        let artifact = format!("pages/{}.artifact.json", if segs.is_empty() { "index".to_string() } else { segs.join("/") });
         out.push(Page { route, file: p, artifact });
     }
     Ok(())
@@ -101,6 +205,19 @@ pub fn project_of(start: &Path) -> Option<PathBuf> {
     }
 }
 
+/// The registry with the project's own CSS classes added to the classes it lists (when it lists any: a registry without a
+/// list does not check classes at all).
+pub fn add_style_classes(project: &Path, manifest: &mut agui_registry::Manifest) {
+    if manifest.styles.classes.is_empty() {
+        return;
+    }
+    for c in style_classes(project) {
+        if !manifest.styles.classes.contains(&c) {
+            manifest.styles.classes.push(c);
+        }
+    }
+}
+
 /// The registry agui.json names, as a path from here (or a link), for a page that names none itself.
 pub fn registry_of(project: &Path) -> Option<String> {
     let cfg: Value = serde_json::from_str(&std::fs::read_to_string(project.join("agui.json")).ok()?).ok()?;
@@ -111,32 +228,222 @@ pub fn registry_of(project: &Path) -> Option<String> {
     Some(project.join(reg).display().to_string())
 }
 
-/// The page's source with the layout's `components` and `state` added. What the page defines itself wins.
-/// layout.json itself, and any document when there is no layout, comes back unchanged.
-pub fn with_layout(project: &Path, src: &str) -> String {
-    let Ok(layout) = std::fs::read_to_string(project.join(DIR).join(LAYOUT)) else { return src.to_string() };
-    let (Ok(mut doc), Ok(layout)) = (serde_json::from_str::<Value>(src), serde_json::from_str::<Value>(&layout)) else { return src.to_string() };
-    if !doc.is_object() {
-        return src.to_string();
-    }
-    let mut changed = false;
-    for key in ["components", "state"] {
-        let Some(from) = layout.get(key).and_then(Value::as_object) else { continue };
-        let into = doc.as_object_mut().unwrap().entry(key).or_insert_with(|| json!({}));
-        let Some(into) = into.as_object_mut() else { continue };
-        for (k, v) in from {
-            if !into.contains_key(k) {
-                into.insert(k.clone(), v.clone());
-                changed = true;
+/// A shared folder of the project: agui.json key `key`, else `src/<default>`.
+pub fn shared_dir(project: &Path, key: &str) -> PathBuf {
+    project.join(config(project).get(key).and_then(Value::as_str).map(String::from).unwrap_or_else(|| format!("src/{key}")))
+}
+
+/// Every .json file of a folder (and its subfolders), sorted.
+pub fn json_files(dir: &Path) -> Vec<PathBuf> {
+    fn walk(d: &Path, out: &mut Vec<PathBuf>) {
+        let Ok(rd) = std::fs::read_dir(d) else { return };
+        for e in rd.flatten() {
+            let p = e.path();
+            if e.file_name().to_string_lossy().starts_with('.') {
+                continue;
+            }
+            if p.is_dir() {
+                walk(&p, out);
+            } else if p.extension().is_some_and(|x| x == "json") && !p.to_string_lossy().ends_with(".artifact.json") {
+                out.push(p);
             }
         }
     }
-    if changed { serde_json::to_string_pretty(&doc).unwrap_or_else(|_| src.to_string()) } else { src.to_string() }
+    let mut v = vec![];
+    walk(dir, &mut v);
+    v.sort();
+    v
+}
+
+/// One shared file, read: its label (`src/api/users.json`) and its JSON.
+struct SharedFile {
+    label: String,
+    json: Value,
+}
+
+fn read_shared(project: &Path, key: &str) -> Vec<SharedFile> {
+    json_files(&shared_dir(project, key))
+        .into_iter()
+        .filter_map(|p| {
+            let json = serde_json::from_str(&std::fs::read_to_string(&p).ok()?).ok()?;
+            Some(SharedFile { label: p.strip_prefix(project).unwrap_or(&p).display().to_string().trim_start_matches("./").to_string(), json })
+        })
+        .collect()
+}
+
+/// The names of the global states: every state in the state folder (`src/state/*.json`). Their values are kept while the
+/// person moves between pages.
+pub fn shared_state_names(project: &Path) -> Vec<String> {
+    let mut v: Vec<String> = vec![];
+    for f in read_shared(project, "state") {
+        if let Some(m) = f.json.get("state").and_then(Value::as_object) {
+            v.extend(m.keys().cloned());
+        }
+    }
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// A page with everything shared added: what came from where, so a diagnostic can name the file.
+pub struct Merged {
+    pub text: String,
+    /// (JSON Pointer prefix in the merged document, the file it came from), like ("/state/users", "src/api/users.json")
+    pub from: Vec<(String, String)>,
+}
+
+impl Merged {
+    /// Names the shared file in a diagnostic about something that came from it, and drops "declared but never shown" (UI3009)
+    /// and "shown but never changed" (UI3010) for a shared state: a page need not show every state of an API file it uses, and
+    /// another page may change a global state.
+    pub fn explain(&self, diags: &mut Vec<Diagnostic>) {
+        diags.retain(|d| !((d.code == "UI3009" || d.code == "UI3010") && self.from.iter().any(|(p, _)| p.starts_with("/state/") && (d.pointer == *p || d.pointer.starts_with(&format!("{p}/"))))));
+        for d in diags.iter_mut() {
+            if let Some((_, f)) = self.from.iter().find(|(p, _)| d.pointer == *p || d.pointer.starts_with(&format!("{p}/"))) {
+                d.message = format!("{} (in {f})", d.message);
+            }
+        }
+    }
+}
+
+/// The names a document uses: states (bindings `state.x`, action targets, what resources and mutations fill or send, `{x}` in
+/// urls), resources (`resource.refetch`) and mutations (`mutation.run`).
+fn used_names(doc: &Value) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let (mut st, mut res, mut mu) = (vec![], vec![], vec![]);
+    fn add(v: &mut Vec<String>, s: &str) {
+        if !s.is_empty() && !v.iter().any(|x| x == s) {
+            v.push(s.to_string());
+        }
+    }
+    fn walk(v: &Value, key: &str, st: &mut Vec<String>, res: &mut Vec<String>, mu: &mut Vec<String>) {
+        match v {
+            Value::String(s) => {
+                if let Some(rest) = s.strip_prefix("state.") {
+                    add(st, rest.split('.').next().unwrap_or(""));
+                }
+                match key {
+                    "target" | "into" | "loading" | "error" => add(st, s),
+                    "resource" => add(res, s),
+                    "mutation" => add(mu, s),
+                    "url" => {
+                        for part in s.split('{').skip(1) {
+                            add(st, part.split('}').next().unwrap_or(""));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            Value::Object(m) => {
+                for (k, x) in m {
+                    if k == "fields" || k == "body" {
+                        // resource fields: {state: path}; mutation body: {jsonKey: state | {literal}}
+                        if let Some(o) = x.as_object() {
+                            for (fk, fv) in o {
+                                if k == "fields" {
+                                    add(st, fk);
+                                } else if let Some(n) = fv.as_str() {
+                                    add(st, n);
+                                }
+                            }
+                        }
+                        continue;
+                    }
+                    walk(x, k, st, res, mu);
+                }
+            }
+            Value::Array(a) => {
+                for x in a {
+                    walk(x, key, st, res, mu);
+                }
+            }
+            _ => {}
+        }
+    }
+    walk(doc, "", &mut st, &mut res, &mut mu);
+    (st, res, mu)
+}
+
+/// The page's source with what the project shares added, as the compiler should see it. What the page defines itself wins.
+/// - `components` and `state` of the layout (pages/layout.json): always.
+/// - `components` of every file in the components folder (`src/components/`): always.
+/// - an API file (`src/api/*.json`: `state`, `resources`, `mutations`): whole, when the page uses one of its states,
+///   resources or mutations.
+/// - a global state (`src/state/*.json`): when the page (or an API it uses) uses it.
+pub fn with_shared(project: &Path, src: &str) -> Merged {
+    let unchanged = || Merged { text: src.to_string(), from: vec![] };
+    let Ok(mut doc) = serde_json::from_str::<Value>(src) else { return unchanged() };
+    if !doc.is_object() {
+        return unchanged();
+    }
+    let mut from: Vec<(String, String)> = vec![];
+    let mut changed = false;
+    // adds the entries of `part` (an object) under doc[key], keeping the page's own
+    let put = |doc: &mut Value, key: &str, name: &str, v: &Value, label: &str, from: &mut Vec<(String, String)>| -> bool {
+        let into = doc.as_object_mut().unwrap().entry(key).or_insert_with(|| json!({}));
+        let Some(into) = into.as_object_mut() else { return false };
+        if into.contains_key(name) {
+            return false;
+        }
+        into.insert(name.to_string(), v.clone());
+        from.push((format!("/{key}/{}", name.replace('~', "~0").replace('/', "~1")), label.to_string()));
+        true
+    };
+    let layout_path = dir(project).join(LAYOUT);
+    let layout_label = layout_path.strip_prefix(project).unwrap_or(&layout_path).display().to_string();
+    if let Some(layout) = std::fs::read_to_string(&layout_path).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
+        for key in ["components", "state"] {
+            for (k, v) in layout.get(key).and_then(Value::as_object).into_iter().flatten() {
+                changed |= put(&mut doc, key, k, v, &layout_label, &mut from);
+            }
+        }
+    }
+    for f in read_shared(project, "components") {
+        for (k, v) in f.json.get("components").and_then(Value::as_object).into_iter().flatten() {
+            changed |= put(&mut doc, "components", k, v, &f.label, &mut from);
+        }
+    }
+    let apis = read_shared(project, "api");
+    let states = read_shared(project, "state");
+    let mut taken = vec![false; apis.len()];
+    loop {
+        let (st, res, mu) = used_names(&doc);
+        let mut more = false;
+        for (i, f) in apis.iter().enumerate() {
+            if taken[i] {
+                continue;
+            }
+            let has = |key: &str, names: &[String]| f.json.get(key).and_then(Value::as_object).is_some_and(|m| m.keys().any(|k| names.contains(k)));
+            if has("state", &st) || has("resources", &res) || has("mutations", &mu) {
+                taken[i] = true;
+                more = true;
+                for key in ["state", "resources", "mutations"] {
+                    for (k, v) in f.json.get(key).and_then(Value::as_object).into_iter().flatten() {
+                        changed |= put(&mut doc, key, k, v, &f.label, &mut from);
+                    }
+                }
+            }
+        }
+        for f in &states {
+            for (k, v) in f.json.get("state").and_then(Value::as_object).into_iter().flatten() {
+                if st.contains(k) && put(&mut doc, "state", k, v, &f.label, &mut from) {
+                    changed = true;
+                    more = true;
+                }
+            }
+        }
+        if !more {
+            break;
+        }
+    }
+    if !changed {
+        return unchanged();
+    }
+    Merged { text: serde_json::to_string_pretty(&doc).unwrap_or_else(|_| src.to_string()), from }
 }
 
 /// Every link in the document that points at a page of this site (`/something`, no file extension, not `//host`):
 /// `href` and `...Href` props (also inside arrays, like a Navbar's links; Hero's `primaryHref`) and `nav.go` targets. Each must name a page (UI4010).
-pub fn check_links(src: &str, routes: &[String]) -> Vec<Diagnostic> {
+pub fn check_links(src: &str, routes: &[String], pages_dir: &str) -> Vec<Diagnostic> {
     let Ok(doc) = serde_json::from_str::<Value>(src) else { return vec![] };
     let mut found = vec![];
     collect(&doc, String::new(), &mut found);
@@ -156,7 +463,7 @@ pub fn check_links(src: &str, routes: &[String]) -> Vec<Diagnostic> {
         if let Some(n) = near.first() {
             hint["didYouMean"] = json!(n);
         }
-        out.push(Diagnostic::error("UI4010", format!("Link to '{to}', but there is no page for it in {DIR}/ (add {DIR}{}.json, or link to a page that exists)", if path == "/" { "/index".into() } else { path.to_string() }), ptr).with_hint(hint));
+        out.push(Diagnostic::error("UI4010", format!("Link to '{to}', but there is no page for it in {pages_dir}/ (add {pages_dir}{}.json, or link to a page that exists)", if path == "/" { "/index".into() } else { path.to_string() }), ptr).with_hint(hint));
     }
     out
 }
@@ -206,8 +513,9 @@ fn distance(a: &str, b: &str) -> usize {
     row[b.len()]
 }
 
-/// The routes table the page script reads: `{"/": "pages/index.artifact.json", ...}`.
-pub fn routes_json(pages: &[Page]) -> String {
+/// What the page script reads: the routes (`{"/": "pages/index.artifact.json", ...}`) and the global states, whose values it
+/// keeps while the person moves between pages.
+pub fn routes_json(pages: &[Page], shared: &[String]) -> String {
     let m: serde_json::Map<String, Value> = pages.iter().map(|p| (p.route.clone(), json!(p.artifact))).collect();
-    Value::Object(m).to_string()
+    json!({ "routes": m, "sharedState": shared }).to_string()
 }

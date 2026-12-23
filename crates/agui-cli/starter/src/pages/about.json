@@ -1,0 +1,45 @@
+{
+  "specVersion": "1",
+  "root": {
+    "kind": "component",
+    "name": "Layout",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Box",
+        "props": {
+          "direction": "column",
+          "align": "start",
+          "gap": "md",
+          "padding": "xl",
+          "maxWidth": "lg",
+          "marginX": "auto",
+          "width": "full"
+        },
+        "children": [
+          {
+            "kind": "component",
+            "name": "PageHeader",
+            "props": {
+              "title": "About",
+              "subtitle": "This page is src/pages/about.json, so its address is /about. Add src/pages/pricing.json and /pricing exists; src/pages/docs/start.json is /docs/start."
+            }
+          },
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
+              "text": "Shared parts live next to the pages: src/components/ (PageHeader), src/state/ (global state), src/api/ (servers). Files in public/ are served as they are: public/logo.png is /logo.png. Your CSS is src/styles.css."
+            }
+          },
+          {
+            "kind": "component",
+            "name": "Button",
+            "props": { "label": "Back home", "variant": "secondary" },
+            "on": { "press": [{ "action": "nav.go", "to": "/" }] }
+          }
+        ]
+      }
+    ]
+  }
+}

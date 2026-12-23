@@ -40,7 +40,7 @@ registry check   is this manifest something agents can rely on? Errors: wrong ty
         {name, doc} or {name, code}, like vendor/solidui/gallery.json) every example must compile and every component must be
         used by at least one example.
 In a project folder (made by agui init, with an agui.json):
-init    agui init <folder>: a starter site (pages/ with a layout and two pages, agui.json, solidUI's manifest) that compiles at once
+init    agui init <folder>: a starter site (src/pages/, src/components/, src/state/, src/api/, src/styles.css, public/, agui.json, solidUI's manifest) that compiles at once
 dev     agui dev [--port <n>] [--host <address>]: build the document, serve the page at http://localhost:4400 (the next free port
         if that one is taken) and build and update the page again every time the document is saved. Errors show in the terminal
         and over the page. --port: this port or stop. --host 0.0.0.0: also open it to other devices on the network.
@@ -99,7 +99,7 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
         return Ok(ExitCode::SUCCESS);
     }
     if matches!(cmd, "--version" | "-V" | "version") {
-        println!("agui {} (beta)", env!("CARGO_PKG_VERSION"));
+        println!("agui {} (pre-alpha)", env!("CARGO_PKG_VERSION"));
         return Ok(ExitCode::SUCCESS);
     }
     if cmd == "registry" {
@@ -142,12 +142,10 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     } else {
         std::fs::read_to_string(doc_path).map_err(|e| format!("cannot read {doc_path}: {e}"))?
     };
-    // a page of a site (a project with pages/): checked with the layout's components and state, and its links against the routes
+    // a page of a site (a project with src/pages/): checked with the layout and the shared components, state and APIs, and its links against the routes
     let site = pages::project_of(std::path::Path::new(if doc_path == "-" { "." } else { doc_path }));
-    let src = match &site {
-        Some(dir) => pages::with_layout(dir, &original),
-        None => original.clone(),
-    };
+    let merged = site.as_ref().map(|dir| pages::with_shared(dir, &original));
+    let src = merged.as_ref().map(|m| m.text.clone()).unwrap_or_else(|| original.clone());
     let reg_src = match flag(args, "--registry") {
         Some(r) => r,
         None => serde_json::from_str::<serde_json::Value>(&src)
@@ -156,7 +154,10 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
             .or_else(|| site.as_ref().and_then(|dir| pages::registry_of(dir)))
             .ok_or("no registry: pass --registry <path or link>, or set meta.registry in the document")?,
     };
-    let loaded = source::load(&reg_src, args.iter().any(|a| a == "--offline"))?;
+    let mut loaded = source::load(&reg_src, args.iter().any(|a| a == "--offline"))?;
+    if let Some(dir) = &site {
+        pages::add_style_classes(dir, &mut loaded.manifest);
+    }
     if source::is_url(&reg_src) && !loaded.pinned {
         eprintln!("note: registry link is not pinned; add #sha256={} to pin it", loaded.manifest.hash);
     }
@@ -169,9 +170,12 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
         deny_external: args.iter().any(|a| a == "--deny-external") || std::env::var("AGUI_DENY_EXTERNAL").is_ok_and(|v| v == "1"),
     };
     let mut result = compile_with(&src, &InMemory(loaded.manifest), &options);
+    if let Some(m) = &merged {
+        m.explain(&mut result.diagnostics);
+    }
     if let Some(dir) = &site {
         let routes: Vec<String> = pages::discover(dir).map(|v| v.into_iter().map(|p| p.route).collect()).unwrap_or_default();
-        result.diagnostics.extend(pages::check_links(&original, &routes));
+        result.diagnostics.extend(pages::check_links(&original, &routes, &pages::dir_name(dir)));
         if result.diagnostics.iter().any(|d| d.is_error()) {
             result.artifact = None;
         }

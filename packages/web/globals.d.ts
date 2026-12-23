@@ -14,6 +14,8 @@ export interface RuntimeApi {
 }
 export interface MountedApp {
   dispatch(id: number, event: string, payload?: Record<string, unknown>): void;
+  /** The current value of a state, or undefined when the document has none. */
+  state(name: string): unknown;
   dispose(): void;
 }
 export interface AguiWebApi {

@@ -59,7 +59,7 @@ VERSION="$("$AGUI" --version 2>/dev/null | awk '{print $2}')"
 # 3. done: the banner, where it went, and what to run next
 banner
 shown="${AGUI/#$HOME/~}"
-printf '  %sagui v%s beta%s was installed successfully to %s%s%s\n\n' "$PURPLE" "$VERSION" "$RESET" "$PURPLE" "$shown" "$RESET"
+printf '  %sagui v%s pre-alpha%s was installed successfully to %s%s%s\n\n' "$PURPLE" "$VERSION" "$RESET" "$PURPLE" "$shown" "$RESET"
 case ":$PATH:" in
   *":$CARGO_BIN:"*) ;;
   *)

@@ -1,0 +1,16 @@
+{
+  "components": {
+    "PageHeader": {
+      "props": { "title": { "type": "string" }, "subtitle": { "type": "string", "default": "" } },
+      "template": {
+        "kind": "component",
+        "name": "Box",
+        "props": { "direction": "column", "gap": "sm" },
+        "children": [
+          { "kind": "component", "name": "Heading", "props": { "text": { "bind": "props.title" }, "level": 1 } },
+          { "kind": "component", "name": "Text", "props": { "text": { "bind": "props.subtitle" } } }
+        ]
+      }
+    }
+  }
+}

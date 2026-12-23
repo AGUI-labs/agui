@@ -1,0 +1,43 @@
+/* Your own CSS, loaded on every page; agui dev reloads it on every save. Plain rules like the ones below win over the
+   components' own CSS (that CSS is in Tailwind layers, these rules are not).
+
+   Use a class from here on an element:  { "kind": "element", "tag": "div", "props": { "class": "panel" }, "children": [...] }
+   Every class this file defines may be used; any other class is an error (UI2016) unless the registry lists it.
+   solidUI's registry already lists about 430 Tailwind classes (flex, gap-4, p-6, rounded-xl, text-sm, bg-bg-surface, ...).
+
+   All of Tailwind (needs Node):
+     1. npm install -D tailwindcss @tailwindcss/cli
+     2. Move the CSS below into a new file src/app.css, under these three lines:
+            @import "tailwindcss" source(none);
+            @source "./pages";
+            @source "./components";
+     3. Run, next to agui dev:  npx @tailwindcss/cli -i src/app.css -o src/styles.css --watch
+   Tailwind then writes this file with every class your pages use (bg-sky-500, hover:bg-sky-600, ...), and agui allows them.
+   From then on edit src/app.css, not this file. */
+
+.panel {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 20px;
+  background: linear-gradient(160deg, rgba(139, 92, 246, 0.12), rgba(14, 10, 12, 0) 60%);
+}
+
+.panel h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.panel p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #a1a1aa;
+}
+
+.gradient-text {
+  background: linear-gradient(90deg, #c4b5fd, #8b5cf6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

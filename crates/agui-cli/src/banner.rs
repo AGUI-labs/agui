@@ -53,7 +53,7 @@ pub fn text() -> String {
             out.push_str(&format!("  {line}\n"));
         }
     }
-    out.push_str(&format!("\n  {}  {}\n\n", purple(&format!("v{} beta", env!("CARGO_PKG_VERSION"))), dim("AI writes the screen. AGUI checks it. Your app shows it.")));
+    out.push_str(&format!("\n  {}  {}\n\n", purple(&format!("v{} pre-alpha", env!("CARGO_PKG_VERSION"))), dim("AI writes the screen. AGUI checks it. Your app shows it.")));
     out
 }
 

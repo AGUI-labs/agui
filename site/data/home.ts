@@ -123,25 +123,32 @@ export const FEATURES: { title: string; text: string; file: string; code: string
  * starter project; the long hashes are cut).
  */
 export const COMMANDS: { cmd: string; title: string; text: string; href: string; out: string }[] = [
-  { cmd: "agui init", title: "Start a project", href: "#/getting-started", text: "Make a new site that compiles at once: pages/ (each file is a page at its own address), a shared layout, and the list of components it may use.",
+  { cmd: "agui init", title: "Start a project", href: "#/getting-started", text: "Make a new site that compiles at once: src/pages/ (each file is a page at its own address), a shared layout, components, global state, an API file, your CSS and public/.",
     out: `$ agui init my-app
 
-  Created my-app/ with pages/ (layout.json, index.json at /, about.json at /about), agui.json, registry/manifest.json and README.md
+  Created my-app/
+    src/pages/        layout.json (top bar, footer), index.json /, todos.json /todos (state), users.json /users (API calls), about.json /about
+    src/components/   shared components (PageHeader), on every page
+    src/state/        global state (todos), kept while moving between pages
+    src/api/          servers: GET (resources) and POST (mutations) for users
+    src/styles.css    your CSS and classes (Tailwind too)
+    public/           files served as they are (logo.png is /logo.png)
+    agui.json, registry/manifest.json (solidUI), README.md
 
   Next:
     cd my-app
     agui dev      then open the address it prints` },
   { cmd: "agui dev", title: "See it while you work", href: "#/getting-started", text: "Open the site at localhost:4400. The pages build again every time you save, and a mistake shows on the page and in the terminal.",
     out: `$ agui dev
-ok: 2 page(s) -> dist/pages/ (/, /about)
+ok: 4 page(s) -> dist/pages/ (/, /about, /todos, /users)
 
   Dev server
   Local:    http://localhost:4400/
   Network:  use --host 0.0.0.0 to open it to other devices
 
-  watching pages/ and registry/manifest.json: the page updates on every save` },
+  watching src/ and registry/manifest.json: the page updates on every save` },
   { cmd: "agui check", title: "Find the mistake", href: "#/reference-diagnostics", text: "Check one document. Every error says where it is in the JSON and how to fix it, so an AI agent can correct itself.",
-    out: `$ agui check pages/index.json
+    out: `$ agui check src/pages/index.json
 error[UI2001]: Component 'Buton' is not in registry 'solidui'
   --> /root/children/0/children/3/name
   = did you mean "Button"?
@@ -149,16 +156,20 @@ error[UI2001]: Component 'Buton' is not in registry 'solidui'
 1 error(s). Nothing written.` },
   { cmd: "agui test", title: "Test it in CI", href: "#/reference-cli", text: "Every page must compile with no errors and no warnings and run, and every link must reach a page. Exit code 1 if not.",
     out: `$ agui test
-ok   pages/layout.json compiles against solidui@0.7.0: no errors, no warnings
-ok   pages/index.json (/) compiles against solidui@0.7.0: no errors, no warnings
-ok   pages/index.json (/) runs: the runtime built the first screen
-ok   pages/about.json (/about) compiles against solidui@0.7.0: no errors, no warnings
-ok   pages/about.json (/about) runs: the runtime built the first screen
+ok   src/pages/layout.json compiles against solidui@0.7.0: no errors, no warnings
+ok   src/pages/index.json (/) compiles against solidui@0.7.0: no errors, no warnings
+ok   src/pages/index.json (/) runs: the runtime built the first screen
+ok   src/pages/about.json (/about) compiles against solidui@0.7.0: no errors, no warnings
+ok   src/pages/about.json (/about) runs: the runtime built the first screen
+ok   src/pages/todos.json (/todos) compiles against solidui@0.7.0: no errors, no warnings
+ok   src/pages/todos.json (/todos) runs: the runtime built the first screen
+ok   src/pages/users.json (/users) compiles against solidui@0.7.0: no errors, no warnings
+ok   src/pages/users.json (/users) runs: the runtime built the first screen
 
-5 passed, 0 failed` },
+9 passed, 0 failed` },
   { cmd: "agui build", title: "Ship it", href: "#/reference-cli", text: "Write a dist/ folder with an index.html per page, the checked pages and the runtime. Put it on any static web host.",
     out: `$ agui build
-ok: built dist/ (2 page(s): /, /about; 2988 KB): an index.html per page, routes.json, pages/ and agui/ (the runtime).
+ok: built dist/ (4 page(s): /, /about, /todos, /users; 3046 KB): an index.html per page, routes.json, pages/ and agui/ (the runtime).
     Host the folder on any static server, for example: npx serve dist` },
   { cmd: "agui ssr", title: "First screen as HTML", href: "#/reference-cli", text: "Run a built document once and write its first screen as HTML, so the page shows something before any script loads. For now it works with the Native components (registry minimal-ui), not yet with solidUI.",
     out: `$ agui ssr native.artifact.json -o first.html

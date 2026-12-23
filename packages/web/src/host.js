@@ -319,7 +319,7 @@
     if (opts.replace && !opts.hydrate) target.textContent = "";
     run(ops0, lap);
     if (opts.hydrate) { hydrate(/** @type {EarlyRoot} */ (target), /** @type {HTMLElement} */ (root)); root = target; }
-    return { dispatch: emit, dispose() { alive = false; rt.free(); for (const n of nodes.values()) if (n.dispose) { try { n.dispose(); } catch (e) { console.error(e); } } nodes.clear(); target.textContent = ""; } };
+    return { dispatch: emit, state(/** @type {string} */ name) { /* the current value of a state (undefined when there is none) */ const v = JSON.parse(rt.state_json(name)); return v === null ? undefined : v; }, dispose() { alive = false; rt.free(); for (const n of nodes.values()) if (n.dispose) { try { n.dispose(); } catch (e) { console.error(e); } } nodes.clear(); target.textContent = ""; } };
   }
   /** @type {RuntimeApi} */
   const classic = { init: (w) => wasm_bindgen({ module_or_path: w }), get AguiRuntime() { return wasm_bindgen.AguiRuntime; } };

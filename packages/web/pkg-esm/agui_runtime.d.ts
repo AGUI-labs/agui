@@ -22,6 +22,10 @@ export class AguiRuntime {
      */
     resource_result(resource: string, id: number, ok: boolean, body: string): Uint32Array;
     /**
+     * The current value of state `name` as JSON text, or `null` when the document has no such state.
+     */
+    state_json(name: string): string;
+    /**
      * Things the host must do, as JSON: [["nav", "/x"], ["fetch", "name", "https://...", "3"], ["mutate", "name", "POST", "https://...", "{json body}", "4"]].
      */
     take_effects(): string;
@@ -82,6 +86,7 @@ export interface InitOutput {
     readonly aguiruntime_mutation_result: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly aguiruntime_new: (a: number, b: number, c: number) => void;
     readonly aguiruntime_resource_result: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+    readonly aguiruntime_state_json: (a: number, b: number, c: number, d: number) => void;
     readonly aguiruntime_take_effects: (a: number, b: number) => void;
     readonly aguiruntime_take_reused: (a: number, b: number) => void;
     readonly aguiruntime_take_strings: (a: number, b: number) => void;

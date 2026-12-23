@@ -1,0 +1,131 @@
+{
+  "specVersion": "1",
+  "state": { "draft": { "type": "string", "initial": "" } },
+  "root": {
+    "kind": "component",
+    "name": "Layout",
+    "children": [
+      {
+        "kind": "component",
+        "name": "Box",
+        "props": {
+          "direction": "column",
+          "gap": "md",
+          "padding": "xl",
+          "maxWidth": "lg",
+          "marginX": "auto",
+          "width": "full"
+        },
+        "children": [
+          {
+            "kind": "component",
+            "name": "PageHeader",
+            "props": {
+              "title": "Todos",
+              "subtitle": "todos is global state (src/state/todos.json): open another page and come back, the list is still here. draft is this page's own state."
+            }
+          },
+          {
+            "kind": "component",
+            "name": "Row",
+            "children": [
+              {
+                "kind": "component",
+                "name": "Input",
+                "props": { "label": "New todo", "placeholder": "What needs doing?", "value": { "bind": "state.draft" } },
+                "on": { "change": [{ "action": "state.set", "target": "draft", "value": { "bind": "event.value" } }] }
+              },
+              {
+                "kind": "component",
+                "name": "Button",
+                "props": {
+                  "label": "Add",
+                  "variant": "primary",
+                  "disabled": { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.draft" }] }, 0] }
+                },
+                "on": {
+                  "press": [
+                    {
+                      "action": "list.append",
+                      "target": "todos",
+                      "value": { "title": { "bind": "state.draft" }, "done": false }
+                    },
+                    { "action": "state.set", "target": "draft", "value": "" }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "kind": "each",
+            "of": { "bind": "state.todos" },
+            "as": "todo",
+            "children": [
+              {
+                "kind": "component",
+                "name": "Row",
+                "children": [
+                  {
+                    "kind": "component",
+                    "name": "Checkbox",
+                    "props": { "label": { "bind": "todo.title" }, "checked": { "bind": "todo.done" } },
+                    "on": {
+                      "change": [
+                        {
+                          "action": "list.set",
+                          "target": "todos",
+                          "index": { "bind": "index" },
+                          "field": "done",
+                          "value": { "bind": "event.checked" }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "kind": "component",
+                    "name": "Button",
+                    "props": { "label": "Remove", "variant": "ghost", "size": "sm" },
+                    "on": { "press": [{ "action": "list.remove", "target": "todos", "index": { "bind": "index" } }] }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": { "text": "Nothing to do." },
+            "visible": { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.todos" }] }, 0] }
+          },
+          {
+            "kind": "component",
+            "name": "Row",
+            "children": [
+              {
+                "kind": "component",
+                "name": "Text",
+                "props": {
+                  "text": {
+                    "fn": "concat",
+                    "args": [{ "fn": "length", "args": [{ "bind": "state.todos" }] }, " items"]
+                  }
+                }
+              },
+              {
+                "kind": "component",
+                "name": "Button",
+                "props": {
+                  "label": "Clear all",
+                  "variant": "ghost",
+                  "size": "sm",
+                  "disabled": { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.todos" }] }, 0] }
+                },
+                "on": { "press": [{ "action": "list.clear", "target": "todos" }] }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
