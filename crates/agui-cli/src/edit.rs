@@ -184,7 +184,8 @@ fn change_item(project: &Path, req: &Value) -> Result<Value, Value> {
     for f in &files {
         let Some(v) = read_json(f) else { continue };
         let Some(res) = v.get("resources").and_then(Value::as_object) else { continue };
-        let Some(r) = res.values().find(|r| r.get("into").and_then(Value::as_str) == Some(list)) else { continue };
+        // "into": "products", or "fields": {"products": "items", ...}
+        let Some(r) = res.values().find(|r| r.get("into").and_then(Value::as_str) == Some(list) || r.get("fields").and_then(Value::as_object).is_some_and(|f| f.contains_key(list))) else { continue };
         let url = r.get("url").and_then(Value::as_str).unwrap_or("").to_string();
         let path = url.split(['?', '#']).next().unwrap_or("").to_string();
         let id = req.get("id").filter(|i| !i.is_null()).map(|i| i.as_str().map(String::from).unwrap_or_else(|| i.to_string()));

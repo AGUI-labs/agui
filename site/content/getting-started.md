@@ -136,7 +136,7 @@ What several pages share sits next to `src/pages/`, and every page gets it witho
 - **`src/components/`**: components (props and a template). Write `{ "kind": "component", "name": "PageHeader", "props": { "title": "Pricing" } }` on any page.
 - **`src/state/`**: global state. `/todos` adds to `todos`, `/` shows how many there are, and the list stays while you move between pages. A page's own `state` starts again each time the page opens.
 - **`src/api/`**: one file per server, with its `resources` (GET into state), `mutations` (POST, PUT, PATCH, DELETE from a button) and the state they fill. A page that uses any of them gets the whole file and only shows it. The server must be in `allowHosts` in `agui.json`.
-- **`src/styles.css`**: your CSS. Use its classes with `"class"` on an element; a class that is in neither this file nor the registry is an error (UI2016) with the closest name. About 430 Tailwind classes come with solidUI; for all of Tailwind, follow the three steps at the top of the file.
+- **`src/styles.css`**: your CSS. Use its classes with `"class"` on an element; a class that is in neither this file nor the registry is an error (UI2016) with the closest name. Every Tailwind class works too (`bg-sky-500`, `md:grid-cols-3`...): agui writes its CSS, with no npm.
 
 A mistake in a shared file is shown on the page that uses it, ending with `(in src/api/users.json)`. More in [Pages, routes and the layout](tutorial-pages.md).
 

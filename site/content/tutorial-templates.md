@@ -17,9 +17,9 @@ $ agui init
   ◆ Which template? (↑/↓ and Enter)
   │  ● basic     pages, a shared component, global state, API calls and styles (recommended)
   │  ○ base      the least: a layout and one page, empty folders for the rest
-  │  ○ tailwind  basic, styled with all of Tailwind (needs Node: npm install)
+  │  ○ tailwind  basic, with a home page styled with Tailwind classes (built into agui: no npm)
   │  ○ landing   a product landing page: hero, features, quotes, pricing, call to action
-  │  ○ server    basic with a backend of your own: a Node server for /api and the built site (needs Node)
+  │  ○ server    basic with a backend: data/users.json is an API at /api/users, saved by agui itself (no Node)
 ```
 
 Move with the arrow keys (or `j` / `k`, or the option's number) and press Enter. The name is the folder, and it becomes the app's name in the top bar, the footer and the README: `my-shop` shows as "My Shop".
@@ -40,31 +40,21 @@ agui init my-shop --template server --yes  # --yes (or -y): never ask, even in a
 |---|---|---|
 | `basic` | Home, Todos (state), Users (API calls), About; `PageHeader` in `src/components/`, the todo list in `src/state/`, the users API in `src/api/`, classes in `src/styles.css` | `agui dev` |
 | `base` | A layout and one page with a counter; `src/components/`, `src/state/` and `src/api/` are empty | `agui dev` |
-| `tailwind` | `basic`, with the cards styled by Tailwind classes; `src/app.css`, `package.json` and a dev script | `npm install`, then `npm run dev` |
+| `tailwind` | `basic`, with the home page styled by Tailwind classes. No npm: agui writes the CSS | `agui dev` |
 | `landing` | A product page: Navbar, Hero, Features, Testimonials, Pricing, a call to action, Footer, and an About page | `agui dev` |
 | `server` | `basic`, with the users from the data API: `data/users.json` is `/api/users` (read, add, change, remove, saved in the file), called by `src/api/users.json`. No Node | `agui dev` |
 
 Every template has `public/logo.png`, the notes and the AGUI skill for AI agents, and a `.gitignore`. Each one passes `agui test` as soon as it is made.
 
-## tailwind: all of Tailwind
+## tailwind: Tailwind, built in
 
-You write CSS in `src/app.css`:
-
-```css
-@import "tailwindcss" source(none);
-@source "./pages";
-@source "./components";
-```
-
-`npm run dev` runs Tailwind and `agui dev` side by side. Tailwind writes `src/styles.css` with only the classes your pages and components use, on every save, and agui allows every class in that file. So you can use any Tailwind class in a page:
+Every template can use any Tailwind class; this one shows it on the home page. There is nothing to install: `agui dev` and `agui build` write the CSS of the Tailwind classes your pages and components use, and the compiler accepts them.
 
 ```json
-{ "kind": "element", "tag": "div", "props": { "class": "rounded-2xl bg-rose-600 p-4 md:p-8" }, "children": [{ "kind": "text", "value": "Hi" }] }
+{ "kind": "element", "tag": "div", "props": { "class": "rounded-2xl bg-rose-600 p-4 md:p-8 hover:bg-rose-500" }, "children": [{ "kind": "text", "value": "Hi" }] }
 ```
 
-- Edit `src/app.css`, never `src/styles.css`: Tailwind writes it.
-- A class that no page used before is in `src/styles.css` after the save. Until then `agui check` says UI2016; run `npm run css` to write it at once.
-- `npm run build` writes the CSS minified, then runs `agui build`.
+See [Styles](tutorial-pages.md#styles-srcstylescss-and-tailwind) for how it works.
 
 ## server: a backend with no code
 

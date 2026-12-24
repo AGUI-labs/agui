@@ -213,16 +213,16 @@ The components have their own look, and Box props set space, color and size. For
 ```
 
 - `src/styles.css` is loaded on every page, and `agui dev` reloads it on every save. Plain rules in it win over the components' CSS.
-- Every class it defines may be used. Any other class is error UI2016 with the closest name (`panle` → `panel`), unless the registry lists it: solidUI lists about 430 Tailwind classes (`flex`, `gap-4`, `p-6`, `rounded-xl`, `text-sm`, ...).
-- **All of Tailwind** (needs Node): `npm install -D tailwindcss @tailwindcss/cli`, then write your CSS in `src/app.css` under
+- Every class it defines may be used.
+- **Every Tailwind class works**, with no npm and no Node: `bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`, `w-[320px]`, `text-white/80`, `dark:bg-zinc-900`. `agui dev` and `agui build` find the classes your pages and components use and write their CSS to `/tailwind.css`, loaded after the components' CSS.
 
-  ```css
-  @import "tailwindcss" source(none);
-  @source "./pages";
-  @source "./components";
+  ```json
+  { "kind": "element", "tag": "div", "props": { "class": "grid gap-4 p-6 md:grid-cols-3 rounded-xl bg-zinc-900" }, "children": [] }
   ```
 
-  and run `npx @tailwindcss/cli -i src/app.css -o src/styles.css --watch` next to `agui dev`. Tailwind writes `src/styles.css` with every class your pages use (`bg-sky-500`, `hover:bg-sky-600`, ...), and agui allows them.
+- A word that is neither (`bg-sky-5000`, `panle`) is error UI2016 with the closest name (`panle` → `panel`).
+- The components keep their own look: the classes solidUI already has (`flex`, `hidden`, `p-6`...) are left to it, and the rest are written after its CSS, so `p-10 md:p-16` works as in Tailwind. Your own rules in `src/styles.css` win over all of it.
+- To turn it off: `"tailwind": false` in `agui.json`. Then only the classes of `src/styles.css` and the about 430 the registry lists are allowed.
 
 ## Fonts
 
@@ -242,7 +242,7 @@ A page uses the computer's own font (San Francisco on a Mac, Segoe UI on Windows
 }
 ```
 
-Every component follows `--font-sans`. Use a plain `:root` rule as above, also in a Tailwind project (in `src/app.css`, not inside `@theme`). A font from a server works too: `@import url("https://fonts.example.com/inter.css");` at the top of the file.
+Every component follows `--font-sans`. Use a plain `:root` rule as above. A font from a server works too: `@import url("https://fonts.example.com/inter.css");` at the top of the file.
 
 ## Dark and light
 
@@ -263,7 +263,7 @@ To look right in both themes:
 
 - Colour Boxes with the theme names (`surface`, `text`, `textMuted`, `border`, `brand`...): they change with the theme. A `#rrggbb` colour stays the same in both, so set the text `color` on the same Box.
 - In `src/styles.css`, use the theme's variables, like `color: var(--agui-textMuted)` and `border: 1px solid var(--agui-border)`. A rule for one theme starts with `[data-theme="light"]` or `[data-theme="dark"]`.
-- With Tailwind, `dark:` classes apply in the dark theme: the tailwind template's `src/app.css` ties them to the toggle.
+- Tailwind's `dark:` classes (`dark:bg-zinc-900`) apply in the dark theme, and follow `theme.toggle`.
 
 ## Files as they are: `public/`
 

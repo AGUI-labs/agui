@@ -209,7 +209,7 @@ public/                      files served as they are: public/logo.png is /logo.
 - Links to pages are plain addresses: `"href": "/about"` where a component takes one (Navbar `links`, Footer `columns`, `primaryHref`...), or from a Button `{ "action": "nav.go", "to": "/about" }`. The page changes without a reload. A link to an address with no page is error UI4010, with `didYouMean` and the pages that exist in `allowed`.
 - When you add a page that belongs in the menu, add it to the Navbar `links` in `src/pages/layout.json` too.
 - Each page fills the whole window. For a narrow, centered block use a `Box` with `maxWidth` and `align` inside the page.
-- A class in `class` must come from `src/styles.css` or the registry's list (UI2016 otherwise); add a new class to `src/styles.css` before using it. With Tailwind (a `src/app.css` and a `package.json`), any Tailwind class works once Tailwind has written it into `src/styles.css` (`npm run css`, or `npm run dev` running).
+- A class in `class` is a Tailwind class (`bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`, `w-[320px]`, `dark:bg-zinc-900`; in a project, agui writes its CSS with no npm) or one from `src/styles.css` or the registry's list (UI2016 otherwise). A name of your own (`card`) goes in `src/styles.css` before it is used.
 - Fonts: pages use the computer's own font. For another one, put the file in `public/fonts/`, add an `@font-face` to `src/styles.css` and set `:root { --font-sans: "Name", sans-serif; }` there (a plain `:root` rule, also with Tailwind).
 - A project with a `data/` folder has the data API: `data/things.json` (a list of objects with an `id`) is `/api/things`, served and saved by agui (`GET`, `POST` adds and gives the id, `PUT`/`PATCH`/`DELETE` at `/api/things/{id}`). Pages call it with same-site paths, `"url": "/api/things"` (no host, no `allowHosts`). A new API = a file in `data/` (`[]` to start) + a file in `src/api/`. One item: `"url": "/api/things/{editId}"` with the id in state. A backend of your own goes in `"proxy"` in `agui.json`. A picture in `public/` is used by its address (`"src": "/logo.png"`).
 - Check one page with `agui check src/pages/about.json` (the layout, the shared files, the classes and the routes are taken into account; a mistake in a shared file ends with `(in src/api/users.json)`); `agui test` checks every page and every link.
@@ -563,7 +563,7 @@ A Box has no breakpoints (no `sm:` / `md:` props). Build the page so it fits any
 - **A row that may not fit: `"wrap": true`.** Buttons, chips and links move to the next line instead of running off the screen. Leave `wrap` off where two things must stay side by side (an avatar and its name).
 - **A narrow, centred block:** `"maxWidth": "lg"` (or `prose` for text) with `"marginX": "auto"`. It is that wide on a laptop and the full width on a phone.
 - **Sizes:** use `width` shares, `grow` and `shrink`, never a fixed width in px in `style`. Heights use the rem steps of `height`, never `vh`.
-- **Tailwind projects** (a `src/app.css` and a `package.json`): the breakpoint classes work in `class`, like `"grid grid-cols-1 md:grid-cols-3"` or `"hidden md:block"`.
+- **On an element, Tailwind's breakpoint classes** work in `class`, like `"grid grid-cols-1 md:grid-cols-3"` or `"hidden md:block"` (agui writes their CSS).
 - Check a page at a phone width (about 390px) and a laptop width (about 1280px): nothing must stick out sideways.
 
 ## Dark and light

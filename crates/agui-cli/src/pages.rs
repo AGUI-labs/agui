@@ -205,13 +205,14 @@ pub fn project_of(start: &Path) -> Option<PathBuf> {
     }
 }
 
-/// The registry with the project's own CSS classes added to the classes it lists (when it lists any: a registry without a
+/// The registry with the project's own CSS classes and the Tailwind classes it uses added to the classes it lists (when it lists any: a registry without a
 /// list does not check classes at all).
 pub fn add_style_classes(project: &Path, manifest: &mut agui_registry::Manifest) {
     if manifest.styles.classes.is_empty() {
         return;
     }
-    for c in style_classes(project) {
+    // and every Tailwind class the pages use: agui writes its CSS (see tailwind.rs)
+    for c in style_classes(project).into_iter().chain(crate::tailwind::used(project)) {
         if !manifest.styles.classes.contains(&c) {
             manifest.styles.classes.push(c);
         }

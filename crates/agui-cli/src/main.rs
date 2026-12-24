@@ -6,6 +6,7 @@ mod ai;
 mod data;
 mod edit;
 mod jsonedit;
+mod tailwind;
 mod mcp;
 mod pages;
 mod prompt;
@@ -47,7 +48,7 @@ registry check   is this manifest something agents can rely on? Errors: wrong ty
 In a project folder (made by agui init, with an agui.json):
 init    agui init [folder] [--template basic|base|tailwind|landing|server] [--yes]: a starter site that compiles at once. In a
         terminal it asks for the name and the template; --yes (or no terminal) takes basic. Templates: basic (pages, state,
-        API, styles), base (the least), tailwind (all of Tailwind, npm), landing (a product page), server (basic with the
+        API, styles), base (the least), tailwind (a home page in Tailwind classes; any Tailwind class works in every template, no npm), landing (a product page), server (basic with the
         data API: data/users.json at /api/users, saved by agui, no Node)
 dev     agui dev [--port <n>] [--host <address>]: build the document, serve the page at http://localhost:4400 (the next free port
         if that one is taken) and build and update the page again every time the document is saved. Errors show in the terminal

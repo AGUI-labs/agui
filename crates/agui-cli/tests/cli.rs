@@ -498,11 +498,12 @@ fn every_template_inits_tests_and_builds() {
         assert!(layout.contains("\"My Shop\"") && !layout.contains("My AGUI app"), "{t}");
         assert!(std::fs::read_to_string(app.join("README.md")).unwrap().starts_with("# My Shop\n"), "{t}");
         assert!(app.join(".gitignore").is_file() && app.join("src/components").is_dir() && app.join("src/api").is_dir());
-        let npm = app.join("package.json").is_file();
-        assert_eq!(npm, t == "tailwind", "{t}: only Tailwind needs Node");
+        assert!(!app.join("package.json").is_file(), "{t}: no template needs Node");
         assert_eq!(app.join("data/users.json").is_file(), t == "server", "{t}");
-        if npm {
-            assert!(std::fs::read_to_string(app.join("package.json")).unwrap().contains("\"name\": \"my-shop\""), "{t}");
+        // Tailwind is built in: the classes the pages use that the kit does not have are in dist/tailwind.css
+        let tw = std::fs::read_to_string(app.join("dist/tailwind.css")).unwrap();
+        if t == "tailwind" {
+            assert!(tw.contains("@layer utilities") && tw.contains("bg-"), "{tw}");
         }
     }
     // an unknown template says which exist; without a terminal and a folder, init says how to call it
@@ -699,7 +700,7 @@ fn the_screen_editor_changes_the_files_only_from_its_page_and_only_when_the_comp
     let items = r#"{"items":{"type":"array","items":{"fields":{"id":"number","name":"string"}},"initial":ITEMS}}"#;
     std::fs::write(app.join("src/pages/shop.json"), list_page(&items.replace("ITEMS", r#"[{"id":1,"name":"Alpha"},{"id":2,"name":"Beta"}]"#), "")).unwrap();
     std::fs::write(app.join("src/pages/stock.json"), list_page(&items.replace("ITEMS", "[]"), r#","resources":{"items":{"url":"/api/items","into":"items"}}"#)).unwrap();
-    std::fs::write(app.join("src/pages/far.json"), list_page(&items.replace("ITEMS", "[]"), r#","resources":{"items":{"url":"/api/elsewhere?x=1","into":"items"}}"#)).unwrap();
+    std::fs::write(app.join("src/pages/far.json"), list_page(&items.replace("ITEMS", "[]"), r#","resources":{"items":{"url":"/api/elsewhere?x=1","fields":{"items":"items"}}}"#)).unwrap();
     std::fs::create_dir_all(app.join("data")).unwrap();
     std::fs::write(app.join("data/items.json"), r#"[{"id":1,"name":"Pen"},{"id":2,"name":"Ink"}]"#).unwrap();
     let wait = |port: u16| {

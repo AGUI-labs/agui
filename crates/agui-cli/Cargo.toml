@@ -16,3 +16,4 @@ agui-runtime = { path = "../agui-runtime" }
 serde_json.workspace = true
 sha2.workspace = true
 ureq = "2"
+encre-css = "0.21"

@@ -87,6 +87,13 @@ if (MULTI) root.classList.add("site");
 // the project's own CSS (src/styles.css, served at /styles.css), first in the head: the components' CSS is in Tailwind layers, so
 // plain CSS (not in a layer, like .panel) still wins over it, while Tailwind utilities from the project never undo the components'
 // own (a generated .hidden after the Navbar's md:flex would hide its links). In dev it is loaded again after every save.
+// the Tailwind classes of the pages (/tailwind.css, written by agui), last: after the kit's CSS, in its layer (see tailwind.rs)
+function twCss() {{
+  if (!MULTI) return Promise.resolve();
+  const old = document.querySelectorAll("link[data-tw-css]");
+  if (old.length && !DEV) return Promise.resolve();
+  return new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.dataset.twCss = ""; l.href = "/tailwind.css" + (DEV ? "?v=" + Date.now() : ""); l.onload = l.onerror = () => {{ old.forEach((o) => o.remove()); ok(); }}; document.head.append(l); }});
+}}
 function userCss() {{
   if (!MULTI) return Promise.resolve();
   const old = document.querySelectorAll("link[data-user-css]");
@@ -134,7 +141,7 @@ async function show() {{
   const reg = Object.keys(artifact.pins?.registry ?? {{}})[0];
   // solidui: the real solidUI components and their CSS; minimal-ui: the plain-DOM Native kit
   const kit = reg === "solidui" ? (await css("{base}agui/kit/agui-kit.css"), (await import("{base}agui/kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("{base}agui/native.css"), minimalUi) : null;
-  await userCss();
+  await Promise.all([userCss(), twCss()]);
   app?.dispose(); app = undefined; root.replaceChildren();
   if (!kit) {{ root.textContent = `This page has components for the registries solidui and minimal-ui; the document uses "${{reg}}". Mount the artifact in your own app with that registry's components (see packages/web in the AGUI repository).`; return true; }}
   app = await mount(root, artifact, kit, {{ onNavigate: go, queryCache }});
@@ -349,6 +356,9 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
         if path == "/styles.css" {
             let css = std::fs::read(crate::pages::styles_file(here)).unwrap_or_default();
             return send(&mut s, "200 OK", "text/css; charset=utf-8", &css);
+        }
+        if path == "/tailwind.css" {
+            return send(&mut s, "200 OK", "text/css; charset=utf-8", crate::tailwind::css(here).as_bytes());
         }
         if let Some(bytes) = public_file(&crate::pages::public_dir(here), path) {
             return send(&mut s, "200 OK", content_type(path), &bytes);
@@ -725,6 +735,7 @@ pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &
     }
     total += w("routes.json", routes_json.as_bytes())?;
     total += w("styles.css", &std::fs::read(crate::pages::styles_file(here)).unwrap_or_default())?;
+    total += w("tailwind.css", crate::tailwind::css(here).as_bytes())?;
     for (rel, text) in artifacts {
         total += w(rel, text.as_bytes())?;
     }

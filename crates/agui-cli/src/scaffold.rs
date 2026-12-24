@@ -38,13 +38,7 @@ const BASIC: &[(&str, &str)] = &[
     file!("basic", "src/pages/users.json"),
     file!("basic", "src/pages/about.json"),
 ];
-const TAILWIND: &[(&str, &str)] = &[
-    file!("tailwind", "package.json"),
-    file!("tailwind", "scripts/dev.mjs"),
-    file!("tailwind", "src/app.css"),
-    file!("tailwind", "src/styles.css"),
-    file!("tailwind", "src/pages/index.json"),
-];
+const TAILWIND: &[(&str, &str)] = &[file!("tailwind", "src/pages/index.json")];
 const LANDING: &[(&str, &str)] = &[
     file!("landing", "agui.json"),
     file!("landing", "src/styles.css"),
@@ -100,18 +94,17 @@ pub const TEMPLATES: [Template; 5] = [
     },
     Template {
         name: "tailwind",
-        hint: "basic, styled with all of Tailwind (needs Node: npm install)",
+        hint: "basic, with a home page styled with Tailwind classes (built into agui: no npm)",
         layers: &[BASIC, TAILWIND],
         tree: &[
             "src/pages/        layout.json, index.json / (Tailwind classes), todos.json /todos, users.json /users, about.json /about",
             "src/components/   shared components (PageHeader), on every page",
             "src/state/        global state (todos), kept while moving between pages",
             "src/api/          servers: GET (resources) and POST (mutations) for users",
-            "src/app.css       your CSS with Tailwind; npm run dev writes src/styles.css from it",
-            "package.json      npm run dev (Tailwind and agui dev), npm run build",
+            "src/styles.css    your own CSS and classes; any Tailwind class works in a page's class (agui writes its CSS)",
             "public/           files served as they are (logo.png is /logo.png)",
         ],
-        run: "npm install\n    npm run dev",
+        run: "agui dev",
     },
     Template {
         name: "landing",
@@ -176,13 +169,12 @@ fn readme(name: &str, tpl: &Template) -> String {
     let examples = tpl.layers.iter().any(|l| std::ptr::eq(*l, BASIC));
     let tree: String = tpl.tree.iter().map(|l| format!("{l}\n")).collect();
     let start = match tpl.name {
-        "tailwind" => "## Start\n\n\
+        "tailwind" => "## Start (nothing else to install)\n\n\
 ```sh\n\
-npm install    # once: Tailwind\n\
-npm run dev    # Tailwind writes src/styles.css from src/app.css on every save, and agui dev shows the site at http://localhost:4400\n\
-npm run build  # src/styles.css, then dist/\n\
+agui dev       # http://localhost:4400, the page updates on every save\n\
+agui build     # dist/\n\
 ```\n\n\
-Write your CSS and your own classes in `src/app.css`, never in `src/styles.css` (Tailwind writes it). Use any Tailwind class in a page's `class`: while `npm run dev` runs, a new class is added to `src/styles.css` when you save, and agui allows it.\n".to_string(),
+Use any Tailwind class in a page's `class` (`bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`, `w-[320px]`): agui writes its CSS (`/tailwind.css`), with no Node and no npm. Your own CSS and classes go in `src/styles.css`.\n".to_string(),
         "server" => "## Start (nothing else to install)\n\n\
 ```sh\n\
 agui dev       # http://localhost:4400: the pages, and the data API at /api/...\n\
@@ -224,7 +216,7 @@ agui check src/pages/index.json   # check one page: errors come back with a path
 - **Components**: a file in `src/components/` defines components under `components` (props and a template). Every page may use them by name{see_c}. Change one there and every page changes.\n\
 - **State**: a page declares its own `state` (numbers, text, lists) and changes it with actions (`state.set`, `list.append`, ...); it starts again when the page opens. A state in `src/state/` is global: any page may use it without declaring it, and its value stays while the person moves between pages.{see_s}\n\
 - **API calls**: a file in `src/api/` holds a server's `resources` (GET into state, with loading and error states), `mutations` (POST, PUT, PATCH, DELETE when a button says so) and the state they fill. A page that uses one of them gets the whole file; the page itself only shows it.{see_a} Another server's host must be in `allowHosts` in `agui.json`; your own server is called with `/api/...` addresses (see the `server` template).\n\
-- **Styles**: solidUI's components have their own look; Box props set space, color and size. For more, put CSS in `src/styles.css` and use its classes on an element: `{{ \"kind\": \"element\", \"tag\": \"div\", \"props\": {{ \"class\": \"card\" }} }}`. About 430 Tailwind classes (`flex`, `gap-4`, `p-6`, `rounded-xl`, ...) come with solidUI.\n\n\
+- **Styles**: solidUI's components have their own look; Box props set space, color and size. For more, put CSS in `src/styles.css` and use its classes on an element: `{{ \"kind\": \"element\", \"tag\": \"div\", \"props\": {{ \"class\": \"card\" }} }}`. Any Tailwind class works too (`flex`, `gap-4`, `bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`): agui writes its CSS, with no npm (`\"tailwind\": false` in agui.json turns it off).\n\n\
 `agui dev --port 8080` picks the port; `agui dev --host 0.0.0.0` opens it to other devices on your network.\n\n\
 ## With an AI agent\n\n\
 The AGUI skill is already here, in `.claude/skills/agui/`: Claude Code finds it by itself. `AGENTS.md` tells Codex, Cursor, Copilot and other agents how this project is laid out, to read the skill and to check every change; `CLAUDE.md` and `GEMINI.md` bring the same notes to Claude Code and Gemini CLI, `.claude/settings.json` lets Claude Code run `agui check`, `agui test` and `agui build` without asking, and `.mcp.json`, `.cursor/mcp.json` and `.gemini/settings.json` start the AGUI MCP server (`agui mcp`). Open this folder in your agent and ask, for example, *\"Add a pricing page and link it from the top bar\"*.\n",
@@ -240,7 +232,7 @@ fn agents(tpl: &Template) -> String {
     let mut s = AGENTS.to_string();
     let extra = match tpl.name {
         "base" | "landing" => "\n## This project\n\nMade with the `".to_string() + tpl.name + "` template: `src/components/`, `src/state/` and `src/api/` are empty. The rules above say how to fill them; `agui init my-app` (the basic template) has a working example of each.\n",
-        "tailwind" => "\n## This project: Tailwind\n\n- The CSS is written in `src/app.css`; Tailwind writes `src/styles.css` from it and from the classes the pages use. Never edit `src/styles.css`.\n- Any Tailwind class may be used in `class` (`bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`). After you add a class that no page used before, run `npm run css` (or keep `npm run dev` running), then `agui check`: until Tailwind has written the class, `agui check` says UI2016.\n".to_string(),
+        "tailwind" => "\n## This project: Tailwind\n\n- Any Tailwind class may be used in `class` (`bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`, `w-[320px]`, `dark:bg-zinc-900`): agui writes its CSS. No npm, no Node, nothing to run.\n- A word that is not a Tailwind class (`bg-sky-5000`, `card`) is UI2016 until `src/styles.css` defines it.\n".to_string(),
         "server" => "\n## This project: the data API\n\n- `data/<name>.json` (a list of objects with an `id`) is served by agui at `/api/<name>`: `GET` the list, `GET /api/<name>/<id>` one item, `POST` adds (agui gives the id, answers the item), `PUT` replaces, `PATCH` changes some fields, `DELETE` removes. Every change is saved in the file. No server code.\n- A page calls it with an address on the same site: `\"url\": \"/api/users\"` in a file of `src/api/` (no host, so no `allowHosts`). `agui dev` and `agui start` both answer it.\n- A new list: add `data/<name>.json` (`[]` or a few sample items), then a file in `src/api/` with the `resources` / `mutations` that call it and the `state` they fill, then the page that shows it. A request for one item takes its id from state with a placeholder: `\"url\": \"/api/users/{editId}\"` (method `PATCH`, `PUT` or `DELETE`).\n".to_string(),
         _ => String::new(),
     };
@@ -287,7 +279,7 @@ This site is written in AGUI: a JSON UI language that a compiler checks. It is n
 - State: `src/state/todos.json` (global) and `src/pages/todos.json`. A page's own `state` starts again when the page opens. A state that several pages share, or that must survive moving between pages (a cart, the signed-in user, a list), goes in `src/state/`; pages use it (`state.todos`, actions with `target: \"todos\"`) without declaring it. Actions: `state.set`, `state.update`, `list.append`, `list.set`, `list.remove`, `list.clear`.
 - API calls: `src/api/users.json` and `src/pages/users.json`. Put each server in its own file in `src/api/`: `resources` GET into state (`into`, `path`, `loading`, `error`, `resource.refetch`); `mutations` POST, PUT, PATCH or DELETE from a button (`mutation.run`), with `body`, `then`; and the `state` they fill. The page only shows that state and runs `mutation.run` / `resource.refetch`. Another server: an `https://` address whose host is in `allowHosts` in `agui.json` (add it there when you call a new server). The project's own server: an address on the same site, like `/api/users` (no host; `agui dev` passes it on with `\"proxy\"` in `agui.json`).
 - What a page defines itself wins over a shared file with the same name. A mistake in a shared file is reported on the page that uses it, with `(in src/api/users.json)`.
-- Styles: first the components' own props and Box props (padding, background, radius, ...). For anything more, write CSS in `src/styles.css` and use its classes with an element: `{ \"kind\": \"element\", \"tag\": \"div\", \"props\": { \"class\": \"panel\" }, \"children\": [...] }`. A class must be defined in `src/styles.css` or listed by the registry (solidUI lists about 430 Tailwind classes); any other class is error UI2016. Do not invent classes: add them to `src/styles.css` first.
+- Styles: first the components' own props and Box props (padding, background, radius, ...). For anything more, write CSS in `src/styles.css` and use its classes with an element: `{ \"kind\": \"element\", \"tag\": \"div\", \"props\": { \"class\": \"panel\" }, \"children\": [...] }`. A class is a Tailwind class (`bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`, `w-[320px]`: agui writes its CSS, no npm) or one defined in `src/styles.css`; any other word is error UI2016. Do not invent class names: use Tailwind's, or add yours to `src/styles.css` first.
 
 ## How to work
 

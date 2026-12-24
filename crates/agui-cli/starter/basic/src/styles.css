@@ -2,18 +2,8 @@
    components' own CSS (that CSS is in Tailwind layers, these rules are not).
 
    Use a class from here on an element:  { "kind": "element", "tag": "div", "props": { "class": "panel" }, "children": [...] }
-   Every class this file defines may be used; any other class is an error (UI2016) unless the registry lists it.
-   solidUI's registry already lists about 430 Tailwind classes (flex, gap-4, p-6, rounded-xl, text-sm, bg-bg-surface, ...).
-
-   All of Tailwind (needs Node):
-     1. npm install -D tailwindcss @tailwindcss/cli
-     2. Move the CSS below into a new file src/app.css, under these three lines:
-            @import "tailwindcss" source(none);
-            @source "./pages";
-            @source "./components";
-     3. Run, next to agui dev:  npx @tailwindcss/cli -i src/app.css -o src/styles.css --watch
-   Tailwind then writes this file with every class your pages use (bg-sky-500, hover:bg-sky-600, ...), and agui allows them.
-   From then on edit src/app.css, not this file. */
+   Every class this file defines may be used, and so may every Tailwind class (bg-sky-500, hover:bg-sky-600, md:grid-cols-3,
+   w-[320px], ...): agui writes their CSS, with no npm. Any other word is an error (UI2016). */
 
 .panel {
   border: 1px solid var(--agui-border);
