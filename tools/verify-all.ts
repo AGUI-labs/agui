@@ -48,6 +48,7 @@ const steps: Step[] = [
   ["web: Box font, three-colour gradient and pattern in real Chrome", ...node("packages/web/test-box-look.mjs")],
   ["cli: agui init and agui dev make a working starter project (Chrome)", ...node("packages/web/test-starter.mjs")],
   ["cli: the developer tools of agui dev: errors, server calls, reactivity graph, components, events (Chrome)", ...node("packages/web/test-devtools.mjs")],
+  ["cli: the data API's query: search, filter, sort a list from data/ on a page, the editor changes one item (Chrome)", ...node("packages/web/test-data-query.mjs")],
   ["cli: Tailwind built in, no npm: breakpoints, hover, dark:, the kit's look kept, live on save, build and start (Chrome)", ...node("packages/web/test-tailwind.mjs")],
   ["cli: the screen editor: change, add, move, delete, refused changes, undo in agui dev; login and changes in agui start --edit (Chrome)", ...node("packages/web/test-editor.mjs")],
   ["web: object state (fields read and changed one at a time) in Chrome", ...node("packages/web/test-object-state.mjs")],

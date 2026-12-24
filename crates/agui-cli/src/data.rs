@@ -1,6 +1,6 @@
 //! The data API: a backend with no code. Each `data/<name>.json` (a list of objects with an `id`) is served at `/api/<name>`:
 //!
-//!   GET    /api/users       the list
+//!   GET    /api/users       the list; ?q=ada (search), ?role=admin (filter), ?sort=-age, ?limit=10&offset=20
 //!   GET    /api/users/3     one item
 //!   POST   /api/users       adds the JSON object sent (the id is given here), answers 201 and the item
 //!   PUT    /api/users/3     replaces the item (it keeps its id)
@@ -61,9 +61,12 @@ fn fail(status: &'static str, msg: impl Into<String>) -> Answer {
     answer(status, &json!({ "error": msg.into() }))
 }
 
-/// Answers `method path` when the path is in the data API and its list's file exists; `None` lets the caller go on (proxy,
-/// files, pages). `path` has no query.
-pub fn handle(project: &Path, method: &str, path: &str, body: &[u8]) -> Option<Answer> {
+/// Answers `method target` when the path is in the data API and its list's file exists; `None` lets the caller go on (proxy,
+/// files, pages). `target` is the path, with or without its query (`/api/products?q=lamp&sort=price`): a GET of the list
+/// takes the query (see [`query`]), other requests leave it.
+pub fn handle(project: &Path, method: &str, target: &str, body: &[u8]) -> Option<Answer> {
+    let (path, query_text) = target.split_once('?').unwrap_or((target, ""));
+    let path = path.split('#').next().unwrap_or(path);
     let rest = path.strip_prefix(PREFIX)?.strip_prefix('/')?;
     let (name, id) = match rest.split_once('/') {
         Some((n, i)) => (n, Some(i)),
@@ -86,7 +89,10 @@ pub fn handle(project: &Path, method: &str, path: &str, body: &[u8]) -> Option<A
     };
     let find = |rows: &[Value], id: &str| rows.iter().position(|r| r.get("id").is_some_and(|v| id_text(v) == id));
     let res = match (method, id) {
-        ("GET" | "HEAD", None) => answer("200 OK", &Value::Array(rows)),
+        ("GET" | "HEAD", None) => match query(rows, query_text) {
+            Ok(rows) => answer("200 OK", &Value::Array(rows)),
+            Err(e) => fail("400 Bad Request", e),
+        },
         ("GET" | "HEAD", Some(id)) => match find(&rows, id) {
             Some(i) => answer("200 OK", &rows[i]),
             None => not_found(name, id),
@@ -128,6 +134,108 @@ pub fn handle(project: &Path, method: &str, path: &str, body: &[u8]) -> Option<A
         (_, Some(_)) => fail("405 Method Not Allowed", format!("{PREFIX}/{name}/<id> takes GET, PUT, PATCH and DELETE")),
     };
     Some(res)
+}
+
+/// A GET of a list, with its query:
+///
+/// - `q=lamp desk`: the items with every word somewhere in their text and number fields, any case;
+/// - `category=Home` (any other name): the items whose field is that value, any case (`featured=true`, `id=3`). A name may
+///   come again: `category=Home&category=Audio` is either. An empty value filters nothing, so `category={category}` with an
+///   empty `category` gives the whole list;
+/// - `sort=price` (low to high), `sort=-price` (high to low), `sort=category,-rating` (by category, then rating);
+/// - `limit=10` and `offset=20`: a page of the list.
+///
+/// A field that no item has, or a `limit` that is not a number, is an error that names it, never an empty list.
+pub fn query(rows: Vec<Value>, query: &str) -> Result<Vec<Value>, String> {
+    let mut rows = rows;
+    let mut filters: Vec<(String, Vec<String>)> = Vec::new();
+    let (mut words, mut sort, mut limit, mut offset) = (Vec::new(), Vec::new(), None, 0usize);
+    for pair in query.split('&').filter(|p| !p.is_empty()) {
+        let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
+        let (k, v) = (decode(k), decode(v));
+        let v = v.trim().to_string();
+        if v.is_empty() {
+            continue;
+        }
+        let number = |what: &str| v.parse::<usize>().map_err(|_| format!("{what} must be a whole number, not \"{v}\""));
+        match k.as_str() {
+            "q" => words.extend(v.split_whitespace().map(str::to_lowercase)),
+            "sort" => sort.extend(v.split(',').map(str::trim).filter(|f| !f.is_empty()).map(String::from)),
+            "limit" => limit = Some(number("limit")?),
+            "offset" => offset = number("offset")?,
+            _ => match filters.iter_mut().find(|(f, _)| *f == k) {
+                Some((_, vs)) => vs.push(v.to_lowercase()),
+                None => filters.push((k, vec![v.to_lowercase()])),
+            },
+        }
+    }
+    let has = |rows: &[Value], f: &str| rows.is_empty() || rows.iter().any(|r| r.get(f).is_some());
+    for f in filters.iter().map(|(f, _)| f.as_str()).chain(sort.iter().map(|f| f.trim_start_matches('-'))) {
+        if !has(&rows, f) {
+            let mut known: Vec<&String> = rows.iter().filter_map(Value::as_object).flat_map(|o| o.keys()).collect();
+            known.sort();
+            known.dedup();
+            let known: Vec<&str> = known.into_iter().map(String::as_str).collect();
+            return Err(format!("no item has a field \"{f}\"; the fields are {}. q, sort, limit and offset are the other names a query may use", known.join(", ")));
+        }
+    }
+    rows.retain(|r| {
+        filters.iter().all(|(f, vs)| r.get(f).is_some_and(|x| vs.iter().any(|v| id_text(x).to_lowercase() == *v)))
+            && (words.is_empty() || {
+                let text = r.as_object().map(|o| o.values().filter(|x| x.is_string() || x.is_number()).map(id_text).collect::<Vec<_>>().join(" ").to_lowercase()).unwrap_or_default();
+                words.iter().all(|w| text.contains(w.as_str()))
+            })
+    });
+    if !sort.is_empty() {
+        rows.sort_by(|a, b| {
+            for f in &sort {
+                let (name, down) = match f.strip_prefix('-') { Some(n) => (n, true), None => (f.as_str(), false) };
+                let o = order(a.get(name), b.get(name));
+                let o = if down { o.reverse() } else { o };
+                if o != std::cmp::Ordering::Equal {
+                    return o;
+                }
+            }
+            std::cmp::Ordering::Equal
+        });
+    }
+    Ok(rows.into_iter().skip(offset).take(limit.unwrap_or(usize::MAX)).collect())
+}
+
+/// Numbers by size, text by letters (any case); an item without the field comes last.
+fn order(a: Option<&Value>, b: Option<&Value>) -> std::cmp::Ordering {
+    use std::cmp::Ordering::*;
+    match (a.filter(|v| !v.is_null()), b.filter(|v| !v.is_null())) {
+        (None, None) => Equal,
+        (None, _) => Greater,
+        (_, None) => Less,
+        (Some(a), Some(b)) => match (a.as_f64(), b.as_f64()) {
+            (Some(x), Some(y)) => x.partial_cmp(&y).unwrap_or(Equal),
+            _ => id_text(a).to_lowercase().cmp(&id_text(b).to_lowercase()),
+        },
+    }
+}
+
+/// `%20` and `+` in a query are a space.
+fn decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'+' => out.push(b' '),
+            b'%' if i + 2 < b.len() => match std::str::from_utf8(&b[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok()).ok_or(()) {
+                Ok(x) => {
+                    out.push(x);
+                    i += 2;
+                }
+                Err(_) => out.push(b'%'),
+            },
+            c => out.push(c),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 fn not_found(name: &str, id: &str) -> Answer {
@@ -241,6 +349,38 @@ mod tests {
         assert_eq!(call(p, "POST", "/api/users/1", "{}").0, "405 Method Not Allowed");
         assert_eq!(call(p, "POST", "/api/users", &format!("{{\"x\": \"{}\"}}", "a".repeat(MAX_BODY))).0, "413 Payload Too Large");
         assert_eq!(call(p, "GET", "/api/users", "").1, json!([{"id": 1, "name": "Ada"}]));
+    }
+
+    #[test]
+    fn a_list_is_searched_filtered_sorted_and_paged_by_its_query() {
+        let d = project(r#"[
+            {"id": 1, "name": "Aura Headphones", "category": "Audio", "price": 7999, "featured": true},
+            {"id": 2, "name": "Lumen Lamp", "category": "Home", "price": 2499, "featured": true},
+            {"id": 3, "name": "Drift Mug", "category": "Home", "price": 699, "featured": false},
+            {"id": 4, "name": "Desk Lamp", "category": "Home", "price": 1499}
+        ]"#);
+        let p = d.0.as_path();
+        let ids = |q: &str| -> Vec<i64> { call(p, "GET", &format!("/api/users?{q}"), "").1.as_array().unwrap().iter().map(|r| r["id"].as_i64().unwrap()).collect() };
+        assert_eq!(ids("q=lamp"), [2, 4], "any case, any text field");
+        assert_eq!(ids("q=desk%20LAMP"), [4], "every word");
+        assert_eq!(ids("q=home+mug"), [3], "+ is a space");
+        assert_eq!(ids("category=home"), [2, 3, 4]);
+        assert_eq!(ids("category=Home&category=Audio"), [1, 2, 3, 4], "a name again is either");
+        assert_eq!(ids("featured=true"), [1, 2]);
+        assert_eq!(ids("category=&q=&sort="), [1, 2, 3, 4], "an empty value filters nothing");
+        assert_eq!(ids("sort=price"), [3, 4, 2, 1]);
+        assert_eq!(ids("sort=-price"), [1, 2, 4, 3]);
+        assert_eq!(ids("sort=category,-price"), [1, 2, 4, 3], "Audio first, then Home by price high to low");
+        assert_eq!(ids("sort=featured"), [3, 1, 2, 4], "an item without the field comes last");
+        assert_eq!(ids("category=Home&sort=price&limit=2"), [3, 4]);
+        assert_eq!(ids("sort=id&offset=3"), [4]);
+        let (s, v) = call(p, "GET", "/api/users?categry=Home", "");
+        assert!(s.starts_with("400") && v["error"].as_str().unwrap().contains("no item has a field \"categry\"; the fields are category, featured, id, name, price"), "{v}");
+        assert!(call(p, "GET", "/api/users?sort=-cost", "").1["error"].as_str().unwrap().contains("\"cost\""));
+        assert!(call(p, "GET", "/api/users?limit=ten", "").1["error"].as_str().unwrap().contains("limit must be a whole number"));
+        // only a GET of the list reads the query; the item and the changes leave it
+        assert_eq!(call(p, "GET", "/api/users/2?x=1", "").1["name"], "Lumen Lamp");
+        assert_eq!(call(p, "PATCH", "/api/users/2?q=zzz", r#"{"price": 2299}"#).1["price"], 2299);
     }
 
     #[test]

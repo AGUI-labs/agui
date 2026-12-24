@@ -275,7 +275,7 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
     // the data API: data/users.json is /api/users (GET, POST, PUT, PATCH, DELETE), saved to the file; the same in agui start
     if artifact_name == ROUTES && path.starts_with(crate::data::PREFIX) && crate::data::serves(std::path::Path::new("."), path) {
         let body = read_body(&mut s, &buf, &head)?;
-        if let Some((code, bytes)) = crate::data::handle(std::path::Path::new("."), method, path, &body) {
+        if let Some((code, bytes)) = crate::data::handle(std::path::Path::new("."), method, target, &body) {
             return send(&mut s, code, "application/json", &bytes);
         }
     }
@@ -439,7 +439,7 @@ fn answer_start(mut s: TcpStream, project: &std::path::Path, out: &std::path::Pa
     };
     if path.starts_with(crate::data::PREFIX) && crate::data::serves(project, &path) {
         let body = read_body(&mut s, &buf, &head)?;
-        if let Some((code, bytes)) = crate::data::handle(project, &method, &path, &body) {
+        if let Some((code, bytes)) = crate::data::handle(project, &method, &target, &body) {
             return send(&mut s, code, "application/json", &bytes, "no-store");
         }
     }

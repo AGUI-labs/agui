@@ -84,6 +84,25 @@ The pages call it with a path on the same site, with no host:
 
 For one item, put its id in the url from state: `"url": "/api/users/{editId}"` with `"method": "DELETE"`.
 
+### Search, filter, sort and pages of a list
+
+A `GET` of a list takes a query, so a shop's search needs no server code:
+
+| Query | Gives |
+|---|---|
+| `?q=desk lamp` | the items with every word somewhere in their text or number fields, any case |
+| `?category=Home` (any field) | the items whose field is that value, any case; `?category=Home&category=Audio` is either |
+| `?sort=price`, `?sort=-price`, `?sort=category,-rating` | low to high, high to low, by one field and then another |
+| `?limit=10&offset=20` | a page of the list |
+
+An empty value filters nothing, so one url serves the search box and the filters, empty or not:
+
+```json
+"resources": { "products": { "url": "/api/products?q={query}&category={category}&sort={sort}", "into": "products" } }
+```
+
+Set the state and fetch again in the same handler: `[{ "action": "state.set", "target": "query", "value": { "bind": "event.value" } }, { "action": "resource.refetch", "resource": "products" }]`. A field that no item has (`?categry=Home`) is answered 400 with the fields there are, never an empty list. A list in `data/` can be changed on the screen too: the screen editor changes the one item clicked, in the file.
+
 How the same `/api/users` works everywhere:
 
 - **While you work**, `agui dev` serves the pages and the data API together.
