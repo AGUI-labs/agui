@@ -197,8 +197,10 @@ export function attach(o) {
 
   // the screen editor: on when its tool is open; the page's own clicks then select parts instead
   const TOKEN = o.token || /** @type {HTMLMetaElement | null} */ (document.querySelector('meta[name="agui-edit"]'))?.content || "";
-  /** @type {{ sel: string | null, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, json: boolean, draft: string | null, ai: string, saved: number }} */
-  const ed = { sel: null, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", json: false, draft: null, ai: "", saved: 0 };
+  // sel: the source pointer of the selected part; occ: which of the parts with that pointer (the 3rd card of a list), so the
+  // outline stays on the one clicked; design: changes to a part that repeats (a component's template, a list's item) are on
+  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, json: boolean, draft: string | null, ai: string, saved: number }} */
+  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", json: false, draft: null, ai: "", saved: 0 };
   const editing_page = () => ui.open === "edit" && !ui.hidden && !!TOKEN;
 
   const hl = h("div", { class: "hl", hidden: true }, [h("span")]);
@@ -244,7 +246,11 @@ export function attach(o) {
     }
     if (!editing_page() || typing) return;
     // the editor's keys: Delete removes the selected part, Cmd/Ctrl+Z undoes the last change
-    if ((e.key === "Delete" || e.key === "Backspace") && ed.sel) { e.preventDefault(); act({ op: "delete" }); }
+    if ((e.key === "Delete" || e.key === "Backspace") && ed.sel) {
+      e.preventDefault();
+      if (repeats(ed.node) && !ed.design) { ed.msg = "This part repeats: removing it removes it from every copy. Use \"Change the design\" first."; ed.kind = "warn"; draw(); }
+      else act({ op: "delete" });
+    }
     else if (e.key.toLowerCase() === "z" && (e.metaKey || e.ctrlKey) && !e.shiftKey) { e.preventDefault(); undo(); }
   }, true);
 
@@ -460,11 +466,56 @@ export function attach(o) {
     for (const n of app?.debug?.tree?.() || []) walk(n, null);
     return { byEl, all };
   }
-  /** the live node of a source pointer: the node itself, else the first part of a component's template (its root) */
-  function findLive(/** @type {string} */ src) {
+  /** the live node of a source pointer (the occ-th one: a list shows the same part once per item): the node itself, else the
+   * root of a component's template */
+  function findLive(/** @type {string} */ src, occ = 0) {
     const { all } = live();
-    return all.find((n) => n.source === src && n.el) || all.find((n) => n.source.startsWith(src + "/~") && n.el) || null;
+    const exact = all.filter((n) => n.source === src && n.el);
+    if (exact.length) return exact[occ] || exact[0];
+    const roots = all.filter((n) => n.source.startsWith(src + "/~") && n.el && !n.parent?.source.startsWith(src + "/~"));
+    return roots[occ] || roots[0] || null;
   }
+  /** which of the parts with its source pointer a live node is */
+  function occOf(/** @type {any} */ n) {
+    return Math.max(0, live().all.filter((x) => x.source === n.source && x.el).findIndex((x) => x.id === n.id));
+  }
+  const copies = (/** @type {string} */ src) => live().all.filter((x) => x.source === src && x.el).length;
+  /** the item of a list the selected part shows (the 3rd product): the state, its place, its id and its value now */
+  function itemOf(/** @type {any} */ a) {
+    const r = a?.repeat, m = r && /^state\.([A-Za-z_$][\w$]*)$/.exec(r.of || "");
+    if (!m) return null;
+    // up to the part the list repeats: the last one still inside it
+    let n = findLive(ed.sel || "", ed.occ);
+    while (n?.parent && n.parent.source.startsWith(r.at + "/")) n = n.parent;
+    if (!n) return null;
+    const items = app?.state?.(m[1]);
+    if (!Array.isArray(items)) return null;
+    let index = live().all.filter((x) => x.source === n.source && x.el).findIndex((x) => x.id === n.id);
+    const id = n.props?.id;
+    if (id !== undefined) { const j = items.findIndex((x) => x && x.id === id); if (j >= 0) index = j; }
+    const value = items[index];
+    if (!value || typeof value !== "object") return null;
+    if (!ed.where[m[1]]) { ed.where[m[1]] = { checking: true }; call({ op: "item", route: route(), list: m[1], check: true }).then((w) => { ed.where[m[1]] = w; draw(); }); }
+    return { list: m[1], as: r.as, index, id: value.id, value, where: ed.where[m[1]] };
+  }
+  /** a change shows on every copy: a part of a component's template, or a part a list repeats */
+  const repeats = (/** @type {any} */ a) => !!(a && (a.templateOf || a.repeat));
+  const instanceRepeats = (/** @type {any} */ a) => !!(a?.repeat && a.instance && a.instance.startsWith(a.repeat.at + "/"));
+  /** where a value shown from a binding is changed: one item of the list, the component's prop on this page, or nowhere here */
+  function targetOf(/** @type {any} */ b, /** @type {any} */ a, /** @type {any} */ item) {
+    if (!b || typeof b !== "object" || typeof b.bind !== "string") return null;
+    const path = b.bind;
+    if (item?.as && path.startsWith(item.as + ".")) { const f = path.slice(item.as.length + 1); if (!f.includes(".")) return { kind: "item", field: f, value: item.value[f] }; }
+    if (path.startsWith("props.") && a.instance && a.inst) {
+      const k = path.slice(6), ip = a.inst.props?.[k];
+      if (ip && typeof ip === "object") return targetOf(ip, a, item);
+      return instanceRepeats(a) ? { kind: "shared" } : { kind: "set", at: a.instance, path: "props/" + k, value: ip };
+    }
+    return { kind: "state", bind: path };
+  }
+  const typed = (/** @type {any} */ was, /** @type {string} */ v) => typeof was === "number" && v.trim() !== "" && !isNaN(Number(v)) ? Number(v) : typeof was === "boolean" ? v === "true" : v;
+  /** a change to one item of a list (the one product) */
+  const setItem = (/** @type {any} */ item, /** @type {string} */ field, /** @type {any} */ value) => act({ op: "item", list: item.list, index: item.index, id: item.id ?? null, field, value });
   /** the live node under a DOM node of the page */
   function nodeAt(/** @type {EventTarget | null} */ t) {
     const { byEl } = live();
@@ -473,7 +524,7 @@ export function attach(o) {
   }
   const label = (/** @type {any} */ n) => n.source.endsWith("/~Box") ? "Box" : n.name || "text";
   function placeSel() {
-    const n = ed.sel ? findLive(ed.sel) : null;
+    const n = ed.sel ? findLive(ed.sel, ed.occ) : null;
     const r = n && rectOf(n.el);
     if (!r || !editing_page()) { sl.hidden = true; return; }
     Object.assign(sl.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
@@ -499,9 +550,9 @@ export function attach(o) {
     if (a.ok) { ed.node = a; ed.sel = a.at; } else if (quiet) { ed.node = null; ed.sel = null; } else { ed.node = null; ed.msg = a.error; ed.kind = "bad"; }
     draw(); placeSel();
   }
-  function select(/** @type {string | null} */ src) {
+  function select(/** @type {string | null} */ src, occ = 0) {
     hl.hidden = true;
-    ed.sel = src; ed.node = null; ed.adding = null; ed.json = false; ed.draft = null; ed.msg = ""; ed.report = "";
+    ed.sel = src; ed.occ = occ; ed.design = false; ed.node = null; ed.adding = null; ed.json = false; ed.draft = null; ed.msg = ""; ed.report = "";
     if (src) loadNode(src);
     draw(); placeSel();
   }
@@ -516,9 +567,13 @@ export function attach(o) {
       ed.saved++; ed.adding = null; ed.json = false; ed.draft = null;
       ed.msg = `Saved in ${a.file}` + (a.tries > 1 ? ` (the AI needed ${a.tries} tries)` : "") + "."; ed.kind = "good";
       if (body.op === "ai") ed.ai = "";
-      const keepSel = body.at && body.at !== ed.sel ? ed.sel : null;
-      if (keepSel) { ed.node = null; setTimeout(() => ed.sel && loadNode(ed.sel), 600); }
-      else if (a.at !== undefined) { ed.sel = a.at; ed.node = null; if (a.at) loadNode(a.at); } else select(null);
+      // the panel keeps showing the part until it is read again (no flash): the same part for a change made elsewhere (an
+      // item of a list, the component's prop on the page), else the part where it is now (moved, added, the parent after delete)
+      const keep = body.op === "item" || (body.at && body.at !== ed.sel);
+      if (keep) setTimeout(() => ed.sel && loadNode(ed.sel, true), 500);
+      else if (a.at) { if (a.at !== ed.sel) { ed.sel = a.at; ed.adding = null; } loadNode(a.at, true); }
+      else if (a.at === undefined) setTimeout(() => ed.sel && loadNode(ed.sel, true), 500);
+      else select(null);
     } else { ed.msg = a.error || "refused"; ed.kind = "bad"; ed.report = a.report || ""; }
     draw();
   }
@@ -529,7 +584,7 @@ export function attach(o) {
     if (a.ok && o.reload) { await o.reload(); bind(); }
     ed.busy = ""; ed.msg = a.ok ? `Undone in ${a.file}.` : a.error; ed.kind = a.ok ? "good" : "bad"; ed.report = "";
     // the selected part may be gone after undo (it was added): then nothing is selected
-    if (a.ok && ed.sel) { ed.node = null; setTimeout(() => ed.sel && loadNode(ed.sel, true), 700); }
+    if (a.ok && ed.sel) setTimeout(() => ed.sel && loadNode(ed.sel, true), 600);
     draw();
   }
 
@@ -539,7 +594,7 @@ export function attach(o) {
     addEventListener(type, (e) => {
       if (!editing_page() || ours(e)) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (type === "click") { const n = nodeAt(e.target); if (n) select(n.source); }
+      if (type === "click") { const n = nodeAt(e.target); if (n) select(n.source, occOf(n)); }
       if (type === "dblclick") inlineEdit(e.target);
     }, true);
   }
@@ -547,48 +602,54 @@ export function attach(o) {
     if (!editing_page() || ours(e)) return;
     const n = nodeAt(e.target);
     // the selected part has its own outline
-    if (!n || (ed.sel && findLive(ed.sel)?.el === n.el)) { hl.hidden = true; return; }
+    if (!n || (ed.sel && findLive(ed.sel, ed.occ)?.el === n.el)) { hl.hidden = true; return; }
     highlight({ ...n, name: label(n) });
   }, true);
 
   // double-click a text: change it where it is
   /** @type {HTMLElement | null} */ let inline = null;
-  /** @type {string | null} */ let inlineAt = null;
   function closeInline() { inline?.remove(); inline = null; }
-  async function inlineEdit(/** @type {EventTarget | null} */ t) {
+  async function inlineEdit(/** @type {EventTarget | null} */ target) {
     closeInline();
-    const n = nodeAt(t);
+    const n = nodeAt(target);
     if (!n) return;
     const shown = (/** @type {any} */ x) => String(x.el?.textContent ?? "").trim();
     // a text of its own (kind text) under the element clicked, else a component's string prop that is the text shown
     const textKid = n.kids.find((/** @type {any} */ k) => k.kind === "text" && String(k.text ?? "").trim() && k.source);
     const src = textKid ? textKid.source : n.source;
-    ed.sel = src; ed.node = null;
+    ed.sel = src; ed.occ = occOf(textKid || n); ed.design = false; ed.msg = ""; ed.report = "";
     const a = await call({ op: "node", route: route(), at: src });
     if (!a.ok) { ed.msg = a.error; ed.kind = "bad"; draw(); return; }
+    if (a.instance) { const i = await call({ op: "node", route: route(), at: a.instance }); if (i.ok) a.inst = i.node; }
     ed.node = a; ed.sel = a.at; draw(); placeSel();
-    /** @type {string | null} */ let path = null, value = "";
+    // where the text shown is changed: the text itself, a prop, the component's prop on this page, or one item of a list
+    const item = itemOf(a), locked = repeats(a) && !ed.design, X = a.templateOf || a.node.name || a.node.tag || "part";
+    /** @type {any} */ let t = null;
+    const text = shown(n);
     if (a.node.kind === "text") {
-      if (typeof a.node.value !== "string") { ed.msg = "This text comes from state: change the state (Reactivity graph) or the JSON below."; ed.kind = "warn"; draw(); return; }
-      path = "value"; value = a.node.value;
+      t = typeof a.node.value === "string" ? (locked ? { kind: "shared" } : { kind: "set", path: "value", value: a.node.value }) : targetOf(a.node.value, a, item);
     } else {
-      const text = shown(n);
       const props = a.node.props || {};
-      /** @type {any[] | undefined} */ let hit = Object.entries(props).find(([, v]) => typeof v === "string" && v.trim() === text) || ["text", "label", "title", "content"].map((k) => [k, props[k]]).find(([, v]) => typeof v === "string");
-      if (!hit && a.instance) {
-        // the text is a prop of the component this is part of ({"bind": "props.title"}): change it on the page
-        const i = await call({ op: "node", route: route(), at: a.instance });
-        const bound = Object.values(props).map((v) => (typeof v?.bind === "string" && v.bind.startsWith("props.") ? v.bind.slice(6) : null)).filter(Boolean);
-        const k = bound.find((b) => typeof i.node?.props?.[b] === "string" && i.node.props[b].trim() === text) || bound.find((b) => typeof i.node?.props?.[b] === "string");
-        if (i.ok && k) { inlineAt = a.instance; hit = [k, i.node.props[k]]; }
+      const lit = Object.entries(props).find(([, v]) => typeof v === "string" && v.trim() === text) || ["text", "label", "title", "content"].map((k) => [k, props[k]]).find(([, v]) => typeof v === "string");
+      if (lit) t = locked ? { kind: "shared" } : { kind: "set", path: "props/" + lit[0], value: lit[1] };
+      else {
+        const all = Object.values(props).map((v) => targetOf(v, a, item)).filter(Boolean);
+        const can = all.filter((x) => x && (x.kind === "item" || x.kind === "set"));
+        t = can.find((x) => String(x?.value ?? "").trim() === text) || can[0] || all[0] || null;
       }
-      if (!hit) { ed.msg = Object.values(props).some((v) => v && typeof v === "object") ? "This text comes from state or a prop: change it in the form below." : "No text to change here: select it and use the form below."; ed.kind = "warn"; draw(); return; }
-      path = "props/" + hit[0]; value = /** @type {string} */ (hit[1]);
     }
+    if (t?.kind === "item" && item?.where && item.where.ok === false) t = { kind: "server", error: item.where.error };
+    const why = !t ? "No text to change here: select it and use the form." : t.kind === "shared" ? `This text is the same on every ${X}. To change it on all of them, use "Change the design of every ${X}".` : t.kind === "state" ? `This text comes from state ({${t.bind}}): it changes while the page runs, not here.` : t.kind === "server" ? t.error : null;
+    if (why) { ed.msg = why; ed.kind = "warn"; draw(); return; }
+    const value = t.value === undefined || t.value === null ? "" : String(t.value);
     const r = rectOf(n.el) || { left: 20, top: 20, height: 20 };
     const input = /** @type {HTMLInputElement} */ (h("input", { value }));
-    const at = inlineAt; inlineAt = null;
-    const done = () => { const v = input.value; closeInline(); if (v !== value) act({ op: "set", path, value: v, ...(at ? { at } : {}) }); };
+    const done = () => {
+      const v = input.value; closeInline();
+      if (v === value) return;
+      if (t.kind === "item") setItem(item, t.field, typed(t.value, v));
+      else act({ op: "set", path: t.path, value: typed(t.value, v), ...(t.at ? { at: t.at } : {}) });
+    };
     input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") done(); if (e.key === "Escape") closeInline(); });
     inline = h("div", { class: "inl", style: `left:${Math.max(8, r.left)}px;top:${Math.max(8, r.top + r.height + 6)}px` }, [input, h("button", { class: "btn pri", onclick: done }, ["Save"])]);
     shadow.append(inline);
@@ -609,8 +670,8 @@ export function attach(o) {
   }
 
   /** one prop's field: a control that fits its type; a value from state shows as it is (change it in the JSON) */
-  function field(/** @type {string} */ k, /** @type {any} */ spec, /** @type {any} */ v) {
-    const set = (/** @type {any} */ x) => act({ op: "set", path: "props/" + k, value: x });
+  function field(/** @type {string} */ k, /** @type {any} */ spec, /** @type {any} */ v, /** @type {((x: any) => void) | null} */ onset = null) {
+    const set = onset || ((/** @type {any} */ x) => act({ op: "set", path: "props/" + k, value: x }));
     const lab = h("label", { class: spec.required ? "req" : "", title: (spec.description || k) + (spec.default !== undefined ? ` (default ${json(spec.default)})` : "") }, [k]);
     // shown from a prop of the component this is part of: change that prop, on the page
     const via = typeof v?.bind === "string" && v.bind.startsWith("props.") && ed.node?.instance ? v.bind.slice(6) : null;
@@ -633,9 +694,27 @@ export function attach(o) {
       return [lab, ta];
     }
     const inp = /** @type {HTMLInputElement} */ (h("input", { type: spec.type === "number" ? "number" : "text", value: v === undefined ? "" : String(v), placeholder: spec.default !== undefined ? String(spec.default) : "" }));
-    inp.addEventListener("change", () => set(inp.value === "" && !spec.required ? null : spec.type === "number" ? Number(inp.value) : inp.value));
+    inp.addEventListener("change", () => set(inp.value === "" && !spec.required && !spec.keep ? null : spec.type === "number" ? Number(inp.value) : inp.value));
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
     return [lab, inp];
+  }
+
+  /** the fields of one item of a list (the one product), each changed alone */
+  function itemSection(/** @type {any} */ item) {
+    const w = item.where;
+    const out = [h("h4", {}, [`This item: ${item.list}[${item.index}]`])];
+    if (!w || w.checking) return [...out, h("div", { class: "muted" }, ["Looking for where it is kept…"])];
+    const fields = Object.entries(item.value).filter(([, v]) => v === null || ["string", "number", "boolean"].includes(typeof v));
+    if (!w.ok) return [...out, h("div", { class: "tip warn" }, [w.error]), h("div", { class: "f" }, fields.flatMap(([k, v]) => [h("label", {}, [k]), h("div", { class: "bound", title: "from the server" }, [String(v)])]))];
+    out.push(h("div", { class: "muted", style: "font-size:11px;margin-bottom:6px" }, [`Saved in ${w.file}${w.where === "data" ? " (the data API)" : ""}: only this item changes.`]));
+    out.push(h("div", { class: "f" }, fields.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : typeof v === "boolean" ? "boolean" : "string", keep: true }, v, (x) => setItem(item, k, x)))));
+    return out;
+  }
+  /** the props written on this one use of a component (not its design) */
+  function instanceSection(/** @type {any} */ a) {
+    const props = Object.entries(a.inst.props || {}).filter(([, v]) => ["string", "number", "boolean"].includes(typeof v));
+    if (!props.length) return [];
+    return [h("h4", {}, [`This ${a.templateOf} on this page`]), h("div", { class: "f" }, props.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : typeof v === "boolean" ? "boolean" : "string", keep: true }, v, (x) => act({ op: "set", at: a.instance, path: "props/" + k, value: x }))))];
   }
 
   function editWin() {
@@ -653,17 +732,34 @@ export function attach(o) {
     } else {
       const name = n.kind === "component" ? n.name : n.kind === "element" ? "<" + n.tag + ">" : n.kind;
       const crumbs = [];
-      for (let p = findLive(ed.sel)?.parent; p; p = p.parent) if (p.kind !== "text" && p.source) crumbs.unshift(p);
+      for (let p = findLive(ed.sel, ed.occ)?.parent; p; p = p.parent) if (p.kind !== "text" && p.source) crumbs.unshift(p);
       kids.push(h("div", { class: "nm" }, [name]), h("div", { class: "muted", style: "font-size:11px" }, [a.file + (a.templateOf ? ` · part of ${a.templateOf}` : "")]));
-      if (crumbs.length) kids.push(h("div", { class: "crumbs" }, crumbs.slice(-5).map((p) => h("button", { title: "Select it", onclick: () => select(p.source) }, [label(p)]))));
-      if (a.templateOf) kids.push(h("div", { class: "tip warn" }, [`This is inside the component ${a.templateOf}: a change here shows on every ${a.templateOf}. `, a.instance ? h("button", { class: "btn", onclick: () => select(a.instance) }, [`Select this ${a.templateOf} instead`]) : null]));
+      if (crumbs.length) kids.push(h("div", { class: "crumbs" }, crumbs.slice(-5).map((p) => h("button", { title: "Select it", onclick: () => select(p.source, occOf(p)) }, [label(p)]))));
+      const X = a.templateOf || name;
+      const locked = repeats(a) && !ed.design;
+      if (locked) {
+        // a part that repeats: what changes only this one first (this item of the list, this component's props on the page);
+        // its design (the same for all) behind a button
+        const item = itemOf(a), count = copies(ed.sel) || copies(a.instance || "") || 1;
+        kids.push(h("div", { class: "tip" }, [a.repeat ? `One of ${count} on this page: the list ${a.repeat.of} shows it once per item, all with the same design.` : `Part of ${a.templateOf}: its design is the same on every ${a.templateOf}.`]));
+        if (item) kids.push(...itemSection(item));
+        else if (a.templateOf && !instanceRepeats(a) && a.inst) kids.push(...instanceSection(a));
+        if (status) kids.push(status);
+        if (ed.report) kids.push(h("div", { class: "tip bad" }, [ed.report.replace(/^(\s*= allowed: .{0,160}).*$/gm, "$1 …")]));
+        kids.push(h("div", { class: "acts", style: "margin-top:12px" }, [
+          a.instance && a.templateOf ? h("button", { class: "btn", title: `Select the ${a.templateOf} this part belongs to`, onclick: () => { const i = findLive(ed.sel || "", ed.occ); let p = i; while (p && p.source !== a.instance) p = p.parent; select(a.instance, p ? occOf(p) : 0); } }, [`Select this ${a.templateOf}`]) : null,
+          h("button", { class: "btn", title: `Add, move, remove or change parts of the design: every ${X} changes`, onclick: () => { ed.design = true; draw(); } }, [`Change the design of every ${X}`]),
+        ]));
+      } else {
+      if (repeats(a)) kids.push(h("div", { class: "tip warn" }, [`Changing the design of every ${X}: what you change here shows on all of them. `, h("button", { class: "btn", onclick: () => { ed.design = false; draw(); } }, ["Done"])]));
       const can = !ed.busy;
+      const fixed = "It is not in a list of parts (it is the whole page or a component's root), so it cannot move, be copied or removed here";
       kids.push(h("div", { class: "acts" }, [
-        h("button", { class: "btn pri", disabled: !can, onclick: () => { ed.adding = ed.adding ? null : a.inList ? "after" : "inside"; ed.q = ""; draw(); } }, ["+ Add"]),
-        h("button", { class: "btn", disabled: !can || !a.inList, title: "Move up", onclick: () => act({ op: "move", dir: "up" }) }, ["↑ Up"]),
-        h("button", { class: "btn", disabled: !can || !a.inList, title: "Move down", onclick: () => act({ op: "move", dir: "down" }) }, ["↓ Down"]),
-        h("button", { class: "btn", disabled: !can || !a.inList, onclick: () => act({ op: "duplicate" }) }, ["Duplicate"]),
-        h("button", { class: "btn danger", disabled: !can || !a.inList, onclick: () => act({ op: "delete" }) }, ["Delete"]),
+        h("button", { class: "btn pri", disabled: !can, title: "Add a new component next to it or inside it", onclick: () => { ed.adding = ed.adding ? null : a.inList ? "after" : "inside"; ed.q = ""; draw(); } }, ["+ Add"]),
+        h("button", { class: "btn", disabled: !can || !a.inList, title: a.inList ? "Move it above the part before it" : fixed, onclick: () => act({ op: "move", dir: "up" }) }, ["↑ Move up"]),
+        h("button", { class: "btn", disabled: !can || !a.inList, title: a.inList ? "Move it below the part after it" : fixed, onclick: () => act({ op: "move", dir: "down" }) }, ["↓ Move down"]),
+        h("button", { class: "btn", disabled: !can || !a.inList, title: a.inList ? "Add a copy of it right after it" : fixed, onclick: () => act({ op: "duplicate" }) }, ["Copy"]),
+        h("button", { class: "btn danger", disabled: !can || !a.inList, title: a.inList ? "Remove it from the page (Delete key)" : fixed, onclick: () => act({ op: "delete" }) }, ["Remove"]),
       ]));
       if (ed.adding) {
         const q = ed.q.toLowerCase();
@@ -685,11 +781,15 @@ export function attach(o) {
       // the fields: the component's props from the registry; a text's value
       if (n.kind === "text") {
         kids.push(h("h4", {}, ["Text"]));
-        kids.push(h("div", { class: "f" }, field("value", { type: "string", required: true }, n.value).map((x, i) => i === 1 && x instanceof HTMLInputElement ? (x.onchange = () => act({ op: "set", path: "value", value: x.value }), x) : x)));
+        kids.push(h("div", { class: "f" }, field("value", { type: "string", required: true }, n.value, (x) => act({ op: "set", path: "value", value: x }))));
       } else if (n.kind === "component" && reg[n.name]) {
         const specs = Object.entries(reg[n.name].props || {});
         kids.push(h("h4", {}, [`Props (${specs.length})`]));
         kids.push(h("div", { class: "f" }, specs.flatMap(([k, spec]) => field(k, spec, n.props?.[k]))));
+      } else if (n.kind === "element" && n.props && Object.keys(n.props).length) {
+        const attrs = Object.entries(n.props);
+        kids.push(h("h4", {}, [`Attributes (${attrs.length})`]));
+        kids.push(h("div", { class: "f" }, attrs.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : "string" }, v))));
       }
       // the node as JSON, for what the form does not cover (events, visible, children)
       kids.push(h("h4", { style: "cursor:pointer", onclick: () => { ed.json = !ed.json; draw(); } }, [(ed.json ? "▾ " : "▸ ") + "JSON"]));
@@ -698,6 +798,7 @@ export function attach(o) {
         const ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { rows: 12, id: "ed-json", style: "font-family:ui-monospace,Menlo,monospace" }, [ed.draft ?? json(n, 2)]));
         ta.addEventListener("input", () => { ed.draft = ta.value; });
         kids.push(ta, h("div", { class: "acts" }, [h("button", { class: "btn pri", disabled: !can, onclick: () => { try { act({ op: "replace", node: JSON.parse(ta.value) }); } catch (e) { ed.msg = "Not JSON: " + String(e); ed.kind = "bad"; draw(); } } }, ["Save JSON"])]));
+      }
       }
     }
     // ask AI: for the selected part, or the whole page

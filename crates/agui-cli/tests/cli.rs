@@ -694,6 +694,14 @@ fn the_screen_editor_changes_the_files_only_from_its_page_and_only_when_the_comp
     let app = d.join("app");
     let about = app.join("src/pages/about.json");
     let original = std::fs::read_to_string(&about).unwrap();
+    // lists of cards: written in the page, from the data API, from another server
+    let list_page = |state: &str, extra: &str| format!(r#"{{"specVersion":"1","components":{{"Tile":{{"props":{{"name":{{"type":"string"}}}},"template":{{"kind":"element","tag":"div","children":[{{"kind":"text","value":{{"bind":"props.name"}}}}]}}}}}},"state":{state}{extra},"root":{{"kind":"element","tag":"div","children":[{{"kind":"each","of":{{"bind":"state.items"}},"as":"p","children":[{{"kind":"component","name":"Tile","props":{{"name":{{"bind":"p.name"}}}}}}]}}]}}}}"#);
+    let items = r#"{"items":{"type":"array","items":{"fields":{"id":"number","name":"string"}},"initial":ITEMS}}"#;
+    std::fs::write(app.join("src/pages/shop.json"), list_page(&items.replace("ITEMS", r#"[{"id":1,"name":"Alpha"},{"id":2,"name":"Beta"}]"#), "")).unwrap();
+    std::fs::write(app.join("src/pages/stock.json"), list_page(&items.replace("ITEMS", "[]"), r#","resources":{"items":{"url":"/api/items","into":"items"}}"#)).unwrap();
+    std::fs::write(app.join("src/pages/far.json"), list_page(&items.replace("ITEMS", "[]"), r#","resources":{"items":{"url":"/api/elsewhere?x=1","into":"items"}}"#)).unwrap();
+    std::fs::create_dir_all(app.join("data")).unwrap();
+    std::fs::write(app.join("data/items.json"), r#"[{"id":1,"name":"Pen"},{"id":2,"name":"Ink"}]"#).unwrap();
     let wait = |port: u16| {
         let start = std::time::Instant::now();
         while std::net::TcpStream::connect(("127.0.0.1", port)).is_err() && start.elapsed().as_secs() < 10 {
@@ -735,6 +743,21 @@ fn the_screen_editor_changes_the_files_only_from_its_page_and_only_when_the_comp
         assert_eq!(bad["ok"], false);
         assert!(bad["report"].as_str().unwrap().contains("UI2001") && !std::fs::read_to_string(&about).unwrap().contains("Buton"), "{bad}");
         assert_eq!(edit(r#"{"op":"delete","route":"/about","at":"/root/children/0/children/2"}"#)["ok"], true);
+        // a card of a list: the node says which list it repeats in; a change goes to that one item
+        let tile = edit(r#"{"op":"node","route":"/shop","at":"/root/children/0/children/0/~Tile/children/0"}"#);
+        assert_eq!(tile["repeat"], serde_json::json!({"at": "/root/children/0", "of": "state.items", "as": "p"}), "{tile}");
+        assert_eq!(edit(r#"{"op":"item","route":"/shop","list":"items","check":true}"#)["where"], "file");
+        assert_eq!(edit(r#"{"op":"item","route":"/shop","list":"items","index":1,"id":2,"field":"name","value":"Beta 2"}"#)["ok"], true);
+        let shop: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(app.join("src/pages/shop.json")).unwrap()).unwrap();
+        assert_eq!(shop["state"]["items"]["initial"], serde_json::json!([{"id": 1, "name": "Alpha"}, {"id": 2, "name": "Beta 2"}]));
+        assert_eq!(edit(r#"{"op":"item","route":"/stock","list":"items","check":true}"#)["where"], "data");
+        assert_eq!(edit(r#"{"op":"item","route":"/stock","list":"items","index":1,"id":2,"field":"name","value":"Ink 2"}"#)["ok"], true);
+        assert!(std::fs::read_to_string(app.join("data/items.json")).unwrap().contains("Ink 2"));
+        let far = edit(r#"{"op":"item","route":"/far","list":"items","index":0,"id":1,"field":"name","value":"x"}"#);
+        assert!(far["from"] == "server" && far["error"].as_str().unwrap().contains("/api/elsewhere"), "{far}");
+        assert_eq!(edit(r#"{"op":"undo"}"#)["ok"], true);
+        assert_eq!(edit(r#"{"op":"undo"}"#)["ok"], true);
+        assert!(std::fs::read_to_string(app.join("data/items.json")).unwrap().contains("\"Ink\"") && std::fs::read_to_string(app.join("src/pages/shop.json")).unwrap().contains("\"Beta\""), "undo takes the item changes back");
         // the AI needs a key
         let ai = edit(r#"{"op":"ai","route":"/about","at":"/root/children/0","prompt":"add a button"}"#);
         assert!(ai["error"].as_str().unwrap().contains("GEMINI_API_KEY"), "{ai}");

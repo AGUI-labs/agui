@@ -18,7 +18,7 @@ An AI writes your pages, but a small change should not need a new prompt or a JS
 
 Every change is written to your files in `src/`, keeping their formatting, so `git diff` shows only what changed. The compiler checks it first: a change that would break the page is not written, and its report shows instead.
 
-![Edit: the heading is selected; the panel shows its props, the buttons to add, move, copy and remove, and Ask AI](images/edit-panel.webp)
+![Edit: the heading of a PageHeader is selected; the panel offers this PageHeader's title and subtitle, the design of every PageHeader behind its own button, and Ask AI](images/edit-panel.webp)
 
 It works in two places:
 
@@ -47,9 +47,11 @@ A prop that reads state (`{"bind": "state.name"}`) shows as a chip: change it in
 | Button | Does |
 |---|---|
 | **+ Add** | Opens the list of components. Pick where (**before**, **after** or **inside** the selected one), type to search (`button`, `image`, `table`...), click one. It comes with the props it needs, and is selected next. **Text (plain)** adds words with no component. |
-| **↑ Up**, **↓ Down** | Moves it among its siblings |
-| **Duplicate** | Adds a copy right after it |
-| **Delete** (or the Delete key) | Removes it, and selects its parent |
+| **↑ Move up**, **↓ Move down** | Swaps it with the part before or after it, in the same list. A heading above a paragraph: select the paragraph, **Move up**, and it is above the heading |
+| **Copy** | Adds a second one right after it, the same in every way |
+| **Remove** (or the Delete key) | Takes it off the page, and selects the part it was in |
+
+These four work on a part inside a list of parts (the children of a Box, a Row, a page). The page itself, or the root of a component, has no place to move to: then they are greyed out, and their tooltip says why.
 
 ### The JSON
 
@@ -65,11 +67,28 @@ Nothing is written. The panel shows the reason, with the same report as `agui ch
 
 ![The compiler refused a change: Bage is not a component; did you mean Badge?](images/edit-refused.webp)
 
-### A part of a shared component
+### A part that repeats: change only this one
 
-A part inside a [shared component](tutorial-templates.md) (a `PageHeader` in `src/components/`) lives in that component's file. The panel says so: a change there shows on **every** page that uses it. **Select this PageHeader instead** selects the instance on this page, to change only its props.
+Some parts are drawn from one design many times:
 
-A text that comes from a prop of the component (the heading shows `{"bind": "props.title"}`) is the exception: double-click it, or change it in the form (marked `← title`), and the change goes to the instance's `title` on this page, not to the component.
+- a part of a [shared component](tutorial-templates.md): every `PageHeader`, every `ProductCard` has the same parts;
+- a card in a [list](tutorial-lists.md): `each` draws one card per product.
+
+Click such a part and the panel changes **only the one you clicked**:
+
+![The second todo is selected: the panel shows that item's title and done, saved in src/state/todos.json, and the design of every Checkbox behind its own button](images/edit-item.webp)
+
+- **This item** (a card of a list): the fields of that one product, `name`, `price`, `badge`... Change one, and only that product changes. Double-clicking the product's name on the card does the same. Where it is saved depends on where the list comes from:
+
+  | The list comes from | The change goes to |
+  |---|---|
+  | `"initial"` of its state, written in a file | that item, in that file |
+  | the [data API](reference-cli.md) (`data/products.json`, at `/api/products`) | that item, in `data/products.json` |
+  | another server (your backend, behind `"proxy"`) | nowhere: AGUI cannot change another server's data. The panel says which server and address it comes from, so you change it there |
+
+- **This PageHeader on this page** (a shared component used once): the props written on this use of it. The heading shows `{"bind": "props.title"}`: double-click it, and the change goes to this page's `title`, not to the component.
+
+The design, the same for every copy (add a part to every card, remove the badge from all of them), waits behind **Change the design of every ProductCard**. Then the usual buttons are back, with a reminder that the change shows on all of them, and **Done** to go back. The Delete key never removes a repeated part without that step.
 
 ## Ask AI
 

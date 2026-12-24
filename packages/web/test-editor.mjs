@@ -10,6 +10,15 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-editor-"));
 ok(spawnSync(agui, ["init", "app", "--template", "basic", "--yes"], { cwd: tmp }).status === 0, "agui init (basic template)");
 const app = path.join(tmp, "app"), about = path.join(app, "src/pages/about.json");
 const original = fs.readFileSync(about, "utf8");
+// two pages with a list of cards: one list written in the page (state "initial"), one from the data API (data/items.json)
+const tile = { props: { name: { type: "string" } }, template: { kind: "element", tag: "div", props: { class: "tile" }, children: [{ kind: "text", value: { bind: "props.name" } }] } };
+const listPage = (state, extra = {}) => ({ specVersion: "1", components: { Tile: tile }, state, ...extra, root: { kind: "element", tag: "div", props: { class: "tiles" }, children: [{ kind: "each", of: { bind: "state." + Object.keys(state)[0] }, as: "p", children: [{ kind: "component", name: "Tile", props: { name: { bind: "p.name" } } }] }] } });
+const items = { type: "array", items: { fields: { id: "number", name: "string" } } };
+fs.writeFileSync(path.join(app, "src/pages/shop.json"), JSON.stringify(listPage({ products: { ...items, initial: [{ id: 1, name: "Alpha" }, { id: 2, name: "Beta" }, { id: 3, name: "Gamma" }] } }), null, 2));
+fs.appendFileSync(path.join(app, "src/styles.css"), "\n.tiles { display: flex; gap: 8px; }\n.tile { padding: 12px; border: 1px solid #444; }\n");
+fs.mkdirSync(path.join(app, "data"), { recursive: true });
+fs.writeFileSync(path.join(app, "data/items.json"), JSON.stringify([{ id: 1, name: "Pen" }, { id: 2, name: "Ink" }], null, 2));
+fs.writeFileSync(path.join(app, "src/pages/stock.json"), JSON.stringify(listPage({ items: { ...items, initial: [] } }, { resources: { items: { url: "/api/items", into: "items" } } }), null, 2));
 const freePort = () => new Promise((r) => { const s = net.createServer().listen(0, () => { const p = /** @type {any} */ (s.address()).port; s.close(() => r(p)); }); });
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 const up = async (/** @type {number} */ port) => { for (let i = 0; i < 80; i++) { try { await fetch(`http://localhost:${port}/`); return; } catch { await sleep(100); } } };
@@ -40,13 +49,15 @@ try {
   ok(await sh(`return root.querySelector(".inl input")?.value`) === "About", "double-clicking the heading opens its text");
   await sh(`const i = root.querySelector(".inl input"); i.value = "About us"; i.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter"}))`);
   ok(/Saved in src\/pages\/about.json/.test(await settled()), "the new title is saved in the page's file");
-  ok(await p.evaluate(() => document.querySelector("#app h1")?.textContent) === "About us", "the page shows it");
-  ok(/This is inside the component PageHeader/.test(await sh(`return root.querySelector(".ed").innerText`)), "the heading says it is part of PageHeader");
+  const h1 = await p.evaluate(() => document.querySelector("#app h1")?.textContent);
+  ok(h1 === "About us", "the page shows it: " + h1);
+  ok(/Part of PageHeader/.test(await sh(`return root.querySelector(".ed").innerText`)), "the heading says it is part of PageHeader, and offers this PageHeader's props");
 
   // a prop in the form
   await (await p.evaluateHandle(() => [...document.querySelectorAll("#app button")].find((x) => /Back home/.test(x.textContent || ""))))?.asElement()?.click(); await sleep(900);
   await sh(`const l = [...root.querySelectorAll(".f label")].find((x) => x.textContent === "label"); l.nextSibling.value = "Go home"; l.nextSibling.dispatchEvent(new Event("change"))`);
-  ok(/Saved/.test(await settled()) && /Go home/.test(await buttons()), "a prop changed in the form shows on the page");
+  const st = await settled(), bs = await buttons();
+  ok(/Saved/.test(st) && /Go home/.test(bs), `a prop changed in the form shows on the page: ${st} / ${bs}`);
 
   // add after, move up, duplicate, delete
   await click("+ Add"); await sleep(200);
@@ -54,9 +65,9 @@ try {
   ok(await sh(`return root.querySelector(".pal .it b").textContent`) === "Badge", "the palette finds a component by its name first");
   await sh(`root.querySelector(".pal .it").click()`);
   ok(/Saved/.test(await settled()) && JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children[3]?.name === "Badge", "a Badge is added after the button");
-  await click("↑ Up"); await settled();
+  await click("↑ Move up"); await settled();
   ok(JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children[2]?.name === "Badge", "moved up");
-  await click("Duplicate"); await settled();
+  await click("Copy"); await settled();
   ok(JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children.filter((/** @type {any} */ n) => n.name === "Badge").length === 2, "duplicated");
   await p.keyboard.press("Delete"); await settled();
   ok(JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children.filter((/** @type {any} */ n) => n.name === "Badge").length === 1, "the Delete key removes the selected part");
@@ -73,10 +84,10 @@ try {
     await (await p.evaluateHandle(() => [...document.querySelectorAll("#app button")].find((x) => /Go home/.test(x.textContent || ""))))?.asElement()?.click(); await sleep(900);
     await sh(`root.querySelector(".ed textarea:last-of-type").value = "Make this a danger button that says Leave"; root.querySelector(".ed textarea:last-of-type").dispatchEvent(new Event("input"))`);
     await click("Change it");
-    for (let i = 0; i < 200 && /AI is changing/.test(await sh(`return root.querySelector(".ed .tip")?.innerText || ""`)); i++) await sleep(300);
+    for (let i = 0; i < 200 && /AI is changing/.test(await sh(`return root.querySelector(".ed")?.innerText || ""`)); i++) await sleep(300);
     await sleep(1200);
     const b = JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children.find((/** @type {any} */ n) => n.name === "Button");
-    ok(b?.props?.label === "Leave" && b?.props?.variant === "danger" && b?.on?.press, "Ask AI changed the button and kept its action: " + JSON.stringify(b));
+    ok(b?.props?.label === "Leave" && b?.props?.variant === "danger" && b?.on?.press, "Ask AI changed the button and kept its action: " + JSON.stringify(b) + " / " + await status());
   } else console.log("skip Ask AI (no GEMINI_API_KEY)");
 
   // undo, back to the file as it was
@@ -86,6 +97,42 @@ try {
   await p.keyboard.press("Escape"); await sleep(100); await p.keyboard.press("Escape"); await sleep(200);
   await (await p.$("#app h1"))?.click(); await sleep(300);
   ok(await sh(`return getComputedStyle(root.querySelector(".win")).display === "none"`), "Esc closes Edit; the page's clicks are its own again");
+  // ---- a card of a list: only that item changes, not every card ----
+  const tiles = () => p.evaluate(() => [...document.querySelectorAll(".tile")].map((t) => t.textContent).join(","));
+  const shop = path.join(app, "src/pages/shop.json"), shopBefore = fs.readFileSync(shop, "utf8");
+  await p.goto(`http://localhost:${port}/shop`, { waitUntil: "load" });
+  await p.waitForFunction(() => document.querySelectorAll(".tile").length === 3 && document.querySelector("agui-devtools")?.shadowRoot?.querySelector('.ic[title="Edit the page"]'), { timeout: 15000 });
+  await sh(`root.querySelector(".ed") || root.querySelector('.ic[title="Edit the page"]').click()`); await sleep(500);
+  const tile2 = (await p.$$(".tile"))[1];
+  await tile2.click(); await sleep(1500);
+  const panel = await sh(`return root.querySelector(".ed").innerText`);
+  ok(/This item: products\[1\]/i.test(panel) && /only this item changes/.test(panel), "a card of a list offers that one item's fields");
+  ok(!/Move up|Remove/.test(panel) && /Change the design of every Tile/.test(panel), "the design (the same for every card) waits behind its own button");
+  const outline = await p.evaluate(() => Math.round(document.querySelector("agui-devtools").shadowRoot.querySelector(".sl").getBoundingClientRect().top));
+  ok(Math.abs(outline - await tile2.evaluate((e) => Math.round(e.getBoundingClientRect().top))) < 4, "the outline is on the card clicked, not the first one");
+  await sh(`const l = [...root.querySelectorAll(".f label")].find((x) => x.textContent === "name"); l.nextSibling.value = "Beta 2"; l.nextSibling.dispatchEvent(new Event("change"))`);
+  await settled();
+  const shopNow = JSON.parse(fs.readFileSync(shop, "utf8"));
+  ok(shopNow.state.products.initial.map((/** @type {any} */ x) => x.name).join(",") === "Alpha,Beta 2,Gamma" && JSON.stringify(shopNow.components) === JSON.stringify(JSON.parse(shopBefore).components), "only that item changed in the file; the card's design did not");
+  ok(await tiles() === "Alpha,Beta 2,Gamma", "the page shows only that card changed");
+  const tile3 = (await p.$$(".tile"))[2];
+  await tile3.click({ count: 2 }); await sleep(1200);
+  ok(await sh(`return root.querySelector(".inl input")?.value`) === "Gamma", "double-clicking a card's text opens that item's value");
+  await sh(`const i = root.querySelector(".inl input"); i.value = "Gamma X"; i.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter"}))`);
+  await settled();
+  ok(await tiles() === "Alpha,Beta 2,Gamma X", "and saves it to that item only");
+  await p.keyboard.press("Delete"); await sleep(300);
+  ok(/repeats/.test(await status()) && fs.readFileSync(shop, "utf8").includes("Gamma X"), "the Delete key does not remove a part every card has");
+  await sh(`[...root.querySelectorAll(".ed .btn")].find((b) => /Change the design/.test(b.textContent)).click()`); await sleep(200);
+  ok(/Changing the design of every Tile/.test(await sh(`return root.querySelector(".ed").innerText`)), "the design can still be changed, on purpose");
+  // from the data API: the item in data/
+  await p.goto(`http://localhost:${port}/stock`, { waitUntil: "load" });
+  await p.waitForFunction(() => document.querySelectorAll(".tile").length === 2 && document.querySelector("agui-devtools")?.shadowRoot?.querySelector(".ed"), { timeout: 15000 }); await sleep(500);
+  await (await p.$$(".tile"))[1].click(); await sleep(1500);
+  ok(/data\/items.json \(the data API\)/.test(await sh(`return root.querySelector(".ed").innerText`)), "a list from the data API is changed in data/");
+  await sh(`const l = [...root.querySelectorAll(".f label")].find((x) => x.textContent === "name"); l.nextSibling.value = "Ink 2"; l.nextSibling.dispatchEvent(new Event("change"))`);
+  await settled();
+  ok(JSON.parse(fs.readFileSync(path.join(app, "data/items.json"), "utf8")).map((/** @type {any} */ x) => x.name).join(",") === "Pen,Ink 2", "only that item changed in data/items.json");
   ok(errs.length === 0, "no page errors in agui dev " + errs.join("; "));
   server.kill(); server = null;
 

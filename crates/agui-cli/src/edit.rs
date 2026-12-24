@@ -15,7 +15,12 @@
 //!   {"op": "move",      ..., "at", "dir": "up" | "down"}
 //!   {"op": "duplicate", ..., "at"}
 //!   {"op": "undo"}
-//!   {"op": "node",      ..., "at"}                            read only: the node's JSON, its file and what it is part of
+//!   {"op": "node",      ..., "at"}                            read only: the node's JSON, its file, what it is part of, and
+//!                                                             the list it repeats in ("repeat": {"at", "of", "as"}), if any
+//!   {"op": "item", "route", "list": "products", "index": 3, "id": 7, "field": "name", "value": "Shoes"}
+//!                       one item of a list of state changes (the one product, not every card): in the file when the list is
+//!                       written there ("initial"), in data/ when an AGUI data API fills it; a list from another server is
+//!                       refused with where it comes from ("from": "server", "url")
 //! The answer: {"ok": true, "at": <the node's source pointer now>, "file": "src/pages/users.json"} or {"ok": false, "error": "..."}.
 use crate::jsonedit::{pointer, segments, Doc};
 use serde_json::{json, Value};
@@ -110,6 +115,104 @@ pub fn resolve(project: &Path, route: &str, at: &str) -> Result<Place, String> {
     let rest = src.strip_prefix(&place.src_base).ok_or("a pointer outside its template")?;
     place.ptr = format!("{}{rest}", place.file_base);
     Ok(place)
+}
+
+/// The nearest list (`each`) the node at `at` is repeated in: its source pointer, the state it goes over (`state.products`) and
+/// the name of one item (`p`). A component's template part inside a list is repeated with its component.
+fn repeat_of(project: &Path, route: &str, at: &str) -> Option<Value> {
+    let segs: Vec<&str> = at.trim_start_matches('/').split('/').collect();
+    for i in (1..segs.len()).rev() {
+        let prefix: String = segs[..i].iter().map(|x| format!("/{x}")).collect();
+        let Ok(place) = resolve(project, route, &prefix) else { continue };
+        let Some(n) = read_json(&place.file).and_then(|v| v.pointer(&place.ptr).cloned()) else { continue };
+        if n.get("kind").and_then(Value::as_str) == Some("each") {
+            let of = n.get("of").and_then(|o| o.get("bind")).and_then(Value::as_str).unwrap_or("").to_string();
+            return Some(json!({"at": prefix, "of": of, "as": n.get("as").cloned().unwrap_or(Value::Null)}));
+        }
+    }
+    None
+}
+
+/// The files that may declare state and resources for the page: the page, the layout, src/state/ and src/api/.
+fn state_files(project: &Path, page: &Path) -> Vec<PathBuf> {
+    let mut v = vec![page.to_path_buf()];
+    if crate::pages::active(project) {
+        v.push(crate::pages::dir(project).join(crate::pages::LAYOUT));
+        v.extend(crate::pages::json_files(&crate::pages::shared_dir(project, "state")));
+        v.extend(crate::pages::json_files(&crate::pages::shared_dir(project, "api")));
+    }
+    v
+}
+
+/// Changes one field of one item of a list of state: see `item` at the top of this file.
+fn change_item(project: &Path, req: &Value) -> Result<Value, Value> {
+    let fail = |e: String| json!({"ok": false, "error": e});
+    let route = req.get("route").and_then(Value::as_str).unwrap_or("/");
+    let list = req.get("list").and_then(Value::as_str).ok_or_else(|| fail("\"list\" is missing".into()))?;
+    // "check": only where a change would go, nothing written
+    let check = req.get("check").and_then(Value::as_bool) == Some(true);
+    let field = req.get("field").and_then(Value::as_str).filter(|f| !f.is_empty() && !f.contains('/'));
+    let field = match field {
+        Some(f) => f,
+        None if check => "",
+        None => return Err(fail("\"field\" is missing".into())),
+    };
+    let index = req.get("index").and_then(Value::as_u64).map(|i| i as usize);
+    let value = req.get("value").cloned().unwrap_or(Value::Null);
+    let page = page_file(project, route).map_err(fail)?;
+    let files = state_files(project, &page);
+    // a list written in a file: its item there
+    for f in &files {
+        let Some(v) = read_json(f) else { continue };
+        let Some(init) = v.pointer(&pointer(&["state".into(), list.into(), "initial".into()])).and_then(Value::as_array) else { continue };
+        if init.is_empty() {
+            break;
+        }
+        // the item with this id, else the one at this place
+        let id = req.get("id").filter(|i| !i.is_null());
+        if check {
+            return Ok(json!({"ok": true, "where": "file", "file": rel(project, f)}));
+        }
+        let i = id.and_then(|id| init.iter().position(|it| it.get("id") == Some(id))).or(index).filter(|i| *i < init.len()).ok_or_else(|| fail(format!("no such item in state.{list}")))?;
+        let old = std::fs::read_to_string(f).map_err(|e| fail(e.to_string()))?;
+        let mut doc = Doc::new(&old).map_err(|e| fail(e))?;
+        doc.set(&pointer(&["state".into(), list.into(), "initial".into(), i.to_string(), field.into()]), &value).map_err(fail)?;
+        write_checked(project, f, &old, &doc.text)?;
+        return Ok(json!({"ok": true, "file": rel(project, f), "item": i}));
+    }
+    // a list a resource fills: from the data API (data/<name>.json), that item there; from another server, not here
+    for f in &files {
+        let Some(v) = read_json(f) else { continue };
+        let Some(res) = v.get("resources").and_then(Value::as_object) else { continue };
+        let Some(r) = res.values().find(|r| r.get("into").and_then(Value::as_str) == Some(list)) else { continue };
+        let url = r.get("url").and_then(Value::as_str).unwrap_or("").to_string();
+        let path = url.split(['?', '#']).next().unwrap_or("").to_string();
+        let id = req.get("id").filter(|i| !i.is_null()).map(|i| i.as_str().map(String::from).unwrap_or_else(|| i.to_string()));
+        if crate::data::serves(project, &path) && (check || id.is_some()) {
+            let name = path.trim_start_matches(crate::data::PREFIX).trim_matches('/').to_string();
+            let file = crate::data::dir(project).join(format!("{name}.json"));
+            if check {
+                return Ok(json!({"ok": true, "where": "data", "file": rel(project, &file)}));
+            }
+            let id = id.unwrap_or_default();
+            let old = std::fs::read_to_string(&file).unwrap_or_default();
+            let body = json!({ field: value }).to_string();
+            let (code, bytes) = crate::data::handle(project, "PATCH", &format!("{path}/{id}"), body.as_bytes()).ok_or_else(|| fail("the data API did not answer".into()))?;
+            if !code.starts_with("200") {
+                return Err(fail(format!("the data API answered {code}: {}", String::from_utf8_lossy(&bytes))));
+            }
+            if let Ok(new) = std::fs::read_to_string(&file) {
+                UNDO.lock().unwrap().push((file.clone(), old, new));
+            }
+            return Ok(json!({"ok": true, "file": rel(project, &file)}));
+        }
+        if crate::data::serves(project, &path) {
+            return Err(fail(format!("this item of state.{list} has no id, so the data API cannot find it")));
+        }
+        let server = crate::web::proxy_target(project, &path).map(|t| format!("your server {}", t.split("/api").next().unwrap_or(&t).trim_end_matches('/'))).unwrap_or_else(|| "its server".into());
+        return Err(json!({"ok": false, "from": "server", "url": url, "error": format!("This item comes from {server} (GET {url}, into state.{list}), so it is changed there, not in these files. Changing the card here would change every item of the list.")}));
+    }
+    Err(fail(format!("state.{list} is not written in a file and no resource fills it")))
 }
 
 fn rel(project: &Path, f: &Path) -> String {
@@ -274,6 +377,9 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
         std::fs::write(&file, &old).map_err(|e| fail(e.to_string()))?;
         return Ok(json!({"ok": true, "file": rel(project, &file)}));
     }
+    if op == "item" {
+        return change_item(project, req);
+    }
     let route = req.get("route").and_then(Value::as_str).unwrap_or("/");
     let at = req.get("at").and_then(Value::as_str).unwrap_or("/root");
     let place = resolve(project, route, at).map_err(fail)?;
@@ -281,7 +387,7 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
     let mut doc = Doc::new(&old).map_err(|e| fail(format!("{}: {e}", rel(project, &place.file))))?;
     if op == "node" {
         let node = doc.get(&place.ptr).ok_or_else(|| fail("the node is not in the file".into()))?;
-        return Ok(json!({"ok": true, "at": place.source_of(&place.ptr), "node": node, "file": rel(project, &place.file), "templateOf": place.template_of, "instance": place.instance, "inList": in_list(&place.ptr).is_some()}));
+        return Ok(json!({"ok": true, "at": place.source_of(&place.ptr), "node": node, "file": rel(project, &place.file), "templateOf": place.template_of, "instance": place.instance, "inList": in_list(&place.ptr).is_some(), "repeat": repeat_of(project, route, at)}));
     }
     if op == "ai" {
         return crate::ai::edit(project, req, &place, &old).map_err(|e| e);
