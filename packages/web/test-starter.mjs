@@ -62,7 +62,7 @@ try {
   await dp.waitForFunction(() => document.querySelector("#app img")?.complete, { timeout: 10000 });
   const text = () => dp.evaluate(() => document.getElementById("app").innerText);
   ok(/Hello AGUI/.test(await text()) && /Clicks: 0/.test(await text()) && /My Shop/.test(await text()) && /Made with AGUI/.test(await text()), "the home page shows inside the layout: top bar, Hello AGUI and the counter, footer");
-  const solid = await dp.evaluate(() => ({ kit: !!document.querySelector('link[href="/agui/kit/agui-kit.css"]'), button: [...document.querySelectorAll("#app button")].find((b) => /Click me/.test(b.textContent))?.dataset.variant, font: getComputedStyle(document.querySelector("#app h1")).fontFamily }));
+  const solid = await dp.evaluate(() => ({ kit: !!document.querySelector('link[href$="/kit/agui-kit.css"]'), button: [...document.querySelectorAll("#app button")].find((b) => /Click me/.test(b.textContent))?.dataset.variant, font: getComputedStyle(document.querySelector("#app h1")).fontFamily }));
   ok(solid.kit && solid.button === "primary" && /system-ui/.test(solid.font) && !/allo/i.test(solid.font), `it is drawn with solidUI's components and CSS, in the computer's own font (${solid.button}, ${solid.font.slice(0, 30)})`);
   for (let k = 0; k < 2; k++) await dp.evaluate(() => [...document.querySelectorAll("#app button")].find((b) => /Click me/.test(b.textContent)).click());
   await new Promise((x) => setTimeout(x, 200));

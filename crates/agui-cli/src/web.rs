@@ -35,6 +35,68 @@ pub fn assets() -> impl Iterator<Item = &'static (&'static str, &'static str, &'
     ASSETS.iter().chain(KIT_CHUNKS.iter())
 }
 
+/// The version of the runtime and the kit, from their bytes (`v-` and 10 hex digits). A page loads them from
+/// `/agui/<version>/...`, so a browser may keep them for good: a new agui with other files is another address.
+pub fn asset_version() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| {
+        use sha2::{Digest, Sha256};
+        let mut h = Sha256::new();
+        for (p, _, b) in assets() {
+            h.update(p.as_bytes());
+            h.update((b.len() as u64).to_le_bytes());
+            h.update(b);
+        }
+        let hex: String = h.finalize().iter().take(5).map(|b| format!("{b:02x}")).collect();
+        format!("v-{hex}")
+    })
+}
+
+/// Where an asset is in a site: `agui/index.mjs` is `agui/<version>/index.mjs`.
+pub fn asset_path(rel: &str) -> String {
+    match rel.strip_prefix("agui/") {
+        Some(rest) => format!("agui/{}/{rest}", asset_version()),
+        None => rel.to_string(),
+    }
+}
+
+/// The asset at an address: `/agui/<version>/kit/agui-kit.css`, or the same without the version (sites built before it).
+fn asset_at(path: &str) -> Option<&'static (&'static str, &'static str, &'static [u8])> {
+    let rel = path.strip_prefix('/')?;
+    let rel = match rel.strip_prefix("agui/").and_then(|r| r.strip_prefix(asset_version())).and_then(|r| r.strip_prefix('/')) {
+        Some(rest) => format!("agui/{rest}"),
+        None => rel.to_string(),
+    };
+    assets().find(|(p, _, _)| *p == rel)
+}
+
+/// Writes the assets into a built site at their versioned addresses, and the icon and logo also at `agui/` (a page of
+/// the project may name `/agui/logo.png`). The folders of older versions in `agui/` are removed. Returns bytes written.
+fn write_assets(dir: &std::path::Path) -> Result<usize, String> {
+    let mut total = 0;
+    let w = |rel: &str, bytes: &[u8]| -> Result<usize, String> {
+        let p = dir.join(rel);
+        if let Some(parent) = p.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+        }
+        std::fs::write(&p, bytes).map_err(|e| format!("cannot write {}: {e}", p.display()))?;
+        Ok(bytes.len())
+    };
+    for (rel, _, bytes) in assets() {
+        total += w(&asset_path(rel), bytes)?;
+        if *rel == "agui/icon.png" || *rel == "agui/logo.png" {
+            total += w(rel, bytes)?;
+        }
+    }
+    let old = |n: &str| n.len() == 12 && n.starts_with("v-") && n[2..].bytes().all(|b| b.is_ascii_hexdigit()) && n != asset_version();
+    for e in std::fs::read_dir(dir.join("agui")).into_iter().flatten().flatten() {
+        if e.file_name().to_str().is_some_and(old) && e.path().is_dir() {
+            let _ = std::fs::remove_dir_all(e.path());
+        }
+    }
+    Ok(total)
+}
+
 /// What `page` mounts for a project with a pages/ folder: the routes table, then the page for the address.
 pub const ROUTES: &str = "@routes";
 
@@ -48,6 +110,8 @@ pub fn page(artifact: &str, dev: bool) -> String {
     let base = if multi { "/" } else { "./" };
     let dev_js = if dev { "true" } else { "false" };
     // the screen editor's key for this run of agui dev (see edit::token): only this page can change the project
+    // the runtime and the kit, at their version's address (kept by the browser for good, see asset_version)
+    let ab = format!("{base}agui/{}/", asset_version());
     let edit_meta = if dev { format!(r#"<meta name="agui-edit" content="{}">"#, crate::edit::token()) } else { String::new() };
     format!(
         r#"<!doctype html>
@@ -56,7 +120,7 @@ pub fn page(artifact: &str, dev: bool) -> String {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>/* dark by default; theme.toggle keeps the person's choice (light) for the next visit */try{{if(localStorage.getItem("agui-theme")==="light"){{const r=document.documentElement;r.dataset.theme="light";r.classList.remove("dark")}}}}catch{{}}</script>
 <title>AGUI app</title>{edit_meta}
-<link rel="icon" href="{base}agui/icon.png">
+<link rel="icon" href="{ab}icon.png">
 <style>
 :root[data-theme=dark]{{--n-bg:#0e0a0c;--n-fill:#1b1519;--n-line:#2e262b}}
 :root[data-theme=dark]{{color-scheme:dark}}:root[data-theme=light]{{color-scheme:light}}html,body{{background:var(--color-bg-base,var(--n-bg));margin:0}}body{{padding:0}}
@@ -78,7 +142,7 @@ html[data-theme=dark],html[data-theme=dark] body{{background:#0e0a0c}}
 <body>
 <div id="app"></div>
 <script type="module">
-import {{ mount, minimalUi, createQueryCache }} from "{base}agui/index.mjs";
+import {{ mount, minimalUi, createQueryCache }} from "{ab}index.mjs";
 const root = document.getElementById("app");
 let app;
 const css = (href) => document.querySelector(`link[href="${{href}}"]`) ? Promise.resolve() : new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.onload = l.onerror = ok; document.head.append(l); }});
@@ -107,7 +171,7 @@ let routes = {{}}, SHARED = [], kept = {{}};
 const queryCache = createQueryCache();
 async function artifactUrl() {{
   if (!MULTI) return "./{artifact}";
-  const site = await (await fetch("/routes.json", {{ cache: "no-store" }})).json();
+  const site = await (await fetch("/routes.json", {{ cache: DEV ? "no-store" : "no-cache" }})).json();
   routes = site.routes || {{}}; SHARED = site.sharedState || [];
   const a = routes[routeOf(location.pathname)];
   return a ? "/" + a : null;
@@ -132,7 +196,7 @@ if (MULTI) {{
 async function show() {{
   const url = await artifactUrl();
   if (!url) {{ app?.dispose(); app = undefined; root.replaceChildren(); root.textContent = `No page for ${{location.pathname}}. The pages are: ${{Object.keys(routes).join(", ")}}`; return true; }}
-  const r = await fetch(url, {{ cache: "no-store" }});
+  const r = await fetch(url, {{ cache: DEV ? "no-store" : "no-cache" }});
   if (!r.ok) return false;
   const artifact = await r.json();
   // global state (src/state): keep its values while moving between pages, and across a save in agui dev
@@ -140,7 +204,7 @@ async function show() {{
   for (const n in kept) if (artifact.state?.[n]) artifact.state[n].initial = kept[n];
   const reg = Object.keys(artifact.pins?.registry ?? {{}})[0];
   // solidui: the real solidUI components and their CSS; minimal-ui: the plain-DOM Native kit
-  const kit = reg === "solidui" ? (await css("{base}agui/kit/agui-kit.css"), (await import("{base}agui/kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("{base}agui/native.css"), minimalUi) : null;
+  const kit = reg === "solidui" ? (await css("{ab}kit/agui-kit.css"), (await import("{ab}kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("{ab}native.css"), minimalUi) : null;
   await Promise.all([userCss(), twCss()]);
   app?.dispose(); app = undefined; root.replaceChildren();
   if (!kit) {{ root.textContent = `This page has components for the registries solidui and minimal-ui; the document uses "${{reg}}". Mount the artifact in your own app with that registry's components (see packages/web in the AGUI repository).`; return true; }}
@@ -348,7 +412,7 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
             None => send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"no good build yet: fix the errors shown in the terminal"),
         };
     }
-    if let Some((_, ctype, bytes)) = assets().find(|(p, _, _)| path.strip_prefix('/') == Some(*p)) {
+    if let Some((_, ctype, bytes)) = asset_at(path) {
         return send(&mut s, "200 OK", ctype, bytes);
     }
     if artifact_name == ROUTES {
@@ -373,6 +437,20 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
 
 /// `agui start`: the built site (the out folder) and the data API, for running the app for real. One thread per connection.
 pub fn start(listener: TcpListener, project: std::path::PathBuf, out: std::path::PathBuf, edit: bool) {
+    // the runtime and the kit compressed before the first visitor asks (brotli at its best takes a moment for the wasm)
+    let warm = out.join("agui").join(asset_version());
+    std::thread::spawn(move || {
+        for (rel, ctype, _) in assets() {
+            if let (Some(rest), true) = (rel.strip_prefix("agui/"), compressible(ctype)) {
+                if let Ok(bytes) = std::fs::read(warm.join(rest)) {
+                    let tag = etag(&bytes);
+                    for enc in ["br", "gzip"] {
+                        packed(&tag, enc, &bytes);
+                    }
+                }
+            }
+        }
+    });
     for stream in listener.incoming().flatten() {
         let (project, out) = (project.clone(), out.clone());
         std::thread::spawn(move || {
@@ -415,6 +493,106 @@ input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:5px;borde
 <script>f.onsubmit=async(e)=>{e.preventDefault();err.textContent="";const r=await fetch("/__agui/login",{method:"POST",headers:{"content-type":"application/json","x-agui-edit":"1"},body:JSON.stringify({password:pw.value})});const a=await r.json().catch(()=>({}));if(a.ok)location.assign("/");else err.textContent=a.error||"refused";};</script>
 </body></html>"#;
 
+/// What a browser may get compressed: text, JavaScript, JSON, wasm, SVG.
+fn compressible(ctype: &str) -> bool {
+    ctype.starts_with("text/") || ctype.contains("javascript") || ctype.contains("json") || ctype.contains("wasm") || ctype.contains("svg") || ctype.contains("xml")
+}
+
+/// The compression the browser takes: brotli, else gzip (an `Accept-Encoding` value with `q=0` is refused).
+fn encoding(head: &str) -> Option<&'static str> {
+    let accept = header(head, "accept-encoding")?.to_ascii_lowercase();
+    let takes = |name: &str| accept.split(',').any(|t| {
+        let mut parts = t.split(';');
+        parts.next().map(str::trim) == Some(name) && !parts.any(|q| matches!(q.trim(), "q=0" | "q=0.0" | "q=0.00" | "q=0.000"))
+    });
+    if takes("br") { Some("br") } else if takes("gzip") { Some("gzip") } else { None }
+}
+
+/// The ETag of a body: its hash.
+fn etag(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let hex: String = Sha256::digest(bytes).iter().take(8).map(|b| format!("{b:02x}")).collect();
+    format!("\"{hex}\"")
+}
+
+fn compress(enc: &str, bytes: &[u8], best: bool) -> Vec<u8> {
+    use std::io::Write as _;
+    if enc == "br" {
+        let mut out = Vec::new();
+        {
+            let mut w = brotli::CompressorWriter::new(&mut out, 4096, if best { 11 } else { 5 }, 22);
+            let _ = w.write_all(bytes);
+        }
+        out
+    } else {
+        let mut w = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::new(if best { 9 } else { 6 }));
+        let _ = w.write_all(bytes);
+        w.finish().unwrap_or_default()
+    }
+}
+
+/// A file compressed at its best, made once per content (by ETag) and kept while agui start runs.
+fn packed(tag: &str, enc: &'static str, bytes: &[u8]) -> Arc<Vec<u8>> {
+    static PACKED: Mutex<Vec<(String, &'static str, Arc<Vec<u8>>)>> = Mutex::new(Vec::new());
+    if let Some((_, _, b)) = PACKED.lock().unwrap().iter().find(|(t, e, _)| t == tag && *e == enc) {
+        return b.clone();
+    }
+    let b = Arc::new(compress(enc, bytes, true));
+    let mut all = PACKED.lock().unwrap();
+    if all.len() > 2000 {
+        all.clear(); // a site whose files keep changing: start again rather than grow
+    }
+    all.push((tag.to_string(), enc, b.clone()));
+    b
+}
+
+/// An answer of `agui start`. A file (`cache` is not `no-store`) gets an ETag, and a 304 with no body when the browser
+/// sends that ETag back; a body over 1 KB that compresses goes as brotli or gzip when the browser takes it.
+fn send_start(s: &mut TcpStream, head: &str, method: &str, code: &str, ctype: &str, body: &[u8], cache: &str) -> std::io::Result<()> {
+    let file = code == "200 OK" && cache != "no-store";
+    let tag = if file { Some(etag(body)) } else { None };
+    let mut extra = String::new();
+    if let Some(t) = &tag {
+        extra.push_str(&format!("ETag: {t}\r\n"));
+        if header(head, "if-none-match").is_some_and(|v| v.split(',').any(|x| x.trim().trim_start_matches("W/") == t)) {
+            write!(s, "HTTP/1.1 304 Not Modified\r\nCache-Control: {cache}\r\n{extra}Connection: close\r\n\r\n")?;
+            return s.flush();
+        }
+    }
+    let squeeze = compressible(ctype) && body.len() >= 1024;
+    if squeeze {
+        extra.push_str("Vary: Accept-Encoding\r\n");
+    }
+    let enc = if squeeze { encoding(head) } else { None };
+    let packed_body;
+    let out: &[u8] = match (enc, &tag) {
+        (Some(e), Some(t)) => {
+            packed_body = packed(t, e, body);
+            &packed_body
+        }
+        (Some(e), None) => {
+            packed_body = Arc::new(compress(e, body, false));
+            &packed_body
+        }
+        (None, _) => body,
+    };
+    if let Some(e) = enc {
+        extra.push_str(&format!("Content-Encoding: {e}\r\n"));
+    }
+    write!(s, "HTTP/1.1 {code}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: {cache}\r\nX-Content-Type-Options: nosniff\r\n{extra}Connection: close\r\n\r\n", out.len())?;
+    if method != "HEAD" {
+        s.write_all(out)?;
+    }
+    s.flush()
+}
+
+/// The cache of a file of a built site: the runtime and the kit at their version's address for good, the rest asked again
+/// each time (a 304 when it did not change).
+fn file_cache(path: &str) -> &'static str {
+    let versioned = path.strip_prefix("/agui/").is_some_and(|r| r.starts_with(asset_version()) && r[asset_version().len()..].starts_with('/'));
+    if versioned { "public, max-age=31536000, immutable" } else { "no-cache" }
+}
+
 fn answer_start(mut s: TcpStream, project: &std::path::Path, out: &std::path::Path, edit: bool) -> std::io::Result<()> {
     s.set_read_timeout(Some(Duration::from_secs(10)))?;
     let mut buf = Vec::new();
@@ -430,13 +608,7 @@ fn answer_start(mut s: TcpStream, project: &std::path::Path, out: &std::path::Pa
     let mut parts = head.lines().next().unwrap_or("").split_whitespace();
     let (method, target) = (parts.next().unwrap_or("").to_string(), parts.next().unwrap_or("/").to_string());
     let path = target.split(['?', '#']).next().unwrap_or("/").to_string();
-    let send = |s: &mut TcpStream, code: &str, ctype: &str, body: &[u8], cache: &str| -> std::io::Result<()> {
-        write!(s, "HTTP/1.1 {code}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: {cache}\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n", body.len())?;
-        if method != "HEAD" {
-            s.write_all(body)?;
-        }
-        s.flush()
-    };
+    let send = |s: &mut TcpStream, code: &str, ctype: &str, body: &[u8], cache: &str| send_start(s, &head, &method, code, ctype, body, cache);
     if path.starts_with(crate::data::PREFIX) && crate::data::serves(project, &path) {
         let body = read_body(&mut s, &buf, &head)?;
         if let Some((code, bytes)) = crate::data::handle(project, &method, &target, &body) {
@@ -520,7 +692,7 @@ fn answer_start(mut s: TcpStream, project: &std::path::Path, out: &std::path::Pa
     let last = path.rsplit('/').next().unwrap_or("");
     if last.contains('.') {
         return match public_file(out, &path) {
-            Some(bytes) => send(&mut s, "200 OK", content_type(&path), &bytes, "no-cache"),
+            Some(bytes) => send(&mut s, "200 OK", content_type(&path), &bytes, file_cache(&path)),
             None => send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"not found", "no-store"),
         };
     }
@@ -644,9 +816,7 @@ pub fn write_site(dir: &std::path::Path, artifact_name: &str, artifact: &str) ->
     };
     let mut total = w("index.html", page(artifact_name, false).as_bytes())?;
     total += w(artifact_name, artifact.as_bytes())?;
-    for (rel, _, bytes) in assets() {
-        total += w(rel, bytes)?;
-    }
+    total += write_assets(dir)?;
     Ok(total)
 }
 
@@ -676,6 +846,9 @@ fn content_type(path: &str) -> &'static str {
         "css" => "text/css; charset=utf-8",
         "js" | "mjs" => "text/javascript; charset=utf-8",
         "json" => "application/json",
+        // a browser compiles wasm while it downloads only when it is sent as application/wasm
+        "wasm" => "application/wasm",
+        "xml" => "application/xml",
         "txt" => "text/plain; charset=utf-8",
         "html" => "text/html; charset=utf-8",
         "woff2" => "font/woff2",
@@ -739,13 +912,41 @@ pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &
     for (rel, text) in artifacts {
         total += w(rel, text.as_bytes())?;
     }
-    for (rel, _, bytes) in assets() {
-        total += w(rel, bytes)?;
-    }
+    total += write_assets(dir)?;
     Ok(total)
 }
 
 /// The address to print for a bind address: `localhost` for the loopback one.
 pub fn shown_host(host: IpAddr) -> String {
     if host == IpAddr::V4(Ipv4Addr::LOCALHOST) { "localhost".into() } else { host.to_string() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn brotli_is_chosen_first_and_a_refused_one_is_never_sent() {
+        let h = |v: &str| format!("GET / HTTP/1.1\r\nAccept-Encoding: {v}\r\n\r\n");
+        assert_eq!(encoding(&h("gzip, deflate, br")), Some("br"));
+        assert_eq!(encoding(&h("gzip, deflate")), Some("gzip"));
+        assert_eq!(encoding(&h("br;q=0, gzip")), Some("gzip"));
+        assert_eq!(encoding(&h("identity")), None);
+        assert_eq!(encoding("GET / HTTP/1.1\r\n\r\n"), None);
+        assert!(compressible("application/wasm") && compressible("text/css; charset=utf-8") && !compressible("image/png"));
+    }
+
+    #[test]
+    fn the_assets_have_a_versioned_address_and_the_old_one_still_works() {
+        let v = asset_version();
+        assert!(v.len() == 12 && v.starts_with("v-"), "{v}");
+        assert_eq!(asset_path("agui/kit/agui-kit.css"), format!("agui/{v}/kit/agui-kit.css"));
+        assert_eq!(asset_at(&format!("/agui/{v}/index.mjs")).map(|a| a.0), Some("agui/index.mjs"));
+        assert_eq!(asset_at("/agui/index.mjs").map(|a| a.0), Some("agui/index.mjs"), "a site built before");
+        assert!(asset_at("/agui/v-0000000000/index.mjs").is_none());
+        assert_eq!(file_cache(&format!("/agui/{v}/index.mjs")), "public, max-age=31536000, immutable");
+        assert_eq!(file_cache("/agui/index.mjs"), "no-cache");
+        assert_eq!(file_cache("/pages/index.artifact.json"), "no-cache");
+        assert!(page(ROUTES, false).contains(&format!("\"/agui/{v}/index.mjs\"")));
+    }
 }

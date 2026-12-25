@@ -1,5 +1,6 @@
 //! The CLI as agents and scripts use it: document on stdin, one JSON object out, exit code 1 on errors.
 use std::io::Write;
+use std::path::Path;
 use std::process::{Command, Stdio};
 
 fn run(doc: &str, extra: &[&str]) -> (i32, serde_json::Value) {
@@ -322,13 +323,18 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
     let d = project("site");
     let (code, _, err) = agui_in(&d, &["build"]);
     assert_eq!(code, 0, "{err}");
-    for f in ["index.html", "about/index.html", "todos/index.html", "users/index.html", "routes.json", "logo.png", "styles.css", "pages/index.artifact.json", "pages/about.artifact.json", "agui/index.mjs", "agui/src/host.js", "agui/pkg-esm/agui_runtime.js", "agui/pkg-esm/agui_runtime_bg.wasm", "agui/native.css", "agui/kit/agui-kit.js", "agui/kit/agui-kit.css"] {
+    // the runtime and the kit are in a folder named by their version (dist/agui/v-xxxxxxxxxx), so a browser keeps them for good
+    let v = asset_version(&d.join("dist"));
+    for f in ["index.html", "about/index.html", "todos/index.html", "users/index.html", "routes.json", "logo.png", "styles.css", "pages/index.artifact.json", "pages/about.artifact.json", "agui/icon.png"] {
         assert!(d.join("dist").join(f).is_file(), "dist/{f} is missing");
+    }
+    for f in ["index.mjs", "src/host.js", "pkg-esm/agui_runtime.js", "pkg-esm/agui_runtime_bg.wasm", "native.css", "kit/agui-kit.js", "kit/agui-kit.css"] {
+        assert!(d.join("dist/agui").join(&v).join(f).is_file(), "dist/agui/{v}/{f} is missing");
     }
     // no font files: the page uses the computer's fonts until the project adds its own
     assert!(!d.join("dist/fonts").exists(), "dist/fonts should not be written");
     let page = std::fs::read_to_string(d.join("dist/index.html")).unwrap();
-    assert!(page.contains("\"/agui/index.mjs\"") && page.contains("/routes.json") && !page.contains("__agui/"), "the built page has no dev part");
+    assert!(page.contains(&format!("\"/agui/{v}/index.mjs\"")) && page.contains("/routes.json") && !page.contains("__agui/"), "the built page has no dev part");
     assert_eq!(std::fs::read_to_string(d.join("dist/about/index.html")).unwrap(), page, "every route has the same page");
     let routes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("dist/routes.json")).unwrap()).unwrap();
     assert_eq!(routes, serde_json::json!({"routes": {"/": "pages/index.artifact.json", "/about": "pages/about.artifact.json", "/todos": "pages/todos.artifact.json", "/users": "pages/users.artifact.json"}, "sharedState": ["todos"]}));
@@ -338,7 +344,11 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
     assert!(art.pointer("/pins/registry/solidui").is_some(), "a new project uses solidUI's design system");
     // the wasm in the site is the one in packages/web
     let wasm = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../packages/web/pkg-esm/agui_runtime_bg.wasm")).unwrap();
-    assert_eq!(std::fs::read(d.join("dist/agui/pkg-esm/agui_runtime_bg.wasm")).unwrap(), wasm);
+    assert_eq!(std::fs::read(d.join("dist/agui").join(&v).join("pkg-esm/agui_runtime_bg.wasm")).unwrap(), wasm);
+    // a folder of an older version goes at the next build
+    std::fs::create_dir_all(d.join("dist/agui/v-0123456789")).unwrap();
+    assert_eq!(agui_in(&d, &["build"]).0, 0);
+    assert!(!d.join("dist/agui/v-0123456789").exists() && d.join("dist/agui").join(&v).is_dir());
     // a broken document writes nothing and says so
     std::fs::remove_dir_all(d.join("dist")).unwrap();
     std::fs::write(d.join("src/pages/index.json"), BAD).unwrap();
@@ -352,6 +362,22 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
 }
 
 /// GET on the dev server: (status line, body).
+/// The version folder of a built site: dist/agui/v-xxxxxxxxxx.
+fn asset_version(dist: &Path) -> String {
+    std::fs::read_dir(dist.join("agui")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().to_string()).find(|n| n.starts_with("v-")).expect("a version folder")
+}
+
+/// A GET with these extra header lines: the status and header lines, and the body's bytes.
+fn get_with(port: u16, path: &str, headers: &str) -> (String, Vec<u8>) {
+    use std::io::Read;
+    let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    write!(s, "GET {path} HTTP/1.1\r\nHost: localhost\r\n{headers}\r\n").unwrap();
+    let mut buf = Vec::new();
+    s.read_to_end(&mut buf).unwrap();
+    let end = buf.windows(4).position(|w| w == b"\r\n\r\n").map(|i| i + 4).unwrap_or(buf.len());
+    (String::from_utf8_lossy(&buf[..end]).to_string(), buf[end..].to_vec())
+}
+
 fn get(port: u16, path: &str) -> (String, String) {
     use std::io::Read;
     let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
@@ -388,7 +414,7 @@ fn dev_serves_the_page_and_rebuilds_on_save() {
     let result = std::panic::catch_unwind(|| {
         assert!(log.contains(&format!("Local:    http://localhost:{port}/")), "{log}");
         let (status, page) = get(port, "/");
-        assert!(status.contains("200") && page.contains("\"/agui/index.mjs\"") && page.contains("/__agui/events"), "{status}");
+        assert!(status.contains("200") && page.contains("/agui/v-") && page.contains("/index.mjs\"") && page.contains("/__agui/events"), "{status}");
         assert!(get(port, "/pages/index.artifact.json").1.contains("\"solidui\""));
         assert!(get(port, "/routes.json").1.contains("\"/about\":\"pages/about.artifact.json\""));
         // a route (and any address without a file extension) gets the page, which shows the page for the address
@@ -657,7 +683,27 @@ fn the_data_api_saves_to_its_file_in_dev_and_start_serves_the_site_with_it() {
     wait(port);
     let result = std::panic::catch_unwind(|| {
         assert!(get(port, "/").1.contains("<div id=\"app\""));
-        assert!(get(port, "/users").0.contains("200") && get(port, "/agui/kit/agui-kit.js").0.contains("200"));
+        let v = asset_version(&app.join("dist"));
+        assert!(get(port, "/users").0.contains("200") && get(port, &format!("/agui/{v}/kit/agui-kit.js")).0.contains("200"));
+        // the runtime: brotli (else gzip) when the browser takes it, as application/wasm, kept by the browser for good
+        let wasm = format!("/agui/{v}/pkg-esm/agui_runtime_bg.wasm");
+        let raw = std::fs::read(app.join("dist").join(wasm.trim_start_matches('/'))).unwrap();
+        let (head, body) = get_with(port, &wasm, "Accept-Encoding: gzip, deflate, br\r\n");
+        let lower = head.to_ascii_lowercase();
+        assert!(lower.contains("content-encoding: br") && lower.contains("content-type: application/wasm") && lower.contains("immutable") && body.len() * 2 < raw.len(), "{head} {} of {}", body.len(), raw.len());
+        let (head, body) = get_with(port, &wasm, "Accept-Encoding: gzip\r\n");
+        assert!(head.to_ascii_lowercase().contains("content-encoding: gzip") && body.len() * 2 < raw.len(), "{head}");
+        let mut plain = Vec::new();
+        std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&body[..]), &mut plain).unwrap();
+        assert_eq!(plain, raw, "gzip gives the same bytes back");
+        assert_eq!(get_with(port, &wasm, "").1, raw, "a browser that takes no compression gets the file as it is");
+        // a page's artifact: asked again each time, 304 with no body when it did not change
+        let (head, _) = get_with(port, "/pages/index.artifact.json", "");
+        let tag = head.lines().find_map(|l| l.strip_prefix("ETag: ").or_else(|| l.strip_prefix("etag: "))).expect("an ETag").trim().to_string();
+        assert!(head.contains("Cache-Control: no-cache"), "{head}");
+        let (head, body) = get_with(port, "/pages/index.artifact.json", &format!("If-None-Match: {tag}\r\n"));
+        assert!(head.starts_with("HTTP/1.1 304") && body.is_empty(), "{head}");
+        assert!(get_with(port, "/pages/index.artifact.json", "If-None-Match: \"other\"\r\n").0.starts_with("HTTP/1.1 200"));
         assert!(get(port, "/api/users").1.contains("Ada Lovelace"));
         assert!(call(port, "POST", "/api/users", r#"{"name":"Grace"}"#).0.contains("201"));
         for bad in ["/../agui.json", "/%2e%2e/agui.json", "/data/users.json", "/.gitignore", "/nope.png"] {
