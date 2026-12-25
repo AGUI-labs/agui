@@ -335,7 +335,12 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
     assert!(!d.join("dist/fonts").exists(), "dist/fonts should not be written");
     let page = std::fs::read_to_string(d.join("dist/index.html")).unwrap();
     assert!(page.contains(&format!("\"/agui/{v}/index.mjs\"")) && page.contains("/routes.json") && !page.contains("__agui/"), "the built page has no dev part");
-    assert_eq!(std::fs::read_to_string(d.join("dist/about/index.html")).unwrap(), page, "every route has the same page");
+    // every route has the same page, but for what it asks for at once: its own artifact and the components it draws
+    let about = std::fs::read_to_string(d.join("dist/about/index.html")).unwrap();
+    let no_preload = |p: &str| p.lines().filter(|l| !l.starts_with("<link rel=\"preload\"") && !l.starts_with("<link rel=\"modulepreload\"")).collect::<Vec<_>>().join("\n");
+    assert_eq!(no_preload(&about), no_preload(&page), "every route has the same page");
+    assert!(page.contains("<link rel=\"preload\" href=\"/pages/index.artifact.json\" as=\"fetch\" crossorigin>") && about.contains("href=\"/pages/about.artifact.json\""), "{about}");
+    assert!(page.contains(&format!("<link rel=\"modulepreload\" href=\"/agui/{v}/index.mjs\">")) && page.contains(&format!("<link rel=\"stylesheet\" href=\"/agui/{v}/kit/agui-kit.css\">")));
     let routes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("dist/routes.json")).unwrap()).unwrap();
     assert_eq!(routes, serde_json::json!({"routes": {"/": "pages/index.artifact.json", "/about": "pages/about.artifact.json", "/todos": "pages/todos.artifact.json", "/users": "pages/users.artifact.json"}, "sharedState": ["todos"]}));
     assert!(std::fs::read_to_string(d.join("dist/styles.css")).unwrap().contains(".panel"), "the project's CSS is in the site");
@@ -371,7 +376,7 @@ fn asset_version(dist: &Path) -> String {
 fn get_with(port: u16, path: &str, headers: &str) -> (String, Vec<u8>) {
     use std::io::Read;
     let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
-    write!(s, "GET {path} HTTP/1.1\r\nHost: localhost\r\n{headers}\r\n").unwrap();
+    write!(s, "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n{headers}\r\n").unwrap();
     let mut buf = Vec::new();
     s.read_to_end(&mut buf).unwrap();
     let end = buf.windows(4).position(|w| w == b"\r\n\r\n").map(|i| i + 4).unwrap_or(buf.len());
@@ -381,7 +386,7 @@ fn get_with(port: u16, path: &str, headers: &str) -> (String, Vec<u8>) {
 fn get(port: u16, path: &str) -> (String, String) {
     use std::io::Read;
     let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
-    write!(s, "GET {path} HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+    write!(s, "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n").unwrap();
     let mut buf = Vec::new();
     s.read_to_end(&mut buf).unwrap();
     let text = String::from_utf8_lossy(&buf).to_string();
@@ -630,7 +635,7 @@ fn a_page_calls_its_own_server_and_dev_passes_it_on() {
 fn call(port: u16, method: &str, path: &str, body: &str) -> (String, String) {
     use std::io::Read;
     let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
-    write!(s, "{method} {path} HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+    write!(s, "{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
     let mut buf = Vec::new();
     s.read_to_end(&mut buf).unwrap();
     let text = String::from_utf8_lossy(&buf).to_string();
@@ -704,6 +709,37 @@ fn the_data_api_saves_to_its_file_in_dev_and_start_serves_the_site_with_it() {
         let (head, body) = get_with(port, "/pages/index.artifact.json", &format!("If-None-Match: {tag}\r\n"));
         assert!(head.starts_with("HTTP/1.1 304") && body.is_empty(), "{head}");
         assert!(get_with(port, "/pages/index.artifact.json", "If-None-Match: \"other\"\r\n").0.starts_with("HTTP/1.1 200"));
+        // keep-alive: two GETs on one connection, each answer as long as its Content-Length says
+        {
+            use std::io::{BufRead, Read};
+            let s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+            s.set_read_timeout(Some(std::time::Duration::from_secs(5))).unwrap();
+            let mut r = std::io::BufReader::new(s.try_clone().unwrap());
+            let mut w = s;
+            for path in ["/routes.json", "/pages/index.artifact.json"] {
+                write!(w, "GET {path} HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+                let (mut status, mut len, mut conn) = (String::new(), 0usize, String::new());
+                r.read_line(&mut status).unwrap();
+                loop {
+                    let mut l = String::new();
+                    r.read_line(&mut l).unwrap();
+                    if l == "\r\n" {
+                        break;
+                    }
+                    if let Some(v) = l.strip_prefix("Content-Length: ") {
+                        len = v.trim().parse().unwrap();
+                    }
+                    if let Some(v) = l.strip_prefix("Connection: ") {
+                        conn = v.trim().to_string();
+                    }
+                }
+                let mut body = vec![0; len];
+                r.read_exact(&mut body).unwrap();
+                assert!(status.starts_with("HTTP/1.1 200") && conn == "keep-alive" && body.starts_with(b"{"), "{path}: {status} {conn}");
+            }
+        }
+        // a POST still closes its connection
+        assert!(call(port, "POST", "/api/users", r#"{"name":"Ada"}"#).0.contains("201"));
         assert!(get(port, "/api/users").1.contains("Ada Lovelace"));
         assert!(call(port, "POST", "/api/users", r#"{"name":"Grace"}"#).0.contains("201"));
         for bad in ["/../agui.json", "/%2e%2e/agui.json", "/data/users.json", "/.gitignore", "/nope.png"] {
@@ -726,7 +762,7 @@ fn req(port: u16, method: &str, path: &str, headers: &[(&str, &str)], body: &str
     let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
     let extra: String = headers.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
     let host = if headers.iter().any(|(k, _)| k.eq_ignore_ascii_case("host")) { String::new() } else { "Host: localhost\r\n".into() };
-    write!(s, "{method} {path} HTTP/1.1\r\n{host}{extra}Content-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+    write!(s, "{method} {path} HTTP/1.1\r\n{host}{extra}Connection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
     let mut buf = Vec::new();
     s.read_to_end(&mut buf).unwrap();
     let text = String::from_utf8_lossy(&buf).to_string();

@@ -6,6 +6,7 @@ mod ai;
 mod data;
 mod edit;
 mod jsonedit;
+mod preload;
 mod tailwind;
 mod mcp;
 mod pages;

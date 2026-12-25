@@ -18,3 +18,9 @@ opt-level = 3
 lto = true
 codegen-units = 1
 strip = true
+
+# The runtime's wasm (packages/web/build.sh): optimized for size. Against opt-level 3 it is 10% smaller (gzip) for about 8%
+# more time to mount 10,000 nodes, and the same for updates (tools/bench-runtime.ts); a page downloads it before it shows.
+[profile.wasm]
+inherits = "release"
+opt-level = "s"

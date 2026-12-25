@@ -454,7 +454,13 @@ pub fn start(listener: TcpListener, project: std::path::PathBuf, out: std::path:
     for stream in listener.incoming().flatten() {
         let (project, out) = (project.clone(), out.clone());
         std::thread::spawn(move || {
-            let _ = answer_start(stream, &project, &out, edit);
+            // keep-alive: the browser sends its next GET on the same connection (a page asks for about 60 files), until it
+            // closes it, sends something else, or stays quiet for 10 s
+            while let Ok(s) = stream.try_clone() {
+                if !matches!(answer_start(s, &project, &out, edit), Ok(true)) {
+                    break;
+                }
+            }
         });
     }
 }
@@ -548,14 +554,16 @@ fn packed(tag: &str, enc: &'static str, bytes: &[u8]) -> Arc<Vec<u8>> {
 
 /// An answer of `agui start`. A file (`cache` is not `no-store`) gets an ETag, and a 304 with no body when the browser
 /// sends that ETag back; a body over 1 KB that compresses goes as brotli or gzip when the browser takes it.
-fn send_start(s: &mut TcpStream, head: &str, method: &str, code: &str, ctype: &str, body: &[u8], cache: &str) -> std::io::Result<()> {
+#[allow(clippy::too_many_arguments)]
+fn send_start(s: &mut TcpStream, head: &str, method: &str, code: &str, ctype: &str, body: &[u8], cache: &str, keep: bool) -> std::io::Result<()> {
+    let conn = if keep { "keep-alive" } else { "close" };
     let file = code == "200 OK" && cache != "no-store";
     let tag = if file { Some(etag(body)) } else { None };
     let mut extra = String::new();
     if let Some(t) = &tag {
         extra.push_str(&format!("ETag: {t}\r\n"));
         if header(head, "if-none-match").is_some_and(|v| v.split(',').any(|x| x.trim().trim_start_matches("W/") == t)) {
-            write!(s, "HTTP/1.1 304 Not Modified\r\nCache-Control: {cache}\r\n{extra}Connection: close\r\n\r\n")?;
+            write!(s, "HTTP/1.1 304 Not Modified\r\nCache-Control: {cache}\r\n{extra}Connection: {conn}\r\n\r\n")?;
             return s.flush();
         }
     }
@@ -579,7 +587,7 @@ fn send_start(s: &mut TcpStream, head: &str, method: &str, code: &str, ctype: &s
     if let Some(e) = enc {
         extra.push_str(&format!("Content-Encoding: {e}\r\n"));
     }
-    write!(s, "HTTP/1.1 {code}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: {cache}\r\nX-Content-Type-Options: nosniff\r\n{extra}Connection: close\r\n\r\n", out.len())?;
+    write!(s, "HTTP/1.1 {code}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: {cache}\r\nX-Content-Type-Options: nosniff\r\n{extra}Connection: {conn}\r\n\r\n", out.len())?;
     if method != "HEAD" {
         s.write_all(out)?;
     }
@@ -593,7 +601,14 @@ fn file_cache(path: &str) -> &'static str {
     if versioned { "public, max-age=31536000, immutable" } else { "no-cache" }
 }
 
-fn answer_start(mut s: TcpStream, project: &std::path::Path, out: &std::path::Path, edit: bool) -> std::io::Result<()> {
+/// Answers one request of `agui start`. True when the connection stays open for the next one (keep-alive).
+fn answer_start(s: TcpStream, project: &std::path::Path, out: &std::path::Path, edit: bool) -> std::io::Result<bool> {
+    let keep = std::cell::Cell::new(false);
+    answer_one(s, project, out, edit, &keep)?;
+    Ok(keep.get())
+}
+
+fn answer_one(mut s: TcpStream, project: &std::path::Path, out: &std::path::Path, edit: bool, kept: &std::cell::Cell<bool>) -> std::io::Result<()> {
     s.set_read_timeout(Some(Duration::from_secs(10)))?;
     let mut buf = Vec::new();
     let mut chunk = [0u8; 2048];
@@ -604,11 +619,24 @@ fn answer_start(mut s: TcpStream, project: &std::path::Path, out: &std::path::Pa
         }
         buf.extend_from_slice(&chunk[..n]);
     }
+    if buf.is_empty() {
+        return Ok(()); // the browser closed the connection
+    }
     let head = String::from_utf8_lossy(&buf).to_string();
     let mut parts = head.lines().next().unwrap_or("").split_whitespace();
     let (method, target) = (parts.next().unwrap_or("").to_string(), parts.next().unwrap_or("/").to_string());
+    let version = parts.next().unwrap_or("");
     let path = target.split(['?', '#']).next().unwrap_or("/").to_string();
-    let send = |s: &mut TcpStream, code: &str, ctype: &str, body: &[u8], cache: &str| send_start(s, &head, &method, code, ctype, body, cache);
+    // the connection stays open after a GET or HEAD with nothing after its head (HTTP/1.1, no "Connection: close")
+    let head_end = buf.windows(4).position(|w| w == b"\r\n\r\n").map(|i| i + 4);
+    let keep = matches!(method.as_str(), "GET" | "HEAD")
+        && version == "HTTP/1.1"
+        && head_end == Some(buf.len())
+        && !header(&head, "connection").is_some_and(|c| c.eq_ignore_ascii_case("close"));
+    let send = |s: &mut TcpStream, code: &str, ctype: &str, body: &[u8], cache: &str| {
+        kept.set(keep);
+        send_start(s, &head, &method, code, ctype, body, cache, keep)
+    };
     if path.starts_with(crate::data::PREFIX) && crate::data::serves(project, &path) {
         let body = read_body(&mut s, &buf, &head)?;
         if let Some((code, bytes)) = crate::data::handle(project, &method, &target, &body) {
@@ -899,9 +927,14 @@ pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &
     let here = std::path::Path::new(".");
     std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
     let mut total = copy_public(&crate::pages::public_dir(here), dir)?;
+    // each route's page asks at once for what it needs (see preload.rs): its artifact, the runtime, the components it draws
+    let table: serde_json::Value = serde_json::from_str(routes_json).unwrap_or_default();
     for r in routes {
         let rel = if r == "/" { "index.html".to_string() } else { format!("{}/index.html", r.trim_start_matches('/')) };
-        total += w(&rel, html.as_bytes())?;
+        let art_rel = table["routes"][r.as_str()].as_str();
+        let art = art_rel.and_then(|a| artifacts.iter().find(|(n, _)| n == a)).and_then(|(_, t)| serde_json::from_str::<serde_json::Value>(t).ok());
+        let page_html = crate::preload::with_links(&html, &crate::preload::links(art_rel, art.as_ref()));
+        total += w(&rel, page_html.as_bytes())?;
     }
     if !routes.iter().any(|r| r == "/") {
         total += w("index.html", html.as_bytes())?;
