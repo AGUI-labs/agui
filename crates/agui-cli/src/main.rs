@@ -8,6 +8,7 @@ mod edit;
 mod jsonedit;
 mod preload;
 mod tailwind;
+mod theme;
 mod mcp;
 mod pages;
 mod prompt;

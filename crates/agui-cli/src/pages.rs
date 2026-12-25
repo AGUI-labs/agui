@@ -272,6 +272,46 @@ fn read_shared(project: &Path, key: &str) -> Vec<SharedFile> {
         .collect()
 }
 
+/// The project's own components, for the screen editor's list: those of `src/components/` and the layout's (not the `Layout`
+/// itself, which is the page's frame), in the shape of a registry's: their props, whether they hold parts, and their file.
+pub fn own_components(project: &Path) -> Vec<(String, Value)> {
+    fn has_slot(v: &Value) -> bool {
+        match v {
+            Value::Object(m) => m.get("kind").and_then(Value::as_str) == Some("slot") || m.values().any(has_slot),
+            Value::Array(a) => a.iter().any(has_slot),
+            _ => false,
+        }
+    }
+    if !active(project) {
+        return vec![];
+    }
+    let layout = dir(project).join(LAYOUT);
+    let mut files = vec![];
+    if let Some(json) = std::fs::read_to_string(&layout).ok().and_then(|t| serde_json::from_str(&t).ok()) {
+        files.push(SharedFile { label: layout.strip_prefix(project).unwrap_or(&layout).display().to_string().trim_start_matches("./").to_string(), json });
+    }
+    files.extend(read_shared(project, "components"));
+    let mut out: Vec<(String, Value)> = vec![];
+    for f in &files {
+        for (k, c) in f.json.get("components").and_then(Value::as_object).into_iter().flatten() {
+            let Some(template) = c.get("template") else { continue };
+            if k == "Layout" || out.iter().any(|(n, _)| n == k) {
+                continue;
+            }
+            let mut props = c.get("props").cloned().unwrap_or_else(|| serde_json::json!({}));
+            // a prop with no default is one to fill in
+            for p in props.as_object_mut().into_iter().flat_map(|m| m.values_mut()).filter_map(Value::as_object_mut) {
+                if !p.contains_key("default") {
+                    p.entry("required").or_insert(true.into());
+                }
+            }
+            let allow = if has_slot(template) { "any" } else { "none" };
+            out.push((k.clone(), serde_json::json!({"group": "Your components", "file": f.label, "semantics": c.get("semantics").and_then(Value::as_str).map(String::from).unwrap_or_else(|| format!("Your own component, written in {}.", f.label)), "props": props, "events": c.get("events").cloned().unwrap_or_else(|| serde_json::json!({})), "children": {"allow": allow}})));
+        }
+    }
+    out
+}
+
 /// The names of the global states: every state in the state folder (`src/state/*.json`). Their values are kept while the
 /// person moves between pages.
 pub fn shared_state_names(project: &Path) -> Vec<String> {

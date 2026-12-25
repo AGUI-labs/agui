@@ -94,6 +94,49 @@ pub fn used(project: &Path) -> Vec<String> {
     words.into_iter().filter(|w| is_class(w)).collect()
 }
 
+/// The classes written on components (`"kind": "component"`, props.class).
+fn on_components(v: &Value, out: &mut BTreeSet<String>) {
+    match v {
+        Value::Object(m) => {
+            if m.get("kind").and_then(Value::as_str) == Some("component") {
+                if let Some(c) = m.get("props").and_then(|p| p.get("class")).and_then(Value::as_str) {
+                    out.extend(c.split_whitespace().map(String::from));
+                }
+            }
+            m.values().for_each(|x| on_components(x, out));
+        }
+        Value::Array(a) => a.iter().for_each(|x| on_components(x, out)),
+        _ => {}
+    }
+}
+
+/// The CSS of classes for a component only (the host marks it `agui-own`): stronger than the component's own classes, so a
+/// `rounded-full` wins over the Button's `rounded-md`, and no other element is touched.
+fn own_css(classes: &[String]) -> String {
+    let mut c = config().clone();
+    c.preflight = Preflight::new_none();
+    let css = encre_css::generate(classes.iter().map(String::as_str), &c);
+    // a class in a selector: a dot at the start of a line or after a space, outside a declaration (`.` in a value stands
+    // before a digit, `\.` inside a name is not after a space)
+    let mut out = String::with_capacity(css.len() + classes.len() * 10);
+    for line in css.split_inclusive('\n') {
+        if !line.trim_end().ends_with('{') || line.trim_start().starts_with('@') {
+            out.push_str(line);
+            continue;
+        }
+        let mut before = ' ';
+        let mut chars = line.chars().peekable();
+        while let Some(ch) = chars.next() {
+            if ch == '.' && matches!(before, ' ' | ',' | '\t') && chars.peek().is_some_and(|n| n.is_alphabetic() || matches!(n, '-' | '_' | '\\')) {
+                out.push_str(".agui-own");
+            }
+            out.push(ch);
+            before = ch;
+        }
+    }
+    out
+}
+
 /// The classes the solidUI kit's CSS has already.
 fn kit_classes() -> &'static BTreeSet<String> {
     static K: OnceLock<BTreeSet<String>> = OnceLock::new();
@@ -106,11 +149,20 @@ fn kit_classes() -> &'static BTreeSet<String> {
 /// /tailwind.css: the CSS of the Tailwind classes the project uses that the kit does not have (empty when there are none).
 pub fn css(project: &Path) -> String {
     let classes: Vec<String> = used(project).into_iter().filter(|c| !kit_classes().contains(c)).collect();
-    if classes.is_empty() {
+    let mut own = BTreeSet::new();
+    if enabled(project) {
+        for f in files(project) {
+            if let Some(v) = std::fs::read_to_string(&f).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
+                on_components(&v, &mut own);
+            }
+        }
+    }
+    let own: Vec<String> = own.into_iter().filter(|c| is_class(c)).collect();
+    if classes.is_empty() && own.is_empty() {
         return String::new();
     }
     let css = encre_css::generate(classes.iter().map(String::as_str), config());
-    format!("/* The Tailwind classes of this project's pages, written by agui (no Node needed). Your own CSS: src/styles.css. */\n@layer properties, theme, base, components, utilities;\n@layer utilities {{\n{css}\n}}\n")
+    format!("/* The Tailwind classes of this project's pages, written by agui (no Node needed). Your own CSS: src/styles.css. */\n@layer properties, theme, base, components, utilities;\n@layer utilities {{\n{css}\n{}\n}}\n", if own.is_empty() { String::new() } else { own_css(&own) })
 }
 
 /// The values Tailwind's classes read (`translate-x-1/2` sets only its own; the others start here).
@@ -156,6 +208,19 @@ mod tests {
     #[test]
     fn the_kit_s_own_classes_are_left_to_it() {
         assert!(kit_classes().contains("hidden") && kit_classes().contains("flex"), "{}", kit_classes().len());
+    }
+
+    #[test]
+    fn a_component_s_classes_are_stronger_than_its_own() {
+        let names: Vec<String> = ["rounded-full", "w-1/2", "hover:bg-sky-600", "dark:p-2.5", "md:p-8"].map(String::from).to_vec();
+        let css = own_css(&names);
+        for s in [".agui-own.rounded-full", ".agui-own.w-1\\/2", ".agui-own.hover\\:bg-sky-600:hover", "html.dark .agui-own.dark\\:p-2\\.5", ".agui-own.md\\:p-8"] {
+            assert!(css.contains(s), "{s} in {css}");
+        }
+        assert_eq!(css.matches("agui-own").count(), 5, "{css}");
+        let mut out = BTreeSet::new();
+        on_components(&serde_json::json!({"kind": "element", "props": {"class": "flex"}, "children": [{"kind": "component", "props": {"class": "p-4 m-2"}}]}), &mut out);
+        assert_eq!(out.into_iter().collect::<Vec<_>>(), ["m-2", "p-4"]);
     }
 
     #[test]

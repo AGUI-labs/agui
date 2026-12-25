@@ -1,0 +1,1 @@
+{"name":"a style on a component is literal","expect":["UI2015"],"input":{"specVersion":"1","root":{"kind":"component","name":"Card","props":{"title":"A","style":{"bind":"state.x"}}}}}

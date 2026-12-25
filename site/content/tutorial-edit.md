@@ -10,7 +10,8 @@ order: 10.8
 An AI writes your pages, but a small change should not need a new prompt or a JSON file. With the **Edit** tool you click a part of the page and change it where it is:
 
 - change a text, by double-clicking it;
-- change a prop (a label, a variant, a size...) in a form;
+- change a prop (a label, a variant, a size...) in a form, and its style (colours, padding, corners, Tailwind classes);
+- change the theme of the whole site;
 - add a component before, after or inside the selected one;
 - move it up or down, copy it, remove it;
 - edit its JSON;
@@ -46,12 +47,32 @@ A prop that reads state (`{"bind": "state.name"}`) shows as a chip: change it in
 
 | Button | Does |
 |---|---|
-| **+ Add** | Opens the list of components. Pick where (**before**, **after** or **inside** the selected one), type to search (`button`, `image`, `table`...), click one. It comes with the props it needs, and is selected next. **Text (plain)** adds words with no component. |
+| **+ Add** | Brings up the list of components. Pick where (**before**, **after** or **inside** the selected one) and press the **+** of a component. It comes with the props it needs, and is selected next |
 | **↑ Move up**, **↓ Move down** | Swaps it with the part before or after it, in the same list. A heading above a paragraph: select the paragraph, **Move up**, and it is above the heading |
 | **Copy** | Adds a second one right after it, the same in every way |
 | **Remove** (or the Delete key) | Takes it off the page, and selects the part it was in |
 
 These four work on a part inside a list of parts (the children of a Box, a Row, a page). The page itself, or the root of a component, has no place to move to: then they are greyed out, and their tooltip says why.
+
+### The components: what there is
+
+**Components** lists every component in groups (Layout, Inputs, Data...), your own from `src/components/` first. Type to search: `button`, `chart`, `dropdown`. Click a name to read about it: what it is for, its props with their values and defaults, its events, and whether other parts go inside it. **+** adds it next to the selected part, or at the end of the page when nothing is selected. **Text (plain)** adds words with no component.
+
+### Style
+
+**Style** changes the look of the selected component: text colour, background, size, weight, padding, margin, width, corners, border, shadow. The colours are the theme's (they follow dark and light), or any colour from the picker. **Classes** takes [Tailwind classes](tutorial-pages.md) (`rounded-full shadow-lg hover:bg-sky-600`) and the classes of `src/styles.css`. **not set** gives the component its own look back.
+
+In the file they are two more props, which every component of the registry takes, for its outermost element:
+
+```json
+{ "kind": "component", "name": "Button", "props": { "label": "Buy", "style": "border-radius: 9999px", "class": "shadow-lg" } }
+```
+
+A `Box` has its own props for this, and your own component is styled in its design. What opens over the page (`Modal`, `Drawer`, `BottomSheet`, `Toast`) does not take them.
+
+### The theme of the whole site
+
+**Theme of the whole site** changes every component at once, and is saved in `agui.json`: one of solidUI's themes, dark or light, a brand colour and greys from Tailwind's palette (or any brand colour), square or round corners. The same by hand: [Theme](tutorial-pages.md#theme).
 
 ### The JSON
 

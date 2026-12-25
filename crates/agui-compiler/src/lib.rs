@@ -768,14 +768,7 @@ impl<'a> Ctx<'a> {
                             self.err_hint("UI2014", format!("Attribute '{name}' is not allowed on an element"), pp.clone(), hint);
                         }
                         if name == "style" {
-                            match val.as_str() {
-                                Some(css) => {
-                                    if let Some(why) = style_problem(css) {
-                                        self.err_hint("UI2015", format!("This style is not allowed: {why}"), pp.clone(), json!({"use": "plain declarations such as background: #dc2626; padding: 8px, or a class from the registry"}));
-                                    }
-                                }
-                                None => self.err_hint("UI2015", "A style must be a literal string: it cannot be a binding or an expression, so it can be checked", pp.clone(), json!({"use": "a string of declarations, or the class attribute"})),
-                            }
+                            self.check_style(val, &pp);
                         }
                         if name == "class" {
                             self.check_classes(val, &pp);
@@ -790,6 +783,31 @@ impl<'a> Ctx<'a> {
         let on = self.check_on(obj, ptr, element_events());
         let idx = self.push(obj, ptr, parent, "element", Some(tag), props, on, None);
         self.children(obj, ptr, Some(idx), depth);
+    }
+
+    /// `style`: a literal string of plain declarations.
+    fn check_style(&mut self, val: &Value, pp: &str) {
+        match val.as_str() {
+            Some(css) => {
+                if let Some(why) = style_problem(css) {
+                    self.err_hint("UI2015", format!("This style is not allowed: {why}"), pp.to_string(), json!({"use": "plain declarations such as background: #dc2626; padding: 8px, or a class from the registry"}));
+                }
+            }
+            None => self.err_hint("UI2015", "A style must be a literal string: it cannot be a binding or an expression, so it can be checked", pp.to_string(), json!({"use": "a string of declarations, or the class attribute"})),
+        }
+    }
+
+    /// `class` or `style` on a component: the same rules as on an element, and always a literal string.
+    fn check_look(&mut self, pname: &str, val: &Value, pp: &str) -> bool {
+        let before = self.diags.len();
+        if pname == "style" {
+            self.check_style(val, pp);
+        } else if val.is_string() {
+            self.check_classes(val, pp);
+        } else {
+            self.err_hint("UI2016", "A class on a component must be a literal string", pp.to_string(), json!({"use": "a string of class names; to change the look with state, use `visible` on two components"}));
+        }
+        self.diags.len() == before
     }
 
     /// `class` on an element, when the registry lists its classes: a literal string whose every name is one of them. A class the host has
@@ -950,6 +968,13 @@ impl<'a> Ctx<'a> {
             for (pname, val) in m {
                 let pp = format!("{ptr}/props/{}", esc(pname));
                 match comp.props.get(pname) {
+                    // every component takes `class` and `style` (as an element does), for its outermost element: they reach the
+                    // host as `$class` and `$style`, so a registry's own prop of that name stays its own
+                    None if (pname == "class" || pname == "style") && comp.template.is_none() && name != "Box" => {
+                        if self.check_look(pname, val, &pp) {
+                            out.insert(format!("${pname}"), val.clone());
+                        }
+                    }
                     None => {
                         let mut hint = json!({"allowed": comp.props.keys().collect::<Vec<_>>()});
                         if let Some(s) = closest(pname, comp.props.keys().map(|k| k.as_str())) {

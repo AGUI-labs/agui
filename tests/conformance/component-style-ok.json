@@ -1,0 +1,1 @@
+{"name":"style on a component","expect":[],"input":{"specVersion":"1","root":{"kind":"component","name":"Card","props":{"title":"A","style":"background: #fff; padding: 8px"}}}}

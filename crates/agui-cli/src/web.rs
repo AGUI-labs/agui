@@ -112,13 +112,16 @@ pub fn page(artifact: &str, dev: bool) -> String {
     // the screen editor's key for this run of agui dev (see edit::token): only this page can change the project
     // the runtime and the kit, at their version's address (kept by the browser for good, see asset_version)
     let ab = format!("{base}agui/{}/", asset_version());
+    let theme = crate::theme::of(std::path::Path::new("."));
+    let (preset, mode, html_class) = (&theme.preset, if theme.light { "light" } else { "dark" }, if theme.light { "" } else { " class=\"dark\"" });
+    let theme_css = theme.css();
     let edit_meta = if dev { format!(r#"<meta name="agui-edit" content="{}">"#, crate::edit::token()) } else { String::new() };
     format!(
         r#"<!doctype html>
-<html lang="en" data-theme="dark" data-preset="ink" class="dark">
+<html lang="en" data-theme="{mode}" data-preset="{preset}"{html_class}>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script>/* dark by default; theme.toggle keeps the person's choice (light) for the next visit */try{{if(localStorage.getItem("agui-theme")==="light"){{const r=document.documentElement;r.dataset.theme="light";r.classList.remove("dark")}}}}catch{{}}</script>
+<script>/* the mode is agui.json's (dark when it says none); theme.toggle keeps the person's choice for the next visit */try{{const t=localStorage.getItem("agui-theme");if(t==="light"||t==="dark"){{const r=document.documentElement;r.dataset.theme=t;r.classList.toggle("dark",t==="dark")}}}}catch{{}}</script>
 <title>AGUI app</title>{edit_meta}
 <link rel="icon" href="{ab}icon.png">
 <style>
@@ -138,6 +141,7 @@ html[data-theme=dark],html[data-theme=dark] body{{background:#0e0a0c}}
 #app.site{{display:flex;flex-direction:column}}#app.site>*{{flex:1 0 auto;display:flex;flex-direction:column}}#app.site>*>*{{flex:1 0 auto}}
 #agui-note{{max-width:520px;margin:40px auto;padding:0 20px;color:var(--n-mut)}}
 </style>
+<style id="agui-theme">{theme_css}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -250,7 +254,24 @@ fn editor_info() -> serde_json::Value {
                     own.entry(k).or_insert(v);
                 }
             }
-            serde_json::json!({"ok": true, "registry": {"id": m.get("id"), "components": m.get("components")}, "ai": crate::ai::available()})
+            if let Some(all) = m.get_mut("components").and_then(|c| c.as_object_mut()) {
+                // the group each component is shown under ("Inputs", "Data"...), as in solidUI's gallery
+                static GROUPS: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
+                let groups = GROUPS.get_or_init(|| {
+                    let g: serde_json::Value = serde_json::from_str(include_str!("../../../site/data/gallery.json")).unwrap_or_default();
+                    g["items"].as_array().into_iter().flatten().filter_map(|i| Some((i["name"].as_str()?.to_string(), i["group"].as_str()?.to_string()))).collect()
+                });
+                for (k, g) in groups {
+                    if let Some(c) = all.get_mut(k).and_then(|c| c.as_object_mut()) {
+                        c.insert("group".into(), g.clone().into());
+                    }
+                }
+                // the project's own components (src/components/ and the layout's)
+                for (k, c) in crate::pages::own_components(std::path::Path::new(".")) {
+                    all.insert(k, c);
+                }
+            }
+            serde_json::json!({"ok": true, "registry": {"id": m.get("id"), "components": m.get("components")}, "theme": crate::pages::config(std::path::Path::new(".")).get("theme"), "themes": crate::theme::choices(), "ai": crate::ai::available()})
         }
         Err(e) => serde_json::json!({"ok": false, "error": e}),
     }
@@ -303,18 +324,17 @@ pub fn lan_ip() -> Option<IpAddr> {
 
 /// Answers requests until the program stops: one thread per connection.
 pub fn serve(listener: TcpListener, state: Arc<Mutex<Status>>, artifact_name: String) {
-    let page = page(&artifact_name, true);
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
-            let (state, page, name) = (state.clone(), page.clone(), artifact_name.clone());
+            let (state, name) = (state.clone(), artifact_name.clone());
             std::thread::spawn(move || {
-                let _ = answer(stream, &state, &page, &name);
+                let _ = answer(stream, &state, &name);
             });
         }
     });
 }
 
-fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &str) -> std::io::Result<()> {
+fn answer(mut s: TcpStream, state: &Mutex<Status>, artifact_name: &str) -> std::io::Result<()> {
     s.set_read_timeout(Some(Duration::from_secs(5)))?;
     let mut buf = Vec::new();
     let mut chunk = [0u8; 2048];
@@ -378,7 +398,8 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
         return send(&mut s, "405 Method Not Allowed", "text/plain; charset=utf-8", b"only GET and HEAD");
     }
     if path == "/" || path == "/index.html" {
-        return send(&mut s, "200 OK", "text/html; charset=utf-8", page.as_bytes());
+        // made for each request: the theme in agui.json may have changed
+        return send(&mut s, "200 OK", "text/html; charset=utf-8", page(artifact_name, true).as_bytes());
     }
     if artifact_name == ROUTES {
         if path == "/routes.json" {
@@ -430,7 +451,7 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, page: &str, artifact_name: &s
     }
     // any other address without a file extension is a page of the site: the page script picks it from the routes
     if artifact_name == ROUTES && !path.rsplit('/').next().unwrap_or("").contains('.') && !path.starts_with("/__agui/") {
-        return send(&mut s, "200 OK", "text/html; charset=utf-8", page.as_bytes());
+        return send(&mut s, "200 OK", "text/html; charset=utf-8", page(artifact_name, true).as_bytes());
     }
     send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"not found")
 }

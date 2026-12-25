@@ -15,6 +15,8 @@
 //!   {"op": "move",      ..., "at", "dir": "up" | "down"}
 //!   {"op": "duplicate", ..., "at"}
 //!   {"op": "undo"}
+//!   {"op": "theme", "theme": {"preset": "ocean", "brand": "sky"}}   the look of the whole site, in agui.json (null: the usual one);
+//!                                                             the answer (and undo's) has "page": what the page puts on itself
 //!   {"op": "node",      ..., "at"}                            read only: the node's JSON, its file, what it is part of, and
 //!                                                             the list it repeats in ("repeat": {"at", "of", "as"}), if any
 //!   {"op": "item", "route", "list": "products", "index": 3, "id": 7, "field": "name", "value": "Shoes"}
@@ -376,7 +378,27 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
         }
         drop(undo);
         std::fs::write(&file, &old).map_err(|e| fail(e.to_string()))?;
-        return Ok(json!({"ok": true, "file": rel(project, &file)}));
+        let mut answer = json!({"ok": true, "file": rel(project, &file)});
+        if file == project.join("agui.json") {
+            answer["theme"] = crate::pages::config(project).get("theme").cloned().unwrap_or(Value::Null);
+            answer["page"] = crate::theme::of(project).json();
+        }
+        return Ok(answer);
+    }
+    if op == "theme" {
+        let theme = req.get("theme").cloned().unwrap_or(Value::Null);
+        let page = crate::theme::parse(&theme).map_err(fail)?.json();
+        let file = project.join("agui.json");
+        let old = std::fs::read_to_string(&file).map_err(|e| fail(format!("cannot read agui.json: {e}")))?;
+        let mut doc = Doc::new(&old).map_err(|e| fail(format!("agui.json: {e}")))?;
+        if !theme.is_null() {
+            doc.set("/theme", &theme).map_err(fail)?;
+        } else if doc.get("/theme").is_some() {
+            doc.remove("/theme").map_err(fail)?;
+        }
+        std::fs::write(&file, &doc.text).map_err(|e| fail(format!("cannot write agui.json: {e}")))?;
+        UNDO.lock().unwrap().push((file, old, doc.text));
+        return Ok(json!({"ok": true, "file": "agui.json", "theme": theme, "page": page}));
     }
     if op == "item" {
         return change_item(project, req);

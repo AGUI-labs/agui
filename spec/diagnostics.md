@@ -52,8 +52,8 @@ Compiler and runtime emit the same format. An AI agent reads `hint` to fix its o
 | UI2019 | A document-defined component (`components`) has an unusable name (capital letter, then letters and digits) or one the registry already has, or is `Box` | |
 | UI2020 | A document-defined component has no `template` object, or is not a valid definition | |
 | UI2014 | Attribute not allowed on an `element` (anything but the HTML attributes AGUI lists, `data-*` and `aria-*`; `on*` is UI4003) | `allowed`, `also`, `didYouMean` |
-| UI2015 | `style` on an `element` is not a literal string, or has `url()`, other resource-loading functions, `@`, a backslash, `expression`, `var()` without a fallback, `position` other than static/relative, or a viewport-height unit (`vh`, `dvh`, `svh`, `lvh`, `vmin`, `vmax`: a preview grows without end) | `use` |
-| UI2016 | `class` on an `element` is not a literal string, or names a class the registry does not list (the host has no CSS for it). Only when the registry lists classes (`styles.classes`) | `didYouMean`, `registryClasses` |
+| UI2015 | `style` on an `element` or a component is not a literal string, or has `url()`, other resource-loading functions, `@`, a backslash, `expression`, `var()` without a fallback, `position` other than static/relative, or a viewport-height unit (`vh`, `dvh`, `svh`, `lvh`, `vmin`, `vmax`: a preview grows without end) | `use` |
+| UI2016 | `class` on an `element` or a component is not a literal string, or names a class the registry does not list (the host has no CSS for it). Only when the registry lists classes (`styles.classes`) | `didYouMean`, `registryClasses` |
 | UI3001 | Duplicate key | `firstSeenAt` |
 | UI3002 | Action missing or not allowlisted | `allowed`, `didYouMean` |
 | UI3003 | Binding refers to undeclared state | `declared`, `didYouMean` |

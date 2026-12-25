@@ -109,14 +109,42 @@ textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; bord
 .f input, .f select, .ed textarea, .pal input { width: 100%; padding: 5px 8px; border-radius: 4px; border: 1px solid #3a3e45; background: #2b2e33; color: #eee; font: 12px ui-sans-serif, system-ui, sans-serif; outline: none; }
 .f input:focus, .f select:focus, .ed textarea:focus, .pal input:focus { border-color: #9b82ff; }
 .f .bound { padding: 5px 8px; border-radius: 4px; background: #23272e; color: #c4b5fd; font: 12px ui-monospace, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.col { display: flex; gap: 6px; }
+.col select { flex: 1; min-width: 0; }
+.ed input[type=color] { flex: none; width: 34px; height: 28px; padding: 2px; border-radius: 4px; border: 1px solid #3a3e45; background: #2b2e33; cursor: pointer; }
+.fold { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+.th { display: grid; gap: 6px; }
+.th label { margin-top: 6px; color: #9ca3af; font-size: 12px; }
+.pre { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; }
+.pz { display: flex; align-items: center; gap: 7px; padding: 5px 7px; border-radius: 5px; border: 1px solid #34373d; background: #222428; color: #c4c8d0; font: 12px ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
+.pz > i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; border: 1px solid #3a3e45; }
+.pz > i > i { width: 10px; height: 10px; border-radius: 50%; }
+.pz.on, .seg .btn.on, .dots .btn.on { border-color: #9b82ff; color: #fff; }
+.seg, .dots { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dot { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid #222428; cursor: pointer; }
+.dot.on { outline: 2px solid #9b82ff; }
+.pz:focus-visible, .dot:focus-visible, .fold:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .pal { margin: 8px 0; padding: 8px; border-radius: 5px; border: 1px solid #34373d; background: #222428; }
 .pal .where { display: flex; gap: 4px; margin-bottom: 6px; }
 .pal .where button.on { border-color: #9b82ff; color: #fff; }
-.pal .items { max-height: 220px; overflow: auto; margin-top: 6px; }
-.pal .it { padding: 5px 6px; border-radius: 4px; cursor: pointer; }
-.pal .it:hover { background: #2c3036; }
+.pal .muted { font-size: 11px; line-height: 1.45; }
+.pal .items { max-height: 340px; overflow: auto; margin-top: 6px; }
+.pal h5 { margin: 10px 6px 4px; color: #9ca3af; font: 600 11px ui-sans-serif, system-ui, sans-serif; }
+.pal .it { border-radius: 4px; }
+.pal .it.open { background: #282b31; }
+.pal .row { display: flex; align-items: center; gap: 6px; padding-right: 4px; border-radius: 4px; }
+.pal .row:hover { background: #2c3036; }
+.pal .nmb { flex: 1; min-width: 0; padding: 5px 6px; border: 0; background: none; text-align: left; cursor: pointer; }
+.pal .nmb:focus-visible { outline: 2px solid #9b82ff; outline-offset: -2px; border-radius: 4px; }
 .pal .it b { font: 600 12px ui-monospace, Menlo, monospace; color: #e5e7eb; }
-.pal .it span { display: block; color: #8b9099; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal .it span { display: block; color: #8b9099; font: 11px ui-sans-serif, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal .plus { flex: none; padding: 2px 8px; }
+.pal .ref { padding: 2px 8px 10px; color: #c4c8d0; font-size: 12px; line-height: 1.45; }
+.pal .ref h5 { margin: 8px 0 4px; }
+.pal .ref .pr { padding: 3px 0; overflow-wrap: anywhere; }
+.pal .ref .pr i { margin-left: 6px; color: #c4b5fd; font: 11px ui-monospace, Menlo, monospace; }
+.pal .ref .pr div { color: #8b9099; font-size: 11px; }
+.pal .ref .btn { margin-top: 8px; }
 .btn.pri { background: #6d5bd0; border-color: #6d5bd0; color: #fff; }
 .btn.pri:hover { background: #7c6ae0; }
 .btn.danger:hover { border-color: #ef4444; color: #fca5a5; }
@@ -199,8 +227,8 @@ export function attach(o) {
   const TOKEN = o.token || /** @type {HTMLMetaElement | null} */ (document.querySelector('meta[name="agui-edit"]'))?.content || "";
   // sel: the source pointer of the selected part; occ: which of the parts with that pointer (the 3rd card of a list), so the
   // outline stays on the one clicked; design: changes to a part that repeats (a component's template, a list's item) are on
-  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, json: boolean, draft: string | null, ai: string, saved: number }} */
-  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", json: false, draft: null, ai: "", saved: 0 };
+  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, ref: string, palTop: number, look: boolean | null, json: boolean, draft: string | null, ai: string, saved: number }} */
+  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", ref: "", palTop: 0, look: null, json: false, draft: null, ai: "", saved: 0 };
   const editing_page = () => ui.open === "edit" && !ui.hidden && !!TOKEN;
 
   const hl = h("div", { class: "hl", hidden: true }, [h("span")]);
@@ -582,6 +610,7 @@ export function attach(o) {
     ed.busy = "Undoing…"; draw();
     const a = await call({ op: "undo" });
     if (a.ok && o.reload) { await o.reload(); bind(); }
+    if (a.ok && a.page) showTheme(a);
     ed.busy = ""; ed.msg = a.ok ? `Undone in ${a.file}.` : a.error; ed.kind = a.ok ? "good" : "bad"; ed.report = "";
     // the selected part may be gone after undo (it was added): then nothing is selected
     if (a.ok && ed.sel) setTimeout(() => ed.sel && loadNode(ed.sel, true), 600);
@@ -717,11 +746,176 @@ export function attach(o) {
     return [h("h4", {}, [`This ${a.templateOf} on this page`]), h("div", { class: "f" }, props.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : typeof v === "boolean" ? "boolean" : "string", keep: true }, v, (x) => act({ op: "set", at: a.instance, path: "props/" + k, value: x }))))];
   }
 
+  // ---- the look of one part: its `style` (these controls) and its `class` (Tailwind's, or the project's own) ----
+  /** "a: b; c: d" -> [[a, b], [c, d]] */
+  const styleOf = (/** @type {unknown} */ s) => String(s ?? "").split(";").map((d) => d.trim()).filter(Boolean).map((d) => { const i = d.indexOf(":"); return /** @type {[string, string]} */ ([d.slice(0, i).trim(), d.slice(i + 1).trim()]); });
+  const THEME_COLORS = [["Brand", "brand", "#6d5bd0"], ["Text", "text", "#f4f4f5"], ["Quiet text", "textMuted", "#a1a1aa"], ["Page", "base", "#0c0c0c"], ["Panel", "surface", "#141414"], ["Panel 2", "surface2", "#1c1c1c"], ["Red", "danger", "#dc2626"], ["Green", "success", "#16a34a"], ["Amber", "warning", "#d97706"], ["Blue", "info", "#2563eb"]].map(([name, v, d]) => [name, `var(--agui-${v}, ${d})`]);
+  const px = (/** @type {number[]} */ ...n) => n.map((x) => [x + "px", x + "px"]);
+  /** @type {[string, string, string[][] | "color"][]} */
+  const LOOKS = [
+    ["Text colour", "color", "color"], ["Background", "background", "color"], ["Text size", "font-size", px(12, 14, 16, 18, 20, 24, 30, 36, 48, 60)],
+    ["Text weight", "font-weight", [["Normal", "400"], ["Medium", "500"], ["Semibold", "600"], ["Bold", "700"], ["Extra bold", "800"]]], ["Text align", "text-align", [["Left", "left"], ["Centre", "center"], ["Right", "right"]]],
+    ["Padding", "padding", px(0, 4, 8, 12, 16, 24, 32, 48)], ["Margin", "margin", px(0, 4, 8, 12, 16, 24, 32, 48)], ["Width", "width", [["Full", "100%"], ["Half", "50%"], ["As its content", "fit-content"]]],
+    ["Corners", "border-radius", [["Square", "0px"], ["Small", "4px"], ["Medium", "8px"], ["Large", "16px"], ["Pill", "9999px"]]],
+    ["Border", "border", [["None", "none"], ["Thin", "1px solid var(--agui-border, #3a3e45)"], ["Brand", "2px solid var(--agui-brand, #6d5bd0)"]]],
+    ["Shadow", "box-shadow", [["None", "none"], ["Small", "0 1px 3px rgba(0, 0, 0, 0.3)"], ["Medium", "0 6px 16px rgba(0, 0, 0, 0.3)"], ["Large", "0 16px 40px rgba(0, 0, 0, 0.4)"]]],
+  ];
+  function styleSection(/** @type {any} */ n) {
+    const c = componentsOf()[n.name];
+    const note = (/** @type {string} */ t) => [h("h4", {}, ["Style"]), h("div", { class: "muted", style: "font-size:12px;line-height:1.45" }, [t])];
+    if (n.kind === "component") {
+      if (n.name === "Box") return note("A Box's look is in its props above: background, padding, radius, border, shadow, textSize…");
+      if (!c) return [];
+      if (c.file) return note(`${n.name} is your own component: click a part inside it on the page, then "Change the design of every ${n.name}", to style it.`);
+    } else if (n.kind !== "element") return [];
+    const now = styleOf(n.props?.style), get = (/** @type {string} */ k) => now.find(([x]) => x === k)?.[1] ?? "";
+    const put = (/** @type {string} */ k, /** @type {string} */ v) => {
+      const next = now.filter(([x]) => x !== k); if (v) next.push([k, v]);
+      act({ op: "set", path: "props/style", value: next.length ? next.map(([a, b]) => `${a}: ${b}`).join("; ") : null });
+    };
+    const rows = LOOKS.flatMap(([title, k, of]) => {
+      const v = get(k), opts = of === "color" ? THEME_COLORS : of, known = !v || opts.some(([, x]) => x === v);
+      const sel = /** @type {HTMLSelectElement} */ (h("select", { "data-style": k, "aria-label": title }, [h("option", { value: "" }, ["not set"]), ...opts.map(([name, x]) => h("option", { value: x, selected: x === v }, [name])), known ? null : h("option", { value: v, selected: true }, [v])]));
+      sel.addEventListener("change", () => put(k, sel.value));
+      if (of !== "color") return [h("label", { title: k }, [title]), sel];
+      const pick = /** @type {HTMLInputElement} */ (h("input", { type: "color", "aria-label": `${title}: any colour`, title: "Any colour", value: /^#[0-9a-f]{6}$/i.test(v) ? v : "#888888" }));
+      pick.addEventListener("change", () => put(k, pick.value));
+      return [h("label", { title: k }, [title]), h("div", { class: "col" }, [sel, pick])];
+    });
+    const cls = n.props?.class, tw = /** @type {HTMLInputElement} */ (h("input", { "data-style": "class", "aria-label": "Classes", value: typeof cls === "string" ? cls : "", placeholder: "rounded-full shadow-lg hover:bg-sky-600" }));
+    tw.addEventListener("change", () => act({ op: "set", path: "props/class", value: tw.value.trim() || null }));
+    tw.addEventListener("keydown", (e) => { if (e.key === "Enter") tw.blur(); });
+    return [h("h4", {}, ["Style"]), h("div", { class: "f" }, [...rows, h("label", { title: "Tailwind classes, or classes of src/styles.css" }, ["Classes"]), cls !== undefined && typeof cls !== "string" ? h("div", { class: "bound", title: json(cls) }, ["ƒ expression"]) : tw]),
+      h("div", { class: "muted", style: "font-size:11px;line-height:1.45" }, ["Classes: any Tailwind class, or one from src/styles.css. Style wins over a class."])];
+  }
+
+  // ---- the look of the whole site: agui.json "theme" ----
+  /** what the page puts on itself for a theme, with no reload */
+  function showTheme(/** @type {any} */ a) {
+    const root = document.documentElement, was = themeNow().mode || "dark";
+    if (ed.info) ed.info.theme = a.theme;
+    root.dataset.preset = a.page.preset;
+    // the mode changes only when the theme's own mode did: else the page stays as the person's sun/moon button left it
+    if (a.page.mode !== was) {
+      root.dataset.theme = a.page.mode; root.classList.toggle("dark", a.page.mode === "dark"); root.style.colorScheme = a.page.mode;
+      try { localStorage.removeItem("agui-theme"); } catch { /* storage off */ }
+    }
+    let el = document.getElementById("agui-theme");
+    if (!el) { el = document.createElement("style"); el.id = "agui-theme"; document.head.append(el); }
+    el.textContent = a.page.css;
+  }
+  /** @returns {Record<string, string>} */
+  const themeNow = () => { const t = ed.info?.theme; return typeof t === "string" ? { preset: t } : { ...(t || {}) }; };
+  async function setTheme(/** @type {string} */ k, /** @type {string | null} */ v) {
+    if (ed.busy) return;
+    const t = themeNow();
+    if (v === null) delete t[k]; else t[k] = v;
+    const keys = Object.keys(t);
+    ed.busy = "Saving…"; ed.msg = ""; ed.report = ""; draw();
+    const a = await call({ op: "theme", theme: !keys.length ? null : keys.length === 1 && t.preset ? t.preset : t });
+    if (a.ok) { showTheme(a); ed.saved++; }
+    ed.busy = ""; ed.msg = a.ok ? "Saved in agui.json: the whole site has this look." : a.error; ed.kind = a.ok ? "good" : "bad";
+    draw();
+  }
+  function themeSection() {
+    const all = ed.info?.themes;
+    if (!all) return [];
+    const open = ed.look ?? !ed.sel, t = themeNow(), light = document.documentElement.dataset.theme === "light";
+    const out = [h("h4", {}, [h("button", { class: "fold", "aria-expanded": open ? "true" : "false", onclick: () => { ed.look = !open; draw(); } }, [(open ? "▾ " : "▸ ") + "Theme of the whole site"])])];
+    if (!open) return out;
+    const off = !!ed.busy;
+    const seg = (/** @type {string} */ k, /** @type {[string, string | null][]} */ opts) => h("div", { class: "seg" }, opts.map(([name, v]) => h("button", { class: "btn" + ((t[k] ?? null) === v ? " on" : ""), "data-theme-set": `${k}:${v ?? ""}`, "aria-pressed": (t[k] ?? null) === v ? "true" : "false", disabled: off, onclick: () => setTheme(k, v) }, [name])));
+    const dots = (/** @type {string} */ k, /** @type {{ name: string, color: string }[]} */ list) => list.map((c) => h("button", { class: "dot" + (t[k] === c.name ? " on" : ""), style: `background:${c.color}`, title: c.name, "aria-label": c.name, "aria-pressed": t[k] === c.name ? "true" : "false", "data-theme-set": `${k}:${c.name}`, disabled: off, onclick: () => setTheme(k, c.name) }));
+    const none = (/** @type {string} */ k) => h("button", { class: "btn" + (t[k] ? "" : " on"), "data-theme-set": k + ":", disabled: off, title: "As the theme has it", onclick: () => setTheme(k, null) }, ["Theme's own"]);
+    const custom = /** @type {HTMLInputElement} */ (h("input", { type: "color", disabled: off, "aria-label": "Brand: any colour", title: "Any colour", value: (t.brand || "").startsWith("#") ? t.brand : "#888888" }));
+    custom.addEventListener("change", () => setTheme("brand", custom.value));
+    out.push(h("div", { class: "th" }, [
+      h("label", {}, ["Design system (solidUI)"]),
+      h("div", { class: "pre" }, all.presets.map((/** @type {any} */ p) => { const on = (t.preset || "ink") === p.name, [brand, panel] = light ? p.light : p.dark; return h("button", { class: "pz" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", "data-theme-set": "preset:" + p.name, disabled: off, onclick: () => setTheme("preset", p.name === "ink" ? null : p.name) }, [h("i", { style: `background:${panel}` }, [h("i", { style: `background:${brand}` })]), p.name]); })),
+      h("label", {}, ["A page opens in"]), seg("mode", [["Dark", null], ["Light", "light"]]),
+      h("label", {}, ["Brand colour (Tailwind)"]), h("div", { class: "dots" }, [none("brand"), ...dots("brand", all.brands), custom]),
+      h("label", {}, ["Greys (Tailwind)"]), h("div", { class: "dots" }, [none("gray"), ...dots("gray", all.grays)]),
+      h("label", {}, ["Corners"]), seg("corners", [["Theme's own", null], ["Square", "square"], ["Round", "round"]]),
+      h("div", { class: "muted", style: "font-size:11px;line-height:1.45" }, ["Every component follows it. Kept in agui.json; Undo takes a change back."]),
+    ]));
+    return out;
+  }
+
+  /** where a new component goes: next to or inside the selected part, after the component it is a part of (its own design
+   *  stays as it is), or at the end of the page. `null`: nowhere, with `why` */
+  function placeFor(/** @type {any} */ a, /** @type {boolean} */ locked) {
+    if (!a) return ed.sel ? { why: "Reading the selected part…" } : { at: "/root", places: ["inside"], where: "inside", text: "at the end of the page" };
+    if (locked) {
+      if (a.templateOf && !instanceRepeats(a)) return { at: a.instance, places: ["after"], where: "after", text: `after this ${a.templateOf}` };
+      return { why: `This part repeats: to add to it, press "Change the design of every ${a.templateOf || a.node?.name || a.node?.tag || "item"}" first, or select a part outside the list.` };
+    }
+    const n = a.node, places = [...(a.inList ? ["before", "after"] : []), ...(n.kind !== "text" && componentsOf()[n.name]?.children?.allow !== "none" ? ["inside"] : [])];
+    if (!places.length) return { why: "Nothing can be added next to this part or inside it. Select the part around it." };
+    const where = ed.adding && places.includes(ed.adding) ? ed.adding : a.inList ? "after" : places[0];
+    return { at: ed.sel, places, where, text: `${where} the selected ${n.name || (n.tag ? "<" + n.tag + ">" : n.kind)}` };
+  }
+  const componentsOf = () => /** @type {Record<string, any>} */ (ed.info?.registry?.components || {});
+  /** every component, in its group, with its reference (what it is for, its props and events) and a button that adds it */
+  function palette(/** @type {any} */ a, /** @type {boolean} */ locked) {
+    const reg = componentsOf(), q = ed.q.trim().toLowerCase(), place = placeFor(a, locked);
+    const about = (/** @type {string} */ k) => k === "#text" ? "Words on their own, with no component." : String(reg[k]?.semantics || reg[k]?.description || "");
+    const add = (/** @type {string} */ k) => { if (place.at && !ed.busy) act({ op: "insert", at: place.at, where: place.where, node: newNode(k) }); };
+    // a name that starts with the words first, then a name that has them, then what a component is for and its other names
+    const rank = (/** @type {string} */ k) => { const l = k === "#text" ? "text (plain)" : k.toLowerCase(); return !q ? 0 : l.startsWith(q) ? (k === "#text" ? 1 : 0) : l.includes(q) ? 1 : (reg[k]?.synonyms || []).some((/** @type {string} */ w) => w.includes(q)) ? 2 : about(k).toLowerCase().includes(q) ? 3 : 9; };
+    const group = (/** @type {string} */ k) => k === "#text" ? "Text and media" : reg[k]?.group || "Other";
+    const names = ["#text", ...Object.keys(reg).sort()].filter((k) => rank(k) < 9).sort((x, y) => rank(x) - rank(y));
+    const qi = /** @type {HTMLInputElement} */ (h("input", { placeholder: "Find a component (button, card, table…)", value: ed.q }));
+    qi.addEventListener("input", () => { ed.q = qi.value; ed.palTop = 0; draw(); const again = /** @type {HTMLInputElement | null} */ (shadow.querySelector(".pal input")); again?.focus(); again?.setSelectionRange(ed.q.length, ed.q.length); });
+    const type = (/** @type {any} */ p) => p.enum ? p.enum.map(String).join(" | ") : p.type || "any";
+    const reference = (/** @type {string} */ k) => {
+      const c = reg[k] || {}, props = Object.entries(c.props || {}), events = Object.entries(c.events || {});
+      return h("div", { class: "ref" }, [
+        h("div", { class: "what" }, [about(k)]),
+        c.synonyms?.length ? h("div", { class: "muted" }, [`Also called: ${c.synonyms.join(", ")}`]) : null,
+        k === "#text" ? null : h("div", { class: "muted" }, [c.children?.allow === "none" ? "Holds no other parts." : "Other parts can go inside it."]),
+        props.length ? h("h5", {}, [`Props (* needed)`]) : null,
+        ...props.map(([n, p]) => h("div", { class: "pr" }, [h("b", {}, [n + (p.required ? " *" : "")]), h("i", {}, [type(p) + (p.default !== undefined && p.default !== "" ? `, default ${json(p.default)}` : "")]), p.description ? h("div", {}, [p.description]) : null])),
+        events.length ? h("h5", {}, ["Events"]) : null,
+        ...events.map(([n, e]) => h("div", { class: "pr" }, [h("b", {}, [n]), e?.description ? h("div", {}, [e.description]) : null])),
+        h("button", { class: "btn pri", disabled: !place.at || !!ed.busy, title: place.why || `Add it ${place.text}`, onclick: () => add(k) }, [place.at ? `Add ${place.text}` : "Add"]),
+      ]);
+    };
+    const row = (/** @type {string} */ k) => h("div", { class: "it" + (ed.ref === k ? " open" : ""), "data-name": k }, [
+      h("div", { class: "row" }, [
+        h("button", { class: "nmb", "aria-expanded": ed.ref === k ? "true" : "false", title: "What it is for, its props and events", onclick: () => { ed.ref = ed.ref === k ? "" : k; draw(); } }, [h("b", {}, [k === "#text" ? "Text (plain)" : k]), ed.ref === k ? null : h("span", {}, [about(k)])]),
+        h("button", { class: "btn plus", disabled: !place.at || !!ed.busy, "aria-label": `Add ${k === "#text" ? "plain text" : k}`, title: place.why || `Add it ${place.text}`, onclick: () => add(k) }, ["+"]),
+      ]),
+      ed.ref === k ? reference(k) : null,
+    ]);
+    // found by words: the best first; else by group, the project's own components first
+    /** @type {any[]} */ let rows;
+    if (q) rows = names.map(row);
+    else {
+      const order = ["Your components", "Layout", "Text and media", "Inputs", "Feedback", "Data", "AI"];
+      const at = (/** @type {string} */ g) => { const i = order.indexOf(g); return i < 0 ? order.length : i; };
+      const groups = [...new Set(names.map(group))].sort((x, y) => at(x) - at(y) || x.localeCompare(y));
+      rows = groups.flatMap((g) => { const of = names.filter((k) => group(k) === g); return [h("h5", {}, [`${g} (${of.length})`]), ...of.map(row)]; });
+    }
+    const items = h("div", { class: "items" }, rows.length ? rows : [h("div", { class: "muted" }, ["No component for these words."])]);
+    items.addEventListener("scroll", () => { if (items.isConnected) ed.palTop = items.scrollTop; });
+    const top = ed.palTop;
+    requestAnimationFrame(() => { items.scrollTop = top; });
+    return h("div", {}, [
+      h("h4", {}, [`Components (${Object.keys(reg).length})`]),
+      h("div", { class: "pal" }, [
+        (place.places?.length || 0) > 1 ? h("div", { class: "where" }, ["before", "after", "inside"].map((w) => h("button", { class: "btn" + (place.where === w ? " on" : ""), disabled: !place.places?.includes(w), onclick: () => { ed.adding = w; draw(); } }, [w[0].toUpperCase() + w.slice(1)]))) : null,
+        h("div", { class: "muted", style: "margin-bottom:6px" }, [place.why || `Click a name to read about it, + to add it ${place.text}.`]),
+        qi, items,
+      ]),
+    ]);
+  }
+
   function editWin() {
     if (!ed.info) loadInfo();
     const reg = ed.info?.registry?.components || {};
     const a = ed.node, n = a?.node;
     const kids = [];
+    let locked = false;
     const status = ed.busy ? h("div", { class: "tip" }, [ed.busy]) : ed.msg ? h("div", { class: "tip " + ed.kind }, [ed.msg]) : null;
     if (!ed.sel) {
       kids.push(h("div", { class: "tip" }, [o.editOnly ? "Click a part of the page to select it. Double-click a text to change it where it is. A change is checked first, then saved, and every visitor sees it." : "Click a part of the page to select it. Double-click a text to change it where it is. Every change is written to your files in src/ (the compiler checks it first), so it shows in git like a change made by hand."]),
@@ -736,7 +930,7 @@ export function attach(o) {
       kids.push(h("div", { class: "nm" }, [name]), h("div", { class: "muted", style: "font-size:11px" }, [a.file + (a.templateOf ? ` · part of ${a.templateOf}` : "")]));
       if (crumbs.length) kids.push(h("div", { class: "crumbs" }, crumbs.slice(-5).map((p) => h("button", { title: "Select it", onclick: () => select(p.source, occOf(p)) }, [label(p)]))));
       const X = a.templateOf || name;
-      const locked = repeats(a) && !ed.design;
+      locked = repeats(a) && !ed.design;
       if (locked) {
         // a part that repeats: what changes only this one first (this item of the list, this component's props on the page);
         // its design (the same for all) behind a button
@@ -761,21 +955,7 @@ export function attach(o) {
         h("button", { class: "btn", disabled: !can || !a.inList, title: a.inList ? "Add a copy of it right after it" : fixed, onclick: () => act({ op: "duplicate" }) }, ["Copy"]),
         h("button", { class: "btn danger", disabled: !can || !a.inList, title: a.inList ? "Remove it from the page (Delete key)" : fixed, onclick: () => act({ op: "delete" }) }, ["Remove"]),
       ]));
-      if (ed.adding) {
-        const q = ed.q.toLowerCase();
-        // a name that starts with the words first, then a name that has them, then what a component is for and its other names
-        const rank = (/** @type {string} */ k) => { const l = k.toLowerCase(); return !q ? 0 : l.startsWith(q) ? 0 : l.includes(q) ? 1 : (reg[k]?.synonyms || []).some((/** @type {string} */ w) => w.includes(q)) ? 2 : String(reg[k]?.semantics || "").toLowerCase().includes(q) ? 3 : 9; };
-        const names = ["#text", ...Object.keys(reg).sort()].filter((k) => k === "#text" ? !q || "text".includes(q) : rank(k) < 9).sort((x, y) => rank(x) - rank(y));
-        const qi = /** @type {HTMLInputElement} */ (h("input", { placeholder: "Find a component (button, card, table…)", value: ed.q }));
-        qi.addEventListener("input", () => { ed.q = qi.value; draw(); const again = /** @type {HTMLInputElement | null} */ (shadow.querySelector(".pal input")); again?.focus(); again?.setSelectionRange(ed.q.length, ed.q.length); });
-        const where = (/** @type {string} */ w, /** @type {string} */ t, /** @type {boolean} */ ok) => h("button", { class: "btn" + (ed.adding === w ? " on" : ""), disabled: !ok, onclick: () => { ed.adding = w; draw(); } }, [t]);
-        const inside = n.kind !== "text" && reg[n.name]?.children?.allow !== "none";
-        kids.push(h("div", { class: "pal" }, [
-          h("div", { class: "where" }, [where("before", "Before", a.inList), where("after", "After", a.inList), where("inside", "Inside", inside)]),
-          qi,
-          h("div", { class: "items" }, names.slice(0, 80).map((k) => h("div", { class: "it", onclick: () => act({ op: "insert", where: ed.adding, node: newNode(k) }) }, [h("b", {}, [k === "#text" ? "Text (plain)" : k]), h("span", {}, [k === "#text" ? "words on their own, no component" : String(reg[k]?.semantics || reg[k]?.description || "")])]))),
-        ]));
-      }
+      if (ed.adding) kids.push(palette(a, false));
       if (status) kids.push(status);
       if (ed.report) kids.push(h("div", { class: "tip bad" }, [ed.report.replace(/^(\s*= allowed: .{0,160}).*$/gm, "$1 …")]));
       // the fields: the component's props from the registry; a text's value
@@ -791,6 +971,7 @@ export function attach(o) {
         kids.push(h("h4", {}, [`Attributes (${attrs.length})`]));
         kids.push(h("div", { class: "f" }, attrs.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : "string" }, v))));
       }
+      kids.push(...styleSection(n));
       // the node as JSON, for what the form does not cover (events, visible, children)
       kids.push(h("h4", { style: "cursor:pointer", onclick: () => { ed.json = !ed.json; draw(); } }, [(ed.json ? "▾ " : "▸ ") + "JSON"]));
       if (ed.json) {
@@ -801,6 +982,10 @@ export function attach(o) {
       }
       }
     }
+    if (!ed.sel) kids.push(...themeSection());
+    // the components there are, what each is for, and adding one ("+ Add" brings the list up under the buttons)
+    if (ed.info?.ok && !ed.adding) kids.push(palette(a, locked));
+    if (ed.sel) kids.push(...themeSection());
     // ask AI: for the selected part, or the whole page
     kids.push(h("h4", {}, ["Ask AI"]));
     if (ed.info && !ed.info.ai) kids.push(h("div", { class: "tip" }, [o.editOnly ? "AI is off: the server needs GEMINI_API_KEY set when agui start runs." : "Start agui dev with GEMINI_API_KEY set to ask AI for a change here. The key stays on your computer: it is never written to the project or sent to the page."]));

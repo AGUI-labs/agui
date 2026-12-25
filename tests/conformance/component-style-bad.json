@@ -1,0 +1,1 @@
+{"name":"a style on a component follows the rules of an element's","expect":["UI2015"],"input":{"specVersion":"1","root":{"kind":"component","name":"Card","props":{"title":"A","style":"background: url(https://x.com/a.png)"}}}}

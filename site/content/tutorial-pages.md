@@ -244,9 +244,27 @@ A page uses the computer's own font (San Francisco on a Mac, Segoe UI on Windows
 
 Every component follows `--font-sans`. Use a plain `:root` rule as above. A font from a server works too: `@import url("https://fonts.example.com/inter.css");` at the top of the file.
 
+## Theme
+
+`"theme"` in `agui.json` sets the look of every page. The [Edit tool](tutorial-edit.md) has a button for each choice.
+
+```json
+{ "theme": { "preset": "ocean", "mode": "light", "brand": "sky", "gray": "slate", "corners": "round" } }
+```
+
+| Key | Values | Without it |
+|---|---|---|
+| `preset` | a solidUI theme: `ink`, `solidui`, `slate`, `ocean`, `sage`, `violet`, `rose`, `warm` | `ink` |
+| `mode` | `dark` or `light`: how a page opens | `dark` |
+| `brand` | a Tailwind colour (`red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`) or `#0ea5e9` | the preset's |
+| `gray` | Tailwind's `slate`, `gray`, `zinc`, `neutral` or `stone`, for backgrounds, borders and text | the preset's |
+| `corners` | `square` or `round` | the preset's |
+
+Only a preset: `"theme": "ocean"`. The label on a brand button turns dark by itself on a bright colour. A colour written by hand on a page (`#rrggbb`, `bg-sky-500`) stays as it is; the theme names (`brand`, `surface`...) follow.
+
 ## Dark and light
 
-Every page opens in the dark theme. The action `theme.toggle` switches it to the light theme and back, and the browser keeps the choice for the next visit (it is stored as `agui-theme` in `localStorage`). The starters put it on the top bar's sun/moon icon (`themeToggle`), in `src/pages/layout.json`:
+Every page opens in the dark theme (or the light one, with `"mode": "light"` in the [theme](#theme)). The action `theme.toggle` switches it to the light theme and back, and the browser keeps the choice for the next visit (it is stored as `agui-theme` in `localStorage`). The starters put it on the top bar's sun/moon icon (`themeToggle`), in `src/pages/layout.json`:
 
 ```json
 {

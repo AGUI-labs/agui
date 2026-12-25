@@ -43,6 +43,16 @@ try {
   await p.waitForFunction(() => document.querySelector("#app h1") && document.querySelector("agui-devtools")?.shadowRoot?.querySelector('.ic[title="Edit the page"]'), { timeout: 15000 });
   await sh(`root.querySelector('.ic[title="Edit the page"]').click()`); await sleep(400);
   ok(/Click a part of the page/.test(await sh(`return root.querySelector(".ed").innerText`)), "Edit opens beside the page with what to do");
+  await sleep(500);
+  const groups = /** @type {string[]} */ (await sh(`return [...root.querySelectorAll(".pal .items > h5")].map((x) => x.textContent)`));
+  ok(/^Your components/.test(groups[0] || "") && groups.some((g) => /^Inputs/.test(g)) && await sh(`return !!root.querySelector('.pal [data-name="PageHeader"]') && !root.querySelector('.pal [data-name="Layout"]')`), "the components are listed in groups, the project's own first: " + groups.join(", "));
+  // nothing selected: a component goes at the end of the page
+  const before = JSON.parse(fs.readFileSync(about, "utf8")).root.children.length;
+  await sh(`root.querySelector('.pal [data-name="PageHeader"] .plus').click()`);
+  const added = await settled(), kids0 = JSON.parse(fs.readFileSync(about, "utf8")).root.children;
+  ok(/Saved/.test(added) && kids0.length === before + 1 && kids0.at(-1).name === "PageHeader", "the project's own component is added at the end of the page: " + added);
+  await sh(`root.querySelector('.win .btn[title^="Undo"]')?.click()`); await sleep(1500);
+  ok(JSON.parse(fs.readFileSync(about, "utf8")).root.children.length === before, "undo takes it away");
 
   // a text shown from a prop of a shared component (PageHeader's title): changed where it is, written on the page
   await (await p.$("#app h1"))?.click({ count: 2 }); await sleep(900);
@@ -63,7 +73,10 @@ try {
   await click("+ Add"); await sleep(200);
   await sh(`const i = root.querySelector(".pal input"); i.value = "badge"; i.dispatchEvent(new Event("input"))`); await sleep(200);
   ok(await sh(`return root.querySelector(".pal .it b").textContent`) === "Badge", "the palette finds a component by its name first");
-  await sh(`root.querySelector(".pal .it").click()`);
+  await sh(`root.querySelector(".pal .it .nmb").click()`); await sleep(200);
+  const refText = String(await sh(`return root.querySelector(".pal .it.open .ref")?.innerText || ""`));
+  ok(/Props/.test(refText) && /after the selected Button/.test(refText), "its name opens its reference: what it is for, its props: " + refText.slice(0, 160).replace(/\n/g, " / "));
+  await sh(`root.querySelector(".pal .it .plus").click()`);
   ok(/Saved/.test(await settled()) && JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children[3]?.name === "Badge", "a Badge is added after the button");
   await click("↑ Move up"); await settled();
   ok(JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children[2]?.name === "Badge", "moved up");
@@ -163,6 +176,10 @@ try {
   ok(await e.evaluate(() => document.querySelector("#app h1")?.textContent) === "About the shop", "the editor's page shows the change");
   await visitor.reload({ waitUntil: "load" }); await sleep(1500);
   ok(await visitor.evaluate(() => document.querySelector("#app h1")?.textContent) === "About the shop", "a visitor sees it after a reload (the site was built again)");
+  await es(`if (root.querySelector(".fold").getAttribute("aria-expanded") !== "true") root.querySelector(".fold").click()`); await sleep(200);
+  await es(`root.querySelector('[data-theme-set="preset:ocean"]').click()`); await sleep(2500);
+  await visitor.reload({ waitUntil: "load" }); await sleep(1500);
+  ok(await visitor.evaluate(() => document.documentElement.dataset.preset) === "ocean", "a theme the editor picks reaches every visitor");
   await es(`[...root.querySelectorAll(".btn")].find((b) => b.textContent === "Log out").click()`); await sleep(1500);
   ok(!(await e.evaluate(() => !!document.querySelector("agui-devtools"))), "after Log out the editor is gone");
   ok(errs.length === 0, "no page errors " + errs.join("; "));

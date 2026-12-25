@@ -50,6 +50,7 @@ const steps: Step[] = [
   ["cli: the developer tools of agui dev: errors, server calls, reactivity graph, components, events (Chrome)", ...node("packages/web/test-devtools.mjs")],
   ["cli: the data API's query: search, filter, sort a list from data/ on a page, the editor changes one item (Chrome)", ...node("packages/web/test-data-query.mjs")],
   ["cli: Tailwind built in, no npm: breakpoints, hover, dark:, the kit's look kept, live on save, build and start (Chrome)", ...node("packages/web/test-tailwind.mjs")],
+  ["cli: the theme (solidUI's, Tailwind's colours), class and style on components, and their sections in the editor (Chrome)", ...node("packages/web/test-theme.mjs")],
   ["cli: the screen editor: change, add, move, delete, refused changes, undo in agui dev; login and changes in agui start --edit (Chrome)", ...node("packages/web/test-editor.mjs")],
   ["web: object state (fields read and changed one at a time) in Chrome", ...node("packages/web/test-object-state.mjs")],
   ["web: list and object event payloads (table selection, upload) with the solidUI kit in Chrome", ...node("packages/web/test-event-payloads.mjs")],

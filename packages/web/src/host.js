@@ -142,6 +142,43 @@
   /** One path is the other, or under it. @param {string} a @param {string} b */
   const related = (a, b) => a === b || a.startsWith(b + "/") || b.startsWith(a + "/");
 
+  /**
+   * Puts a document's class and style on a component's outermost element, and keeps them there: the component may set its own
+   * class again (a button that starts loading) or draw a new element. The wrapper a kit puts around a component is
+   * `display: contents`, so the element is the first one inside that has a box. Returns what stops it.
+   * @param {HTMLElement} el
+   * @param {Node | undefined} mount where the component's children go: they are never styled by it
+   * @param {string} cls
+   * @param {string} css
+   */
+  function dress(el, mount, cls, css) {
+    const names = cls ? ["agui-own", ...cls.split(/\s+/).filter(Boolean)] : [];
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").split(";").map((d) => /^\s*([\w-]+)\s*:\s*([\s\S]*?)\s*(!important)?\s*$/.exec(d)).filter((m) => m !== null);
+    const outer = () => {
+      /** @type {Element | null} */ let e = el;
+      while (e && /** @type {HTMLElement} */ (e).style?.display === "contents") e = [...e.children].find((x) => x !== mount) || null;
+      return /** @type {HTMLElement | null} */ (e);
+    };
+    /** @type {HTMLElement | null} */ let on = null;
+    /** the values as the browser writes them back @type {Map<string, string>} */
+    const want = new Map();
+    const put = () => {
+      const e = outer();
+      if (e) {
+        for (const c of names) if (!e.classList.contains(c)) e.classList.add(c);
+        for (const [, k, v, imp] of rules) if (e !== on || e.style.getPropertyValue(k) !== want.get(k)) { e.style.setProperty(k, v, imp ? "important" : ""); want.set(k, e.style.getPropertyValue(k)); }
+      }
+      if (e === on) return;
+      on = e; seen.disconnect();
+      if (el !== e) seen.observe(el, { childList: true });
+      if (e) seen.observe(e, { attributes: true, attributeFilter: ["class", "style"] });
+    };
+    const seen = new MutationObserver(put);
+    put();
+    if (!on) seen.observe(el, { childList: true });
+    return () => seen.disconnect();
+  }
+
   /** Every component an artifact can draw: each node of kind "component", also inside list templates. @param {unknown} v */
   function componentNames(v, out = new Set()) {
     if (Array.isArray(v)) for (const x of v) componentNames(x, out);
@@ -223,8 +260,14 @@
         const el = document.createElement("div"); el.textContent = "No implementation for " + n.name; el.dataset.aguiUnsupported = n.name;
         n.el = el; n.set = () => {}; return /** @type {any} */ (n);
       }
-      const c = f({ props: n.props, emit: (ev, p) => emit(id, ev, p) });
+      // `class` and `style` of the document ($class, $style): not the component's props, they go on its outermost element
+      const { $class, $style, ...own } = n.props;
+      const c = f({ props: own, emit: (ev, p) => emit(id, ev, p) });
       n.el = c.el; n.mount = c.mount || c.el; n.set = c.set || (() => {}); n.dispose = c.dispose;
+      if ($class || $style) {
+        const undress = dress(/** @type {HTMLElement} */ (c.el), c.mount, String($class || ""), attrAllowed("style", $style) ? String($style) : "");
+        n.dispose = () => { undress(); c.dispose?.(); };
+      }
       return /** @type {any} */ (n);
     }
     // Navigation: #anchor changes the hash; anything else leaves the page. Pass opts.onNavigate for client-side routing.
