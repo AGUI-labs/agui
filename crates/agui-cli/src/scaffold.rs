@@ -447,6 +447,7 @@ pub fn in_project() -> bool {
 pub fn config() -> Result<Project, String> {
     let text = std::fs::read_to_string("agui.json").map_err(|_| "no agui.json here: run agui init <folder> first, then cd into it".to_string())?;
     let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("agui.json is not valid JSON: {e}"))?;
+    crate::theme::check(Path::new("."))?;
     let get = |k: &str, d: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or(d).to_string();
     let hosts = v.get("allowHosts").and_then(|h| h.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
     let pages = crate::pages::active(Path::new("."));
@@ -474,7 +475,7 @@ fn compile_src(p: &Project, src: &str) -> Result<(CompileResult, String), String
     let mut loaded = crate::source::load(&p.registry, false)?;
     let label = format!("{}@{}", loaded.manifest.id, loaded.manifest.version);
     if p.pages {
-        crate::pages::add_style_classes(Path::new("."), &mut loaded.manifest);
+        crate::pages::add_style_classes(Path::new("."), &mut loaded.manifest, src);
     }
     let mut args: Vec<String> = vec![];
     for h in &p.hosts {
@@ -584,7 +585,7 @@ fn stamp(path: &str) -> Option<SystemTime> {
 
 /// One build of `agui dev`: the artifact file (readable JSON) when the document compiles. Returns (ok, report for the page, artifact).
 fn dev_build(p: &Project) -> (bool, String, Option<String>) {
-    let (result, _) = match compile_project(p) {
+    let (result, _) = match crate::theme::check(Path::new(".")).and_then(|_| compile_project(p)) {
         Ok(r) => r,
         Err(e) => {
             eprintln!("agui: {e}");
@@ -611,7 +612,7 @@ fn dev_build(p: &Project) -> (bool, String, Option<String>) {
 /// One build of `agui dev` for a site: every page that compiles is written to dist/pages/. Returns (all ok, report for the
 /// page, the good artifacts by path, the routes table, the files to watch).
 fn dev_build_site(p: &Project) -> (bool, String, Vec<(String, String)>, Option<String>) {
-    let (files, _, pages) = match compile_site(p) {
+    let (files, _, pages) = match crate::theme::check(Path::new(".")).and_then(|_| compile_site(p)) {
         Ok(r) => r,
         Err(e) => {
             eprintln!("agui: {e}");

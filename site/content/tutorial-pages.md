@@ -222,6 +222,7 @@ The components have their own look, and Box props set space, color and size. For
 
 - A word that is neither (`bg-sky-5000`, `panle`) is error UI2016 with the closest name (`panle` → `panel`).
 - The components keep their own look: the classes solidUI already has (`flex`, `hidden`, `p-6`...) are left to it, and the rest are written after its CSS, so `p-10 md:p-16` works as in Tailwind. Your own rules in `src/styles.css` win over all of it.
+- A class cannot load anything from another server: `bg-[url(https://...)]` is refused (UI2016), a file of the site is fine (`bg-[url(/hero.png)]`). For a picture from elsewhere use a Box's `backgroundImage` or an `Image`, and `allowHosts`.
 - To turn it off: `"tailwind": false` in `agui.json`. Then only the classes of `src/styles.css` and the about 430 the registry lists are allowed.
 
 ## Fonts
@@ -260,7 +261,7 @@ Every component follows `--font-sans`. Use a plain `:root` rule as above. A font
 | `gray` | Tailwind's `slate`, `gray`, `zinc`, `neutral` or `stone`, for backgrounds, borders and text | the preset's |
 | `corners` | `square` or `round` | the preset's |
 
-Only a preset: `"theme": "ocean"`. The label on a brand button turns dark by itself on a bright colour. A colour written by hand on a page (`#rrggbb`, `bg-sky-500`) stays as it is; the theme names (`brand`, `surface`...) follow.
+Only a preset: `"theme": "ocean"`. The label on a brand button turns dark by itself on a bright colour. A theme that does not exist is an error in `agui check`, `agui test` and `agui build`. A colour written by hand on a page (`#rrggbb`, `bg-sky-500`) stays as it is; the theme names (`brand`, `surface`...) follow.
 
 ## Dark and light
 

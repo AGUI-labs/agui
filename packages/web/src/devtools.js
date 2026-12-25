@@ -89,6 +89,11 @@ h4 { margin: 10px 0 4px; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; 
 textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; border: 1px solid #3a3e45; border-radius: 4px; font: inherit; padding: 8px; }
 .note { position: absolute; left: 12px; bottom: 10px; padding: 6px 10px; border-radius: 4px; background: #1f2125; border: 1px solid #34373d; color: #9ca3af; }
 .win.side { left: auto; right: 12px; top: 12px; bottom: 12px; width: min(400px, calc(100vw - 24px)); height: auto; }
+.win.side.big { width: min(680px, calc(100vw - 24px)); height: auto; }
+/* a phone: the panel is the lower half, the page stays in reach above it, the toolbar below */
+@media (max-width: 700px) { .win.side, .win.side.big { left: 8px; right: 8px; top: auto; bottom: 66px; width: auto; height: 44vh; } .win.side.big { height: 80vh; } }
+/* what a save said stays in view while the panel is scrolled */
+.ed .tip.st { pointer-events: none; position: sticky; top: -12px; z-index: 2; box-shadow: 0 0 0 1px #34373d; }
 .sl { position: fixed; z-index: 2147483645; pointer-events: none; border: 2px solid #9b82ff; border-radius: 3px; }
 .sl span { position: absolute; left: -2px; top: -20px; padding: 2px 6px; background: #9b82ff; color: #fff; font: 600 11px/1.3 ui-sans-serif, system-ui, sans-serif; border-radius: 3px; white-space: nowrap; }
 .inl { position: fixed; z-index: 2147483647; display: flex; gap: 4px; padding: 4px; border-radius: 5px; background: #1f2125; border: 1px solid #9b82ff; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
@@ -227,10 +232,12 @@ export function attach(o) {
   const TOKEN = o.token || /** @type {HTMLMetaElement | null} */ (document.querySelector('meta[name="agui-edit"]'))?.content || "";
   // sel: the source pointer of the selected part; occ: which of the parts with that pointer (the 3rd card of a list), so the
   // outline stays on the one clicked; design: changes to a part that repeats (a component's template, a list's item) are on
-  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, ref: string, palTop: number, look: boolean | null, json: boolean, draft: string | null, ai: string, saved: number }} */
-  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", ref: "", palTop: 0, look: null, json: false, draft: null, ai: "", saved: 0 };
+  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, ref: string, palTop: number, look: boolean | null, json: boolean, draft: string | null, ai: string, saved: number, moving: boolean }} */
+  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", ref: "", palTop: 0, look: null, json: false, draft: null, ai: "", saved: 0, moving: false };
+  const DISABLED = ':disabled, [aria-disabled="true"]';
   const editing_page = () => ui.open === "edit" && !ui.hidden && !!TOKEN;
 
+  const passThrough = h("style", {}, ['#app button:disabled, #app input:disabled, #app select:disabled, #app textarea:disabled { pointer-events: none !important; }']);
   const hl = h("div", { class: "hl", hidden: true }, [h("span")]);
   const sl = h("div", { class: "sl", hidden: true }, [h("span")]);
   const bar = h("div", { class: "bar" });
@@ -269,12 +276,17 @@ export function attach(o) {
     const typing = t instanceof HTMLElement && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
     if (e.key === "Escape" && ui.open && (t === document.body || shadow.contains(/** @type {Node} */ (t)))) {
       if (inline) { closeInline(); return; }
+      // a field with something typed: Esc gives its old value back, nothing is saved
+      const f = fieldOn();
+      if (editing_page() && f && typing_in) { f.value = f.defaultValue; typing_in = false; f.blur(); return; }
       if (editing_page() && ed.sel) { ed.sel = null; ed.node = null; ed.adding = null; draw(); return; }
       ui.open = null; editing = false; save(); draw(); return;
     }
     if (!editing_page() || typing) return;
     // the editor's keys: Delete removes the selected part, Cmd/Ctrl+Z undoes the last change
+    // (not when the last thing used was a text field: a Backspace meant for the text must never remove the part)
     if ((e.key === "Delete" || e.key === "Backspace") && ed.sel) {
+      if (field_last) return;
       e.preventDefault();
       if (repeats(ed.node) && !ed.design) { ed.msg = "This part repeats: removing it removes it from every copy. Use \"Change the design\" first."; ed.kind = "warn"; draw(); }
       else act({ op: "delete" });
@@ -299,7 +311,7 @@ export function attach(o) {
   // ---- the windows ----
   /** @param {keyof typeof ICONS} ic @param {string} title @param {(Node | null | false)[]} extra @param {Node} body */
   function frame(ic, title, extra, body) {
-    win.className = "win" + (ic === "edit" ? " side" : ui.big ? " big" : "");
+    win.className = "win" + (ic === "edit" ? " side" : "") + (ui.big ? " big" : "");
     win.replaceChildren(
       h("div", { class: "head" }, [h("span", { class: "title" }, [icon(ic), title]), ...extra, h("span", { class: "grow" }),
         h("button", { class: "btn", title: ui.big ? "Smaller" : "Bigger", onclick: () => { ui.big = !ui.big; save(); draw(); } }, [icon("max")]),
@@ -508,6 +520,32 @@ export function attach(o) {
     return Math.max(0, live().all.filter((x) => x.source === n.source && x.el).findIndex((x) => x.id === n.id));
   }
   const copies = (/** @type {string} */ src) => live().all.filter((x) => x.source === src && x.el).length;
+  // ---- typing in the panel ----
+  /** a text field of the panel has something typed that is not saved yet; one was the last thing used */
+  let typing_in = false, field_last = false, waiting = false;
+  /** the mouse is down on the tools, or a list of choices is open: they are not drawn again until it is done, so the click
+   *  lands on the button that was pressed (saving a field draws the panel, and the press would be lost with the old button) */
+  let held = false, choosing = false;
+  const flush = () => { if (waiting) { waiting = false; later(); } };
+  const release = () => { if (held) { held = false; flush(); } };
+  const textField = (/** @type {unknown} */ t) => (t instanceof HTMLInputElement && t.type !== "color") || t instanceof HTMLTextAreaElement;
+  const fieldOn = () => { const f = shadow.activeElement; return textField(f) && f?.closest(".ed") ? /** @type {HTMLInputElement} */ (f) : null; };
+  win.addEventListener("focusin", (e) => { if (textField(e.target)) field_last = true; });
+  win.addEventListener("input", (e) => { if (textField(e.target)) typing_in = true; });
+  win.addEventListener("change", (e) => { typing_in = false; if (e.target instanceof HTMLSelectElement) choosing = false; }, true);
+  win.addEventListener("focusout", (e) => { typing_in = false; if (e.target instanceof HTMLSelectElement) choosing = false; flush(); });
+  addEventListener("pointerdown", (e) => {
+    choosing = false; held = ours(e) && editing_page(); if (held && e.composedPath()[0] instanceof HTMLSelectElement) choosing = true;
+    // a text open on the page is saved before the tools do anything else
+    if (held && inline && !e.composedPath().includes(inline)) saveInline?.();
+  }, true);
+  for (const up of ["pointerup", "pointercancel"]) addEventListener(up, () => setTimeout(release), true);
+  addEventListener("blur", release);
+  // (a scrollbar gives no pointerup)
+  addEventListener("pointermove", (e) => { if (held && !e.buttons) release(); }, true);
+  shadow.addEventListener("click", (e) => { release(); if (!textField(e.target)) field_last = false; }, true);
+  /** what was typed is saved (its change event), in the part it was typed for, before another part is selected */
+  const commit = () => { fieldOn()?.blur(); saveInline?.(); };
   /** the item of a list the selected part shows (the 3rd product): the state, its place, its id and its value now */
   function itemOf(/** @type {any} */ a) {
     const r = a?.repeat, m = r && /^state\.([A-Za-z_$][\w$]*)$/.exec(r.of || "");
@@ -523,8 +561,10 @@ export function attach(o) {
     if (id !== undefined) { const j = items.findIndex((x) => x && x.id === id); if (j >= 0) index = j; }
     const value = items[index];
     if (!value || typeof value !== "object") return null;
+    // which of the items just like it, and how many there are: with no id, nothing else tells them apart
+    const same = items.map((_, i) => i).filter((i) => JSON.stringify(items[i]) === JSON.stringify(value)), twin = [same.indexOf(index), same.length];
     if (!ed.where[m[1]]) { ed.where[m[1]] = { checking: true }; call({ op: "item", route: route(), list: m[1], check: true }).then((w) => { ed.where[m[1]] = w; draw(); }); }
-    return { list: m[1], as: r.as, index, id: value.id, value, where: ed.where[m[1]] };
+    return { list: m[1], as: r.as, index, id: value.id, value, twin, where: ed.where[m[1]] };
   }
   /** a change shows on every copy: a part of a component's template, or a part a list repeats */
   const repeats = (/** @type {any} */ a) => !!(a && (a.templateOf || a.repeat));
@@ -543,7 +583,15 @@ export function attach(o) {
   }
   const typed = (/** @type {any} */ was, /** @type {string} */ v) => typeof was === "number" && v.trim() !== "" && !isNaN(Number(v)) ? Number(v) : typeof was === "boolean" ? v === "true" : v;
   /** a change to one item of a list (the one product) */
-  const setItem = (/** @type {any} */ item, /** @type {string} */ field, /** @type {any} */ value) => act({ op: "item", list: item.list, index: item.index, id: item.id ?? null, field, value });
+  const setItem = (/** @type {any} */ item, /** @type {string} */ field, /** @type {any} */ value) => act({ op: "item", list: item.list, index: item.index, id: item.id ?? null, was: item.value, twin: item.twin, field, value });
+  /** What is under the pointer. A disabled control takes no clicks (the browser, or its own pointer-events: none, gives them to
+   *  what is behind it, or to nobody): it is found by its place, so it can be selected too */
+  function under(/** @type {MouseEvent} */ e) {
+    const t = e.target;
+    if (!(t instanceof Element)) return t;
+    const at = [...t.querySelectorAll(DISABLED)].filter((x) => { const r = x.getBoundingClientRect(); return r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+    return at.pop() || t;
+  }
   /** the live node under a DOM node of the page */
   function nodeAt(/** @type {EventTarget | null} */ t) {
     const { byEl } = live();
@@ -579,35 +627,49 @@ export function attach(o) {
     draw(); placeSel();
   }
   function select(/** @type {string | null} */ src, occ = 0) {
-    hl.hidden = true;
+    commit();
+    hl.hidden = true; field_last = false;
     ed.sel = src; ed.occ = occ; ed.design = false; ed.node = null; ed.adding = null; ed.json = false; ed.draft = null; ed.msg = ""; ed.report = "";
     if (src) loadNode(src);
     draw(); placeSel();
   }
+  /** a value that is being saved is waited for: what comes next (another value, a button) is not lost. A change that moves parts
+   *  is not waited for: a second press meant the same one */
+  const saved = async () => { while (ed.busy && !ed.moving) await new Promise((r) => setTimeout(r, 30)); };
   /** a change: sent, checked by the compiler, written; the page comes back with it (live reload) */
   async function act(/** @type {Record<string, any>} */ body, /** @type {string} */ doing = "Saving…") {
+    const value = body.op === "set" || body.op === "item", from = ed.sel;
+    await saved();
     if (ed.busy) return;
-    ed.busy = doing; ed.msg = ""; ed.report = ""; draw();
-    const a = await call({ route: route(), at: ed.sel, ...body });
+    ed.moving = !value; ed.busy = doing; ed.msg = ""; ed.report = "";
+    // not at once: this runs inside a field's change event, before the next field has the focus
+    later();
+    const a = await call({ route: route(), at: from, ...body });
     if (a.ok && o.reload && body.op !== "node") { await o.reload(); bind(); }
     ed.busy = "";
     if (a.ok) {
-      ed.saved++; ed.adding = null; ed.json = false; ed.draft = null;
+      ed.saved++; if (!value) ed.adding = null; ed.json = false; ed.draft = null;
       ed.msg = `Saved in ${a.file}` + (a.tries > 1 ? ` (the AI needed ${a.tries} tries)` : "") + "."; ed.kind = "good";
       if (body.op === "ai") ed.ai = "";
       // the panel keeps showing the part until it is read again (no flash): the same part for a change made elsewhere (an
       // item of a list, the component's prop on the page), else the part where it is now (moved, added, the parent after delete)
-      const keep = body.op === "item" || (body.at && body.at !== ed.sel);
+      // (or another part was selected while it was saved)
+      const keep = body.op === "item" || from !== ed.sel || (body.at && body.at !== ed.sel && body.op !== "insert");
       if (keep) setTimeout(() => ed.sel && loadNode(ed.sel, true), 500);
       else if (a.at) { if (a.at !== ed.sel) { ed.sel = a.at; ed.adding = null; } loadNode(a.at, true); }
       else if (a.at === undefined) setTimeout(() => ed.sel && loadNode(ed.sel, true), 500);
       else select(null);
-    } else { ed.msg = a.error || "refused"; ed.kind = "bad"; ed.report = a.report || ""; }
+    } else {
+      // the first reason in the message itself: it stays in view, the whole report may not
+      const why = /error\[\w+\]: (.*)/.exec(a.report || "");
+      ed.msg = (a.error || "refused") + (why ? ": " + why[1] : ""); ed.kind = "bad"; ed.report = a.report || "";
+    }
     draw();
   }
   async function undo() {
+    await saved();
     if (ed.busy) return;
-    ed.busy = "Undoing…"; draw();
+    ed.busy = "Undoing…"; ed.moving = true; draw();
     const a = await call({ op: "undo" });
     if (a.ok && o.reload) { await o.reload(); bind(); }
     if (a.ok && a.page) showTheme(a);
@@ -623,13 +685,14 @@ export function attach(o) {
     addEventListener(type, (e) => {
       if (!editing_page() || ours(e)) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (type === "click") { const n = nodeAt(e.target); if (n) select(n.source, occOf(n)); }
-      if (type === "dblclick") inlineEdit(e.target);
+      if (type === "click") { const n = nodeAt(under(/** @type {MouseEvent} */ (e))); if (n) select(n.source, occOf(n)); }
+      if (type === "dblclick") inlineEdit(under(/** @type {MouseEvent} */ (e)));
     }, true);
   }
   addEventListener("mousemove", (e) => {
-    if (!editing_page() || ours(e)) return;
-    const n = nodeAt(e.target);
+    if (!editing_page()) return;
+    if (ours(e)) { hl.hidden = true; return; }
+    const n = nodeAt(under(e));
     // the selected part has its own outline
     if (!n || (ed.sel && findLive(ed.sel, ed.occ)?.el === n.el)) { hl.hidden = true; return; }
     highlight({ ...n, name: label(n) });
@@ -637,7 +700,8 @@ export function attach(o) {
 
   // double-click a text: change it where it is
   /** @type {HTMLElement | null} */ let inline = null;
-  function closeInline() { inline?.remove(); inline = null; }
+  /** @type {(() => void) | null} */ let saveInline = null;
+  function closeInline() { inline?.remove(); inline = saveInline = null; }
   async function inlineEdit(/** @type {EventTarget | null} */ target) {
     closeInline();
     const n = nodeAt(target);
@@ -677,11 +741,12 @@ export function attach(o) {
       const v = input.value; closeInline();
       if (v === value) return;
       if (t.kind === "item") setItem(item, t.field, typed(t.value, v));
-      else act({ op: "set", path: t.path, value: typed(t.value, v), ...(t.at ? { at: t.at } : {}) });
+      else act({ op: "set", path: t.path, value: typed(t.value, v), at: t.at || a.at });
     };
     input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") done(); if (e.key === "Escape") closeInline(); });
     inline = h("div", { class: "inl", style: `left:${Math.max(8, r.left)}px;top:${Math.max(8, r.top + r.height + 6)}px` }, [input, h("button", { class: "btn pri", onclick: done }, ["Save"])]);
     shadow.append(inline);
+    saveInline = done;
     input.focus(); input.select();
   }
 
@@ -693,14 +758,16 @@ export function attach(o) {
     for (const [k, p] of Object.entries(c.props || {})) {
       const q = /** @type {any} */ (p);
       if (!q.required || q.default !== undefined) continue;
-      props[k] = q.enum ? q.enum[0] : q.type === "number" ? 0 : q.type === "boolean" ? false : q.type === "array" ? [] : q.type === "object" ? {} : ["label", "text", "title"].includes(k) ? name : "New " + k;
+      // an address: AGUI's own logo for a picture (always there), a file to put in public/ for a video
+      props[k] = q.enum ? q.enum[0] : k === "src" ? (name === "VideoPlayer" ? "/video.mp4" : "/agui/logo.png") : q.type === "number" ? 0 : q.type === "boolean" ? false : q.type === "array" ? [] : q.type === "object" ? {} : ["label", "text", "title"].includes(k) ? name : "New " + k;
     }
     return { kind: "component", name, ...(Object.keys(props).length ? { props } : {}) };
   }
 
   /** one prop's field: a control that fits its type; a value from state shows as it is (change it in the JSON) */
   function field(/** @type {string} */ k, /** @type {any} */ spec, /** @type {any} */ v, /** @type {((x: any) => void) | null} */ onset = null) {
-    const set = onset || ((/** @type {any} */ x) => act({ op: "set", path: "props/" + k, value: x }));
+    // the part it is a field of, not the one selected by the time it is saved
+    const at = ed.sel, set = onset || ((/** @type {any} */ x) => act({ op: "set", at, path: "props/" + k, value: x }));
     const lab = h("label", { class: spec.required ? "req" : "", title: (spec.description || k) + (spec.default !== undefined ? ` (default ${json(spec.default)})` : "") }, [k]);
     // shown from a prop of the component this is part of: change that prop, on the page
     const via = typeof v?.bind === "string" && v.bind.startsWith("props.") && ed.node?.instance ? v.bind.slice(6) : null;
@@ -748,7 +815,7 @@ export function attach(o) {
 
   // ---- the look of one part: its `style` (these controls) and its `class` (Tailwind's, or the project's own) ----
   /** "a: b; c: d" -> [[a, b], [c, d]] */
-  const styleOf = (/** @type {unknown} */ s) => String(s ?? "").split(";").map((d) => d.trim()).filter(Boolean).map((d) => { const i = d.indexOf(":"); return /** @type {[string, string]} */ ([d.slice(0, i).trim(), d.slice(i + 1).trim()]); });
+  const styleOf = (/** @type {unknown} */ s) => (String(s ?? "").replace(/\/\*[\s\S]*?\*\//g, "").match(/(?:"[^"]*"|'[^']*'|\([^)]*\)|[^;"'(])+/g) || []).map((d) => d.trim()).filter(Boolean).map((d) => { const i = d.indexOf(":"); return /** @type {[string, string]} */ ([d.slice(0, i).trim(), d.slice(i + 1).trim()]); });
   const THEME_COLORS = [["Brand", "brand", "#6d5bd0"], ["Text", "text", "#f4f4f5"], ["Quiet text", "textMuted", "#a1a1aa"], ["Page", "base", "#0c0c0c"], ["Panel", "surface", "#141414"], ["Panel 2", "surface2", "#1c1c1c"], ["Red", "danger", "#dc2626"], ["Green", "success", "#16a34a"], ["Amber", "warning", "#d97706"], ["Blue", "info", "#2563eb"]].map(([name, v, d]) => [name, `var(--agui-${v}, ${d})`]);
   const px = (/** @type {number[]} */ ...n) => n.map((x) => [x + "px", x + "px"]);
   /** @type {[string, string, string[][] | "color"][]} */
@@ -766,12 +833,15 @@ export function attach(o) {
     if (n.kind === "component") {
       if (n.name === "Box") return note("A Box's look is in its props above: background, padding, radius, border, shadow, textSize…");
       if (!c) return [];
+      if (["Modal", "Drawer", "BottomSheet", "Toast"].includes(n.name)) return note(`${n.name} opens over the page, so style and classes do not reach it. Style the parts inside it, or change the theme.`);
       if (c.file) return note(`${n.name} is your own component: click a part inside it on the page, then "Change the design of every ${n.name}", to style it.`);
     } else if (n.kind !== "element") return [];
-    const now = styleOf(n.props?.style), get = (/** @type {string} */ k) => now.find(([x]) => x === k)?.[1] ?? "";
+    const at = ed.sel, now = styleOf(n.props?.style), get = (/** @type {string} */ k) => now.filter(([x]) => x === k).at(-1)?.[1] ?? "";
     const put = (/** @type {string} */ k, /** @type {string} */ v) => {
-      const next = now.filter(([x]) => x !== k); if (v) next.push([k, v]);
-      act({ op: "set", path: "props/style", value: next.length ? next.map(([a, b]) => `${a}: ${b}`).join("; ") : null });
+      // where it was; a new one before its own parts (padding before padding-left), so they keep their say
+      const i = now.findIndex(([x]) => x === k), part = now.findIndex(([x]) => x.startsWith(k + "-")), next = now.filter(([x]) => x !== k);
+      if (v) next.splice(i >= 0 ? i : part >= 0 ? part : next.length, 0, [k, v]);
+      act({ op: "set", at, path: "props/style", value: next.length ? next.map(([a, b]) => `${a}: ${b}`).join("; ") : null });
     };
     const rows = LOOKS.flatMap(([title, k, of]) => {
       const v = get(k), opts = of === "color" ? THEME_COLORS : of, known = !v || opts.some(([, x]) => x === v);
@@ -783,7 +853,7 @@ export function attach(o) {
       return [h("label", { title: k }, [title]), h("div", { class: "col" }, [sel, pick])];
     });
     const cls = n.props?.class, tw = /** @type {HTMLInputElement} */ (h("input", { "data-style": "class", "aria-label": "Classes", value: typeof cls === "string" ? cls : "", placeholder: "rounded-full shadow-lg hover:bg-sky-600" }));
-    tw.addEventListener("change", () => act({ op: "set", path: "props/class", value: tw.value.trim() || null }));
+    tw.addEventListener("change", () => act({ op: "set", at, path: "props/class", value: tw.value.trim() || null }));
     tw.addEventListener("keydown", (e) => { if (e.key === "Enter") tw.blur(); });
     return [h("h4", {}, ["Style"]), h("div", { class: "f" }, [...rows, h("label", { title: "Tailwind classes, or classes of src/styles.css" }, ["Classes"]), cls !== undefined && typeof cls !== "string" ? h("div", { class: "bound", title: json(cls) }, ["ƒ expression"]) : tw]),
       h("div", { class: "muted", style: "font-size:11px;line-height:1.45" }, ["Classes: any Tailwind class, or one from src/styles.css. Style wins over a class."])];
@@ -807,11 +877,12 @@ export function attach(o) {
   /** @returns {Record<string, string>} */
   const themeNow = () => { const t = ed.info?.theme; return typeof t === "string" ? { preset: t } : { ...(t || {}) }; };
   async function setTheme(/** @type {string} */ k, /** @type {string | null} */ v) {
+    await saved();
     if (ed.busy) return;
     const t = themeNow();
     if (v === null) delete t[k]; else t[k] = v;
     const keys = Object.keys(t);
-    ed.busy = "Saving…"; ed.msg = ""; ed.report = ""; draw();
+    ed.moving = false; ed.busy = "Saving…"; ed.msg = ""; ed.report = ""; draw();
     const a = await call({ op: "theme", theme: !keys.length ? null : keys.length === 1 && t.preset ? t.preset : t });
     if (a.ok) { showTheme(a); ed.saved++; }
     ed.busy = ""; ed.msg = a.ok ? "Saved in agui.json: the whole site has this look." : a.error; ed.kind = a.ok ? "good" : "bad";
@@ -859,13 +930,13 @@ export function attach(o) {
   function palette(/** @type {any} */ a, /** @type {boolean} */ locked) {
     const reg = componentsOf(), q = ed.q.trim().toLowerCase(), place = placeFor(a, locked);
     const about = (/** @type {string} */ k) => k === "#text" ? "Words on their own, with no component." : String(reg[k]?.semantics || reg[k]?.description || "");
-    const add = (/** @type {string} */ k) => { if (place.at && !ed.busy) act({ op: "insert", at: place.at, where: place.where, node: newNode(k) }); };
+    const add = (/** @type {string} */ k) => { if (place.at) act({ op: "insert", at: place.at, where: place.where, node: newNode(k) }); };
     // a name that starts with the words first, then a name that has them, then what a component is for and its other names
     const rank = (/** @type {string} */ k) => { const l = k === "#text" ? "text (plain)" : k.toLowerCase(); return !q ? 0 : l.startsWith(q) ? (k === "#text" ? 1 : 0) : l.includes(q) ? 1 : (reg[k]?.synonyms || []).some((/** @type {string} */ w) => w.includes(q)) ? 2 : about(k).toLowerCase().includes(q) ? 3 : 9; };
     const group = (/** @type {string} */ k) => k === "#text" ? "Text and media" : reg[k]?.group || "Other";
     const names = ["#text", ...Object.keys(reg).sort()].filter((k) => rank(k) < 9).sort((x, y) => rank(x) - rank(y));
     const qi = /** @type {HTMLInputElement} */ (h("input", { placeholder: "Find a component (button, card, table…)", value: ed.q }));
-    qi.addEventListener("input", () => { ed.q = qi.value; ed.palTop = 0; draw(); const again = /** @type {HTMLInputElement | null} */ (shadow.querySelector(".pal input")); again?.focus(); again?.setSelectionRange(ed.q.length, ed.q.length); });
+    qi.addEventListener("input", () => { ed.q = qi.value; ed.palTop = 0; typing_in = false; draw(); const again = /** @type {HTMLInputElement | null} */ (shadow.querySelector(".pal input")); again?.focus(); again?.setSelectionRange(ed.q.length, ed.q.length); });
     const type = (/** @type {any} */ p) => p.enum ? p.enum.map(String).join(" | ") : p.type || "any";
     const reference = (/** @type {string} */ k) => {
       const c = reg[k] || {}, props = Object.entries(c.props || {}), events = Object.entries(c.events || {});
@@ -916,11 +987,12 @@ export function attach(o) {
     const a = ed.node, n = a?.node;
     const kids = [];
     let locked = false;
-    const status = ed.busy ? h("div", { class: "tip" }, [ed.busy]) : ed.msg ? h("div", { class: "tip " + ed.kind }, [ed.msg]) : null;
+    const status = ed.busy ? h("div", { class: "tip st" }, [ed.busy]) : ed.msg ? h("div", { class: "tip st " + ed.kind }, [ed.msg]) : null;
     if (!ed.sel) {
       kids.push(h("div", { class: "tip" }, [o.editOnly ? "Click a part of the page to select it. Double-click a text to change it where it is. A change is checked first, then saved, and every visitor sees it." : "Click a part of the page to select it. Double-click a text to change it where it is. Every change is written to your files in src/ (the compiler checks it first), so it shows in git like a change made by hand."]),
         h("div", { class: "muted", style: "margin-top:8px;font-size:12px" }, ["Keys: Delete removes the selected part, Cmd/Ctrl+Z undoes, Esc lets go of it."]));
       if (status) kids.push(status);
+      if (ed.report) kids.push(h("div", { class: "tip bad" }, [ed.report.replace(/^(\s*= allowed: .{0,160}).*$/gm, "$1 …")]));
     } else if (!a) {
       kids.push(status || h("div", { class: "muted" }, ["Reading…"]));
     } else {
@@ -961,7 +1033,7 @@ export function attach(o) {
       // the fields: the component's props from the registry; a text's value
       if (n.kind === "text") {
         kids.push(h("h4", {}, ["Text"]));
-        kids.push(h("div", { class: "f" }, field("value", { type: "string", required: true }, n.value, (x) => act({ op: "set", path: "value", value: x }))));
+        kids.push(h("div", { class: "f" }, field("value", { type: "string", required: true }, n.value, ((at) => (/** @type {any} */ x) => act({ op: "set", at, path: "value", value: x }))(ed.sel))));
       } else if (n.kind === "component" && reg[n.name]) {
         const specs = Object.entries(reg[n.name].props || {});
         kids.push(h("h4", {}, [`Props (${specs.length})`]));
@@ -1002,7 +1074,18 @@ export function attach(o) {
   const TOOLS = /** @type {[keyof typeof ICONS, string][]} */ (o.editOnly ? [["edit", "Edit the page"]] : [...(TOKEN ? [["edit", "Edit the page"]] : []), ["errors", "Errors"], ["server", "Server calls"], ["graph", "Reactivity graph"], ["tree", "Components"], ["events", "Events"]]);
   function draw() {
     if (ui.open === "edit" && !TOKEN) ui.open = null;
+    // while something is typed in the panel it is not drawn again: the text, the cursor and the focus stay
+    if (editing_page() && ((typing_in && fieldOn()) || held || choosing)) { waiting = true; return; }
+    const on = /** @type {any} */ (shadow.activeElement), f = editing_page() && on?.matches(".ed input, .ed textarea, .ed select") ? on : null, fields = () => [...win.querySelectorAll(".ed input, .ed textarea, .ed select")];
+    const nth = f ? fields().indexOf(/** @type {any} */ (f)) : -1, caret = f?.selectionStart ?? null, end = f?.selectionEnd ?? caret, was = ed.sel;
+    drawNow();
+    // a field that only had the focus has it again
+    if (nth >= 0 && was === ed.sel) { const g = /** @type {any} */ (fields()[nth]); if (g?.localName === f?.localName) { g.focus({ preventScroll: true }); try { if (caret !== null) g.setSelectionRange(caret, end); } catch { /* a number has no caret */ } } }
+  }
+  function drawNow() {
     if (!editing_page()) { sl.hidden = true; closeInline(); }
+    // while the page is edited, a click on a disabled control goes to what is behind it, never lost (see under)
+    if (editing_page() !== !!passThrough.parentNode) { if (editing_page()) document.head.append(passThrough); else passThrough.remove(); }
     const busy = calls.some((c) => !c.done);
     const badge = (/** @type {string} */ t) => t === "errors" && errorText ? h("span", { class: "b bad" }, ["1"]) : t === "server" && busy ? h("span", { class: "b busy" }, ["…"]) : null;
     if (ui.hidden) {
@@ -1022,6 +1105,8 @@ export function attach(o) {
     if (ui.open === "edit" && TOKEN) editWin(); else if (ui.open === "errors") errorsWin(); else if (ui.open === "server") serverWin(); else if (ui.open === "graph") graphWin(); else if (ui.open === "tree") componentsWin(); else eventsWin();
     const again = win.querySelector(".scroll, .list, .ed");
     if (again) again.scrollTop = keep;
+    // while parts move, are added or removed, a field could end up belonging to another part: no typing until it is done
+    if (ui.open === "edit" && ed.busy && ed.moving) for (const f of win.querySelectorAll(".f")) /** @type {HTMLElement} */ (f).inert = true;
     if (editing) /** @type {HTMLTextAreaElement | null} */ (shadow.getElementById("edit"))?.focus();
   }
 

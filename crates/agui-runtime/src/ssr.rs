@@ -243,8 +243,27 @@ fn render_node(nodes: &HashMap<u32, Node>, id: u32) -> String {
                 format!("<{tag}{a}>{}</{tag}>", kids())
             }
         }
-        _ => component(&n.name, &n.props, &kids),
+        _ => dress(component(&n.name, &n.props, &kids), &n.props),
     }
+}
+
+/// The document's class and style ($class, $style) on a component's outermost element, as the browser host does (dress in host.js).
+fn dress(html: String, props: &Props) -> String {
+    let class = p(props, "$class").and_then(|v| v.as_str()).unwrap_or("");
+    let style = p(props, "$style").and_then(|v| v.as_str()).filter(|s| agui_types::attrs::style_problem(s).is_none()).unwrap_or("");
+    let Some(end) = html.find('>').filter(|_| html.starts_with('<') && !(class.is_empty() && style.is_empty())) else { return html };
+    let (mut tag, rest) = (html[..end].to_string(), &html[end..]);
+    for (name, value, sep) in [("class", if class.is_empty() { String::new() } else { format!("agui-own {class}") }, " "), ("style", style.to_string(), "; ")] {
+        if value.is_empty() {
+            continue;
+        }
+        let open = format!(" {name}=\"");
+        match tag.find(&open).map(|i| i + open.len()).and_then(|i| tag[i..].find('"').map(|j| i + j)) {
+            Some(close) => tag.insert_str(close, &format!("{sep}{}", esc(&value))),
+            None => tag.push_str(&format!("{open}{}\"", esc(&value))),
+        }
+    }
+    tag + rest
 }
 
 fn toggle(props: &Props, kind: &str) -> String {
@@ -483,6 +502,15 @@ mod tests {
     }
     fn html(doc: &str) -> Ssr {
         render_html(&artifact(doc)).unwrap()
+    }
+
+    #[test]
+    fn class_and_style_of_the_document_are_on_the_component() {
+        let props = |v: serde_json::Value| -> Props { v.as_object().unwrap().iter().map(|(k, v)| (k.clone(), v.clone())).collect() };
+        let look = props(serde_json::json!({"$class": "p-4", "$style": "color: red"}));
+        assert_eq!(dress("<b class=\"x\">a</b>".into(), &look), "<b class=\"x agui-own p-4\" style=\"color: red\">a</b>");
+        assert_eq!(dress("<hr>".into(), &props(serde_json::json!({"$style": "background: url(x)"}))), "<hr>", "a style the compiler never saw is checked again");
+        assert_eq!(dress("<b>a</b>".into(), &props(serde_json::json!({}))), "<b>a</b>");
     }
 
     #[test]

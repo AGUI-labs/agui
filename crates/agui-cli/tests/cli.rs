@@ -253,7 +253,9 @@ fn pages_route_by_file_take_the_layout_and_check_their_links() {
     // links to the page's own anchors, other sites and files are not page links
     let fixed = page.replace("/pricing", "/about#team").replace("/abuot", "https://example.com/x");
     std::fs::write(d.join("src/pages/docs/start.json"), fixed).unwrap();
-    assert_eq!(agui_in(&d, &["check", "src/pages/docs/start.json"]).0, 0);
+    // another site must be in agui.json's allowHosts, in check as in build
+    assert_eq!(agui_in(&d, &["check", "src/pages/docs/start.json"]).0, 1);
+    assert_eq!(agui_in(&d, &["check", "src/pages/docs/start.json", "--allow-host", "example.com"]).0, 0);
     // a name that cannot be an address is refused with the reason
     std::fs::write(d.join("src/pages/About Us.json"), page).unwrap();
     let (code, _, err) = agui_in(&d, &["test"]);

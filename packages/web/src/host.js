@@ -153,12 +153,18 @@
    */
   function dress(el, mount, cls, css) {
     const names = cls ? ["agui-own", ...cls.split(/\s+/).filter(Boolean)] : [];
-    const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").split(";").map((d) => /^\s*([\w-]+)\s*:\s*([\s\S]*?)\s*(!important)?\s*$/.exec(d)).filter((m) => m !== null);
+    // the declarations (a ";" in quotes or brackets does not end one); the important ones last, so they win as in CSS
+    const all = (css.replace(/\/\*[\s\S]*?\*\//g, "").match(/(?:"[^"]*"|'[^']*'|\([^)]*\)|[^;"'(])+/g) || []).map((d) => /^\s*([\w-]+)\s*:\s*([\s\S]*?)\s*(!\s*important)?\s*$/i.exec(d)).filter((m) => m !== null);
+    const rules = [...all.filter((m) => !m[3]), ...all.filter((m) => m[3])];
+    /** the wrappers passed on the way: a new element in any of them is dressed too @type {Element[]} */
+    let through = [];
     const outer = () => {
       /** @type {Element | null} */ let e = el;
-      while (e && /** @type {HTMLElement} */ (e).style?.display === "contents") e = [...e.children].find((x) => x !== mount) || null;
+      through = [];
+      while (e && /** @type {HTMLElement} */ (e).style?.display === "contents") { through.push(e); e = [...e.children].find((x) => x !== mount) || null; }
       return /** @type {HTMLElement | null} */ (e);
     };
+    /** @type {Element[]} */ let watched = [];
     /** @type {HTMLElement | null} */ let on = null;
     /** the values as the browser writes them back @type {Map<string, string>} */
     const want = new Map();
@@ -166,16 +172,19 @@
       const e = outer();
       if (e) {
         for (const c of names) if (!e.classList.contains(c)) e.classList.add(c);
-        for (const [, k, v, imp] of rules) if (e !== on || e.style.getPropertyValue(k) !== want.get(k)) { e.style.setProperty(k, v, imp ? "important" : ""); want.set(k, e.style.getPropertyValue(k)); }
+        // all of them or none, and read back after the last: `padding-left` changes how the `padding` before it reads
+        if (e !== on || rules.some(([, k]) => e.style.getPropertyValue(k) !== want.get(k))) {
+          for (const [, k, v, imp] of rules) e.style.setProperty(k, v, imp ? "important" : "");
+          for (const [, k] of rules) want.set(k, e.style.getPropertyValue(k));
+        }
       }
-      if (e === on) return;
-      on = e; seen.disconnect();
-      if (el !== e) seen.observe(el, { childList: true });
+      if (e === on && through.length === watched.length && through.every((x, i) => x === watched[i])) return;
+      on = e; watched = through; seen.disconnect();
+      for (const x of through) seen.observe(x, { childList: true });
       if (e) seen.observe(e, { attributes: true, attributeFilter: ["class", "style"] });
     };
     const seen = new MutationObserver(put);
     put();
-    if (!on) seen.observe(el, { childList: true });
     return () => seen.disconnect();
   }
 

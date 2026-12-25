@@ -980,6 +980,9 @@ impl<'a> Ctx<'a> {
                         if let Some(s) = closest(pname, comp.props.keys().map(|k| k.as_str())) {
                             hint["didYouMean"] = json!(s);
                         }
+                        if pname == "class" || pname == "style" {
+                            hint["use"] = json!(if name == "Box" { "the Box's own props: background, color, padding, radius, border, shadow, textSize..." } else { "class or style on a part inside this component's template" });
+                        }
                         // Stack used to be the vertical container: where the registry has Column, Stack means layers now
                         if name == "Stack" && self.reg.components.contains_key("Column") && !comp.props.contains_key("gap") {
                             hint["use"] = json!("Column for children one under another (Stack puts them on top of each other, in layers)");

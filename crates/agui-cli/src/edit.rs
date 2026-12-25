@@ -20,6 +20,7 @@
 //!   {"op": "node",      ..., "at"}                            read only: the node's JSON, its file, what it is part of, and
 //!                                                             the list it repeats in ("repeat": {"at", "of", "as"}), if any
 //!   {"op": "item", "route", "list": "products", "index": 3, "id": 7, "field": "name", "value": "Shoes"}
+//!                       ("was": the item as the page shows it, to find one that has no id; "twin": [1, 2] is the second of two just like it)
 //!                       one item of a list of state changes (the one product, not every card): in the file when the list is
 //!                       written there ("initial"), in data/ when an AGUI data API fills it; a list from another server is
 //!                       refused with where it comes from ("from": "server", "url")
@@ -146,6 +147,31 @@ fn state_files(project: &Path, page: &Path) -> Vec<PathBuf> {
     v
 }
 
+/// Which item of a list in a file the person changed. One with an id is found by it. One without: the place on the page is not
+/// its place in the file once the page added or removed items, so it must be the item the person saw (`was`), or the only one
+/// with the same texts (a box may be ticked, a number raised, while the page runs).
+fn find_item(init: &[Value], id: Option<&Value>, index: Option<usize>, was: Option<&Value>, twin: Option<&Value>) -> Option<usize> {
+    if id.is_some() {
+        return init.iter().position(|it| it.get("id") == id);
+    }
+    let Some(was) = was.filter(|w| w.is_object()) else { return index.filter(|i| *i < init.len()) };
+    let all = |same: &dyn Fn(&Value) -> bool| -> Vec<usize> { (0..init.len()).filter(|&i| same(&init[i])).collect() };
+    let only = |v: Vec<usize>| if v.len() == 1 { Some(v[0]) } else { None };
+    let same = all(&|it| it == was);
+    if !same.is_empty() {
+        // several are the same: `twin` says which of them, [0-based, how many]; no guess when the page has more or fewer
+        let at = |i: usize| twin.and_then(|t| t.get(i)).and_then(Value::as_u64).map(|n| n as usize);
+        return match (at(0), at(1)) {
+            (Some(nth), Some(n)) if n == same.len() => same.get(nth).copied(),
+            (Some(_), Some(_)) => None,
+            _ => only(same),
+        };
+    }
+    let texts = |it: &Value| -> Vec<(String, String)> { it.as_object().map(|m| m.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str().filter(|s| !s.is_empty())?.to_string()))).collect()).unwrap_or_default() };
+    let mine = texts(was);
+    if mine.is_empty() { None } else { only(all(&|it| texts(it) == mine)) }
+}
+
 /// Changes one field of one item of a list of state: see `item` at the top of this file.
 fn change_item(project: &Path, req: &Value) -> Result<Value, Value> {
     let fail = |e: String| json!({"ok": false, "error": e});
@@ -175,7 +201,8 @@ fn change_item(project: &Path, req: &Value) -> Result<Value, Value> {
         if check {
             return Ok(json!({"ok": true, "where": "file", "file": rel(project, f)}));
         }
-        let i = id.and_then(|id| init.iter().position(|it| it.get("id") == Some(id))).or(index).filter(|i| *i < init.len()).ok_or_else(|| fail(format!("no such item in state.{list}")))?;
+        let i = find_item(init, id, index, req.get("was"), req.get("twin"))
+            .ok_or_else(|| fail(format!("this item of state.{list} is not in {} as the page shows it (it was added or changed while the page ran): reload the page, then change it", rel(project, f))))?;
         let old = std::fs::read_to_string(f).map_err(|e| fail(e.to_string()))?;
         let mut doc = Doc::new(&old).map_err(|e| fail(e))?;
         doc.set(&pointer(&["state".into(), list.into(), "initial".into(), i.to_string(), field.into()]), &value).map_err(fail)?;
@@ -197,6 +224,9 @@ fn change_item(project: &Path, req: &Value) -> Result<Value, Value> {
             if check {
                 return Ok(json!({"ok": true, "where": "data", "file": rel(project, &file)}));
             }
+            if field == "id" {
+                return Err(fail("the id of an item of the data API cannot change: its address is made from it".into()));
+            }
             let id = id.unwrap_or_default();
             let old = std::fs::read_to_string(&file).unwrap_or_default();
             let body = json!({ field: value }).to_string();
@@ -205,7 +235,9 @@ fn change_item(project: &Path, req: &Value) -> Result<Value, Value> {
                 return Err(fail(format!("the data API answered {code}: {}", String::from_utf8_lossy(&bytes))));
             }
             if let Ok(new) = std::fs::read_to_string(&file) {
-                UNDO.lock().unwrap().push((file.clone(), old, new));
+                if old != new {
+                    UNDO.lock().unwrap().push((file.clone(), old, new));
+                }
             }
             return Ok(json!({"ok": true, "file": rel(project, &file)}));
         }
@@ -339,6 +371,9 @@ pub fn errors_now() -> Result<(Vec<String>, String), String> {
 /// Writes `text` to `file` if the project then compiles with no error it did not have before; else puts the old text back.
 pub fn write_checked(project: &Path, file: &Path, old: &str, text: &str) -> Result<(), Value> {
     let fail = |e: String| json!({"ok": false, "error": e});
+    if old == text {
+        return Ok(()); // nothing changed: nothing to undo
+    }
     let (before, _) = errors_now().map_err(fail)?;
     std::fs::write(file, text).map_err(|e| fail(format!("cannot write {}: {e}", rel(project, file))))?;
     let (after, report) = match errors_now() {
@@ -396,8 +431,10 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
         } else if doc.get("/theme").is_some() {
             doc.remove("/theme").map_err(fail)?;
         }
-        std::fs::write(&file, &doc.text).map_err(|e| fail(format!("cannot write agui.json: {e}")))?;
-        UNDO.lock().unwrap().push((file, old, doc.text));
+        if doc.text != old {
+            std::fs::write(&file, &doc.text).map_err(|e| fail(format!("cannot write agui.json: {e}")))?;
+            UNDO.lock().unwrap().push((file, old, doc.text));
+        }
         return Ok(json!({"ok": true, "file": "agui.json", "theme": theme, "page": page}));
     }
     if op == "item" {
@@ -578,5 +615,91 @@ mod tests {
         let t = resolve(&d, "/", "/root/~Layout").unwrap();
         assert!(change(&mut doc, &t, &json!({"op": "delete"})).is_err());
         assert!(change(&mut doc, &q, &json!({"op": "insert", "node": {"name": "x"}})).is_err(), "a node needs a kind");
+    }
+
+    #[test]
+    fn the_theme_is_written_undone_and_refused() {
+        let d = project();
+        let conf = d.join("agui.json");
+        let read = || std::fs::read_to_string(&conf).unwrap();
+        let go = |v: Value| run(&d, &v);
+        assert!(go(json!({"op": "theme", "theme": "ocean"})).is_err(), "no agui.json");
+        let first = "{\n  \"name\": \"x\",\n  \"server\": { \"port\": 3 }\n}\n";
+        std::fs::write(&conf, first).unwrap();
+        let bad = go(json!({"op": "theme", "theme": "sea"})).unwrap_err();
+        assert!(bad["error"].as_str().unwrap().contains("ocean") && read() == first);
+        let a = go(json!({"op": "theme", "theme": "ocean"})).unwrap();
+        assert_eq!((&a["theme"], &a["page"]["preset"], &a["page"]["mode"]), (&json!("ocean"), &json!("ocean"), &json!("dark")));
+        assert!(read().contains("\"server\": { \"port\": 3 }"), "the rest is as it was: {}", read());
+        let second = read();
+        go(json!({"op": "theme", "theme": {"preset": "rose", "brand": "sky", "mode": "light"}})).unwrap();
+        let u = go(json!({"op": "undo"})).unwrap();
+        assert_eq!((read(), &u["theme"], &u["page"]["preset"], &u["page"]["mode"]), (second, &json!("ocean"), &json!("ocean"), &json!("dark")));
+        let r = go(json!({"op": "theme"})).unwrap();
+        assert!(r["theme"].is_null() && r["page"]["preset"] == "ink");
+        assert_eq!(serde_json::from_str::<Value>(&read()).unwrap(), serde_json::from_str::<Value>(first).unwrap());
+        assert_eq!(go(json!({"op": "undo"})).unwrap()["theme"], "ocean");
+        assert!(go(json!({"op": "undo"})).unwrap()["theme"].is_null() && read() == first, "{}", read());
+        // changed by hand since: undo stops
+        go(json!({"op": "theme", "theme": "sage"})).unwrap();
+        std::fs::write(&conf, "{}").unwrap();
+        assert!(go(json!({"op": "undo"})).is_err() && read() == "{}");
+        go(json!({"op": "theme", "theme": "sage"})).unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&read()).unwrap(), json!({"theme": "sage"}), "into an empty object");
+        std::fs::write(&conf, "{ nope").unwrap();
+        assert!(go(json!({"op": "theme", "theme": "sage"})).is_err() && read() == "{ nope");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_theme_that_is_already_there_leaves_nothing_to_undo() {
+        let d = project();
+        let d2 = d.with_extension("same"); let _ = std::fs::rename(&d, &d2);
+        std::fs::write(d2.join("agui.json"), "{}").unwrap();
+        let n = |d: &Path| UNDO.lock().unwrap().iter().filter(|(f, _, _)| f.starts_with(d)).count();
+        run(&d2, &json!({"op": "theme", "theme": null})).unwrap();
+        assert_eq!(n(&d2), 0);
+    }
+
+    #[test]
+    fn an_item_without_an_id_is_the_one_the_person_saw() {
+        let row = |n: &str, d: bool| json!({"name": n, "done": d});
+        let init = [row("A", false), row("B", false), row("C", false), row("C", false)];
+        let go = |index: usize, was: Value| find_item(&init, None, Some(index), Some(&was), None);
+        assert_eq!(go(0, row("B", false)), Some(1), "A was removed on the page: B is first there, second in the file");
+        assert_eq!(go(0, row("B", true)), Some(1), "ticked on the page only: found by its name");
+        let twin = |t: Value| find_item(&init, None, Some(2), Some(&row("C", false)), Some(&t));
+        assert_eq!((twin(json!([1, 2])), twin(json!([0, 2])), twin(json!([0, 1]))), (Some(3), Some(2), None), "two are the same: which of them, else no guess");
+        assert_eq!(find_item(&init, None, Some(1), Some(&row("B", false)), Some(&json!([1, 2]))), None, "a copy of B added on the page is not the B of the file");
+        assert_eq!(go(1, row("C", false)), None, "no guess when the place says nothing");
+        assert_eq!(go(0, row("New", false)), None, "added on the page: not in the file");
+        let ticked = [row("Read", true), row("Add", false)];
+        assert_eq!(find_item(&ticked, None, Some(0), Some(&row("Read", false)), None), Some(0), "unticked on the page: not the other row that is not done");
+        assert_eq!(find_item(&[json!({"n": 1}), json!({"n": 2})], None, Some(0), Some(&json!({"n": 3})), None), None, "no text to know it by");
+        let ids = [json!({"id": 1, "name": "A"}), json!({"id": 2, "name": "B"})];
+        assert_eq!(find_item(&ids, Some(&json!(2)), Some(0), None, None), Some(1));
+        assert_eq!(find_item(&ids, Some(&json!(9)), Some(0), None, None), None, "an id that is not in the file: never the one at its place");
+        assert_eq!(find_item(&ids, None, Some(7), None, None), None);
+    }
+
+    #[test]
+    fn own_components_of_a_project() {
+        let d = project().join("oc");
+        std::fs::create_dir_all(d.join("src/pages")).unwrap();
+        std::fs::create_dir_all(d.join("src/components/deep")).unwrap();
+        std::fs::write(d.join("src/pages/index.json"), r#"{"root": {"kind": "text", "value": "x"}, "components": {"PageOnly": {"template": {"kind": "slot"}}}}"#).unwrap();
+        std::fs::write(d.join("src/pages/layout.json"), r#"{"components": {"Layout": {"template": {"kind": "slot"}}, "Nav": {"template": {"kind": "element", "tag": "nav", "children": [{"kind": "slot"}]}}, "NoTemplate": {}}}"#).unwrap();
+        std::fs::write(d.join("src/components/a.json"), r#"{"components": {"Hero": {"semantics": "Top.", "props": {"a": {"type": "string"}, "b": {"type": "string", "default": ""}, "c": {"type": "string", "required": false}}, "events": {"go": {}}, "template": {"kind": "element", "tag": "div"}}, "Nav": {"template": {"kind": "text", "value": "second"}}}}"#).unwrap();
+        std::fs::write(d.join("src/components/bad.json"), "{ nope").unwrap();
+        std::fs::write(d.join("src/components/list.json"), "[]").unwrap();
+        let all = crate::pages::own_components(&d);
+        let names: Vec<&str> = all.iter().map(|(k, _)| k.as_str()).collect();
+        assert_eq!(names, ["Nav", "Hero"], "the layout's first, no Layout, none twice");
+        assert_eq!(all[0].1["children"]["allow"], "any");
+        assert_eq!(all[0].1["file"], "src/pages/layout.json");
+        let h = &all[1].1;
+        assert_eq!((&h["children"]["allow"], &h["semantics"], &h["events"]), (&json!("none"), &json!("Top."), &json!({"go": {}})));
+        assert_eq!((&h["props"]["a"]["required"], h["props"]["b"].get("required"), &h["props"]["c"]["required"]), (&json!(true), None, &json!(false)));
+        assert!(crate::pages::own_components(Path::new("/nonexistent-agui")).is_empty());
     }
 }

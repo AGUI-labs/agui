@@ -170,7 +170,7 @@ function userCss() {{
 }}
 // the page for an address: "/about/" and "/about/index.html" are "/about"
 const routeOf = (p) => {{ p = p.replace(/\/index\.html$/, "/"); return p.length > 1 ? p.replace(/\/+$/, "") : p; }};
-let routes = {{}}, SHARED = [], kept = {{}};
+let routes = {{}}, SHARED = [], kept = {{}}, base = {{}};
 // resource answers by URL for the whole visit: a page opened again shows its data at once (and fetches again behind it)
 const queryCache = createQueryCache();
 async function artifactUrl() {{
@@ -205,7 +205,13 @@ async function show() {{
   const artifact = await r.json();
   // global state (src/state): keep its values while moving between pages, and across a save in agui dev
   if (app) for (const n of SHARED) {{ const v = app.state(n); if (v !== undefined) kept[n] = v; }}
-  for (const n in kept) if (artifact.state?.[n]) artifact.state[n].initial = kept[n];
+  // but a state whose own file changed since (the editor, a save) starts from the file again
+  for (const n of SHARED) if (artifact.state?.[n]) {{
+    const now = JSON.stringify(artifact.state[n].initial);
+    if (base[n] !== undefined && base[n] !== now) delete kept[n];
+    base[n] = now;
+    if (n in kept) artifact.state[n].initial = kept[n];
+  }}
   const reg = Object.keys(artifact.pins?.registry ?? {{}})[0];
   // solidui: the real solidUI components and their CSS; minimal-ui: the plain-DOM Native kit
   const kit = reg === "solidui" ? (await css("{ab}kit/agui-kit.css"), (await import("{ab}kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("{ab}native.css"), minimalUi) : null;
@@ -265,6 +271,9 @@ fn editor_info() -> serde_json::Value {
                     if let Some(c) = all.get_mut(k).and_then(|c| c.as_object_mut()) {
                         c.insert("group".into(), g.clone().into());
                     }
+                }
+                if let Some(b) = all.get_mut("Box").and_then(|c| c.as_object_mut()) {
+                    b.entry("group").or_insert("Layout".into());
                 }
                 // the project's own components (src/components/ and the layout's)
                 for (k, c) in crate::pages::own_components(std::path::Path::new(".")) {

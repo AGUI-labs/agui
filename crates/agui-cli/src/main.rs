@@ -77,7 +77,12 @@ fn main() -> ExitCode {
     match run(&args) {
         Ok(code) => code,
         Err(msg) => {
-            eprintln!("agui: {msg}\n\n{USAGE}");
+            // what is wrong in the project's own file is the whole message: the commands' help would bury it
+            if msg.starts_with("agui.json") {
+                eprintln!("agui: {msg}");
+            } else {
+                eprintln!("agui: {msg}\n\n{USAGE}");
+            }
             ExitCode::from(2)
         }
     }
@@ -177,7 +182,8 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     };
     let mut loaded = source::load(&reg_src, args.iter().any(|a| a == "--offline"))?;
     if let Some(dir) = &site {
-        pages::add_style_classes(dir, &mut loaded.manifest);
+        pages::add_style_classes(dir, &mut loaded.manifest, &src);
+        theme::check(dir)?;
     }
     if source::is_url(&reg_src) && !loaded.pinned {
         eprintln!("note: registry link is not pinned; add #sha256={} to pin it", loaded.manifest.hash);
@@ -186,8 +192,13 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
         eprintln!("note: using cached copy of {}", loaded.origin);
     }
     let reg_info = serde_json::json!({ "id": loaded.manifest.id, "version": loaded.manifest.version, "hash": loaded.manifest.hash });
+    // the project's own list too, as agui build has it
+    let mut hosts = allowed_hosts(args);
+    if let Some(dir) = &site {
+        hosts.extend(pages::config(dir).get("allowHosts").and_then(|h| h.as_array()).into_iter().flatten().filter_map(|h| h.as_str().map(String::from)));
+    }
     let options = CompileOptions {
-        allowed_hosts: allowed_hosts(args),
+        allowed_hosts: hosts,
         deny_external: args.iter().any(|a| a == "--deny-external") || std::env::var("AGUI_DENY_EXTERNAL").is_ok_and(|v| v == "1"),
     };
     let mut result = compile_with(&src, &InMemory(loaded.manifest), &options);

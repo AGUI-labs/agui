@@ -105,7 +105,7 @@ fn components(a: &Value) -> Result<String, String> {
     }
     let mut out = json!({ "components": comps });
     if let Some(classes) = m.pointer("/styles/classes") {
-        out["styles"] = json!({ "classes": classes, "note": "the only values allowed in a component's class prop" });
+        out["styles"] = json!({ "classes": classes, "note": "class names this registry has CSS for. In an agui project any Tailwind class works too (agui writes its CSS), and the classes of src/styles.css" });
     }
     Ok(format!("{}\n\n{}", head(&m, &src), out))
 }

@@ -62,6 +62,14 @@ pub fn parse(v: &Value) -> Result<Theme, String> {
     Ok(t)
 }
 
+/// An error when agui.json has a "theme" that does not exist: `agui check`, `test` and `build` stop on it.
+pub fn check(project: &Path) -> Result<(), String> {
+    match crate::pages::config(project).get("theme") {
+        Some(v) => parse(v).map(|_| ()).map_err(|e| format!("agui.json: {e}")),
+        None => Ok(()),
+    }
+}
+
 /// The project's theme. One that cannot be read is said in the terminal, and the page keeps the usual look.
 pub fn of(project: &Path) -> Theme {
     let v = crate::pages::config(project).get("theme").cloned().unwrap_or(Value::Null);
@@ -236,5 +244,79 @@ mod tests {
             }
         }
         assert_eq!(choices()["presets"][3]["dark"][0], "#35b2b8", "ocean's own colour");
+    }
+
+    #[test]
+    fn wrong_values_say_what_is_wrong() {
+        for v in [json!(1), json!(true), json!([]), json!("Ocean"), json!(""), json!({"mode": "auto"}), json!({"brand": null}), json!({"brand": "#fff"}), json!({"brand": "#12345g"}), json!({"brand": "#1234567"}), json!({"brand": "#é1234"}), json!({"brand": "slate"}), json!({"gray": "red"}), json!({"corners": 3}), json!({"preset": {"a": 1}})] {
+            assert!(parse(&v).unwrap_err().starts_with("\"theme\""), "{v}");
+        }
+        assert_eq!(parse(&json!({})).unwrap(), parse(&Value::Null).unwrap());
+        assert!(parse(&json!({"brand": "#ABCDEF"})).unwrap().css().contains("#abcdef"));
+    }
+
+    #[test]
+    fn luminance_and_label() {
+        assert!((luminance("#ffffff") - 1.0).abs() < 1e-6 && luminance("#000000") == 0.0);
+        assert!((luminance("oklch(100% 0 0)") - 1.0).abs() < 1e-3 && luminance("oklch(0% 0 0)").abs() < 1e-6);
+        assert!((luminance("#808080") - 0.2159).abs() < 1e-3);
+        assert!((luminance("#ff0000") - 0.2126).abs() < 1e-4);
+        assert_eq!((on("#ffffff"), on("#000000"), on("#facc15"), on("#1d4ed8")), ("#0c0c0c", "#ffffff", "#0c0c0c", "#ffffff"));
+        for r in (0..=255u32).step_by(15) { for g in (0..=255u32).step_by(15) { for b in (0..=255u32).step_by(15) {
+            let c = format!("#{r:02x}{g:02x}{b:02x}");
+            let (l, t) = (luminance(&c), luminance(on(&c)));
+            assert!((l.max(t) + 0.05) / (l.min(t) + 0.05) >= 3.5, "{c}");
+            // hover: 80% of it, the same label
+            let h = format!("#{:02x}{:02x}{:02x}", r * 8 / 10, g * 8 / 10, b * 8 / 10);
+            let l = luminance(&h);
+            assert!((l.max(t) + 0.05) / (l.min(t) + 0.05) >= 3.0, "hover of {c}");
+        } } }
+    }
+
+    #[test]
+    fn the_label_reads_on_every_brand_s_hover_too() {
+        for b in BRANDS {
+            let (l, t) = (luminance(color(b, "700")), luminance(on(color(b, "600"))));
+            let ratio = (l.max(t) + 0.05) / (l.min(t) + 0.05);
+            assert!(ratio >= 3.0, "{b}: {ratio}");
+        }
+    }
+
+    #[test]
+    fn css_has_only_what_was_asked() {
+        let css = |v: Value| parse(&v).unwrap().css();
+        assert_eq!(css(json!({"mode": "light"})), "");
+        assert!(css(json!("ocean")).contains("background") && !css(json!("ocean")).contains("--color-primary"));
+        let c = css(json!({"corners": "square"}));
+        assert!(c.contains("--radius-md:0") && !c.contains("data-theme"), "{c}");
+        let c = css(json!({"brand": "#123456"}));
+        assert!(c.contains("--color-on-primary:#ffffff") && c.contains("[data-agui-tone=onDark]") && !c.contains("--color-bg"), "{c}");
+        let all = css(json!({"preset": "rose", "mode": "light", "brand": "lime", "gray": "zinc", "corners": "round"}));
+        assert_eq!(all.matches('{').count(), all.matches('}').count());
+        assert!(!all.contains("</") && !all.contains(";;") && !all.contains(":;"), "{all}");
+        assert_eq!(parse(&json!({"preset": "sage", "mode": "light"})).unwrap().json()["mode"], "light");
+    }
+
+    #[test]
+    fn choices_are_all_accepted_by_parse() {
+        for (list, k) in [("presets", "preset"), ("brands", "brand"), ("grays", "gray")] {
+            let a = choices()[list].as_array().unwrap();
+            assert!(!a.is_empty());
+            for c in a { assert!(parse(&json!({k: c["name"]})).is_ok(), "{c}"); }
+        }
+        for c in choices()["corners"].as_array().unwrap() { assert!(parse(&json!({"corners": c})).is_ok()); }
+    }
+
+    #[test]
+    fn of_a_project_with_a_bad_or_missing_theme_is_the_usual_one() {
+        let d = std::env::temp_dir().join(format!("agui-theme-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let usual = parse(&Value::Null).unwrap();
+        for t in ["", "{", "[]", "{}", r#"{"theme": "sea"}"#, r#"{"theme": 3}"#] {
+            std::fs::write(d.join("agui.json"), t).unwrap();
+            assert_eq!(of(&d), usual, "{t}");
+        }
+        std::fs::remove_dir_all(&d).unwrap();
+        assert_eq!(of(&d), usual);
     }
 }
