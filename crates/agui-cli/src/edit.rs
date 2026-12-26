@@ -13,6 +13,13 @@
 //!   {"op": "insert",    ..., "at", "where": "before" | "after" | "inside", "node": {...}}
 //!   {"op": "delete",    ..., "at"}
 //!   {"op": "move",      ..., "at", "dir": "up" | "down"}
+//!   {"op": "places",    ..., "at", "design": false}           read only: where the part may be dragged to: {"at": <the part that is
+//!                                                             dragged: the component on the page, for a part of its template>, "name", "version": <of its file>,
+//!                                                             "to": [{"at", "name", "component", "kids", "list": before and after it, "side": left and right
+//!                                                             of it, "into": inside it}]}
+//!   {"op": "place",     ..., "at", "to": <pointer>, "where": "before" | "after" | "inside" | "left" | "right", "small": true}
+//!                                                             left and right put both in a row (see ROW); "version" of
+//!                                                             "places": refused when the file changed since
 //!   {"op": "duplicate", ..., "at"}
 //!   {"op": "undo"}                                            a change may carry "sel" (any JSON: what was selected before it);
 //!                                                             the answer of its undo gives it back
@@ -63,6 +70,13 @@ pub enum Step {
     Removed(String, usize),
     /// a part of this list went from the first position to the second
     Moved(String, usize, usize),
+    /// the part went from here to there (its pointer after the change), maybe into another list
+    Placed(String, String),
+    /// the part here was put in a row of its own (it is the first part of the row now), and the way back
+    Wrapped(String),
+    Unwrapped(String),
+    /// one after the other
+    Many(Vec<Step>),
     /// the part here was written again: the parts inside it can be anywhere
     Rewritten(String),
 }
@@ -83,6 +97,10 @@ impl Step {
             Step::Added(l, i) => Step::Removed(l, i),
             Step::Removed(l, i) => Step::Added(l, i),
             Step::Moved(l, i, j) => Step::Moved(l, j, i),
+            Step::Placed(a, b) => Step::Placed(b, a),
+            Step::Wrapped(p) => Step::Unwrapped(p),
+            Step::Unwrapped(p) => Step::Wrapped(p),
+            Step::Many(v) => Step::Many(v.iter().rev().map(Step::back).collect()),
             same => same,
         }
     }
@@ -92,6 +110,27 @@ impl Step {
         let (list, to): (&str, Box<dyn Fn(usize) -> Option<usize>>) = match self {
             Step::Stay => return Went::To(ptr.into()),
             Step::Rewritten(at) => return if ptr.starts_with(&format!("{at}/")) { Went::Unsure } else { Went::To(ptr.into()) },
+            Step::Placed(from, to) => {
+                if let Some(rest) = inside(ptr, from) {
+                    return Went::To(format!("{to}{rest}"));
+                }
+                let (Some((fl, fi)), Some((tl, ti))) = (in_list(from), in_list(to)) else { return Went::Unsure };
+                return Step::Many(vec![Step::Removed(fl, fi), Step::Added(tl, ti)]).apply(ptr);
+            }
+            Step::Wrapped(p) => return Went::To(inside(ptr, p).map_or(ptr.into(), |rest| format!("{p}/children/0{rest}"))),
+            Step::Unwrapped(p) => {
+                return match (inside(ptr, &format!("{p}/children/0")), inside(ptr, p)) {
+                    (Some(rest), _) => Went::To(format!("{p}{rest}")),
+                    (_, Some(_)) => Went::Gone, // the row itself
+                    _ => Went::To(ptr.into()),
+                }
+            }
+            Step::Many(v) => {
+                return v.iter().fold(Went::To(ptr.into()), |at, s| match at {
+                    Went::To(p) => s.apply(&p),
+                    other => other,
+                })
+            }
             Step::Added(l, i) => (l, Box::new(move |n| Some(if n >= *i { n + 1 } else { n }))),
             Step::Removed(l, i) => (l, Box::new(move |n| if n == *i { None } else { Some(if n > *i { n - 1 } else { n }) })),
             Step::Moved(l, i, j) => (
@@ -434,6 +473,161 @@ fn in_list(ptr: &str) -> Option<(String, usize)> {
     (parent.last().map(String::as_str) == Some("children")).then(|| (pointer(parent), i))
 }
 
+/// What follows `at` in `ptr`, when `ptr` is the part at `at` or something in it.
+fn inside<'a>(ptr: &'a str, at: &str) -> Option<&'a str> {
+    ptr.strip_prefix(at).filter(|r| r.is_empty() || r.starts_with('/'))
+}
+
+/// The row that a part dropped on the left or right of another makes. The first is for small parts (buttons), which keep their size;
+/// the second for wide ones: as many columns as fit, all the same width. Under each other where there is no room (a phone).
+const ROW: [&str; 2] = [
+    "display: flex; flex-wrap: wrap; gap: 1rem; align-items: center",
+    "display: grid; width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; align-items: start",
+];
+
+/// Is it a row that `ROW` made, with nothing else said about it?
+fn is_row(n: &Value) -> bool {
+    n.get("tag").and_then(Value::as_str) == Some("div")
+        && n.as_object().is_some_and(|m| m.keys().all(|k| ["kind", "tag", "props", "children"].contains(&k.as_str())))
+        && n.get("props").and_then(Value::as_object).is_some_and(|p| p.len() == 1 && p.get("style").and_then(Value::as_str).is_some_and(|s| ROW.contains(&s)))
+}
+
+/// The one part left in such a row: then the row is not needed.
+fn alone_in_row(n: &Value) -> Option<Value> {
+    match n.get("children")?.as_array()?.as_slice() {
+        [one] if is_row(n) => Some(one.clone()),
+        _ => None,
+    }
+}
+
+/// Puts the part at `from` next to the part at `to`, or inside it. Returns its pointer after it, and what moved.
+fn place_part(doc: &mut Doc, from: &str, to: &str, place: &str, small: bool) -> Result<(String, Step), String> {
+    if inside(to, from).is_some() {
+        return Err("a part cannot be moved next to itself or into itself".into());
+    }
+    let node = doc.get(from).ok_or("the node is not in the file")?;
+    let target = doc.get(to).ok_or("the part to move it to is not in the file")?;
+    let no_list = "this node is not in a list of children";
+    let (mut from, mut to, mut place) = (from.to_string(), to.to_string(), place);
+    in_list(&from).ok_or(no_list)?;
+    let mut steps = vec![];
+    // beside a row itself: the first or the last one of it
+    if let ("left" | "right", true, Some(n)) = (place, is_row(&target), target.get("children").and_then(Value::as_array).map(Vec::len).filter(|n| *n > 0)) {
+        to = format!("{to}/children/{}", if place == "left" { 0 } else { n - 1 });
+        if to == from {
+            return Ok((from, Step::Stay));
+        }
+    }
+    // beside a part that is in such a row: the next one of that row
+    if let ("left" | "right", Some((l, _))) = (place, in_list(&to)) {
+        if doc.get(l.trim_end_matches("/children")).is_some_and(|n| is_row(&n)) {
+            place = if place == "left" { "before" } else { "after" };
+        }
+    }
+    if let "left" | "right" = place {
+        in_list(&to).ok_or(no_list)?;
+        doc.set(&to, &json!({"kind": "element", "tag": "div", "props": {"style": ROW[usize::from(!small)]}, "children": [target]}))?;
+        let step = Step::Wrapped(to.clone());
+        if let Went::To(p) = step.apply(&from) {
+            from = p;
+        }
+        steps.push(step);
+        to.push_str("/children/0");
+        place = if place == "left" { "before" } else { "after" };
+    }
+    let (into, mut j) = match place {
+        "before" | "after" => in_list(&to).map(|(l, j)| (l, j + usize::from(place == "after"))).ok_or(no_list)?,
+        "inside" => {
+            let l = format!("{to}/children");
+            let n = doc.get(&l).and_then(|c| c.as_array().map(Vec::len)).unwrap_or(0);
+            (l, n)
+        }
+        w => return Err(format!("\"where\" is before, after, inside, left or right, not {w}")),
+    };
+    let (list, i) = in_list(&from).ok_or(no_list)?;
+    if into == list && (j == i || j == i + 1) {
+        return Ok((from, Step::Stay)); // it is there already
+    }
+    doc.remove(&from)?;
+    let into = if into == list {
+        j -= usize::from(j > i);
+        into
+    } else {
+        match Step::Removed(list.clone(), i).apply(&into) {
+            Went::To(l) => l,
+            _ => return Err("a part cannot be moved into itself".into()),
+        }
+    };
+    doc.insert(&into, j, &node)?;
+    let mut now = format!("{into}/{j}");
+    let step = Step::Placed(from, now.clone());
+    // the row it came from, with one part left
+    if let Went::To(row) = step.apply(list.trim_end_matches("/children")) {
+        if let Some(one) = doc.get(&row).as_ref().and_then(alone_in_row) {
+            doc.set(&row, &one)?;
+            steps.push(step);
+            let step = Step::Unwrapped(row);
+            if let Went::To(p) = step.apply(&now) {
+                now = p;
+            }
+            steps.push(step);
+            return Ok((now, Step::Many(steps)));
+        }
+    }
+    steps.push(step);
+    Ok((now, Step::Many(steps)))
+}
+
+/// A mark of what a file holds now, to see that it is still the same later.
+fn version(file: &Path) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(std::fs::read(file).unwrap_or_default()))[..16].to_string()
+}
+
+/// The nearest list (`each`) of the file that the part at `ptr` is repeated by.
+fn each_around(v: &Value, ptr: &str) -> Option<String> {
+    let segs = segments(ptr);
+    (0..segs.len()).rev().map(|i| pointer(&segs[..i])).find(|p| v.pointer(p).and_then(|n| n.get("kind")).and_then(Value::as_str) == Some("each"))
+}
+
+/// Where the part at `from` may go, in the same file: next to or into each other part. Not into what a list repeats, and not into a
+/// button, a link or a text (only the parts that are in there already change places).
+fn places_for(v: &Value, base: &str, from: &str) -> Vec<(String, bool, bool, bool)> {
+    const CLOSED: &[&str] = &["button", "a", "p", "h1", "h2", "h3", "h4", "h5", "h6", "label", "summary", "select", "option", "table", "svg", "img", "input", "textarea", "br", "hr", "video", "audio", "iframe", "canvas"];
+    const CELLS: &[&str] = &["li", "tr", "td", "th", "thead", "tbody", "tfoot", "option", "dt", "dd"];
+    let mine = in_list(from).map(|(l, _)| l).unwrap_or_default();
+    let each = each_around(v, from);
+    let mut out = vec![];
+    fn walk(n: &Value, at: &str, open: bool, from: &str, mine: &str, each: Option<&str>, out: &mut Vec<(String, bool, bool, bool)>) {
+        if at == from {
+            return;
+        }
+        let text = |k: &str| n.get(k).and_then(Value::as_str).unwrap_or("");
+        let (kind, tag) = (text("kind"), text("tag"));
+        let kids = format!("{at}/children");
+        let part = kind == "element" || kind == "component";
+        let list = in_list(at);
+        let near = list.as_ref().is_some_and(|(l, _)| open || l == mine);
+        let into = part && open && !CLOSED.contains(&tag) || kids == mine && part;
+        if part && (near || into) {
+            out.push((at.to_string(), near, near && open && !CELLS.contains(&tag), into));
+        }
+        // inside another list: a part put there would be repeated
+        if kind == "each" && each != Some(at) && !inside(from, at).is_some_and(|r| !r.is_empty()) {
+            return;
+        }
+        let open = if kind == "each" { each == Some(at) } else { open && !CLOSED.contains(&tag) };
+        for (i, k) in n.get("children").and_then(Value::as_array).into_iter().flatten().enumerate() {
+            walk(k, &format!("{kids}/{i}"), open, from, mine, each, out);
+        }
+    }
+    if let Some(n) = v.pointer(base) {
+        // a part of a list's design stays in that list: outside it there is no item to show
+        walk(n, base, each.is_none(), from, &mine, each.as_deref(), &mut out);
+    }
+    out
+}
+
 /// A copy without its `key`s, so it does not repeat one (UI3001).
 fn without_keys(v: &Value) -> Value {
     match v {
@@ -550,7 +744,11 @@ pub fn errors_now() -> Result<(Vec<String>, String), String> {
 pub fn write_checked(project: &Path, file: &Path, old: &str, text: &str, step: Step) -> Result<(), Value> {
     let fail = |e: String| json!({"ok": false, "error": e});
     if old == text {
-        return Ok(()); // nothing changed: nothing to undo
+        // nothing changed: nothing to undo. Two parts just alike may have changed places: the one that is followed is the other now
+        if step != Step::Stay {
+            WATCHED.lock().unwrap().iter_mut().filter(|w| w.file == file).for_each(|w| w.steps.push((step.clone(), false)));
+        }
+        return Ok(());
     }
     let (before, _) = errors_now().map_err(fail)?;
     std::fs::write(file, text).map_err(|e| fail(format!("cannot write {}: {e}", rel(project, file))))?;
@@ -634,6 +832,46 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
     if op == "node" {
         let node = doc.get(&place.ptr).ok_or_else(|| fail("the node is not in the file".into()))?;
         return Ok(json!({"ok": true, "at": place.source_of(&place.ptr), "node": node, "file": rel(project, &place.file), "templateOf": place.template_of, "instance": place.instance, "inList": in_list(&place.ptr).is_some(), "repeat": repeat_of(project, route, at)}));
+    }
+    if op == "places" {
+        // a part of a component's template: the component is dragged, unless its design is being changed
+        let (mut place, design) = (place, req.get("design").and_then(Value::as_bool) == Some(true));
+        while let (false, Some(at)) = (design, place.instance.clone()) {
+            place = resolve(project, route, &at).map_err(fail)?;
+        }
+        let v = read_json(&place.file).ok_or_else(|| fail(format!("cannot read {}", rel(project, &place.file))))?;
+        if in_list(&place.ptr).is_none() {
+            return Err(fail(if place.template_of.is_some() { "this is the whole component: it is moved on the page, not in its design" } else { "this part is the page itself, or a part of the layout that every page shows: it cannot be moved here" }.into()));
+        }
+        if let (false, Some(each)) = (design, each_around(&v, &place.ptr)) {
+            // the part around the list, which can be moved
+            let around = in_list(&each).map(|(l, _)| l.trim_end_matches("/children").to_string()).filter(|p| in_list(p).is_some() && v.pointer(p).and_then(|n| n.get("kind")).is_some_and(|k| k == "element" || k == "component")).map(|p| place.source_of(&p));
+            return Err(json!({"ok": false, "error": "this is one item of a list: its place comes from the data", "around": around}));
+        }
+        let base = if place.template_of.is_some() { place.file_base.clone() } else { "/root".into() };
+        let to: Vec<Value> = places_for(&v, &base, &place.ptr).into_iter().map(|(p, list, side, into)| {
+            let n = v.pointer(&p).cloned().unwrap_or_default();
+            json!({"at": place.source_of(&p), "name": n.get("name").or(n.get("tag")).cloned(), "component": n.get("name").is_some(), "kids": n.get("children").and_then(Value::as_array).is_some_and(|k| !k.is_empty()), "list": list, "side": side, "into": into})
+        }).collect();
+        let n = v.pointer(&place.ptr).cloned().ok_or_else(|| fail("the node is not in the file".into()))?;
+        return Ok(json!({"ok": true, "at": place.source(), "version": version(&place.file), "name": n.get("name").or(n.get("tag")).cloned(), "to": to}));
+    }
+    if op == "place" {
+        let text = |k: &str| req.get(k).and_then(Value::as_str).unwrap_or("");
+        if let Some(k) = ["at", "to", "where"].iter().find(|k| text(k).is_empty()) {
+            return Err(fail(format!("\"{k}\" is missing")));
+        }
+        // the places were asked for when the drag began: another change since (the AI, a text editor) may have moved the parts
+        if req.get("version").is_some_and(|v| !v.is_null() && v != "" && *v != json!(version(&place.file))) {
+            return Err(fail("the page changed while you were dragging: drag it again".into()));
+        }
+        let to = resolve(project, route, text("to")).map_err(fail)?;
+        if (&to.file, &to.file_base) != (&place.file, &place.file_base) {
+            return Err(fail("a part can be moved inside its own page or component only".into()));
+        }
+        let (at, step) = place_part(&mut doc, &place.ptr, &to.ptr, text("where"), req.get("small").and_then(Value::as_bool) == Some(true)).map_err(fail)?;
+        write_checked(project, &place.file, &old, &doc.text, step)?;
+        return Ok(json!({"ok": true, "at": place.source_of(&at), "file": rel(project, &place.file)}));
     }
     let after = change(&mut doc, &place, req).map_err(fail)?;
     let step = step_of(req, &place.ptr, after.as_deref());
@@ -894,6 +1132,21 @@ mod tests {
                 } else if !now.is_empty() {
                     place.ptr = now[rnd(now.len())].0.clone();
                     next += 1;
+                    if rnd(3) == 0 {
+                        let to = now[rnd(now.len())].0.clone();
+                        let mut doc = Doc::new(&text).unwrap();
+                        let Ok((_, step)) = place_part(&mut doc, &place.ptr, &to, ["before", "after", "inside", "left", "right"][rnd(5)], rnd(2) == 0) else { continue };
+                        let mut same: Vec<i64> = parts(&doc.text).into_iter().map(|p| p.1).collect();
+                        let mut was: Vec<i64> = now.iter().map(|p| p.1).collect();
+                        (same.sort(), was.sort());
+                        assert_eq!(same, was, "no part is lost or doubled");
+                        if let Some((w, _)) = &mut w {
+                            w.wrote(&text, &doc.text);
+                            w.steps.push((step.clone(), true));
+                        }
+                        done.push((std::mem::replace(&mut text, doc.text), step));
+                        continue;
+                    }
                     let req = match rnd(6) {
                         0 => json!({"op": "insert", "where": "before", "node": leaf(next)}),
                         1 => json!({"op": "insert", "where": "inside", "node": leaf(next)}),
@@ -938,6 +1191,14 @@ mod tests {
         other.wrote("by hand", "c");
         assert_eq!(other.now("c"), Went::Unsure);
         assert_eq!(w(vec![Step::Rewritten("/root".into())]).now("a"), Went::Unsure);
+        // two parts just alike change places: the file is the same, the one followed is the other now; also when an older change is undone after it
+        let page = d2.join("src/pages/index.json");
+        let watch = Watch::new(&page, "/root/children/0", "same");
+        write_checked(&d2, &page, "same", "same", Step::Moved("/root/children".into(), 0, 1)).unwrap();
+        assert_eq!(watch.now("same"), Went::To("/root/children/1".into()));
+        WATCHED.lock().unwrap().iter_mut().filter(|w| w.file == page).for_each(|w| w.undone(&Step::Added("/root/children".into(), 0)));
+        assert_eq!(watch.now("same"), Went::To("/root/children/0".into()));
+        drop(watch);
         assert_eq!(w(vec![Step::Rewritten("/root/children/0".into())]).now("a"), Went::To("/root/children/1".into()));
         // a value stays in its part; one that reaches into a list of parts can move them
         let set = |at: &str, path: &str| step_of(&json!({"op": "set", "path": path}), at, Some(at));
@@ -946,6 +1207,48 @@ mod tests {
         assert_eq!(set("", "root/children/0"), Step::Rewritten("".into()));
         assert_eq!(set("", "root"), Step::Rewritten("".into()));
         let _ = std::fs::remove_dir_all(&d2);
+    }
+
+    #[test]
+    fn a_part_is_dragged_to_another_place() {
+        let t = |s: &str| json!({"kind": "element", "tag": "i", "props": {"id": s}});
+        let start = json!({"root": {"kind": "element", "tag": "main", "children": [t("a"), {"kind": "element", "tag": "section", "children": [t("b"), t("c")]}, t("d")]}});
+        fn show(n: &Value) -> String {
+            let kids: Vec<String> = n["children"].as_array().into_iter().flatten().map(show).collect();
+            let name = n["props"]["id"].as_str().unwrap_or(if n["props"]["style"].is_string() { "row" } else { "" });
+            if kids.is_empty() { name.into() } else { format!("{name}({})", kids.join(" ")) }
+        }
+        let go = |doc: &Value, from: &str, to: &str, w: &str| {
+            let mut d = Doc::new(&doc.to_string()).unwrap();
+            place_part(&mut d, from, to, w, false).map(|(at, _)| { let v: Value = serde_json::from_str(&d.text).unwrap(); (show(&v["root"]), at, v) })
+        };
+        let see = |from: &str, to: &str, w: &str| go(&start, from, to, w).map(|(s, at, _)| format!("{s} {at}"));
+        let (a, sec, b, d) = ("/root/children/0", "/root/children/1", "/root/children/1/children/0", "/root/children/2");
+        assert_eq!(see(a, d, "after").unwrap(), "((b c) d a) /root/children/2");
+        assert_eq!(see(d, a, "before").unwrap(), "(d a (b c)) /root/children/0");
+        assert_eq!(see(a, b, "after").unwrap(), "((b a c) d) /root/children/0/children/1");
+        assert_eq!(see(b, a, "before").unwrap(), "(b a (c) d) /root/children/0");
+        assert_eq!(see(a, sec, "inside").unwrap(), "((b c a) d) /root/children/0/children/2");
+        assert_eq!(see(a, sec, "before").unwrap(), "(a (b c) d) /root/children/0", "it is there already");
+        assert_eq!(see(d, a, "left").unwrap(), "(row(d a) (b c)) /root/children/0/children/0");
+        assert_eq!(see(a, d, "right").unwrap(), "((b c) row(d a)) /root/children/1/children/1");
+        assert_eq!(see(b, sec, "right").unwrap(), "(a row((c) b) d) /root/children/1/children/1", "a part put beside what it was in");
+        assert!(see(sec, b, "after").is_err() && see(a, a, "left").is_err() && see("/root", a, "after").is_err() && see(a, "/root", "left").is_err() && see(a, d, "x").is_err());
+        // taken out of its row again: the row goes
+        let row = go(&start, d, a, "left").unwrap().2;
+        assert_eq!(go(&row, "/root/children/0/children/0", "/root/children/1", "after").unwrap().0, "(a (b c) d)");
+        let three = go(&row, "/root/children/1", "/root/children/0/children/1", "after").unwrap();
+        assert_eq!(three.0, "(row(d a (b c)))");
+        assert_eq!(go(&row, "/root/children/1", "/root/children/0/children/0", "left").unwrap().0, "(row((b c) d a))", "beside a part of a row: into that row, not a row in a row");
+        assert_eq!(go(&row, "/root/children/1", "/root/children/0", "right").unwrap().0, "(row(d a (b c)))", "beside the row itself: the same");
+        assert_eq!(go(&row, "/root/children/0/children/1", "/root/children/0", "right").unwrap().0, "(row(d a) (b c))", "it is there already");
+        assert_eq!(go(&three.2, "/root/children/0/children/0", "/root/children/0", "after").unwrap().0, "(row(a (b c)) d)", "two are left: the row stays");
+        // where it may go
+        let page = json!({"root": {"kind": "component", "name": "Layout", "children": [t("a"), {"kind": "element", "tag": "button", "children": [t("x"), t("y")]}, {"kind": "element", "tag": "ul", "children": [{"kind": "each", "children": [{"kind": "element", "tag": "li", "children": [t("z")]}]}]}]}});
+        let to = |from: &str| places_for(&page, "/root", from).into_iter().map(|(p, l, s, i)| format!("{}{}{}{}", p.replace("/children/", "."), if l { " list" } else { "" }, if s { " side" } else { "" }, if i { " into" } else { "" })).collect::<Vec<_>>();
+        assert_eq!(to(a), ["/root into", "/root.1 list side", "/root.2 list side into"], "not into the button, not into the list");
+        assert_eq!(to("/root/children/1/children/0"), ["/root into", "/root.0 list side into", "/root.1 list side into", "/root.1.1 list", "/root.2 list side into"]);
+        assert_eq!(to("/root/children/2/children/0/children/0/children/0"), ["/root.2.0.0 list into"], "the design of a list's item stays in it");
     }
 
     #[test]

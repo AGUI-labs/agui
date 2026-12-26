@@ -95,7 +95,23 @@ textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; bord
 /* what a save said stays in view while the panel is scrolled */
 .ed .tip.st { pointer-events: none; position: sticky; top: -12px; z-index: 2; box-shadow: 0 0 0 1px #34373d; }
 .sl { position: fixed; z-index: 2147483645; pointer-events: none; border: 2px solid #9b82ff; border-radius: 3px; }
-.sl span { position: absolute; left: -2px; top: -20px; padding: 2px 6px; background: #9b82ff; color: #fff; font: 600 11px/1.3 ui-sans-serif, system-ui, sans-serif; border-radius: 3px; white-space: nowrap; }
+/* its name, the handle to drag it by, and the button that removes it, on the page itself */
+.sl .tag { position: absolute; left: -2px; top: -26px; display: flex; align-items: center; height: 24px; background: #9b82ff; color: #1b1530; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; border-radius: 3px; white-space: nowrap; pointer-events: auto; overflow: hidden; }
+.sl .tag.in { top: 0; left: 0; }
+.sl .grip { display: flex; align-items: center; gap: 5px; height: 100%; padding: 0 8px 0 5px; }
+.sl .grip.can { cursor: grab; touch-action: none; }
+.sl .grip svg, .sl .bin svg { width: 14px; height: 14px; }
+.sl .grip:not(.can) svg { display: none; }
+.sl .bin { display: grid; place-items: center; width: 26px; height: 100%; padding: 0; border: 0; border-left: 1px solid rgba(27,21,48,.3); background: none; color: inherit; cursor: pointer; }
+.sl .bin:hover, .sl .bin:focus-visible { background: #dc2626; color: #fff; outline: none; }
+/* while a part is dragged: the tools step back, a line shows where it goes, and a label at the pointer says it in words */
+:host([dragging]) .win, :host([dragging]) .bar { opacity: .12; pointer-events: none; }
+:host([dragging]) .sl { background: rgba(155,130,255,.18); border-style: dashed; }
+:host([dragging]) .sl .tag { display: none; }
+.dl { position: fixed; z-index: 2147483646; pointer-events: none; border-radius: 3px; background: #9b82ff; box-shadow: 0 0 0 1px #fff; }
+.dl.into { background: rgba(155,130,255,.16); box-shadow: none; outline: 2px dashed #9b82ff; outline-offset: -2px; }
+.dt { position: fixed; z-index: 2147483647; pointer-events: none; max-width: 300px; padding: 5px 8px; border-radius: 4px; background: #1f2125; border: 1px solid #9b82ff; color: #f3f4f6; font: 600 11px/1.35 ui-sans-serif, system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.dt.bad { border-color: #ef4444; color: #fca5a5; }
 .inl { position: fixed; z-index: 2147483647; display: flex; gap: 4px; padding: 4px; border-radius: 5px; background: #1f2125; border: 1px solid #9b82ff; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
 .inl input { min-width: 220px; padding: 5px 8px; border-radius: 4px; border: 1px solid #3a3e45; background: #2b2e33; color: #eee; font: 13px ui-sans-serif, system-ui, sans-serif; outline: none; }
 .ed { padding: 12px 14px; overflow: auto; flex: 1; font-family: ui-sans-serif, system-ui, sans-serif; }
@@ -169,6 +185,8 @@ const ICONS = {
   tree: '<rect x="3" y="3.5" width="18" height="17" rx="1.5"/><rect x="7" y="8" width="10" height="4" rx="1"/><path d="M7 16h6"/>', // a component holding others
   events: '<path d="M5 3.5 18.5 10l-5.8 1.7L10 17.5 5 3.5z"/><path d="m13 12 5 5"/>', // a pointer: what the person did
   edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>', // a pencil: change the page
+  grip: '<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/>', // six dots: hold here and drag
+  bin: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   max: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
@@ -239,10 +257,12 @@ export function attach(o) {
 
   const passThrough = h("style", {}, ['#app button:disabled, #app input:disabled, #app select:disabled, #app textarea:disabled { pointer-events: none !important; }']);
   const hl = h("div", { class: "hl", hidden: true }, [h("span")]);
-  const sl = h("div", { class: "sl", hidden: true }, [h("span")]);
+  const slName = h("span"), slGrip = h("div", { class: "grip" }, [icon("grip"), slName]), slBin = h("button", { class: "bin", title: "Remove it from the page (Delete key)", "aria-label": "Remove", onclick: () => { if (!ed.busy) act({ op: "delete" }); } }, [icon("bin")]);
+  const slTag = h("div", { class: "tag" }, [slGrip, slBin]), sl = h("div", { class: "sl", hidden: true }, [slTag]);
+  const dropLine = h("div", { class: "dl", hidden: true }), dropText = h("div", { class: "dt", hidden: true });
   const bar = h("div", { class: "bar" });
   const win = h("div", { class: "win", hidden: true });
-  shadow.append(hl, sl, win, bar);
+  shadow.append(hl, sl, dropLine, dropText, win, bar);
 
   if (!o.editOnly) fetch("/__agui/status").then((r) => r.json()).then((s) => { version = s.agui || ""; draw(); }, () => {});
 
@@ -275,6 +295,11 @@ export function attach(o) {
   addEventListener("keydown", (e) => {
     const t = e.composedPath()[0];
     const typing = t instanceof HTMLElement && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+    if (e.key === "Escape" && (press || drag)) {
+      e.preventDefault(); const was = before; stopDrag();
+      if (was && was.sel !== ed.sel) { select(was.sel, was.occ); ed.design = was.design; }
+      return;
+    }
     if (e.key === "Escape" && ui.open && (t === document.body || shadow.contains(/** @type {Node} */ (t)))) {
       if (inline) { closeInline(); return; }
       // a field with something typed: Esc gives its old value back, nothing is saved
@@ -605,7 +630,17 @@ export function attach(o) {
     const r = n && rectOf(n.el);
     if (!r || !editing_page()) { sl.hidden = true; return; }
     Object.assign(sl.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
-    /** @type {HTMLElement} */ (sl.firstChild).textContent = ed.node?.node ? (ed.node.node.name || ed.node.node.tag || ed.node.node.kind) : label(n);
+    slName.textContent = ed.node?.node ? (ed.node.node.name || ed.node.node.tag || ed.node.node.kind) : label(n);
+    // above the part, inside it where there is no room above
+    slTag.classList.toggle("in", r.top < 28);
+    // (and in view while a tall part is scrolled past the top, or a wide one past the left)
+    slTag.style.top = r.top < 28 ? Math.max(0, Math.min(-r.top, r.height - 28)) + "px" : ""; slTag.style.left = r.left < 0 ? Math.min(-r.left, Math.max(0, r.width - 80)) + "px" : "";
+    const can = !!ed.node?.inList, own = !repeats(ed.node) || ed.design;
+    // (a part of a component on the page: the component is dragged)
+    // not for one item of a list, nor for a part of the layout
+    const moves = own ? can : !(ed.node?.instance ? instanceRepeats(ed.node) : ed.node?.repeat) && !/^\/root($|\/~)/.test(ed.node?.instance || "/root");
+    slGrip.classList.toggle("can", moves); slGrip.title = moves ? "Hold and drag it to another place" : "";
+    slBin.hidden = !(can && own);
     sl.hidden = false;
   }
   addEventListener("scroll", () => { if (editing_page()) placeSel(); }, true);
@@ -643,7 +678,7 @@ export function attach(o) {
     if (route() === onPage) return false;
     onPage = route();
     // what was typed is saved first: in its own part, on the page that was left (every field knows both)
-    commit(); typing_in = choosing = false; closeInline();
+    commit(); typing_in = choosing = false; closeInline(); stopDrag();
     ed.sel = ed.node = ed.adding = ed.draft = null; ed.design = ed.json = false; ed.msg = ed.report = ""; ed.where = {};
     hl.hidden = sl.hidden = true;
     return true;
@@ -728,22 +763,221 @@ export function attach(o) {
 
   // the page's own clicks select instead while the editor is on (the tools themselves still work)
   const ours = (/** @type {Event} */ e) => e.composedPath().includes(hostEl);
+  // (before the listeners below, which stop the page's events: a dragged part is let go)
+  addEventListener("pointerup", () => { press = null; if (drag) drop(); }, true);
   for (const type of ["click", "dblclick", "mousedown", "mouseup", "pointerdown", "pointerup", "submit", "auxclick"]) {
     addEventListener(type, (e) => {
       if (!editing_page() || ours(e)) return;
       e.preventDefault(); e.stopImmediatePropagation();
+      // (a finger scrolls the page: there the handle of the selected part drags)
+      if (type === "pointerdown") { const p = /** @type {PointerEvent} */ (e); if (p.button === 0 && p.pointerType !== "touch") hold(p, nodeAt(under(p))); }
+      if (type === "pointerdown") swallow = false;
+      if (type === "click" && swallow) { swallow = false; return; }
       if (type === "click") { const n = nodeAt(under(/** @type {MouseEvent} */ (e))); if (n) select(n.source, occOf(n)); }
       if (type === "dblclick") inlineEdit(under(/** @type {MouseEvent} */ (e)));
     }, true);
   }
   addEventListener("mousemove", (e) => {
     if (!editing_page()) return;
-    if (ours(e)) { hl.hidden = true; return; }
+    if (ours(e) || drag) { hl.hidden = true; return; }
     const n = nodeAt(under(e));
     // the selected part has its own outline
     if (!n || (ed.sel && findLive(ed.sel, ed.occ)?.el === n.el)) { hl.hidden = true; return; }
     highlight({ ...n, name: label(n) });
   }, true);
+
+  // ---- drag a part to another place ----
+  /** the mouse is down on a part: it is dragged when the mouse moves @type {{ x: number, y: number, src: string, occ: number } | null} */
+  let press = null;
+  /** at: the part that moves; to: where it may go, by source pointer (the server says); over: where it goes when let go here
+   *  @type {{ at: string, name: string, el: Element | null, to: Map<string, any> | null, x: number, y: number, over: any, route: string, version: string, around: string, design: boolean, why: string } | null} */
+  let drag = null;
+  /** the click that ends a drag selects nothing; what was selected before it comes back with Esc */
+  let swallow = false, scrolling = 0;
+  /** @type {{ sel: string | null, occ: number, design: boolean } | null} */ let before = null;
+  const grabbing = h("style", {}, ["* { cursor: grabbing !important; user-select: none !important; }"]);
+  function hold(/** @type {PointerEvent} */ e, /** @type {any} */ n) {
+    if (!n || drag) return;
+    // the part under the mouse, as a click selects it (what is around it is dragged by its handle)
+    const mine = ed.sel && findLive(ed.sel, ed.occ)?.el === n.el;
+    press = mine ? { x: e.clientX, y: e.clientY, src: ed.sel || "", occ: ed.occ } : { x: e.clientX, y: e.clientY, src: n.source, occ: occOf(n) };
+  }
+  slGrip.addEventListener("pointerdown", (e) => { if (e.button === 0 && ed.sel && slGrip.classList.contains("can")) { e.preventDefault(); press = { x: e.clientX, y: e.clientY, src: ed.sel, occ: ed.occ }; } });
+  // the browser's own dragging of a picture or a link
+  addEventListener("dragstart", (e) => { if (editing_page() && !ours(e)) e.preventDefault(); }, true);
+  addEventListener("pointermove", (e) => {
+    if (!press && !drag) return;
+    if (!e.buttons || !editing_page()) { stopDrag(); return; }
+    if (press) { if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return; startDrag(press); press = null; }
+    if (drag) { drag.x = e.clientX; drag.y = e.clientY; showDrop(); }
+  }, true);
+  addEventListener("pointercancel", () => stopDrag(), true);
+  addEventListener("blur", () => stopDrag());
+
+  function stopDrag() {
+    press = null;
+    if (!drag) return;
+    drag = before = null; cancelAnimationFrame(scrolling);
+    hostEl.removeAttribute("dragging"); grabbing.remove(); dropLine.hidden = dropText.hidden = true;
+    if (ed.sel && !ed.node) loadNode(ed.sel, true);
+    placeSel(); later();
+  }
+  async function startDrag(/** @type {{ src: string, occ: number }} */ p) {
+    // what was typed is saved first
+    commit(); hl.hidden = true;
+    const design = ed.design && p.src === ed.sel;
+    /** @type {NonNullable<typeof drag>} */
+    const d = { at: "", name: "", el: null, to: null, x: 0, y: 0, over: null, route: route(), version: "", around: "", design, why: "" };
+    drag = d; swallow = true; before = { sel: ed.sel, occ: ed.occ, design: ed.design }; hostEl.setAttribute("dragging", ""); document.head.append(grabbing);
+    scrolling = requestAnimationFrame(scrollNear);
+    await saved();
+    const a = await call({ op: "places", route: d.route, at: p.src, design });
+    if (drag !== d) return;
+    if (!a.ok) { d.why = a.error; d.around = a.around || ""; showDrop(); return; }
+    // which copy of the component the part is in, when the page shows it more than once
+    let n = findLive(p.src, p.occ);
+    while (n && n.source !== a.at && n.source !== a.at + "/~Box" && n.parent?.source.startsWith(a.at)) n = n.parent;
+    n = n && n.source.startsWith(a.at) ? n : findLive(a.at);
+    d.at = a.at; d.version = a.version; d.el = n?.el || null; d.name = a.name || "part";
+    d.to = new Map(a.to.map((/** @type {any} */ t) => [t.at, t]));
+    if (ed.sel !== a.at) { ed.sel = a.at; ed.occ = n ? occOf(n) : 0; ed.design = design; ed.node = null; ed.adding = null; ed.json = false; ed.draft = null; }
+    ed.msg = ed.report = ""; placeSel(); showDrop();
+  }
+  /** the target a live node is (a component is found by the root of its template too) */
+  const targetAt = (/** @type {any} */ n) => { const to = drag?.to, i = n.source.lastIndexOf("/~"); return to?.get(n.source) || (i > 0 && !n.source.slice(i + 2).includes("/") && to?.get(n.source.slice(0, i))) || null; };
+  /** how the parts around it lie: side by side or under each other, and whether the next one comes first (right to left, reversed) */
+  function flow(/** @type {Element} */ el) {
+    const r = el.getBoundingClientRect();
+    for (const [o, next] of /** @type {[Element | null, boolean][]} */ ([[el.nextElementSibling, true], [el.previousElementSibling, false]])) {
+      const q = o && o.getBoundingClientRect();
+      if (!q || !q.width || !q.height || (drag?.el === o && o?.parentElement?.childElementCount !== 2)) continue;
+      const same = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > Math.min(r.height, q.height) / 2, side = q.left >= r.right - 1 || q.right <= r.left + 1;
+      if (same && side) return { across: true, back: q.left < r.left === next };
+      if (q.top >= r.bottom - 1 || q.bottom <= r.top + 1) {
+        const c = el.parentElement && getComputedStyle(el.parentElement);
+        // the last one of a line of a grid that wraps: its line is what counts
+        if (c && (c.display.includes("grid") || (c.display.includes("flex") && c.flexWrap !== "nowrap" && c.flexDirection.startsWith("row")))) continue;
+        return { across: false, back: q.top < r.top === next };
+      }
+    }
+    const c = el.parentElement && getComputedStyle(el.parentElement);
+    const across = !!c && c.display.includes("flex") && c.flexDirection.startsWith("row");
+    return { across, back: across && c?.direction === "rtl" };
+  }
+  /** where the part goes when it is let go at x, y: the part it goes to, the side of it, and the line that shows it */
+  function dropAt(/** @type {number} */ x, /** @type {number} */ y) {
+    const d = drag;
+    if (!d?.to) return null;
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || hit === hostEl || d.el?.contains(hit)) return null;
+    let n = nodeAt(under(/** @type {any} */ ({ target: hit, clientX: x, clientY: y })));
+    while (n && !targetAt(n)) n = n.parent;
+    if (!n) return null;
+    let t = targetAt(n), r = rectOf(n.el);
+    if (!r) return null;
+    const side = (/** @type {any} */ n, /** @type {string} */ where) => ({ n, t: targetAt(n), where, r: /** @type {DOMRect} */ (rectOf(n.el)) });
+    const first = (/** @type {boolean} */ start, /** @type {boolean} */ back) => (start !== back ? "before" : "after");
+    // at the very edge of parts that end together (a section and its last part): the outer one, so everything can be reached
+    if (n.el instanceof Element) {
+      let best = null;
+      for (let o = n; o; o = o.parent) {
+        const u = targetAt(o), q = u?.list && o.el instanceof Element && rectOf(o.el);
+        if (!q || q.height < 24) continue;
+        const f = flow(o.el);
+        if (!f.across && (y > q.bottom - 7 || y < q.top + 7)) best = side(o, first(y < q.top + 7, f.back));
+      }
+      if (best) return best;
+    }
+    // a part around it that is almost the same place (a section with one slide in it): the outer one is meant
+    const outer = () => {
+      let far = n;
+      for (let o = n.parent; o; o = o.parent) {
+        const u = targetAt(o), q = u && o.el instanceof Element && rectOf(o.el);
+        if (!q || u === targetAt(far)) continue;
+        if (q.height > r.height * 1.25 || Math.abs(q.top - r.top) > 40) break;
+        // (not the track of a carousel, nor one of its slides: what is around them)
+        if (u.list && q.width <= r.width * 1.1 && !flow(o.el).across) far = o;
+      }
+      return far;
+    };
+    const kids = () => {
+      // the parts right inside it: the nearest one
+      let near = null, far = Infinity;
+      for (const k of live().all) {
+        if (!k.el || !(k.el instanceof Element) || k.el === d.el || !targetAt(k)?.list || targetAt(k) === t) continue;
+        const at = targetAt(k).at;
+        if (!at.startsWith(t.at + "/children/") || at.slice(t.at.length + 10).includes("/") || !(n.el instanceof Element ? n.el.contains(k.el) : true)) continue;
+        const q = rectOf(k.el); if (!q) continue;
+        const dist = Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom));
+        if (dist < far) { far = dist; near = k; }
+      }
+      if (!near) return side(n, "inside");
+      const q = /** @type {DOMRect} */ (rectOf(near.el)), f = flow(near.el);
+      return side(near, first(f.across ? x < q.left + q.width / 2 : y < q.top + q.height / 2, f.back));
+    };
+    // (a component that shows no children would swallow the part)
+    const c = componentsOf()[t.name], into = t.into && (!t.component || (c ? c.children?.allow !== "none" : t.name === "Box" || t.kids));
+    if (!t.list) return into ? kids() : null;
+    const f = flow(n.el), px = (x - r.left) / r.width, py = (y - r.top) / r.height;
+    if (f.across) return into && px > .25 && px < .75 ? kids() : side(n, first(px < .5, f.back));
+    const edge = Math.min(80, r.width * .25);
+    if (t.side && r.width >= 40 && !(into && r.height > 240 && py < .1)) {
+      if (x < r.left + edge) return side(outer(), "left");
+      if (x > r.right - edge) return side(outer(), "right");
+    }
+    const band = Math.min(40, r.height * .25);
+    if (into && y > r.top + band && y < r.bottom - band) return kids();
+    return side(py < .3 || py > .7 ? outer() : n, first(py < .5, f.back));
+  }
+  /** it is there already: next to itself */
+  function same(/** @type {any} */ o) {
+    const m = /^(.*\/children)\/(\d+)$/, a = m.exec(drag?.at || ""), b = m.exec(o.t.at);
+    if (o.where === "inside") return !!a && a[1] === o.t.at + "/children";
+    return !!a && !!b && a[1] === b[1] && ((o.where === "before" && +b[2] === +a[2] + 1) || (o.where === "after" && +b[2] === +a[2] - 1));
+  }
+  function showDrop() {
+    const d = drag;
+    if (!d) return;
+    let o = d.why ? null : dropAt(d.x, d.y);
+    if (o && same(o)) o = null;
+    d.over = o;
+    if (o) {
+      const r = o.r, f = o.where === "before" || o.where === "after" ? flow(o.n.el) : null;
+      const start = o.where === "left" || (f && (o.where === "before") !== f.back), across = o.where === "left" || o.where === "right" || f?.across;
+      const box = o.where === "inside" ? [r.left, r.top, r.width, r.height] : across ? [(start ? r.left : r.right) - 2, r.top, 4, r.height] : [r.left, (start ? r.top : r.bottom) - 2, r.width, 4];
+      Object.assign(dropLine.style, { left: box[0] + "px", top: box[1] + "px", width: box[2] + "px", height: box[3] + "px" });
+      dropLine.className = "dl" + (o.where === "inside" ? " into" : "");
+      const words = o.where === "inside" ? "inside" : across ? (start ? "left of" : "right of") : start ? "above" : "below";
+      dropText.textContent = `${d.name}: ${words} ${o.t.name}`;
+    } else dropText.textContent = d.why || (d.to ? `${d.name}: move it to a line` : "…");
+    dropLine.hidden = !o; dropText.className = "dt" + (d.why ? " bad" : ""); dropText.hidden = false;
+    const w = dropText.offsetWidth, t = dropText.offsetHeight;
+    Object.assign(dropText.style, { left: Math.max(4, Math.min(d.x + 14, innerWidth - w - 8)) + "px", top: Math.max(4, Math.min(d.y + 16, innerHeight - t - 8)) + "px" });
+  }
+  /** near the top or the bottom of the window the page scrolls, or the box under the pointer that scrolls by itself */
+  function scrollNear() {
+    if (!drag) return;
+    const { x, y } = drag, by = y < 60 ? -Math.ceil((60 - y) / 4) : y > innerHeight - 60 ? Math.ceil((y - innerHeight + 60) / 4) : 0;
+    if (by && (x || y)) {
+      /** @type {Element | null} */ let box = document.elementFromPoint(x, Math.max(1, Math.min(innerHeight - 2, y)));
+      const root = document.scrollingElement || document.documentElement;
+      while (box && box !== root && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      (box || root).scrollBy({ top: by, behavior: "instant" });
+      placeSel(); showDrop();
+    }
+    scrolling = requestAnimationFrame(scrollNear);
+  }
+  function drop() {
+    const d = /** @type {NonNullable<typeof drag>} */ (drag), o = d.over;
+    stopDrag();
+    if (d.why) {
+      // one item of a list: the list is what can be moved, so it is selected, with its handle
+      if (d.around) select(d.around);
+      ed.msg = d.why + (d.around ? ". The part around the whole list is selected now: drag it by its handle (the six dots)." : ""); ed.kind = "warn"; draw(); return;
+    }
+    if (!o || d.route !== route()) return;
+    act({ op: "place", at: d.at, version: d.version, to: o.t.at, where: o.where, small: Math.max(o.r.width, d.el?.getBoundingClientRect().width || 0) < 240 }, "Moving…");
+  }
 
   // double-click a text: change it where it is
   /** @type {HTMLElement | null} */ let inline = null;
@@ -1037,7 +1271,7 @@ export function attach(o) {
     let locked = false;
     const status = ed.busy ? h("div", { class: "tip st" }, [ed.busy]) : ed.msg ? h("div", { class: "tip st " + ed.kind }, [ed.msg]) : null;
     if (!ed.sel) {
-      kids.push(h("div", { class: "tip" }, [o.editOnly ? "Click a part of the page to select it. Double-click a text to change it where it is. A change is checked first, then saved, and every visitor sees it." : "Click a part of the page to select it. Double-click a text to change it where it is. Every change is written to your files in src/ (the compiler checks it first), so it shows in git like a change made by hand."]),
+      kids.push(h("div", { class: "tip" }, [o.editOnly ? "Click a part of the page to select it. Hold and drag it to move it. Double-click a text to change it where it is. A change is checked first, then saved, and every visitor sees it." : "Click a part of the page to select it. Hold and drag it to move it. Double-click a text to change it where it is. Every change is written to your files in src/ (the compiler checks it first), so it shows in git like a change made by hand."]),
         h("div", { class: "muted", style: "margin-top:8px;font-size:12px" }, ["Keys: Delete removes the selected part, Cmd/Ctrl+Z undoes, Esc lets go of it."]));
       if (status) kids.push(status);
       if (ed.report) kids.push(h("div", { class: "tip bad" }, [ed.report.replace(/^(\s*= allowed: .{0,160}).*$/gm, "$1 …")]));

@@ -13,7 +13,7 @@ An AI writes your pages, but a small change should not need a new prompt or a JS
 - change a prop (a label, a variant, a size...) in a form, and its style (colours, padding, corners, Tailwind classes);
 - change the theme of the whole site;
 - add a component before, after or inside the selected one;
-- move it up or down, copy it, remove it;
+- drag it to another place on the page, move it up or down, copy it, remove it;
 - edit its JSON;
 - ask AI for a change to the selected part (with a Gemini key).
 
@@ -53,6 +53,24 @@ A prop that reads state (`{"bind": "state.name"}`) shows as a chip: change it in
 | **Remove** (or the Delete key) | Takes it off the page. Nothing is selected after it, so a second Delete takes nothing else |
 
 These four work on a part inside a list of parts (the children of a Box, a Row, a page). The page itself, or the root of a component, has no place to move to: then they are greyed out, and their tooltip says why.
+
+### Drag a part to another place
+
+Hold the mouse down on a part and move it: a violet line shows where it goes, and a label at the pointer says it in words (`Card: below HeroSlide`). Let go, and it is there, in the file too. The panel fades while you drag, so the whole page can be reached; near the top or the bottom of the window the page scrolls.
+
+| Let go | It goes |
+|---|---|
+| near the top or bottom of a part | above or below it |
+| near the left or right side of a part | beside it: both are put in a row, which becomes a column where there is no room (a phone) |
+| in the middle of a part that holds others (a Box, a Card, a section), or in the space between them | inside it |
+
+**Esc** while dragging leaves everything as it was, the selection too, and **Undo** brings the part back. The selected part has its name on the page, with a handle (six dots, for a finger too) and a **bin** that removes it.
+
+- A part of a shared component (the title of a `HeroSlide`) moves the whole component. To move parts inside its design, open **Change the design** first.
+- One card of a [list](tutorial-lists.md) cannot be dragged: its place comes from the data. The part around the whole list is selected instead: drag that by its handle.
+- The mouse drags the part right under it. To move what is around it (a Box with its buttons), select that by its name in the panel and drag it by its handle.
+- A part of the layout (the menu, the footer) is on every page: it is moved in the layout's design, not on one page.
+- Parts take their place in the page's flow, they are not pinned to a pixel: so the page still fits a phone.
 
 ### The components: what there is
 
