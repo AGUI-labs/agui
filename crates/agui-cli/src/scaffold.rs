@@ -474,9 +474,7 @@ fn compile_project(p: &Project) -> Result<(CompileResult, String), String> {
 fn compile_src(p: &Project, src: &str) -> Result<(CompileResult, String), String> {
     let mut loaded = crate::source::load(&p.registry, false)?;
     let label = format!("{}@{}", loaded.manifest.id, loaded.manifest.version);
-    if p.pages {
-        crate::pages::add_style_classes(Path::new("."), &mut loaded.manifest, src);
-    }
+    crate::pages::add_style_classes(Path::new("."), &mut loaded.manifest, src);
     let mut args: Vec<String> = vec![];
     for h in &p.hosts {
         args.push("--allow-host".into());
@@ -585,7 +583,7 @@ fn stamp(path: &str) -> Option<SystemTime> {
 
 /// One build of `agui dev`: the artifact file (readable JSON) when the document compiles. Returns (ok, report for the page, artifact).
 fn dev_build(p: &Project) -> (bool, String, Option<String>) {
-    let (result, _) = match crate::theme::check(Path::new(".")).and_then(|_| compile_project(p)) {
+    let (result, _) = match config().and_then(|_| compile_project(p)) {
         Ok(r) => r,
         Err(e) => {
             eprintln!("agui: {e}");
@@ -612,7 +610,7 @@ fn dev_build(p: &Project) -> (bool, String, Option<String>) {
 /// One build of `agui dev` for a site: every page that compiles is written to dist/pages/. Returns (all ok, report for the
 /// page, the good artifacts by path, the routes table, the files to watch).
 fn dev_build_site(p: &Project) -> (bool, String, Vec<(String, String)>, Option<String>) {
-    let (files, _, pages) = match crate::theme::check(Path::new(".")).and_then(|_| compile_site(p)) {
+    let (files, _, pages) = match config().and_then(|_| compile_site(p)) {
         Ok(r) => r,
         Err(e) => {
             eprintln!("agui: {e}");
@@ -755,12 +753,26 @@ pub fn dev(args: &[String]) -> Result<ExitCode, String> {
         eprintln!("\n  watching {}: the page updates on every save (Ctrl-C to stop)\n", watched.join(", "));
     }
     let mut seen: Vec<Option<SystemTime>> = watched.iter().map(|f| stamp(f)).collect();
+    let (mut conf_seen, mut conf_problem): (_, Option<String>) = (stamp("agui.json"), None);
     loop {
         std::thread::sleep(Duration::from_millis(300));
         let _build = BUILD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let list = files();
         let now: Vec<Option<SystemTime>> = list.iter().map(|f| stamp(f)).collect();
-        if list != watched || now != seen {
+        // agui.json: a mistake in it shows at once, and goes when it is fixed (a good one that was good is not a reason to
+        // build again: the editor's themes are shown by the page itself)
+        let conf = stamp("agui.json");
+        let mut conf_changed = false;
+        if conf != conf_seen {
+            conf_seen = conf;
+            let problem = config().err();
+            conf_changed = problem != conf_problem;
+            conf_problem = problem;
+        }
+        if conf_changed && list == watched && now == seen {
+            eprintln!("\n-- agui.json changed");
+            rebuild(&state);
+        } else if list != watched || now != seen {
             let which: Vec<&str> = if list != watched { vec!["the list of pages"] } else { list.iter().zip(now.iter().zip(&seen)).filter(|(_, (a, b))| a != b).map(|(f, _)| f.as_str()).collect() };
             eprintln!("\n-- {} changed", which.join(", "));
             watched = list;
@@ -843,7 +855,7 @@ pub fn build_site() -> Result<ExitCode, String> {
     eprintln!(
         "ok: built {d}/ ({files} files, {kb} KB): index.html, {name} and agui/ (the runtime).\n    Host the folder on any static server, for example: npx serve {d}",
         d = dir.display(),
-        files = web::assets().count() + 2,
+        files = web::assets().count() + 3,
         kb = bytes.div_ceil(1024)
     );
     Ok(ExitCode::SUCCESS)

@@ -232,8 +232,8 @@ export function attach(o) {
   const TOKEN = o.token || /** @type {HTMLMetaElement | null} */ (document.querySelector('meta[name="agui-edit"]'))?.content || "";
   // sel: the source pointer of the selected part; occ: which of the parts with that pointer (the 3rd card of a list), so the
   // outline stays on the one clicked; design: changes to a part that repeats (a component's template, a list's item) are on
-  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, ref: string, palTop: number, look: boolean | null, json: boolean, draft: string | null, ai: string, saved: number, moving: boolean }} */
-  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", ref: "", palTop: 0, look: null, json: false, draft: null, ai: "", saved: 0, moving: false };
+  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, ref: string, palTop: number, look: boolean | null, json: boolean, draft: string | null, ai: string, saved: number, moving: boolean, thinking: string }} */
+  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", ref: "", palTop: 0, look: null, json: false, draft: null, ai: "", saved: 0, moving: false, thinking: "" };
   const DISABLED = ':disabled, [aria-disabled="true"]';
   const editing_page = () => ui.open === "edit" && !ui.hidden && !!TOKEN;
 
@@ -258,6 +258,7 @@ export function attach(o) {
     calls = calls.slice(0, 300); events = events.slice(0, 300);
   }
   function bind() {
+    if (pageChanged()) draw();
     const a = o.getApp();
     if (a === app) return;
     unsub(); app = a; selNode = null; editing = false;
@@ -564,7 +565,7 @@ export function attach(o) {
     // which of the items just like it, and how many there are: with no id, nothing else tells them apart
     const same = items.map((_, i) => i).filter((i) => JSON.stringify(items[i]) === JSON.stringify(value)), twin = [same.indexOf(index), same.length];
     if (!ed.where[m[1]]) { ed.where[m[1]] = { checking: true }; call({ op: "item", route: route(), list: m[1], check: true }).then((w) => { ed.where[m[1]] = w; draw(); }); }
-    return { list: m[1], as: r.as, index, id: value.id, value, twin, where: ed.where[m[1]] };
+    return { list: m[1], as: r.as, index, id: value.id, value, twin, route: route(), where: ed.where[m[1]] };
   }
   /** a change shows on every copy: a part of a component's template, or a part a list repeats */
   const repeats = (/** @type {any} */ a) => !!(a && (a.templateOf || a.repeat));
@@ -583,7 +584,7 @@ export function attach(o) {
   }
   const typed = (/** @type {any} */ was, /** @type {string} */ v) => typeof was === "number" && v.trim() !== "" && !isNaN(Number(v)) ? Number(v) : typeof was === "boolean" ? v === "true" : v;
   /** a change to one item of a list (the one product) */
-  const setItem = (/** @type {any} */ item, /** @type {string} */ field, /** @type {any} */ value) => act({ op: "item", list: item.list, index: item.index, id: item.id ?? null, was: item.value, twin: item.twin, field, value });
+  const setItem = (/** @type {any} */ item, /** @type {string} */ field, /** @type {any} */ value) => act({ op: "item", list: item.list, index: item.index, id: item.id ?? null, route: item.route, was: item.value, twin: item.twin, field, value });
   /** What is under the pointer. A disabled control takes no clicks (the browser, or its own pointer-events: none, gives them to
    *  what is behind it, or to nobody): it is found by its place, so it can be selected too */
   function under(/** @type {MouseEvent} */ e) {
@@ -627,7 +628,7 @@ export function attach(o) {
     draw(); placeSel();
   }
   function select(/** @type {string | null} */ src, occ = 0) {
-    commit();
+    pageChanged(); commit();
     hl.hidden = true; field_last = false;
     ed.sel = src; ed.occ = occ; ed.design = false; ed.node = null; ed.adding = null; ed.json = false; ed.draft = null; ed.msg = ""; ed.report = "";
     if (src) loadNode(src);
@@ -636,46 +637,92 @@ export function attach(o) {
   /** a value that is being saved is waited for: what comes next (another value, a button) is not lost. A change that moves parts
    *  is not waited for: a second press meant the same one */
   const saved = async () => { while (ed.busy && !ed.moving) await new Promise((r) => setTimeout(r, 30)); };
+  /** another page is open: a pointer of the page before names a different part here, so nothing is selected @returns {boolean} */
+  let onPage = route();
+  function pageChanged() {
+    if (route() === onPage) return false;
+    onPage = route();
+    // what was typed is saved first: in its own part, on the page that was left (every field knows both)
+    commit(); typing_in = false; closeInline();
+    ed.sel = ed.node = ed.adding = ed.draft = null; ed.design = ed.json = false; ed.msg = ed.report = ""; ed.where = {};
+    hl.hidden = sl.hidden = true;
+    return true;
+  }
+  /** what is selected, kept with a change that moves, adds or removes parts: undoing it selects this again */
+  const selNow = () => ({ route: route(), at: ed.sel, occ: ed.occ, design: ed.design });
   /** a change: sent, checked by the compiler, written; the page comes back with it (live reload) */
   async function act(/** @type {Record<string, any>} */ body, /** @type {string} */ doing = "Saving…") {
-    const value = body.op === "set" || body.op === "item", from = ed.sel;
+    const value = body.op === "set" || body.op === "item", from = ed.sel, sel = selNow();
+    // a value of a page that was left is saved there (body.route); anything else is about a part that is not here any more
+    const on = body.route || route();
+    if (pageChanged() && !body.route) { draw(); return; }
     await saved();
-    if (ed.busy) return;
+    if (ed.busy || (!body.route && on !== route())) return;
     ed.moving = !value; ed.busy = doing; ed.msg = ""; ed.report = "";
     // not at once: this runs inside a field's change event, before the next field has the focus
     later();
-    const a = await call({ route: route(), at: from, ...body });
+    const a = await call({ route: on, at: from, ...(value ? {} : { sel }), ...body });
     if (a.ok && o.reload && body.op !== "node") { await o.reload(); bind(); }
     ed.busy = "";
     if (a.ok) {
       ed.saved++; if (!value) ed.adding = null; ed.json = false; ed.draft = null;
-      ed.msg = `Saved in ${a.file}` + (a.tries > 1 ? ` (the AI needed ${a.tries} tries)` : "") + "."; ed.kind = "good";
-      if (body.op === "ai") ed.ai = "";
+      ed.msg = `Saved in ${a.file}.`; ed.kind = "good";
       // the panel keeps showing the part until it is read again (no flash): the same part for a change made elsewhere (an
-      // item of a list, the component's prop on the page), else the part where it is now (moved, added, the parent after delete)
+      // item of a list, the component's prop on the page), else the part where it is now (moved, added)
       // (or another part was selected while it was saved)
       const keep = body.op === "item" || from !== ed.sel || (body.at && body.at !== ed.sel && body.op !== "insert");
-      if (keep) setTimeout(() => ed.sel && loadNode(ed.sel, true), 500);
+      // removed: nothing is selected, so pressing Delete once more does not take the part around it too
+      if (pageChanged() || route() !== on) { /* another page is open now */ }
+      else if (body.op === "delete") { const m = ed.msg; select(null); ed.msg = `${m} Undo brings the part back.`; }
+      else if (keep) setTimeout(() => ed.sel && loadNode(ed.sel, true), 500);
       else if (a.at) { if (a.at !== ed.sel) { ed.sel = a.at; ed.adding = null; } loadNode(a.at, true); }
       else if (a.at === undefined) setTimeout(() => ed.sel && loadNode(ed.sel, true), 500);
       else select(null);
-    } else {
-      // the first reason in the message itself: it stays in view, the whole report may not
-      const why = /error\[\w+\]: (.*)/.exec(a.report || "");
-      ed.msg = (a.error || "refused") + (why ? ": " + why[1] : ""); ed.kind = "bad"; ed.report = a.report || "";
-    }
+    } else failed(a);
     draw();
+  }
+  /** the AI changes the selected part. It takes a while, and the page can be changed meanwhile (the server finds the part again) */
+  async function askAI() {
+    if (pageChanged()) { draw(); return; }
+    if (!ed.ai.trim() || ed.thinking) return;
+    if (!ed.sel) ed.sel = "/root";
+    const from = ed.sel, asked = { text: ed.ai, route: route() }, name = ed.node?.node?.name || ed.node?.node?.tag || "this part";
+    ed.thinking = `The AI is changing ${name}… (the compiler checks every try). You can go on with other changes.`; ed.msg = ""; ed.report = ""; draw();
+    const a = await call({ op: "ai", route: route(), at: from, prompt: asked.text, sel: selNow() });
+    while (ed.busy) await new Promise((r) => setTimeout(r, 30));
+    ed.thinking = "";
+    if (a.ok) {
+      if (o.reload) { await o.reload(); bind(); }
+      ed.saved++; if (ed.ai === asked.text) ed.ai = "";
+      ed.json = false; ed.draft = null; ed.kind = "good";
+      ed.msg = `Saved in ${a.file}` + (a.tries > 1 ? ` (the AI needed ${a.tries} tries)` : "") + ".";
+      // the part, or a part that was inside it and may be gone
+      if (pageChanged() || route() !== asked.route) { /* another page is open now */ }
+      else if (ed.sel && (ed.sel === a.at || ed.sel.startsWith(a.at + "/"))) { ed.sel = a.at; loadNode(a.at, true); }
+      else if (ed.sel) loadNode(ed.sel, true);
+    } else failed(a);
+    draw();
+  }
+  /** a change that was refused: the first reason in the message itself: it stays in view, the whole report may not */
+  function failed(/** @type {any} */ a) {
+    const why = /error\[\w+\]: (.*)/.exec(a.report || "");
+    ed.msg = (a.error || "refused") + (why ? ": " + why[1] : ""); ed.kind = "bad"; ed.report = a.report || "";
   }
   async function undo() {
     await saved();
     if (ed.busy) return;
+    pageChanged();
     ed.busy = "Undoing…"; ed.moving = true; draw();
     const a = await call({ op: "undo" });
     if (a.ok && o.reload) { await o.reload(); bind(); }
     if (a.ok && a.page) showTheme(a);
     ed.busy = ""; ed.msg = a.ok ? `Undone in ${a.file}.` : a.error; ed.kind = a.ok ? "good" : "bad"; ed.report = "";
-    // the selected part may be gone after undo (it was added): then nothing is selected
-    if (a.ok && ed.sel) setTimeout(() => ed.sel && loadNode(ed.sel, true), 600);
+    if (a.ok && a.sel) {
+      // parts were moved, added or removed: what was selected before that change is selected again, not what has its place now
+      const [m, k] = [ed.msg, ed.kind], here = a.sel.route === route() && a.sel.at;
+      select(here || null, here ? a.sel.occ : 0); ed.design = !!(here && a.sel.design); ed.msg = m; ed.kind = k;
+    }
+    else if (a.ok && ed.sel) setTimeout(() => ed.sel && loadNode(ed.sel, true), 600);
     draw();
   }
 
@@ -736,12 +783,12 @@ export function attach(o) {
     if (why) { ed.msg = why; ed.kind = "warn"; draw(); return; }
     const value = t.value === undefined || t.value === null ? "" : String(t.value);
     const r = rectOf(n.el) || { left: 20, top: 20, height: 20 };
-    const input = /** @type {HTMLInputElement} */ (h("input", { value }));
+    const input = /** @type {HTMLInputElement} */ (h("input", { value })), page = route();
     const done = () => {
       const v = input.value; closeInline();
       if (v === value) return;
       if (t.kind === "item") setItem(item, t.field, typed(t.value, v));
-      else act({ op: "set", path: t.path, value: typed(t.value, v), at: t.at || a.at });
+      else act({ op: "set", path: t.path, value: typed(t.value, v), at: t.at || a.at, route: page });
     };
     input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") done(); if (e.key === "Escape") closeInline(); });
     inline = h("div", { class: "inl", style: `left:${Math.max(8, r.left)}px;top:${Math.max(8, r.top + r.height + 6)}px` }, [input, h("button", { class: "btn pri", onclick: done }, ["Save"])]);
@@ -767,13 +814,14 @@ export function attach(o) {
   /** one prop's field: a control that fits its type; a value from state shows as it is (change it in the JSON) */
   function field(/** @type {string} */ k, /** @type {any} */ spec, /** @type {any} */ v, /** @type {((x: any) => void) | null} */ onset = null) {
     // the part it is a field of, not the one selected by the time it is saved
-    const at = ed.sel, set = onset || ((/** @type {any} */ x) => act({ op: "set", at, path: "props/" + k, value: x }));
+    const at = ed.sel, page = route(), set = onset || ((/** @type {any} */ x) => act({ op: "set", at, route: page, path: "props/" + k, value: x }));
     const lab = h("label", { class: spec.required ? "req" : "", title: (spec.description || k) + (spec.default !== undefined ? ` (default ${json(spec.default)})` : "") }, [k]);
     // shown from a prop of the component this is part of: change that prop, on the page
     const via = typeof v?.bind === "string" && v.bind.startsWith("props.") && ed.node?.instance ? v.bind.slice(6) : null;
     if (via && typeof (ed.node.inst?.props?.[via] ?? "") === "string") {
       const inp = /** @type {HTMLInputElement} */ (h("input", { value: ed.node.inst?.props?.[via] ?? "", title: `${ed.node.templateOf}'s ${via}, on this page` }));
-      inp.addEventListener("change", () => act({ op: "set", at: ed.node.instance, path: "props/" + via, value: inp.value }));
+      const inst = ed.node.instance;
+      inp.addEventListener("change", () => act({ op: "set", at: inst, route: page, path: "props/" + via, value: inp.value }));
       inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
       return [h("label", { title: `${ed.node.templateOf}'s ${via}, on this page` }, [`${k} ← ${via}`]), inp];
     }
@@ -810,7 +858,7 @@ export function attach(o) {
   function instanceSection(/** @type {any} */ a) {
     const props = Object.entries(a.inst.props || {}).filter(([, v]) => ["string", "number", "boolean"].includes(typeof v));
     if (!props.length) return [];
-    return [h("h4", {}, [`This ${a.templateOf} on this page`]), h("div", { class: "f" }, props.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : typeof v === "boolean" ? "boolean" : "string", keep: true }, v, (x) => act({ op: "set", at: a.instance, path: "props/" + k, value: x }))))];
+    return [h("h4", {}, [`This ${a.templateOf} on this page`]), h("div", { class: "f" }, props.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : typeof v === "boolean" ? "boolean" : "string", keep: true }, v, ((page) => (/** @type {any} */ x) => act({ op: "set", at: a.instance, route: page, path: "props/" + k, value: x }))(route()))))];
   }
 
   // ---- the look of one part: its `style` (these controls) and its `class` (Tailwind's, or the project's own) ----
@@ -836,12 +884,12 @@ export function attach(o) {
       if (["Modal", "Drawer", "BottomSheet", "Toast"].includes(n.name)) return note(`${n.name} opens over the page, so style and classes do not reach it. Style the parts inside it, or change the theme.`);
       if (c.file) return note(`${n.name} is your own component: click a part inside it on the page, then "Change the design of every ${n.name}", to style it.`);
     } else if (n.kind !== "element") return [];
-    const at = ed.sel, now = styleOf(n.props?.style), get = (/** @type {string} */ k) => now.filter(([x]) => x === k).at(-1)?.[1] ?? "";
+    const at = ed.sel, page = route(), now = styleOf(n.props?.style), get = (/** @type {string} */ k) => now.filter(([x]) => x === k).at(-1)?.[1] ?? "";
     const put = (/** @type {string} */ k, /** @type {string} */ v) => {
       // where it was; a new one before its own parts (padding before padding-left), so they keep their say
       const i = now.findIndex(([x]) => x === k), part = now.findIndex(([x]) => x.startsWith(k + "-")), next = now.filter(([x]) => x !== k);
       if (v) next.splice(i >= 0 ? i : part >= 0 ? part : next.length, 0, [k, v]);
-      act({ op: "set", at, path: "props/style", value: next.length ? next.map(([a, b]) => `${a}: ${b}`).join("; ") : null });
+      act({ op: "set", at, route: page, path: "props/style", value: next.length ? next.map(([a, b]) => `${a}: ${b}`).join("; ") : null });
     };
     const rows = LOOKS.flatMap(([title, k, of]) => {
       const v = get(k), opts = of === "color" ? THEME_COLORS : of, known = !v || opts.some(([, x]) => x === v);
@@ -853,7 +901,7 @@ export function attach(o) {
       return [h("label", { title: k }, [title]), h("div", { class: "col" }, [sel, pick])];
     });
     const cls = n.props?.class, tw = /** @type {HTMLInputElement} */ (h("input", { "data-style": "class", "aria-label": "Classes", value: typeof cls === "string" ? cls : "", placeholder: "rounded-full shadow-lg hover:bg-sky-600" }));
-    tw.addEventListener("change", () => act({ op: "set", at, path: "props/class", value: tw.value.trim() || null }));
+    tw.addEventListener("change", () => act({ op: "set", at, route: page, path: "props/class", value: tw.value.trim() || null }));
     tw.addEventListener("keydown", (e) => { if (e.key === "Enter") tw.blur(); });
     return [h("h4", {}, ["Style"]), h("div", { class: "f" }, [...rows, h("label", { title: "Tailwind classes, or classes of src/styles.css" }, ["Classes"]), cls !== undefined && typeof cls !== "string" ? h("div", { class: "bound", title: json(cls) }, ["ƒ expression"]) : tw]),
       h("div", { class: "muted", style: "font-size:11px;line-height:1.45" }, ["Classes: any Tailwind class, or one from src/styles.css. Style wins over a class."])];
@@ -1033,7 +1081,7 @@ export function attach(o) {
       // the fields: the component's props from the registry; a text's value
       if (n.kind === "text") {
         kids.push(h("h4", {}, ["Text"]));
-        kids.push(h("div", { class: "f" }, field("value", { type: "string", required: true }, n.value, ((at) => (/** @type {any} */ x) => act({ op: "set", at, path: "value", value: x }))(ed.sel))));
+        kids.push(h("div", { class: "f" }, field("value", { type: "string", required: true }, n.value, ((at, page) => (/** @type {any} */ x) => act({ op: "set", at, route: page, path: "value", value: x }))(ed.sel, route()))));
       } else if (n.kind === "component" && reg[n.name]) {
         const specs = Object.entries(reg[n.name].props || {});
         kids.push(h("h4", {}, [`Props (${specs.length})`]));
@@ -1064,7 +1112,8 @@ export function attach(o) {
     else {
       const ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { rows: 3, placeholder: ed.sel ? "What to change in this part, e.g. \"show the price and the discount\"" : "Select a part first, or describe a change to the whole page" }, [ed.ai]));
       ta.addEventListener("input", () => { ed.ai = ta.value; });
-      kids.push(ta, h("div", { class: "acts" }, [h("button", { class: "btn pri", disabled: !!ed.busy || !ed.info, onclick: () => { if (!ed.ai.trim()) return; if (!ed.sel) ed.sel = "/root"; act({ op: "ai", prompt: ed.ai }, "The AI is changing it… (the compiler checks every try)"); } }, ["Change it"])]));
+      kids.push(ta, h("div", { class: "acts" }, [h("button", { class: "btn pri", disabled: !!ed.busy || !!ed.thinking || !ed.info, onclick: askAI }, ["Change it"])]));
+      if (ed.thinking) kids.push(h("div", { class: "tip" }, [ed.thinking]));
     }
     const logout = async () => { await fetch("/__agui/logout", { method: "POST", headers: { "x-agui-edit": "1" } }); location.reload(); };
     frame("edit", "Edit", [h("button", { class: "btn", disabled: !!ed.busy, title: "Undo the last change (Cmd/Ctrl+Z)", onclick: undo }, ["Undo"]), o.editOnly ? h("button", { class: "btn", onclick: logout }, ["Log out"]) : null], h("div", { class: "ed" }, kids));
@@ -1083,6 +1132,7 @@ export function attach(o) {
     if (nth >= 0 && was === ed.sel) { const g = /** @type {any} */ (fields()[nth]); if (g?.localName === f?.localName) { g.focus({ preventScroll: true }); try { if (caret !== null) g.setSelectionRange(caret, end); } catch { /* a number has no caret */ } } }
   }
   function drawNow() {
+    pageChanged();
     if (!editing_page()) { sl.hidden = true; closeInline(); }
     // while the page is edited, a click on a disabled control goes to what is behind it, never lost (see under)
     if (editing_page() !== !!passThrough.parentNode) { if (editing_page()) document.head.append(passThrough); else passThrough.remove(); }

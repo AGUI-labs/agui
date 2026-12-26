@@ -214,7 +214,7 @@ The components have their own look, and Box props set space, color and size. For
 
 - `src/styles.css` is loaded on every page, and `agui dev` reloads it on every save. Plain rules in it win over the components' CSS.
 - Every class it defines may be used.
-- **Every Tailwind class works**, with no npm and no Node: `bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`, `w-[320px]`, `text-white/80`, `dark:bg-zinc-900`. `agui dev` and `agui build` find the classes your pages and components use and write their CSS to `/tailwind.css`, loaded after the components' CSS.
+- **Every Tailwind class works**, with no npm and no Node: `bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`, `w-[320px]`, `text-white/80`, `dark:bg-zinc-900`. `agui dev` and `agui build` find the classes your pages and components use and write their CSS to `/tailwind.css`, loaded after the components' CSS. A project with one screen (`"document"` in `agui.json`, no pages) has it too.
 
   ```json
   { "kind": "element", "tag": "div", "props": { "class": "grid gap-4 p-6 md:grid-cols-3 rounded-xl bg-zinc-900" }, "children": [] }

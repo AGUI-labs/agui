@@ -116,15 +116,22 @@ try {
     // Ask AI: a live call; only the selected part changes, and the compiler checks it
     await (await p.evaluateHandle(() => [...document.querySelectorAll("#app button")].find((x) => /Go home/.test(x.textContent || ""))))?.asElement()?.click(); await sleep(900);
     await sh(`root.querySelector(".ed textarea:last-of-type").value = "Make this a danger button that says Leave"; root.querySelector(".ed textarea:last-of-type").dispatchEvent(new Event("input"))`);
-    await click("Change it");
+    await click("Change it"); const asked = Date.now();
+    // another part is changed while the AI is still working
+    await sleep(300); const during = await sh(`return root.querySelector(".ed").innerText`);
+    const other = JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children.length;
+    const early = await p.evaluate(async () => { const t = document.querySelector('meta[name="agui-edit"]')?.getAttribute("content") || ""; const r = await fetch("/__agui/edit", { method: "POST", headers: { "content-type": "application/json", "x-agui-edit": t }, body: JSON.stringify({ op: "insert", route: "/about", at: "/root/children/0/children/0", where: "before", node: { kind: "text", value: "Added meanwhile" } }) }); return r.json(); });
+    const took = Date.now() - asked;
+    ok(early.ok && /You can go on/.test(during) && /AI is changing/.test(await sh(`return root.querySelector(".ed").innerText`)), `another change is saved while the AI works (after ${took} ms)`);
     for (let i = 0; i < 200 && /AI is changing/.test(await sh(`return root.querySelector(".ed")?.innerText || ""`)); i++) await sleep(300);
     await sleep(1200);
     const b = JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children.find((/** @type {any} */ n) => n.name === "Button");
     ok(b?.props?.label === "Leave" && b?.props?.variant === "danger" && b?.on?.press, "Ask AI changed the button and kept its action: " + JSON.stringify(b) + " / " + await status());
+    ok(JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children.length === other + 1, "the change made meanwhile is still there, and the AI's landed on the part that had moved");
   } else console.log("skip Ask AI (no GEMINI_API_KEY)");
 
   // undo, back to the file as it was
-  for (let i = 0; i < (ai ? 7 : 6); i++) { await p.keyboard.down("Meta"); await p.keyboard.press("z"); await p.keyboard.up("Meta"); await sleep(500); }
+  for (let i = 0; i < (ai ? 8 : 6); i++) { await p.keyboard.down("Meta"); await p.keyboard.press("z"); await p.keyboard.up("Meta"); await sleep(500); }
   await sleep(1000);
   ok(fs.readFileSync(about, "utf8") === original, "Cmd/Ctrl+Z undoes every change: the file is as it was");
   await p.keyboard.press("Escape"); await sleep(100); await p.keyboard.press("Escape"); await sleep(200);
@@ -208,6 +215,39 @@ try {
   await at(`root.querySelector('[data-style="font-weight"]')`); await sleep(1500);
   ok(/Dos/.test(labels()) && await sh(`return window.__sel.isConnected`), "typed, then a list of choices opened: saved, and the open list is not drawn again");
   await p.keyboard.press("Escape"); await sleep(300); await pick("Un"); await sleep(300);
+  // Undo and Remove select the right part, so a second Delete never takes another one
+  const nm = () => sh(`return root.querySelector(".ed .nm")?.textContent || ""`), labelNow = () => sh(`return ${LABEL}?.value`);
+  const undoKey = async () => { await p.keyboard.down("Meta"); await p.keyboard.press("z"); await p.keyboard.up("Meta"); await sleep(1600); };
+  const start = labels(); await pick("Un");
+  await click("↑ Move up"); await sleep(1500); await undoKey();
+  ok(labels() === start && await labelNow() === "Un", "undo of a move: the part that was moved is still the one selected: " + await labelNow());
+  await click("Copy"); await sleep(1500); await undoKey();
+  ok(labels() === start && await labelNow() === "Un", "undo of a copy: the part copied is selected again");
+  await pick("Un"); await p.keyboard.press("Delete"); await sleep(1800);
+  ok(!labels().includes("Un") && await nm() === "" && /Undo brings/.test(await status()), "after Delete nothing is selected: " + await status());
+  const less = labels(); await p.keyboard.press("Delete"); await sleep(1200);
+  ok(labels() === less, "so Delete once more removes nothing");
+  await undoKey();
+  ok(labels() === start && await labelNow() === "Un", "undo brings the part back, selected");
+  // another page opened with Edit closed: nothing of the page before stays selected (its place is another part here)
+  await pick("Un"); await sh(`root.querySelector('.ic[title="Edit the page"]').click()`); await sleep(200);
+  const aboutNow = fs.readFileSync(about, "utf8"), typingNow = fs.readFileSync(typingFile, "utf8");
+  await p.evaluate(() => { const a = document.createElement("a"); a.href = "/about"; document.querySelector("#app h2")?.append(a); a.click(); }); await sleep(1500);
+  await sh(`root.querySelector('.ic[title="Edit the page"]').click()`); await sleep(700);
+  ok(await p.evaluate(() => location.pathname) === "/about" && await nm() === "" && /Click a part/.test(await sh(`return root.querySelector(".ed").innerText`)), "after a link to another page nothing is selected");
+  await p.keyboard.press("Delete"); await sleep(1200);
+  ok(fs.readFileSync(about, "utf8") === aboutNow && fs.readFileSync(typingFile, "utf8") === typingNow, "and Delete removes nothing there");
+  // typed and not saved, then the browser's back: saved on the page it was typed on, nothing on the page that opens
+  await open("/about", "#app h1"); await sh(`root.querySelector('.ic[title="Edit the page"]').click()`); await sleep(200);
+  await p.evaluate(() => { const a = document.createElement("a"); a.href = "/typing"; document.querySelector("#app")?.append(a); a.click(); }); await sleep(1800);
+  await sh(`root.querySelector('.ic[title="Edit the page"]').click()`); await sleep(400);
+  const kept = labels();
+  await pick("Un"); await typeLabel("Unu"); await p.evaluate(() => history.back()); await sleep(2500);
+  ok(await p.evaluate(() => location.pathname) === "/about" && labels() === kept.replace("Un", "Unu") && fs.readFileSync(about, "utf8") === aboutNow, "text typed before the browser's back is saved on its own page: " + labels());
+  await p.evaluate(() => history.forward()); await sleep(1800);
+  await p.mouse.click(5, 5); await (await p.$("#app h2"))?.click({ count: 2 }); await sleep(900); await p.keyboard.type("Back"); await p.evaluate(() => history.back()); await sleep(2500);
+  ok(/"Back"/.test(fs.readFileSync(typingFile, "utf8")) && fs.readFileSync(about, "utf8") === aboutNow, "so is a text open on the page");
+  await open("/typing", "#app h2"); await pick("Unu"); await typeLabel("Un"); await p.keyboard.press("Enter"); await sleep(1500);
   // add with nothing selected, and after a component: the new part is selected
   await open("/typing", "#app h2");
   await sh(`root.querySelector('.pal [data-name="Image"] .plus').click()`); await sleep(2500);

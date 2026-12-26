@@ -157,10 +157,9 @@ if (MULTI) root.classList.add("site");
 // own (a generated .hidden after the Navbar's md:flex would hide its links). In dev it is loaded again after every save.
 // the Tailwind classes of the pages (/tailwind.css, written by agui), last: after the kit's CSS, in its layer (see tailwind.rs)
 function twCss() {{
-  if (!MULTI) return Promise.resolve();
   const old = document.querySelectorAll("link[data-tw-css]");
   if (old.length && !DEV) return Promise.resolve();
-  return new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.dataset.twCss = ""; l.href = "/tailwind.css" + (DEV ? "?v=" + Date.now() : ""); l.onload = l.onerror = () => {{ old.forEach((o) => o.remove()); ok(); }}; document.head.append(l); }});
+  return new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.dataset.twCss = ""; l.href = (MULTI ? "/" : "") + "tailwind.css" + (DEV ? "?v=" + Date.now() : ""); l.onload = l.onerror = () => {{ old.forEach((o) => o.remove()); ok(); }}; document.head.append(l); }});
 }}
 function userCss() {{
   if (!MULTI) return Promise.resolve();
@@ -445,14 +444,14 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, artifact_name: &str) -> std::
     if let Some((_, ctype, bytes)) = asset_at(path) {
         return send(&mut s, "200 OK", ctype, bytes);
     }
+    let here = std::path::Path::new(".");
+    if path == "/tailwind.css" {
+        return send(&mut s, "200 OK", "text/css; charset=utf-8", crate::tailwind::css(here).as_bytes());
+    }
     if artifact_name == ROUTES {
-        let here = std::path::Path::new(".");
         if path == "/styles.css" {
             let css = std::fs::read(crate::pages::styles_file(here)).unwrap_or_default();
             return send(&mut s, "200 OK", "text/css; charset=utf-8", &css);
-        }
-        if path == "/tailwind.css" {
-            return send(&mut s, "200 OK", "text/css; charset=utf-8", crate::tailwind::css(here).as_bytes());
         }
         if let Some(bytes) = public_file(&crate::pages::public_dir(here), path) {
             return send(&mut s, "200 OK", content_type(path), &bytes);
@@ -874,6 +873,7 @@ pub fn write_site(dir: &std::path::Path, artifact_name: &str, artifact: &str) ->
     };
     let mut total = w("index.html", page(artifact_name, false).as_bytes())?;
     total += w(artifact_name, artifact.as_bytes())?;
+    total += w("tailwind.css", crate::tailwind::css(std::path::Path::new(".")).as_bytes())?;
     total += write_assets(dir)?;
     Ok(total)
 }

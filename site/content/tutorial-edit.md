@@ -50,7 +50,7 @@ A prop that reads state (`{"bind": "state.name"}`) shows as a chip: change it in
 | **+ Add** | Brings up the list of components. Pick where (**before**, **after** or **inside** the selected one) and press the **+** of a component. It comes with the props it needs, and is selected next |
 | **↑ Move up**, **↓ Move down** | Swaps it with the part before or after it, in the same list. A heading above a paragraph: select the paragraph, **Move up**, and it is above the heading |
 | **Copy** | Adds a second one right after it, the same in every way |
-| **Remove** (or the Delete key) | Takes it off the page, and selects the part it was in |
+| **Remove** (or the Delete key) | Takes it off the page. Nothing is selected after it, so a second Delete takes nothing else |
 
 These four work on a part inside a list of parts (the children of a Box, a Row, a page). The page itself, or the root of a component, has no place to move to: then they are greyed out, and their tooltip says why.
 
@@ -80,7 +80,7 @@ Open **JSON** to see the selected part as it is in the file. Change anything (an
 
 ### Undo
 
-**Undo** at the top of the panel, or Cmd+Z (Ctrl+Z), takes back the last change, then the one before, and so on. Undo refuses when the file changed since in another way (you saved it in your editor): your own change is never lost.
+**Undo** at the top of the panel, or Cmd+Z (Ctrl+Z), takes back the last change, then the one before, and so on. What was selected before that change is selected again. Undo refuses when the file changed since in another way (you saved it in your editor): your own change is never lost.
 
 ### When the compiler says no
 
@@ -120,6 +120,8 @@ GEMINI_API_KEY=... agui dev
 ```
 
 Select a part, describe the change under **Ask AI** ("make this a danger button that says Leave", "add a Contact button next to it") and press **Change it**. The AI gets the [skill](ai-agents.md), the registry and the page file, and answers with the new JSON of the selected part (and new state when it needs some). The compiler checks the answer; when it has errors, they go back to the AI, up to three tries. Only the selected part changes, and Undo takes it back like any change.
+
+The AI can take from a few seconds to a minute. You can go on changing other parts meanwhile: its answer lands on the part you asked about, even when that part has moved. When you changed or removed that part yourself, the answer is not used, and the panel says so.
 
 The key stays on the server: it is not written to the project and never reaches the page. The model is `gemini-3.5-flash` (when it is busy, `gemini-3.5-flash-lite`); to choose another, add it to `agui.json`:
 

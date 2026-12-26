@@ -52,6 +52,7 @@ const steps: Step[] = [
   ["cli: Tailwind built in, no npm: breakpoints, hover, dark:, the kit's look kept, live on save, build and start (Chrome)", ...node("packages/web/test-tailwind.mjs")],
   ["cli: the theme (solidUI's, Tailwind's colours), class and style on components, and their sections in the editor (Chrome)", ...node("packages/web/test-theme.mjs")],
   ["web: class and style on a component: kept when it changes, overlapping declarations, !important (Chrome)", ...node("packages/web/test-dress.mjs")],
+  ["web: a project with one screen: Tailwind in dev and build, a mistake in agui.json shows at once (Chrome)", ...node("packages/web/test-one-page.mjs")],
   ["cli: the screen editor: change, add, move, delete, refused changes, undo in agui dev; login and changes in agui start --edit (Chrome)", ...node("packages/web/test-editor.mjs")],
   ["web: object state (fields read and changed one at a time) in Chrome", ...node("packages/web/test-object-state.mjs")],
   ["web: list and object event payloads (table selection, upload) with the solidUI kit in Chrome", ...node("packages/web/test-event-payloads.mjs")],

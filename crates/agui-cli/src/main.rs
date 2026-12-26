@@ -181,7 +181,9 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
             .ok_or("no registry: pass --registry <path or link>, or set meta.registry in the document")?,
     };
     let mut loaded = source::load(&reg_src, args.iter().any(|a| a == "--offline"))?;
-    if let Some(dir) = &site {
+    // the project, also one with a single screen: its classes, its theme and its hosts, as agui build has them
+    let home = site.clone().or_else(|| pages::root_of(std::path::Path::new(if doc_path == "-" { "." } else { doc_path })));
+    if let Some(dir) = &home {
         pages::add_style_classes(dir, &mut loaded.manifest, &src);
         theme::check(dir)?;
     }
@@ -194,7 +196,7 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     let reg_info = serde_json::json!({ "id": loaded.manifest.id, "version": loaded.manifest.version, "hash": loaded.manifest.hash });
     // the project's own list too, as agui build has it
     let mut hosts = allowed_hosts(args);
-    if let Some(dir) = &site {
+    if let Some(dir) = &home {
         hosts.extend(pages::config(dir).get("allowHosts").and_then(|h| h.as_array()).into_iter().flatten().filter_map(|h| h.as_str().map(String::from)));
     }
     let options = CompileOptions {

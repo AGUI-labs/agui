@@ -191,13 +191,18 @@ fn check_segment(s: &str, p: &Path) -> Result<(), String> {
 
 /// The nearest folder (this one or a parent) with an agui.json and a pages/ folder.
 pub fn project_of(start: &Path) -> Option<PathBuf> {
+    root_of(start).filter(|d| active(d))
+}
+
+/// The nearest folder (this one or a parent) with an agui.json: a site, or a project with one screen.
+pub fn root_of(start: &Path) -> Option<PathBuf> {
     let mut dir = std::fs::canonicalize(start).ok()?;
     if dir.is_file() {
         dir.pop();
     }
     loop {
         if dir.join("agui.json").is_file() {
-            return active(&dir).then_some(dir);
+            return Some(dir);
         }
         if !dir.pop() {
             return None;
@@ -212,7 +217,9 @@ pub fn add_style_classes(project: &Path, manifest: &mut agui_registry::Manifest,
         return;
     }
     // and every Tailwind class the pages use, and the document at hand (it may not be saved yet): agui writes its CSS (see tailwind.rs)
-    for c in style_classes(project).into_iter().chain(crate::tailwind::used(project)).chain(crate::tailwind::used_in(project, doc)) {
+    // (a project with one screen has no src/styles.css: only pages load it)
+    let own = if active(project) { style_classes(project) } else { vec![] };
+    for c in own.into_iter().chain(crate::tailwind::used(project)).chain(crate::tailwind::used_in(project, doc)) {
         if !manifest.styles.classes.contains(&c) {
             manifest.styles.classes.push(c);
         }

@@ -5,7 +5,7 @@
 //! The model is Google's Gemini, called from this program (never from the page), with the key in the environment:
 //! GEMINI_API_KEY (or GOOGLE_API_KEY). The key is never written to the project, the page or the answer. The model is
 //! gemini-3.5-flash (gemini-3.5-flash-lite when it is busy); agui.json may name another: {"ai": {"model": "gemini-2.5-pro"}}.
-use crate::edit::{write_checked, Place};
+use crate::edit::{locked, resolve, selected_at, write_checked, Place};
 use crate::jsonedit::Doc;
 use serde_json::{json, Value};
 use std::path::Path;
@@ -114,9 +114,51 @@ fn ask(project: &Path, system: &str, turns: &[(String, String)]) -> Result<Strin
     Err(last)
 }
 
-/// Asks the model to change the node at `place` as `req.prompt` says, and writes it when the compiler agrees.
-pub fn edit(project: &Path, req: &Value, place: &Place, old: &str) -> Result<Value, Value> {
+/// Every place in the file that has exactly this node.
+fn places(text: &str, node: &Value) -> Vec<String> {
+    fn walk(v: &Value, at: &str, node: &Value, out: &mut Vec<String>) {
+        if v == node {
+            out.push(at.to_string());
+            return;
+        }
+        match v {
+            Value::Object(m) => m.iter().for_each(|(k, x)| walk(x, &format!("{at}/{}", k.replace('~', "~0").replace('/', "~1")), node, out)),
+            Value::Array(a) => a.iter().enumerate().for_each(|(i, x)| walk(x, &format!("{at}/{i}"), node, out)),
+            _ => {}
+        }
+    }
+    let mut all = vec![];
+    if let Ok(v) = serde_json::from_str(text) {
+        walk(&v, "", node, &mut all);
+    }
+    all
+}
+
+/// Where the node the model was given is in the file now: other changes were possible while it was thinking. None when it was
+/// changed or removed, also when others just like it are left (there were `before` of them): those were not asked about.
+fn find_again(before: &[String], now: &[String], ptr: &str) -> Option<String> {
+    if now.len() < before.len() {
+        return None;
+    }
+    // as many as before: the same one of them (another may have come to its old place, when a part before them was added or removed)
+    if now.len() == before.len() {
+        return before.iter().position(|p| p == ptr).map(|nth| now[nth].clone());
+    }
+    // copied meanwhile: the one that kept its place
+    now.iter().find(|p| *p == ptr).cloned()
+}
+
+/// Asks the model to change the node at `req.at` as `req.prompt` says, and writes it when the compiler agrees. The build lock
+/// is held only to read and to write: other changes, and the builds of agui dev, go on while the model thinks.
+pub fn edit(project: &Path, req: &Value) -> Result<Value, Value> {
     let fail = |e: String| json!({"ok": false, "error": e});
+    let (place, old) = locked(req, || {
+        let place = resolve(project, req.get("route").and_then(Value::as_str).unwrap_or("/"), req.get("at").and_then(Value::as_str).unwrap_or("/root"))?;
+        let old = std::fs::read_to_string(&place.file).map_err(|e| format!("cannot read {}: {e}", place.file.display()))?;
+        Ok((place, old))
+    })
+    .map_err(fail)?;
+    let (place, old) = (&place, old.as_str());
     let prompt = req.get("prompt").and_then(Value::as_str).map(str::trim).filter(|p| !p.is_empty()).ok_or_else(|| fail("say what to change".into()))?;
     if prompt.len() > 4000 {
         return Err(fail("the request is too long (4000 characters at most)".into()));
@@ -154,9 +196,20 @@ pub fn edit(project: &Path, req: &Value, place: &Place, old: &str) -> Result<Val
         turns.push(("model".into(), text.clone()));
         let problem = match object_in(&text) {
             None => "Your answer was not a JSON object. Answer with {\"node\": ..., \"state\": {...}} only.".to_string(),
-            Some(v) => match try_write(project, place, old, same_file, &v) {
-                Ok(()) => return Ok(json!({"ok": true, "at": place.source(), "file": place.file.strip_prefix(project).unwrap_or(&place.file).display().to_string().trim_start_matches("./"), "tries": attempt})),
-                Err(e) => e,
+            Some(v) => match locked(req, || {
+                let now = std::fs::read_to_string(&place.file).map_err(|e| Refused::Final(format!("cannot read {}: {e}", place.file.display())))?;
+                let ptr = find_again(&places(old, &node), &places(&now, &node), &place.ptr).ok_or_else(|| Refused::Final("this part was changed or removed while the AI was working, so its answer was not used: ask again".into()))?;
+                let mut place = place.clone();
+                place.ptr = ptr;
+                try_write(project, &place, &now, same_file, &v).map_err(Refused::Again)?;
+                if now != std::fs::read_to_string(&place.file).unwrap_or_default() {
+                    selected_at(req, &place.source());
+                }
+                Ok(place.source())
+            }) {
+                Err(Refused::Final(e)) => return Err(fail(e)),
+                Ok(at) => return Ok(json!({"ok": true, "at": at, "file": place.file.strip_prefix(project).unwrap_or(&place.file).display().to_string().trim_start_matches("./"), "tries": attempt})),
+                Err(Refused::Again(e)) => e,
             },
         };
         last = problem.clone();
@@ -174,6 +227,12 @@ fn short(s: &str, n: usize) -> &str {
         e -= 1;
     }
     &s[..e]
+}
+
+/// Why an answer was not used: the model may try again, or not.
+enum Refused {
+    Again(String),
+    Final(String),
 }
 
 /// Puts the model's node (and its new states) in the files; the compiler's report when it says no.
@@ -212,6 +271,23 @@ mod tests {
     fn the_registry_is_one_line_per_component() {
         let m = json!({"components": {"Button": {"semantics": "Triggers an action.", "props": {"label": {"type": "string", "required": true}, "size": {"type": "string", "enum": ["sm", "md"]}}, "events": {"press": {}}, "children": {"allow": "none"}}, "Old": {"deprecated": "use Button"}}});
         assert_eq!(compact_registry(&m), "- Button: Triggers an action. props: label*:string, size:sm|md. events: press. no children.");
+    }
+
+    #[test]
+    fn the_part_is_found_again_after_other_changes() {
+        let a = json!({"kind": "text", "value": "a"});
+        let find = |old: Value, text: Value, ptr: &str| find_again(&places(&old.to_string(), &a), &places(&text.to_string(), &a), ptr);
+        let at = |text: Value, ptr: &str| find(json!({"root": [a, {"x": 1}]}), text, ptr);
+        assert_eq!(at(json!({"root": [a, {"x": 1}]}), "/root/0").as_deref(), Some("/root/0"));
+        assert_eq!(at(json!({"root": [{"x": 1}, {"kids": [a]}]}), "/root/0").as_deref(), Some("/root/1/kids/0"), "moved");
+        assert_eq!(at(json!({"root": [{"x": 1}]}), "/root/0"), None, "removed or changed");
+        assert_eq!(at(json!({"root": [{"x": 1}, a, a]}), "/root/0"), None, "copied and moved: no guess");
+        let twins = json!({"root": [a, a, {"x": 1}]});
+        assert_eq!(find(twins.clone(), json!({"root": [a, {"x": 1}]}), "/root/0"), None, "removed: the other one, now at its place, was not asked about");
+        assert_eq!(find(twins.clone(), json!({"root": [{"x": 2}, a, {"x": 1}]}), "/root/0"), None, "changed: the same");
+        assert_eq!(find(twins.clone(), json!({"root": [{"x": 1}, a, a]}), "/root/0").as_deref(), Some("/root/1"), "both moved: the first is still the first");
+        assert_eq!(find(twins.clone(), json!({"root": [{"x": 2}, a, a, {"x": 1}]}), "/root/1").as_deref(), Some("/root/2"), "a part added before both: still the second");
+        assert_eq!(find(twins, json!({"root": [a, a, a, {"x": 1}]}), "/root/0").as_deref(), Some("/root/0"), "copied");
     }
 
     #[test]

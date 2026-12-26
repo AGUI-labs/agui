@@ -14,7 +14,9 @@
 //!   {"op": "delete",    ..., "at"}
 //!   {"op": "move",      ..., "at", "dir": "up" | "down"}
 //!   {"op": "duplicate", ..., "at"}
-//!   {"op": "undo"}
+//!   {"op": "undo"}                                            a change may carry "sel" (any JSON: what was selected before it);
+//!                                                             the answer of its undo gives it back
+//!   {"op": "ai", ..., "at", "prompt": "..."}                  see ai.rs; other changes go on while the model thinks
 //!   {"op": "theme", "theme": {"preset": "ocean", "brand": "sky"}}   the look of the whole site, in agui.json (null: the usual one);
 //!                                                             the answer (and undo's) has "page": what the page puts on itself
 //!   {"op": "node",      ..., "at"}                            read only: the node's JSON, its file, what it is part of, and
@@ -30,8 +32,44 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-/// A change made, for undo: the file, its text before and after.
-static UNDO: Mutex<Vec<(PathBuf, String, String)>> = Mutex::new(Vec::new());
+/// A change made, for undo.
+struct Change {
+    file: PathBuf,
+    /// the file's text before and after
+    old: String,
+    new: String,
+    /// what was selected on the page before a change that moves parts ("sel" of the request): undo's answer gives it back
+    sel: Option<Value>,
+}
+static UNDO: Mutex<Vec<Change>> = Mutex::new(Vec::new());
+
+fn remember(file: PathBuf, old: String, new: String) {
+    UNDO.lock().unwrap().push(Change { file, old, new, sel: None });
+}
+
+/// The last change was to the part at `at`: the AI's part may have moved since it was asked, so the request's "sel" is old.
+pub fn selected_at(req: &Value, at: &str) {
+    if let (Some(Value::Object(sel)), Some(last)) = (req.get("sel"), UNDO.lock().unwrap().last_mut()) {
+        let mut sel = sel.clone();
+        sel.insert("at".into(), at.into());
+        last.sel = Some(Value::Object(sel));
+    }
+}
+
+/// Runs one change with the build lock held (no build reads a file half way through it), and keeps with it what was selected.
+pub fn locked<T>(req: &Value, f: impl FnOnce() -> T) -> T {
+    let _build = crate::scaffold::BUILD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let before = UNDO.lock().unwrap().len();
+    let r = f();
+    let mut undo = UNDO.lock().unwrap();
+    if undo.len() > before {
+        let last = undo.last_mut().expect("longer than before");
+        if last.sel.is_none() {
+            last.sel = req.get("sel").cloned();
+        }
+    }
+    r
+}
 
 /// Where a node is: the file, and how a pointer in it maps to the page's source pointers.
 #[derive(Debug, Clone)]
@@ -236,7 +274,7 @@ fn change_item(project: &Path, req: &Value) -> Result<Value, Value> {
             }
             if let Ok(new) = std::fs::read_to_string(&file) {
                 if old != new {
-                    UNDO.lock().unwrap().push((file.clone(), old, new));
+                    remember(file.clone(), old, new);
                 }
             }
             return Ok(json!({"ok": true, "file": rel(project, &file)}));
@@ -389,14 +427,15 @@ pub fn write_checked(project: &Path, file: &Path, old: &str, text: &str) -> Resu
         let lines: Vec<String> = report.lines().filter(|l| !l.trim().is_empty()).map(String::from).collect();
         return Err(json!({"ok": false, "error": format!("the compiler refused the change, so {} was not changed", rel(project, file)), "report": lines.join("\n")}));
     }
-    UNDO.lock().unwrap().push((file.to_path_buf(), old.to_string(), text.to_string()));
+    remember(file.to_path_buf(), old.to_string(), text.to_string());
     Ok(())
 }
 
 /// Answers one request of the screen editor (see the top of this file).
 pub fn handle(project: &Path, req: &Value) -> Value {
-    let _build = crate::scaffold::BUILD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    match run(project, req) {
+    // the AI takes a while: it holds the lock only to read and to write (see ai::edit)
+    let answer = if req.get("op").and_then(Value::as_str) == Some("ai") { crate::ai::edit(project, req) } else { locked(req, || run(project, req)) };
+    match answer {
         Ok(v) | Err(v) => v,
     }
 }
@@ -406,7 +445,7 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
     let op = req.get("op").and_then(Value::as_str).unwrap_or("");
     if op == "undo" {
         let mut undo = UNDO.lock().unwrap();
-        let Some((file, old, new)) = undo.pop() else { return Err(fail("nothing to undo".into())) };
+        let Some(Change { file, old, new, sel }) = undo.pop() else { return Err(fail("nothing to undo".into())) };
         if std::fs::read_to_string(&file).ok().as_deref() != Some(new.as_str()) {
             undo.clear();
             return Err(fail(format!("{} changed since: undo stops here", rel(project, &file))));
@@ -414,6 +453,9 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
         drop(undo);
         std::fs::write(&file, &old).map_err(|e| fail(e.to_string()))?;
         let mut answer = json!({"ok": true, "file": rel(project, &file)});
+        if let Some(sel) = sel {
+            answer["sel"] = sel;
+        }
         if file == project.join("agui.json") {
             answer["theme"] = crate::pages::config(project).get("theme").cloned().unwrap_or(Value::Null);
             answer["page"] = crate::theme::of(project).json();
@@ -433,7 +475,7 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
         }
         if doc.text != old {
             std::fs::write(&file, &doc.text).map_err(|e| fail(format!("cannot write agui.json: {e}")))?;
-            UNDO.lock().unwrap().push((file, old, doc.text));
+            remember(file, old, doc.text);
         }
         return Ok(json!({"ok": true, "file": "agui.json", "theme": theme, "page": page}));
     }
@@ -448,9 +490,6 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
     if op == "node" {
         let node = doc.get(&place.ptr).ok_or_else(|| fail("the node is not in the file".into()))?;
         return Ok(json!({"ok": true, "at": place.source_of(&place.ptr), "node": node, "file": rel(project, &place.file), "templateOf": place.template_of, "instance": place.instance, "inList": in_list(&place.ptr).is_some(), "repeat": repeat_of(project, route, at)}));
-    }
-    if op == "ai" {
-        return crate::ai::edit(project, req, &place, &old).map_err(|e| e);
     }
     let after = change(&mut doc, &place, req).map_err(fail)?;
     write_checked(project, &place.file, &old, &doc.text)?;
@@ -640,6 +679,14 @@ mod tests {
         assert_eq!(serde_json::from_str::<Value>(&read()).unwrap(), serde_json::from_str::<Value>(first).unwrap());
         assert_eq!(go(json!({"op": "undo"})).unwrap()["theme"], "ocean");
         assert!(go(json!({"op": "undo"})).unwrap()["theme"].is_null() && read() == first, "{}", read());
+        // what was selected before a change comes back with its undo; a change that said nothing gives nothing
+        let sel = json!({"at": "/root/children/1", "route": "/"});
+        locked(&json!({"sel": sel}), || go(json!({"op": "theme", "theme": "ocean"}))).unwrap();
+        go(json!({"op": "theme", "theme": "rose"})).unwrap();
+        assert!(go(json!({"op": "undo"})).unwrap().get("sel").is_none());
+        locked(&json!({"sel": sel}), || go(json!({"op": "theme", "theme": "rose"})).map(|_| selected_at(&json!({"sel": sel}), "/root/children/0"))).unwrap();
+        assert_eq!(go(json!({"op": "undo"})).unwrap()["sel"], json!({"at": "/root/children/0", "route": "/"}), "the part moved meanwhile");
+        assert_eq!(go(json!({"op": "undo"})).unwrap()["sel"], sel);
         // changed by hand since: undo stops
         go(json!({"op": "theme", "theme": "sage"})).unwrap();
         std::fs::write(&conf, "{}").unwrap();
@@ -656,7 +703,7 @@ mod tests {
         let d = project();
         let d2 = d.with_extension("same"); let _ = std::fs::rename(&d, &d2);
         std::fs::write(d2.join("agui.json"), "{}").unwrap();
-        let n = |d: &Path| UNDO.lock().unwrap().iter().filter(|(f, _, _)| f.starts_with(d)).count();
+        let n = |d: &Path| UNDO.lock().unwrap().iter().filter(|c| c.file.starts_with(d)).count();
         run(&d2, &json!({"op": "theme", "theme": null})).unwrap();
         assert_eq!(n(&d2), 0);
     }
