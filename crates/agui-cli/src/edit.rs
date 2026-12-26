@@ -40,11 +40,137 @@ struct Change {
     new: String,
     /// what was selected on the page before a change that moves parts ("sel" of the request): undo's answer gives it back
     sel: Option<Value>,
+    step: Step,
 }
 static UNDO: Mutex<Vec<Change>> = Mutex::new(Vec::new());
 
-fn remember(file: PathBuf, old: String, new: String) {
-    UNDO.lock().unwrap().push(Change { file, old, new, sel: None });
+fn remember(file: PathBuf, old: String, new: String, step: Step) {
+    for w in WATCHED.lock().unwrap().iter_mut().filter(|w| w.file == file) {
+        w.wrote(&old, &new);
+        w.steps.push((step.clone(), true));
+    }
+    UNDO.lock().unwrap().push(Change { file, old, new, sel: None, step });
+}
+
+/// What a change did to the places of the parts in its file (pointers in the file).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Step {
+    /// every part is where it was
+    Stay,
+    /// a part came into this list at this position
+    Added(String, usize),
+    /// the part at this position of this list went away
+    Removed(String, usize),
+    /// a part of this list went from the first position to the second
+    Moved(String, usize, usize),
+    /// the part here was written again: the parts inside it can be anywhere
+    Rewritten(String),
+}
+
+/// Where a part went.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Went {
+    To(String),
+    /// it was removed
+    Gone,
+    /// not known: the file was changed by something else too, or a part around it was written again
+    Unsure,
+}
+
+impl Step {
+    fn back(&self) -> Step {
+        match self.clone() {
+            Step::Added(l, i) => Step::Removed(l, i),
+            Step::Removed(l, i) => Step::Added(l, i),
+            Step::Moved(l, i, j) => Step::Moved(l, j, i),
+            same => same,
+        }
+    }
+
+    /// Where the part at `ptr` is after this step.
+    fn apply(&self, ptr: &str) -> Went {
+        let (list, to): (&str, Box<dyn Fn(usize) -> Option<usize>>) = match self {
+            Step::Stay => return Went::To(ptr.into()),
+            Step::Rewritten(at) => return if ptr.starts_with(&format!("{at}/")) { Went::Unsure } else { Went::To(ptr.into()) },
+            Step::Added(l, i) => (l, Box::new(move |n| Some(if n >= *i { n + 1 } else { n }))),
+            Step::Removed(l, i) => (l, Box::new(move |n| if n == *i { None } else { Some(if n > *i { n - 1 } else { n }) })),
+            Step::Moved(l, i, j) => (
+                l,
+                Box::new(move |n| {
+                    Some(match n {
+                        n if n == *i => *j,
+                        n if *i < n && n <= *j => n - 1,
+                        n if *j <= n && n < *i => n + 1,
+                        n => n,
+                    })
+                }),
+            ),
+        };
+        let Some(rest) = ptr.strip_prefix(list).and_then(|r| r.strip_prefix('/')) else { return Went::To(ptr.into()) };
+        let (n, inside) = rest.split_once('/').map_or((rest, String::new()), |(n, r)| (n, format!("/{r}")));
+        let Ok(n) = n.parse() else { return Went::To(ptr.into()) };
+        to(n).map_or(Went::Gone, |n| Went::To(format!("{list}/{n}{inside}")))
+    }
+}
+
+/// A part that is followed through the changes made meanwhile (the AI is thinking about it).
+struct Watched {
+    id: u64,
+    file: PathBuf,
+    ptr: String,
+    /// the file as the last change left it: other text means that something else wrote it (a text editor, git)
+    text: String,
+    alone: bool,
+    /// the steps since, and whether undo takes the step away (else it is itself the undo of a change made before)
+    steps: Vec<(Step, bool)>,
+}
+static WATCHED: Mutex<Vec<Watched>> = Mutex::new(Vec::new());
+
+impl Watched {
+    fn wrote(&mut self, old: &str, new: &str) {
+        self.alone &= self.text == old;
+        self.text = new.into();
+    }
+
+    fn undone(&mut self, step: &Step) {
+        match self.steps.last() {
+            Some((_, true)) => drop(self.steps.pop()),
+            _ => self.steps.push((step.back(), false)),
+        }
+    }
+
+    fn now(&self, text: &str) -> Went {
+        if !self.alone || self.text != text {
+            return Went::Unsure;
+        }
+        self.steps.iter().fold(Went::To(self.ptr.clone()), |at, (step, _)| match at {
+            Went::To(p) => step.apply(&p),
+            other => other,
+        })
+    }
+}
+
+/// Follows a part until it is dropped.
+pub struct Watch(u64);
+
+impl Watch {
+    pub fn new(file: &Path, ptr: &str, text: &str) -> Watch {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        WATCHED.lock().unwrap().push(Watched { id, file: file.into(), ptr: ptr.into(), text: text.into(), alone: true, steps: vec![] });
+        Watch(id)
+    }
+
+    /// Where the part is now, in the file whose text is `text`.
+    pub fn now(&self, text: &str) -> Went {
+        WATCHED.lock().unwrap().iter().find(|w| w.id == self.0).map_or(Went::Unsure, |w| w.now(text))
+    }
+}
+
+impl Drop for Watch {
+    fn drop(&mut self) {
+        WATCHED.lock().unwrap().retain(|w| w.id != self.0);
+    }
 }
 
 /// The last change was to the part at `at`: the AI's part may have moved since it was asked, so the request's "sel" is old.
@@ -244,7 +370,7 @@ fn change_item(project: &Path, req: &Value) -> Result<Value, Value> {
         let old = std::fs::read_to_string(f).map_err(|e| fail(e.to_string()))?;
         let mut doc = Doc::new(&old).map_err(|e| fail(e))?;
         doc.set(&pointer(&["state".into(), list.into(), "initial".into(), i.to_string(), field.into()]), &value).map_err(fail)?;
-        write_checked(project, f, &old, &doc.text)?;
+        write_checked(project, f, &old, &doc.text, Step::Stay)?;
         return Ok(json!({"ok": true, "file": rel(project, f), "item": i}));
     }
     // a list a resource fills: from the data API (data/<name>.json), that item there; from another server, not here
@@ -274,7 +400,7 @@ fn change_item(project: &Path, req: &Value) -> Result<Value, Value> {
             }
             if let Ok(new) = std::fs::read_to_string(&file) {
                 if old != new {
-                    remember(file.clone(), old, new);
+                    remember(file.clone(), old, new, Step::Stay);
                 }
             }
             return Ok(json!({"ok": true, "file": rel(project, &file)}));
@@ -314,6 +440,20 @@ fn without_keys(v: &Value) -> Value {
         Value::Object(m) => Value::Object(m.iter().filter(|(k, _)| *k != "key").map(|(k, x)| (k.clone(), without_keys(x))).collect()),
         Value::Array(a) => Value::Array(a.iter().map(without_keys).collect()),
         _ => v.clone(),
+    }
+}
+
+/// What `change` did to the places of the parts: the node was at `at`, `after` is what it answered.
+fn step_of(req: &Value, at: &str, after: Option<&str>) -> Step {
+    let text = |k: &str| req.get(k).and_then(Value::as_str).unwrap_or("");
+    let here = in_list(at);
+    match (text("op"), here, after.and_then(in_list)) {
+        ("insert" | "duplicate", _, Some((list, i))) => Step::Added(list, i),
+        ("delete", Some((list, i)), _) => Step::Removed(list, i),
+        ("move", Some((list, i)), Some((_, j))) => Step::Moved(list, i, j),
+        // a value of the part itself; a path that reaches into a list of parts (or from the whole file) can move them
+        ("set", ..) if !at.is_empty() && !text("path").split('/').any(|s| s == "children") => Step::Stay,
+        _ => Step::Rewritten(at.into()),
     }
 }
 
@@ -407,7 +547,7 @@ pub fn errors_now() -> Result<(Vec<String>, String), String> {
 }
 
 /// Writes `text` to `file` if the project then compiles with no error it did not have before; else puts the old text back.
-pub fn write_checked(project: &Path, file: &Path, old: &str, text: &str) -> Result<(), Value> {
+pub fn write_checked(project: &Path, file: &Path, old: &str, text: &str, step: Step) -> Result<(), Value> {
     let fail = |e: String| json!({"ok": false, "error": e});
     if old == text {
         return Ok(()); // nothing changed: nothing to undo
@@ -427,7 +567,7 @@ pub fn write_checked(project: &Path, file: &Path, old: &str, text: &str) -> Resu
         let lines: Vec<String> = report.lines().filter(|l| !l.trim().is_empty()).map(String::from).collect();
         return Err(json!({"ok": false, "error": format!("the compiler refused the change, so {} was not changed", rel(project, file)), "report": lines.join("\n")}));
     }
-    remember(file.to_path_buf(), old.to_string(), text.to_string());
+    remember(file.to_path_buf(), old.to_string(), text.to_string(), step);
     Ok(())
 }
 
@@ -445,13 +585,17 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
     let op = req.get("op").and_then(Value::as_str).unwrap_or("");
     if op == "undo" {
         let mut undo = UNDO.lock().unwrap();
-        let Some(Change { file, old, new, sel }) = undo.pop() else { return Err(fail("nothing to undo".into())) };
+        let Some(Change { file, old, new, sel, step }) = undo.pop() else { return Err(fail("nothing to undo".into())) };
         if std::fs::read_to_string(&file).ok().as_deref() != Some(new.as_str()) {
             undo.clear();
             return Err(fail(format!("{} changed since: undo stops here", rel(project, &file))));
         }
         drop(undo);
         std::fs::write(&file, &old).map_err(|e| fail(e.to_string()))?;
+        for w in WATCHED.lock().unwrap().iter_mut().filter(|w| w.file == file) {
+            w.wrote(&new, &old);
+            w.undone(&step);
+        }
         let mut answer = json!({"ok": true, "file": rel(project, &file)});
         if let Some(sel) = sel {
             answer["sel"] = sel;
@@ -475,7 +619,7 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
         }
         if doc.text != old {
             std::fs::write(&file, &doc.text).map_err(|e| fail(format!("cannot write agui.json: {e}")))?;
-            remember(file, old, doc.text);
+            remember(file, old, doc.text, Step::Stay);
         }
         return Ok(json!({"ok": true, "file": "agui.json", "theme": theme, "page": page}));
     }
@@ -492,7 +636,8 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
         return Ok(json!({"ok": true, "at": place.source_of(&place.ptr), "node": node, "file": rel(project, &place.file), "templateOf": place.template_of, "instance": place.instance, "inList": in_list(&place.ptr).is_some(), "repeat": repeat_of(project, route, at)}));
     }
     let after = change(&mut doc, &place, req).map_err(fail)?;
-    write_checked(project, &place.file, &old, &doc.text)?;
+    let step = step_of(req, &place.ptr, after.as_deref());
+    write_checked(project, &place.file, &old, &doc.text, step)?;
     Ok(json!({"ok": true, "at": after.map(|p| place.source_of(&p)), "file": rel(project, &place.file)}))
 }
 
@@ -696,6 +841,111 @@ mod tests {
         std::fs::write(&conf, "{ nope").unwrap();
         assert!(go(json!({"op": "theme", "theme": "sage"})).is_err() && read() == "{ nope");
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Hundreds of random changes and undos to a page full of identical parts: the followed one, which has a number only the test
+    /// looks at, is where the steps say.
+    #[test]
+    fn a_part_is_followed_through_changes_and_undos() {
+        let d = project();
+        let d2 = d.with_extension("watch");
+        let _ = std::fs::remove_dir_all(&d2);
+        std::fs::rename(&d, &d2).unwrap();
+        let mut place = resolve(&d2, "/", "/root/children/0").unwrap();
+        fn all(v: &Value, at: &str, out: &mut Vec<(String, i64)>) {
+            if let Some(n) = v["props"]["n"].as_i64() {
+                out.push((at.into(), n));
+            }
+            for (i, k) in v["children"].as_array().into_iter().flatten().enumerate() {
+                all(k, &format!("{at}/children/{i}"), out);
+            }
+        }
+        let parts = |text: &str| {
+            let mut out = vec![];
+            all(&serde_json::from_str::<Value>(text).unwrap()["root"], "/root", &mut out);
+            out
+        };
+        let (mut seed, mut next, mut followed, mut gone) = (7u64, 100i64, 0, 0);
+        let mut rnd = |n: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % n
+        };
+        for _ in 0..300 {
+            let leaf = |n: i64| json!({"kind": "component", "name": "Box", "props": {"n": n}});
+            let mut boxed = leaf(3);
+            boxed["children"] = json!([leaf(4), leaf(5), leaf(6)]);
+            let mut text = json!({"root": {"kind": "component", "name": "Box", "children": [leaf(1), leaf(2), boxed, leaf(7)]}}).to_string();
+            let mut done: Vec<(String, Step)> = vec![];
+            let mut w: Option<(Watched, i64)> = None;
+            for round in 0..14 {
+                let now = parts(&text);
+                if round == 4 && !now.is_empty() {
+                    let (ptr, n) = now[rnd(now.len())].clone();
+                    w = Some((Watched { id: 0, file: place.file.clone(), ptr, text: text.clone(), alone: true, steps: vec![] }, n));
+                }
+                if rnd(3) == 0 {
+                    // also undoes changes made before the part was followed
+                    let Some((old, step)) = done.pop() else { continue };
+                    if let Some((w, _)) = &mut w {
+                        w.wrote(&text, &old);
+                        w.undone(&step);
+                    }
+                    text = old;
+                } else if !now.is_empty() {
+                    place.ptr = now[rnd(now.len())].0.clone();
+                    next += 1;
+                    let req = match rnd(6) {
+                        0 => json!({"op": "insert", "where": "before", "node": leaf(next)}),
+                        1 => json!({"op": "insert", "where": "inside", "node": leaf(next)}),
+                        2 => json!({"op": "duplicate"}),
+                        3 => json!({"op": "delete"}),
+                        k => json!({"op": "move", "dir": if k == 4 { "up" } else { "down" }}),
+                    };
+                    let mut doc = Doc::new(&text).unwrap();
+                    let Ok(after) = change(&mut doc, &place, &req) else { continue };
+                    let step = step_of(&req, &place.ptr, after.as_deref());
+                    if req["op"] == "duplicate" {
+                        // the copy's numbers are new ones
+                        let copy = after.unwrap();
+                        for (at, _) in parts(&doc.text).into_iter().filter(|(at, _)| *at == copy || at.starts_with(&format!("{copy}/"))) {
+                            next += 1;
+                            doc.set(&format!("{at}/props/n"), &json!(next)).unwrap();
+                        }
+                    }
+                    if let Some((w, _)) = &mut w {
+                        w.wrote(&text, &doc.text);
+                        w.steps.push((step.clone(), true));
+                    }
+                    done.push((std::mem::replace(&mut text, doc.text), step));
+                }
+                if let Some((w, n)) = &w {
+                    match (parts(&text).into_iter().find(|(_, m)| m == n), w.now(&text)) {
+                        (Some((at, _)), Went::To(p)) => {
+                            assert_eq!(p, at, "{:?}\n{text}", w.steps);
+                            followed += 1;
+                        }
+                        (None, Went::Gone) => gone += 1,
+                        (at, went) => panic!("the part is at {at:?}, the steps say {went:?}: {:?}\n{text}", w.steps),
+                    }
+                }
+            }
+        }
+        assert!(followed > 1000 && gone > 50, "{followed} {gone}");
+        // written by something else too, or the part around it written again: not known
+        let w = |steps: Vec<Step>| Watched { id: 0, file: place.file.clone(), ptr: "/root/children/1".into(), text: "a".into(), alone: true, steps: steps.into_iter().map(|s| (s, true)).collect() };
+        assert_eq!(w(vec![]).now("b"), Went::Unsure);
+        let mut other = w(vec![]);
+        other.wrote("by hand", "c");
+        assert_eq!(other.now("c"), Went::Unsure);
+        assert_eq!(w(vec![Step::Rewritten("/root".into())]).now("a"), Went::Unsure);
+        assert_eq!(w(vec![Step::Rewritten("/root/children/0".into())]).now("a"), Went::To("/root/children/1".into()));
+        // a value stays in its part; one that reaches into a list of parts can move them
+        let set = |at: &str, path: &str| step_of(&json!({"op": "set", "path": path}), at, Some(at));
+        assert_eq!(set("/root/children/0", "props/label"), Step::Stay);
+        assert_eq!(set("/root", "children/0"), Step::Rewritten("/root".into()));
+        assert_eq!(set("", "root/children/0"), Step::Rewritten("".into()));
+        assert_eq!(set("", "root"), Step::Rewritten("".into()));
+        let _ = std::fs::remove_dir_all(&d2);
     }
 
     #[test]

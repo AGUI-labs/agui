@@ -5,7 +5,7 @@
 //! The model is Google's Gemini, called from this program (never from the page), with the key in the environment:
 //! GEMINI_API_KEY (or GOOGLE_API_KEY). The key is never written to the project, the page or the answer. The model is
 //! gemini-3.5-flash (gemini-3.5-flash-lite when it is busy); agui.json may name another: {"ai": {"model": "gemini-2.5-pro"}}.
-use crate::edit::{locked, resolve, selected_at, write_checked, Place};
+use crate::edit::{locked, resolve, selected_at, write_checked, Place, Step, Watch, Went};
 use crate::jsonedit::Doc;
 use serde_json::{json, Value};
 use std::path::Path;
@@ -134,7 +134,8 @@ fn places(text: &str, node: &Value) -> Vec<String> {
     all
 }
 
-/// Where the node the model was given is in the file now: other changes were possible while it was thinking. None when it was
+/// Where the node the model was given is in the file now, when the changes made meanwhile are not all known (the file was also
+/// written by a text editor): the node is looked for. None when it was
 /// changed or removed, also when others just like it are left (there were `before` of them): those were not asked about.
 fn find_again(before: &[String], now: &[String], ptr: &str) -> Option<String> {
     if now.len() < before.len() {
@@ -152,10 +153,12 @@ fn find_again(before: &[String], now: &[String], ptr: &str) -> Option<String> {
 /// is held only to read and to write: other changes, and the builds of agui dev, go on while the model thinks.
 pub fn edit(project: &Path, req: &Value) -> Result<Value, Value> {
     let fail = |e: String| json!({"ok": false, "error": e});
-    let (place, old) = locked(req, || {
+    let (place, old, watch) = locked(req, || {
         let place = resolve(project, req.get("route").and_then(Value::as_str).unwrap_or("/"), req.get("at").and_then(Value::as_str).unwrap_or("/root"))?;
         let old = std::fs::read_to_string(&place.file).map_err(|e| format!("cannot read {}: {e}", place.file.display()))?;
-        Ok((place, old))
+        // followed from here on, while other changes move, copy or remove parts
+        let watch = Watch::new(&place.file, &place.ptr, &old);
+        Ok((place, old, watch))
     })
     .map_err(fail)?;
     let (place, old) = (&place, old.as_str());
@@ -198,7 +201,12 @@ pub fn edit(project: &Path, req: &Value) -> Result<Value, Value> {
             None => "Your answer was not a JSON object. Answer with {\"node\": ..., \"state\": {...}} only.".to_string(),
             Some(v) => match locked(req, || {
                 let now = std::fs::read_to_string(&place.file).map_err(|e| Refused::Final(format!("cannot read {}: {e}", place.file.display())))?;
-                let ptr = find_again(&places(old, &node), &places(&now, &node), &place.ptr).ok_or_else(|| Refused::Final("this part was changed or removed while the AI was working, so its answer was not used: ask again".into()))?;
+                let ptr = match watch.now(&now) {
+                    Went::To(p) => Doc::new(&now).ok().and_then(|d| d.get(&p)).filter(|n| *n == node).map(|_| p),
+                    Went::Gone => None,
+                    Went::Unsure => find_again(&places(old, &node), &places(&now, &node), &place.ptr),
+                }
+                .ok_or_else(|| Refused::Final("this part was changed or removed while the AI was working, so its answer was not used: ask again".into()))?;
                 let mut place = place.clone();
                 place.ptr = ptr;
                 try_write(project, &place, &now, same_file, &v).map_err(Refused::Again)?;
@@ -254,7 +262,7 @@ fn try_write(project: &Path, place: &Place, old: &str, same_file: bool, v: &Valu
             }
         }
     }
-    write_checked(project, &place.file, old, &doc.text).map_err(|e| {
+    write_checked(project, &place.file, old, &doc.text, Step::Rewritten(place.ptr.clone())).map_err(|e| {
         let msg = e.get("error").and_then(Value::as_str).unwrap_or("refused");
         match e.get("report").and_then(Value::as_str) {
             Some(r) => format!("{msg}\nThe compiler said:\n{r}"),

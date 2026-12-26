@@ -643,7 +643,7 @@ export function attach(o) {
     if (route() === onPage) return false;
     onPage = route();
     // what was typed is saved first: in its own part, on the page that was left (every field knows both)
-    commit(); typing_in = false; closeInline();
+    commit(); typing_in = choosing = false; closeInline();
     ed.sel = ed.node = ed.adding = ed.draft = null; ed.design = ed.json = false; ed.msg = ed.report = ""; ed.where = {};
     hl.hidden = sl.hidden = true;
     return true;

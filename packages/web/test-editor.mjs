@@ -248,6 +248,33 @@ try {
   await p.mouse.click(5, 5); await (await p.$("#app h2"))?.click({ count: 2 }); await sleep(900); await p.keyboard.type("Back"); await p.evaluate(() => history.back()); await sleep(2500);
   ok(/"Back"/.test(fs.readFileSync(typingFile, "utf8")) && fs.readFileSync(about, "utf8") === aboutNow, "so is a text open on the page");
   await open("/typing", "#app h2"); await pick("Unu"); await typeLabel("Un"); await p.keyboard.press("Enter"); await sleep(1500);
+  // a list of choices has the focus, then the browser's back: the panel shows nothing of the page before
+  await open("/about", "#app h1"); await sh(`root.querySelector('.ic[title="Edit the page"]').click()`); await sleep(200);
+  await p.evaluate(() => { const a = document.createElement("a"); a.href = "/typing"; document.querySelector("#app")?.append(a); a.click(); }); await sleep(1800);
+  await sh(`root.querySelector('.ic[title="Edit the page"]').click()`); await sleep(400);
+  await pick("Un");
+  await at(`root.querySelector('[data-style="font-weight"]')`); await sleep(400);
+  ok(await sh(`return root.activeElement?.localName`) === "select" && await nm() !== "", "a list of choices has the focus");
+  await p.evaluate(() => history.back()); await sleep(1800);
+  ok(await p.evaluate(() => location.pathname) === "/about" && await nm() === "" && /Click a part/.test(await sh(`return root.querySelector(".ed").innerText`)), "the browser's back with a list of choices open: the panel is the new page's: " + JSON.stringify(await nm()));
+  await open("/typing", "#app h2");
+  if (ai) {
+    // two parts just alike, the second is asked about; meanwhile the first is copied and a part is added above both
+    const keepFile = fs.readFileSync(typingFile, "utf8"), doc3 = JSON.parse(keepFile), twin = { kind: "component", name: "Button", props: { label: "Twin" } };
+    doc3.root = { kind: "component", name: "Box", children: [twin, twin] };
+    fs.writeFileSync(typingFile, JSON.stringify(doc3, null, 2)); await sleep(1500);
+    const [answer, meanwhile] = await p.evaluate(async () => {
+      const t = document.querySelector('meta[name="agui-edit"]')?.getAttribute("content") || "";
+      const send = async (/** @type {any} */ b) => (await fetch("/__agui/edit", { method: "POST", headers: { "content-type": "application/json", "x-agui-edit": t }, body: JSON.stringify({ route: "/typing", ...b }) })).json();
+      const asked = send({ op: "ai", at: "/root/children/1", prompt: "Change the label to Chosen" });
+      await new Promise((r) => setTimeout(r, 200));
+      const a = [await send({ op: "duplicate", at: "/root/children/0" }), await send({ op: "insert", at: "/root/children/0", where: "before", node: { kind: "text", value: "Above" } })];
+      return [await asked, a.every((x) => x.ok)];
+    });
+    const after3 = JSON.parse(fs.readFileSync(typingFile, "utf8")).root.children.map((/** @type {any} */ n) => n.props?.label || n.value).join(",");
+    ok(meanwhile && answer.ok && after3 === "Above,Twin,Twin,Chosen", "the AI changes the one of the twins it was asked about: " + after3 + " " + (answer.error || ""));
+    fs.writeFileSync(typingFile, keepFile); await sleep(1500);
+  }
   // add with nothing selected, and after a component: the new part is selected
   await open("/typing", "#app h2");
   await sh(`root.querySelector('.pal [data-name="Image"] .plus').click()`); await sleep(2500);
