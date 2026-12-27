@@ -10,7 +10,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"/>
   <img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20WebAssembly-orange" alt="Built with Rust and WebAssembly"/>
-  <img src="https://img.shields.io/badge/version-0.1%20pre--alpha-8b6cf0" alt="Version: 0.1 pre-alpha"/>
+  <a href="https://github.com/AGUI-labs/agui/releases/latest"><img src="https://img.shields.io/github/v/release/AGUI-labs/agui?label=version&color=8b6cf0" alt="The newest version"/></a>
   <img src="https://img.shields.io/badge/status-pre--alpha-yellow" alt="Status: pre-alpha"/>
 </p>
 

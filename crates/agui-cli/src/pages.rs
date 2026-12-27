@@ -21,6 +21,13 @@ pub fn config(project: &Path) -> Value {
     std::fs::read_to_string(project.join("agui.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null)
 }
 
+/// A file of the project as it is named everywhere, on Windows too: src/pages/index.json
+pub fn label(project: &Path, f: &Path) -> String {
+    let f = f.strip_prefix(project).unwrap_or(f).display().to_string();
+    let f = if cfg!(windows) { f.replace('\\', "/") } else { f };
+    f.trim_start_matches("./").to_string()
+}
+
 /// The pages folder, from the project folder: agui.json "pages", else `src/pages`, else `pages`.
 pub fn dir_name(project: &Path) -> String {
     if let Some(d) = config(project).get("pages").and_then(Value::as_str) {
@@ -274,7 +281,7 @@ fn read_shared(project: &Path, key: &str) -> Vec<SharedFile> {
         .into_iter()
         .filter_map(|p| {
             let json = serde_json::from_str(&std::fs::read_to_string(&p).ok()?).ok()?;
-            Some(SharedFile { label: p.strip_prefix(project).unwrap_or(&p).display().to_string().trim_start_matches("./").to_string(), json })
+            Some(SharedFile { label: label(project, &p), json })
         })
         .collect()
 }
@@ -295,7 +302,7 @@ pub fn own_components(project: &Path) -> Vec<(String, Value)> {
     let layout = dir(project).join(LAYOUT);
     let mut files = vec![];
     if let Some(json) = std::fs::read_to_string(&layout).ok().and_then(|t| serde_json::from_str(&t).ok()) {
-        files.push(SharedFile { label: layout.strip_prefix(project).unwrap_or(&layout).display().to_string().trim_start_matches("./").to_string(), json });
+        files.push(SharedFile { label: label(project, &layout), json });
     }
     files.extend(read_shared(project, "components"));
     let mut out: Vec<(String, Value)> = vec![];
@@ -437,7 +444,7 @@ pub fn with_shared(project: &Path, src: &str) -> Merged {
         true
     };
     let layout_path = dir(project).join(LAYOUT);
-    let layout_label = layout_path.strip_prefix(project).unwrap_or(&layout_path).display().to_string();
+    let layout_label = label(project, &layout_path);
     if let Some(layout) = std::fs::read_to_string(&layout_path).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
         for key in ["components", "state"] {
             for (k, v) in layout.get(key).and_then(Value::as_object).into_iter().flatten() {

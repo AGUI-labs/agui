@@ -511,7 +511,7 @@ fn compile_site(p: &Project) -> Result<(Vec<Compiled>, String, Vec<crate::pages:
         merged.explain(&mut result.diagnostics);
         result.diagnostics.extend(crate::pages::check_links(&src, &routes, &pdir));
         label = l;
-        out.push(Compiled { label: layout.strip_prefix(".").unwrap_or(&layout).display().to_string(), page: None, result });
+        out.push(Compiled { label: crate::pages::label(Path::new("."), &layout), page: None, result });
     }
     for pg in &pages {
         let src = std::fs::read_to_string(&pg.file).map_err(|e| format!("cannot read {}: {e}", pg.file.display()))?;
@@ -523,7 +523,7 @@ fn compile_site(p: &Project) -> Result<(Vec<Compiled>, String, Vec<crate::pages:
             result.artifact = None;
         }
         label = l;
-        out.push(Compiled { label: format!("{} ({})", pg.file.strip_prefix(".").unwrap_or(&pg.file).display(), pg.route), page: Some(pg.clone()), result });
+        out.push(Compiled { label: format!("{} ({})", crate::pages::label(Path::new("."), &pg.file), pg.route), page: Some(pg.clone()), result });
     }
     // links in the shared folders (a component's template, an API's nav.go) must reach a page too; checked once per file
     for key in ["components", "api", "state"] {
@@ -531,7 +531,7 @@ fn compile_site(p: &Project) -> Result<(Vec<Compiled>, String, Vec<crate::pages:
             let src = std::fs::read_to_string(&f).unwrap_or_default();
             let diagnostics = crate::pages::check_links(&src, &routes, &pdir);
             if !diagnostics.is_empty() {
-                out.push(Compiled { label: f.strip_prefix(".").unwrap_or(&f).display().to_string(), page: None, result: CompileResult { diagnostics, artifact: None } });
+                out.push(Compiled { label: crate::pages::label(Path::new("."), &f), page: None, result: CompileResult { diagnostics, artifact: None } });
             }
         }
     }

@@ -454,7 +454,7 @@ fn change_item(project: &Path, req: &Value) -> Result<Value, Value> {
 }
 
 fn rel(project: &Path, f: &Path) -> String {
-    f.strip_prefix(project).unwrap_or(f).display().to_string().trim_start_matches("./").to_string()
+    crate::pages::label(project, f)
 }
 
 /// A node as the editor may add it: an object with a kind.
