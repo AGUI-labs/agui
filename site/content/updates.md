@@ -1,0 +1,90 @@
+---
+title: What is new
+description: What is new in every version of AGUI, the newest first.
+group: Updates
+order: 30
+---
+
+# What is new
+
+To get the newest version run `agui update`; `agui update --check` only says if there is one. The files to download are on [GitHub Releases](https://github.com/AGUI-labs/agui/releases).
+
+> **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
+
+## v0.2.0 pre-alpha
+
+**28 December 2026.** The first version with ready files to download, for macOS, Linux and Windows. It has everything built since v0.1.0. In short: AGUI went from checking single screens to building whole apps, and those apps can now be edited on the screen.
+
+### Install and update
+
+- `agui update` gets the newest version. It downloads the ready file, checks it and replaces the old one, with no Rust needed.
+- Ready files for macOS (Apple and Intel), Linux (x64) and Windows (x64), each with a checksum.
+- An install script for macOS, Linux and Windows. It builds AGUI from its code and installs Rust first when it is missing.
+
+### Edit the page on the screen
+
+- Click any part of the page and change it: text, props, style, colours, pictures. The change is saved in your own file. Works in `agui dev` and in `agui start --edit`. See [Edit on the screen](tutorial-edit.md).
+- Drag a part to another place on the page. Move, copy or remove it with the buttons on the part itself.
+- Add components from a list that shows what each one is for.
+- Put text, pictures, video or any component inside an Accordion, Card, Modal and every other component that holds content.
+- Edit lists one item at a time: slides, tabs, links, options.
+- Pick a theme, brand colour, greys and corners for the whole site.
+- Ask AI to change the selected part, with your own key.
+- Undo every change. When the compiler refuses one, the file stays as it was.
+- The panel sits beside the page, not over it, and its edge can be dragged.
+
+### Whole apps, not only screens
+
+- `agui init` makes a project from a template: basic, base, tailwind, landing or server.
+- `agui dev` shows the app on your computer and updates it on every save. `agui test` checks every page, `agui build` writes the site, `agui start` runs it.
+- Many pages: each file in `src/pages/` is a page, with a shared layout, shared components and shared state. See [Many pages](tutorial-pages.md).
+- A data API with no code: a file in `data/` becomes an API that can list, add, change and delete, with search, filter and sort.
+- Tailwind is built in. No Node or npm is needed.
+- Dark and light theme, with a button to switch.
+- Developer tools in `agui dev`: errors, server calls, a reactivity graph, components and events. See [Developer tools](tutorial-devtools.md).
+
+### The language
+
+- Send data with POST and other methods (mutations), then refresh what changed.
+- Form checks with a message for each rule, and `before`, `after` and `matches` for dates and patterns.
+- Objects, sets and nested state, up to 4 levels deep.
+- Lists: change or remove the item that matches, replace a whole list, and keep the user's changes while new data loads.
+- Your own components, written inside a document.
+- Warnings for deprecated components, and other names (synonyms) that lead to the right one.
+
+### Layout and look
+
+- `Box`: one component for layout and look, with gradients, patterns, shapes, tilt, glow, blur and borders.
+- A layout engine that places parts by coordinates, with anchors, layers, stacks and grids.
+- `Stack` now puts parts on top of each other. For one below the other use `Column`.
+- 86 solidUI components in the registry (42 in v0.1.0), tested for readable text in every theme.
+
+### AI
+
+- An MCP server inside the command (`agui mcp`). `agui init` sets it up for the common AI coding tools.
+- `agui init` also adds the AGUI skill, so your AI tool knows how to write AGUI.
+- Turn a picture of a screen into AGUI in the [AI Playground](#/ai).
+- More models in the AI Playground, among them OpenAI's list, Gemini and DeepSeek, and example prompts in three levels.
+
+### Speed
+
+- A page downloads only the components it uses, and loads them earlier.
+- Smaller runtime, compressed files and caching in `agui start`.
+- A page opened again shows its data at once.
+
+### This site
+
+- A new home page with a live demo, search, dark and light theme, and benchmarks.
+
+## v0.1.0 pre-alpha
+
+**17 December 2026.** The first version. It could check one screen and draw it. It had no files to download: you built it from its code.
+
+- **The language:** a screen as JSON, with state, bindings, events and actions, show and hide, lists, and data from an API.
+- **The compiler,** written in Rust. Every mistake comes back with an error code, the place in the JSON and a way to fix it.
+- **The runtime,** about 112 KB gzipped, that runs a checked screen in the browser.
+- **The command:** `check`, `build`, `registry check` and `ssr` (the first screen as HTML).
+- **Two component sets:** solidUI and Native (plain DOM), and registries for your own components, pinned by a hash.
+- **Safety rules:** no code from the AI runs, no passwords in addresses, and a list of the servers a screen may talk to.
+- **For AI agents:** the skill, an MCP server (it needed Node) and a script that sends mistakes back to the model until the screen is right.
+- **This site:** the docs, the Playground and the AI Playground.

@@ -198,6 +198,7 @@ Stuck? The [step-by-step guide](site/content/getting-started.md) has every step 
 
 - About the project
   - [Safety](site/content/safety.md)
+  - [Updates (what is new in every version)](site/content/updates.md)
   - [Roadmap](site/content/roadmap.md)
   - [Test results with AI models](eval/README.md)
   - [Architecture, explained from zero](docs/ARCHITECTURE.md)

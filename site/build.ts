@@ -131,7 +131,7 @@ const REGS: Record<"native" | "solidui", Registry> = {
   solidui: { key: "solidui", label: "solidUI", registry: "solidui", gallery, manifest: JSON.parse(read("data/manifest.json")).components,
     blurb: "The whole solidUI library, grouped in categories (inputs, layout, overlays, navigation, data, icons, AI, Wasm, WebGPU, accessibility). Every component has its import, notes and props; the ones in the AGUI registry also run live here." },
 };
-const groups = ["Start here", "Tutorials", "Reference", "For AI agents"];
+const groups = ["Start here", "Tutorials", "Reference", "For AI agents", "Updates"];
 // ---- component sets: every solidUI library component (catalog) and the AGUI registry components, grouped in the same categories ----
 const CATS = ["Inputs & Controls", "Layout & Surfaces", "Overlays & Floating", "Navigation & Disclosure", "Data & Feedback", "Icons & Utilities", "AI", "Wasm", "WebGPU", "Accessibility"];
 const catalog: CatalogEntry[] = JSON.parse(read("data/solid-catalog.json"));
@@ -159,7 +159,7 @@ const nSolid = ENTRIES.solidui.length, nNative = ENTRIES.native.length;
 const I: Record<string, string> = {
   home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', play: '<path d="m6 3 14 9-14 9z"/>', book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',
   grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>', bot: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M9 14h.01M15 14h.01"/>',
-  chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', sidebar: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', sidebar: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
 };
 const ic = (n: string, s = 15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
 const COPY_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
@@ -171,6 +171,7 @@ const SECTIONS: { key: string; label: string; icon: string; groups: string[] }[]
   { key: "reference", label: "Reference", icon: "list", groups: ["Reference"] },
   { key: "agents", label: "AI agents", icon: "bot", groups: ["For AI agents"] },
   { key: "components", label: "Components", icon: "grid", groups: [] },
+  { key: "updates", label: "Updates", icon: "clock", groups: ["Updates"] },
 ];
 const SEC_OF: Record<string, string> = Object.fromEntries(SECTIONS.flatMap((s) => s.groups.map((g) => [g, s.key])));
 const SEC_LABEL: Record<string, string> = Object.fromEntries(SECTIONS.map((s) => [s.key, s.label]));
@@ -211,7 +212,7 @@ const installBox = (id: string) => `<div class="inst" data-inst="${id}"><div cla
 const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const home = `<section class="page home" data-page="overview" data-title="AGUI: let AI build screens, safely">
 <div class="hero"><div class="hero-l">
-<a class="eyebrow" href="#/roadmap"><b>v${VERSION} pre-alpha</b> The language, compiler and runtime work today ${ARROW}</a>
+<a class="eyebrow" href="#/updates"><b>v${VERSION} pre-alpha</b> See what is new ${ARROW}</a>
 <h1>AI writes the screen.<br>AGUI <em>checks</em> it.<br>Your app shows it.</h1>
 <p class="lead">AGUI is a small JSON language for user interfaces. An AI agent writes a screen as JSON. The AGUI compiler checks it and says exactly what to fix. Then your app draws it with your own components, and no code from the AI ever runs.</p>
 ${installBox("hero")}
@@ -413,11 +414,11 @@ const FOOT_COLS: [string, [string, string][]][] = [
   ["Docs", [["Introduction", "#/introduction"], ["Get started", "#/getting-started"], ["Tutorials", "#/tutorial-first-ui"], ["Reference", "#/reference-document"], ["Error codes", "#/reference-diagnostics"]]],
   ["Try it", [["Playground", "#/playground"], ["AI Playground", "#/ai"], ["Components", "#/components"], ["Benchmarks", "#/benchmarks"]]],
   ["For AI agents", [["Use AGUI with an AI agent", "#/ai-agents"], ["Agent skill", "#/agent-skill"], ["llms.txt", "llms.txt"], ["MCP server", `${GITHUB}/tree/main/tools/mcp`]]],
-  ["Project", [["GitHub", GITHUB], ["Roadmap", "#/roadmap"], ["Contributing", `${GITHUB}/blob/main/CONTRIBUTING.md`], ["License (Apache-2.0)", `${GITHUB}/blob/main/LICENSE`]]],
+  ["Project", [["GitHub", GITHUB], ["Updates", "#/updates"], ["Roadmap", "#/roadmap"], ["Contributing", `${GITHUB}/blob/main/CONTRIBUTING.md`], ["License (Apache-2.0)", `${GITHUB}/blob/main/LICENSE`]]],
 ];
 const footer = `<footer class="foot"><div class="foot-in"><div class="foot-brand"><a class="brand" href="#/"><img class="logo logo-dark" width="28" height="28" src="${ICON}" alt="" aria-hidden="true"><img class="logo logo-light" width="28" height="28" src="${ICON_LIGHT}" alt="" aria-hidden="true">AGUI</a><p>A JSON UI language for AI agents: a compiler that checks every screen, and a runtime that draws it with your components.</p><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a></div>
 ${FOOT_COLS.map(([h, ls]) => `<div class="foot-col"><h4>${h}</h4>${ls.map(([t, u]) => `<a href="${u}"${u.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}>${esc(t)}</a>`).join("")}</div>`).join("")}</div>
-<div class="foot-bar"><span>AGUI is open source under the Apache License 2.0.</span><a class="mono" href="https://github.com/AGUI-labs/agui/releases">v${VERSION} · pre-alpha</a></div></footer>`;
+<div class="foot-bar"><span>AGUI is open source under the Apache License 2.0.</span><a class="mono" href="#/updates">v${VERSION} · pre-alpha</a></div></footer>`;
 
 // Before the first paint (app.js is a module and runs later), set what route() in app.js sets, so a refresh does not show the docs
 // frame with every section first and then the page: the body classes, the open page, and the sidebar's section. route() takes over.
@@ -482,7 +483,7 @@ To write AGUI, read the skill first: ${abs("/SKILL.md")}
 - [Registry: Native (manifest)](${abs("/manifest-native.json")}): the components of the small plain-DOM kit
 
 ## Docs
-${["Start here", "Tutorials", "Reference", "For AI agents"].map((g) => pages.filter((p) => p.group === g).map((p) => `- [${p.title}](${abs(`/docs/${p.slug}.md`)}): ${p.desc || ""}`).join("\n")).filter(Boolean).join("\n")}
+${["Start here", "Tutorials", "Reference", "For AI agents", "Updates"].map((g) => pages.filter((p) => p.group === g).map((p) => `- [${p.title}](${abs(`/docs/${p.slug}.md`)}): ${p.desc || ""}`).join("\n")).filter(Boolean).join("\n")}
 
 ## Optional
 - [Everything in one file](${abs("/llms-full.txt")})

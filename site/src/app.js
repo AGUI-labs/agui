@@ -644,8 +644,8 @@ function buildAi() {
 // ---- routing: sections, crumbs, previous / next, right rail ----
 // Every page says which section it is in (data-sec). The home page and the playgrounds have none: they use the whole width.
 /** @type {Record<string, string>} */
-const SEC_LABEL = { start: "Get started", tutorials: "Tutorials", reference: "Reference", agents: "AI agents", components: "Components" };
-const DOC_SECS = ["start", "tutorials", "reference", "agents"];
+const SEC_LABEL = { start: "Get started", tutorials: "Tutorials", reference: "Reference", agents: "AI agents", components: "Components", updates: "Updates" };
+const DOC_SECS = ["start", "tutorials", "reference", "agents", "updates"];
 const links = $$(".nav a[data-v]");
 /** the reading order of the guides, across sections, for Previous and Next */
 const order = /** @type {string[]} */ (links.filter((a) => DOC_SECS.includes(a.dataset.sec || "")).map((a) => a.dataset.v));
