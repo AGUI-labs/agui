@@ -1,3 +1,5 @@
+# The same line ends on every system: the files are built into the agui binary.
+* text=auto eol=lf
 # Build output: kept in the repo so the site, tests and examples run without a build, but not counted in GitHub's language stats.
 site/kit/** linguist-generated
 packages/web/pkg/** linguist-generated
