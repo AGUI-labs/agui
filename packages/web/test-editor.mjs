@@ -55,6 +55,8 @@ try {
   server = spawn(agui, ["dev", "--port", String(port)], { cwd: app, stdio: "ignore", env });
   await up(port);
   const p = await browser.newPage(); await p.setViewport({ width: 1300, height: 820 });
+  // what the mouse was really on at the last click (the page may change between looking for a place and clicking there)
+  await p.evaluateOnNewDocument(() => addEventListener("click", (e) => { const t = /** @type {any} */ (e.composedPath()[0]); /** @type {any} */ (window).clicked = String(t.closest?.("button")?.textContent || t.textContent || "").trim(); }, true));
   /** @type {string[]} */ const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   /** @param {string} src @param {...unknown} a */
   const sh = (src, ...a) => p.evaluate((src, ...a) => new Function("root", "...a", src)(/** @type {any} */ (document.querySelector("agui-devtools")).shadowRoot, ...a), LIB + src, ...a);
@@ -145,10 +147,11 @@ try {
     const early = await p.evaluate(async () => { const t = document.querySelector('meta[name="agui-edit"]')?.getAttribute("content") || ""; const r = await fetch("/__agui/edit", { method: "POST", headers: { "content-type": "application/json", "x-agui-edit": t }, body: JSON.stringify({ op: "insert", route: "/about", at: "/root/children/0/children/0", where: "before", node: { kind: "text", value: "Added meanwhile" } }) }); return r.json(); });
     const took = Date.now() - asked;
     ok(early.ok && /You can go on/.test(during) && /AI is changing/.test(await thinking()), `another change is saved while the AI works (after ${took} ms)`);
-    for (let i = 0; i < 200 && /AI is changing/.test(await thinking()); i++) await sleep(300);
+    // (Gemini takes 3 seconds or a minute; the server waits 120 s for it)
+    for (let i = 0; i < 430 && /AI is changing/.test(await thinking()); i++) await sleep(300);
     await sleep(1200);
     const b = JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children.find((/** @type {any} */ n) => n.name === "Button");
-    ok(b?.props?.label === "Leave" && b?.props?.variant === "danger" && b?.on?.press, "Ask AI changed the button and kept its action: " + JSON.stringify(b) + " / " + await status());
+    ok(b?.props?.label === "Leave" && b?.props?.variant === "danger" && b?.on?.press, "Ask AI changed the button and kept its action: " + JSON.stringify(b) + " / " + await status() + await thinking());
     await tab("design");
     ok(JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children.length === other + 1, "the change made meanwhile is still there, and the AI's landed on the part that had moved");
   } else console.log("skip Ask AI (no GEMINI_API_KEY)");
@@ -408,13 +411,13 @@ try {
   /** @type {string[]} */ const wrong = []; let right = 0;
   for (const wait of [0, 60, 120, 200, 300, 450, 700]) {
     await pick("Lone 2"); await click("down"); await sleep(wait);
-    const [qx, qy] = await spot("Lone 2"); await p.mouse.click(qx, qy); await sleep(1900);
+    const [qx, qy] = await spot("Lone 2"); await p.mouse.click(qx, qy); const on = await p.evaluate(() => /** @type {any} */ (window).clicked); await sleep(1900);
     const is = await sh(`return root.querySelector(".ed .nm") ? ${LABEL}?.value ?? root.querySelector(".ed .nm").textContent : ""`);
-    if (is === "Lone 2") right++; else if (is) wrong.push(`${wait} ms: ${is}`);
+    if (is && is === on) right++; else if (is) wrong.push(`${wait} ms: ${is}, clicked on ${on}`);
     await pick("Lone 2"); await click("up"); await sleep(1700);
-    await pick("Lone 2"); await click("remove"); await sleep(wait); const [ox, oy] = await spot("Other"); await p.mouse.click(ox, oy); await sleep(1900);
+    await pick("Lone 2"); await click("remove"); await sleep(wait); const [ox, oy] = await spot("Other"); await p.mouse.click(ox, oy); const on2 = await p.evaluate(() => /** @type {any} */ (window).clicked); await sleep(1900);
     const then = await sh(`return root.querySelector(".ed .nm") ? ${LABEL}?.value ?? root.querySelector(".ed .nm").textContent : ""`);
-    if (then === "Other") right++; else if (then) wrong.push(`remove, ${wait} ms: ${then}`);
+    if (then && then === on2) right++; else if (then) wrong.push(`remove, ${wait} ms: ${then}, clicked on ${on2}`);
     await click("undo"); await sleep(1700);
   }
   ok(!wrong.length && right >= 10, `clicked right after a move or a remove: the part clicked, ${right} of 14, and never another: ${wrong.join("; ")}`);
@@ -446,6 +449,30 @@ try {
     }
   }
   await tab("design"); await p.setViewport({ width: 1300, height: 820 }); await sleep(300);
+  // the panel has the colour of the other tools, and the page is beside it, not under it; closed, the page has its width back
+  const lie = () => sh(`const w = root.querySelector(".win"), r = w.getBoundingClientRect(), all = [...document.querySelectorAll("#app *")].map((e) => e.getBoundingClientRect().right); return { hidden: w.hidden, bg: getComputedStyle(w).backgroundColor, left: r.left, right: r.right, top: r.top, bottom: r.bottom, page: document.documentElement.getBoundingClientRect().right, far: Math.max(...all), wide: document.documentElement.scrollWidth }`);
+  await sh(`root.querySelector('.win [title="Close"]').click()`); await sleep(300);
+  const l0 = await lie(), out = l0.far - l0.page; // (how much this page's own parts stick out of it, with no panel)
+  await sh(`root.querySelector('.ic[title="Edit the page"]').click()`); await sleep(500);
+  const beside = (/** @type {any} */ l, /** @type {number} */ w) => Math.abs(l.right - 1300) < 1 && l.top === 0 && l.bottom === 820 && Math.abs(l.right - l.left - w) < 1 && l.page <= l.left + .5 && l.far - l.page <= out + .5 && l.wide <= 1300;
+  const l1 = await lie(); ok(beside(l1, 328), "the panel is beside the page: " + JSON.stringify(l1));
+  await sh(`root.querySelector('.win [title="Bigger"]').click()`); await sleep(200);
+  const l2 = await lie(); ok(beside(l2, 480), "bigger, the page gives it more room: " + JSON.stringify(l2));
+  await sh(`root.querySelector('.win [title="Smaller"]').click(); root.querySelector('.ic[title="Components"]').click()`); await sleep(300);
+  const l3 = await lie(); ok(l3.bg === l1.bg && l3.page === 1300, "another tool: the same colour, and the page has its whole width: " + JSON.stringify(l3));
+  await sh(`root.querySelector('.ic[title="Edit the page"]').click()`); await sleep(500);
+  ok(beside(await lie(), 328), "Edit again: beside the page again");
+  // the edge between them is dragged, moved with the arrow keys, and double-clicked to go back; it is kept after a reload
+  const edge = async () => { const l = await lie(); return [l.left, 300]; }, wide1 = async () => { const l = await lie(); return Math.round(l.right - l.left); };
+  const pull = async (/** @type {number} */ to) => { const [x, y] = await edge(); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x - 20, y); await p.mouse.move(to, y, { steps: 5 }); await p.mouse.up(); await sleep(300); };
+  await pull(700); ok(beside(await lie(), 600), "the edge is dragged: the panel is wider, the page narrower: " + await wide1());
+  await p.reload({ waitUntil: "load" }); await p.waitForFunction(() => document.querySelector("agui-devtools")?.shadowRoot?.querySelector(".ed")); await sleep(500);
+  ok(await wide1() === 600, "the width is kept after a reload: " + await wide1());
+  await pull(40); ok(await wide1() === 900, "the page keeps its room: " + await wide1()); await pull(1295); ok(await wide1() === 280, "and so does the panel: " + await wide1());
+  await sh(`root.querySelector(".rz").focus()`); await p.keyboard.press("ArrowLeft"); await p.keyboard.press("ArrowLeft"); await sleep(200); ok(await wide1() === 312, "the arrow keys move it: " + await wide1());
+  { const [x, y] = await edge(); await p.mouse.click(x, y, { count: 2 }); await sleep(300); } ok(await wide1() === 328, "a double-click: as it was: " + await wide1());
+  await pull(500); await p.setViewport({ width: 900, height: 820 }); await sleep(400); { const l = await lie(); ok(l.left >= 319 && l.page <= l.left + .5, "a narrower window: the page still has its 320px: " + Math.round(l.left)); }
+  await p.setViewport({ width: 1300, height: 820 }); await sleep(300); { const [x, y] = await edge(); await p.mouse.click(x, y, { count: 2 }); await sleep(300); }
 
   // from the data API: the item in data/
   await p.goto(`http://localhost:${port}/stock`, { waitUntil: "load" });

@@ -22,6 +22,7 @@ agui init <folder>
 agui dev [--port <n>] [--host <address>] [--once]    (in a project folder)
 agui test                                             (in a project folder)
 agui build                                            (in a project folder, no document path)
+agui update [--check]
 ```
 
 The exit code is 1 when there are errors, 0 otherwise.
@@ -72,6 +73,12 @@ Options of `agui dev`:
 | `--once` | Build once and exit (1 on errors), no server |
 
 The dev server answers only the page, the artifact, the runtime files and `/__agui/status` (which the page asks every 0.4 seconds): no other file of the folder is served, and only `GET` and `HEAD` are answered. It is a tool for your own computer; for production use `agui build`. The page has components for the registries `minimal-ui` (styled) and `solidui` (without solidUI's styles); for another registry, show the artifact in your own app.
+
+## Update agui
+
+`agui update` puts the newest agui in place of the one you run. When there is a release on GitHub, its ready binary for your computer is downloaded, checked against its checksum, run once, and only then put in place: no Rust needed. When there is no release for your computer, the newest code is built with cargo, which takes a few minutes. If something goes wrong the old one stays, and the exit code is 1.
+
+`agui update --check` only says whether there is a newer one. An `agui dev` that is running goes on with the old one until you start it again.
 
 ## Server rendering
 

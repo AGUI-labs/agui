@@ -9,6 +9,7 @@ mod jsonedit;
 mod preload;
 mod tailwind;
 mod theme;
+mod update;
 mod mcp;
 mod pages;
 mod prompt;
@@ -66,6 +67,8 @@ data    data/<name>.json (a list of objects with an id) is an API at /api/<name>
         GET /api/<name>/<id>, POST adds (the id is given), PUT replaces, PATCH changes fields, DELETE removes; saved in the file.
 test    agui test: the document must compile with no errors and no warnings, and the runtime must build its first screen.
         Exit code 1 if not (for CI).
+update  agui update [--check]: the newest agui in place of this one: the ready binary of the latest release, or, when there is
+        none for this computer, the newest code built with cargo. --check only says whether there is a newer one.
 ssr     agui ssr <artifact.json | -> [-o <out.html>] [--json]
         Runs a built artifact once and writes the first screen as HTML (Native kit, registry minimal-ui). The browser then
         mounts the same artifact over it (mount(..., {replace: true})). Nothing is fetched: a resource that starts on mount
@@ -108,6 +111,7 @@ const START: &str = "  Start here:
     agui dev             open it at http://localhost:4400; it updates on every save
 
   Other commands: agui check, agui test, agui build, agui start, agui ssr, agui registry check, agui mcp
+  Newest version: agui update
   Every command and option: agui --help";
 
 pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
@@ -146,6 +150,13 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     }
     if cmd == "start" {
         return scaffold::start(&args[1..]);
+    }
+    if cmd == "update" {
+        // (what went wrong, without the list of every command after it)
+        return Ok(update::run(&args[1..]).unwrap_or_else(|e| {
+            eprintln!("agui update: {e}");
+            ExitCode::FAILURE
+        }));
     }
     if cmd == "test" {
         return scaffold::test(&args[1..]);

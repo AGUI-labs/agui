@@ -115,12 +115,15 @@ Then run `agui`. It shows the AGUI banner and the first commands to run.
 
 ### Upgrade
 
-To get the latest version, run the install line again, or install with `--force`:
+```sh
+agui update           # the newest agui in place of this one
+agui update --check   # only says whether there is a newer one
+```
+
+It downloads the ready binary of the latest release (no Rust needed) and checks it. When there is no release for your computer, it builds the newest code with cargo, which takes a few minutes. An older `agui` without this command: run the install line again.
 
 ```sh
-cargo install --git https://github.com/AGUI-labs/agui agui-cli --force
-
-# or, in your copy of the repository
+# in your copy of the repository
 git pull
 cargo install --path crates/agui-cli --force
 ```

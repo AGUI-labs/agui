@@ -88,8 +88,7 @@ h4 { margin: 10px 0 4px; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; 
 .c-state { border-left-color: #5b8def; } .c-res { border-left-color: #a78bfa; } .c-ev { border-left-color: #4ade80; } .c-rd { border-left-color: #f59e0b; }
 textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; border: 1px solid #3a3e45; border-radius: 4px; font: inherit; padding: 8px; }
 .note { position: absolute; left: 12px; bottom: 10px; padding: 6px 10px; border-radius: 4px; background: #1f2125; border: 1px solid #34373d; color: #9ca3af; }
-.win.side { left: auto; right: 12px; top: 12px; bottom: 12px; width: min(328px, calc(100vw - 24px)); height: auto; }
-.win.side.big { width: min(480px, calc(100vw - 24px)); height: auto; }
+.win.side { left: auto; right: 0; top: 0; bottom: 0; width: var(--dock); height: auto; }
 .sl { position: fixed; z-index: 2147483645; pointer-events: none; border: 2px solid #9b82ff; border-radius: 3px; }
 /* its name, the handle to drag it by, and the button that removes it, on the page itself */
 .sl .tag { position: absolute; left: -2px; top: -26px; display: flex; align-items: center; height: 24px; background: #9b82ff; color: #1b1530; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; border-radius: 3px; white-space: nowrap; pointer-events: auto; overflow: hidden; }
@@ -101,7 +100,7 @@ textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; bord
 .sl .bin { display: grid; place-items: center; width: 26px; height: 100%; padding: 0; border: 0; border-left: 1px solid rgba(27,21,48,.3); background: none; color: inherit; cursor: pointer; }
 .sl .bin:hover, .sl .bin:focus-visible { background: #dc2626; color: #fff; outline: none; }
 /* while a part is dragged: the tools step back, a line shows where it goes, and a label at the pointer says it in words */
-:host([dragging]) .win, :host([dragging]) .bar { opacity: .12; pointer-events: none; }
+:host([dragging]) .bar { opacity: .12; pointer-events: none; }
 :host([dragging]) .sl { background: rgba(155,130,255,.18); border-style: dashed; }
 :host([dragging]) .sl .tag { display: none; }
 .dl { position: fixed; z-index: 2147483646; pointer-events: none; border-radius: 3px; background: #9b82ff; box-shadow: 0 0 0 1px #fff; }
@@ -110,97 +109,98 @@ textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; bord
 .dt.bad { border-color: #ef4444; color: #fca5a5; }
 .inl { position: fixed; z-index: 2147483647; display: flex; gap: 4px; padding: 4px; border-radius: 5px; background: #1f2125; border: 1px solid #9b82ff; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
 .inl input { min-width: 220px; padding: 5px 8px; border-radius: 4px; border: 1px solid #3a3e45; background: #2b2e33; color: #eee; font: 13px ui-sans-serif, system-ui, sans-serif; outline: none; }
-/* ---- the Edit panel: white, grey fields, few words ---- */
-.win.side { border: 0; border-radius: 14px; background: #fff; color: #18181b; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 16px 44px rgba(0,0,0,.24); font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; color-scheme: light; }
-.side .head { gap: 2px; padding: 10px 10px 10px 12px; background: none; border-bottom: 1px solid #ececef; }
-.side .muted, .side .empty { color: #63636e; }
+/* ---- the Edit panel: the colours of the other tools, darker fields, few words; it has the right side of the window for itself (see dock) ---- */
+.win.side { border-width: 0 0 0 1px; border-radius: 0; box-shadow: none; font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; color-scheme: dark; }
+.side .head { gap: 2px; padding: 10px 10px 10px 12px;  }
+.side ::placeholder { color: #9ca1ab; opacity: 1; }
+.side .muted, .side .empty { color: #a9adb6; }
 .side svg { width: 16px; height: 16px; display: block; flex: none; }
 .side button { font: 500 12px/1.2 ui-sans-serif, system-ui, sans-serif; color: inherit; cursor: pointer; }
 .side button[disabled] { opacity: .38; cursor: default; }
-.side button:focus-visible, .side select:focus-visible, .side .sw:focus-within { outline: 2px solid #6d5bd0; outline-offset: 1px; }
-.tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: #ececef; }
-.tabs button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: #52525b; white-space: nowrap; }
-.tabs button:hover { color: #18181b; }
-.tabs button[aria-selected=true] { background: #fff; color: #18181b; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.14); }
-.ib { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: none; color: #52525b; }
-.side .ib { color: #52525b; }
-.ib:hover:not([disabled]) { background: #f0f0f2; color: #18181b; }
+.side button:focus-visible, .side select:focus-visible, .side .sw:focus-within { outline: 2px solid #9b82ff; outline-offset: 1px; }
+.tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: #2f3238; }
+.tabs button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: #b6bac2; white-space: nowrap; }
+.tabs button:hover { color: #f3f4f6; }
+.tabs button[aria-selected=true] { background: #464a52; color: #f3f4f6; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+.ib { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: none; color: #b6bac2; }
+.side .ib { color: #b6bac2; }
+.ib:hover:not([disabled]) { background: #33363c; color: #f3f4f6; }
 .ed { flex: 1; min-height: 0; overflow: auto; padding: 14px 14px 20px; }
 .ed.room { padding-bottom: 64px; }
 .ed.t-insert { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
 .ed .nm { font: 600 15px/1.3 ui-sans-serif, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.crumbs { display: flex; flex-wrap: wrap; align-items: center; margin: 2px 0 0 -4px; color: #a1a1aa; }
-.crumbs button { padding: 2px 4px; border: 0; border-radius: 4px; background: none; color: #63636e; font-size: 11px; font-weight: 400; }
-.crumbs button:hover { color: #18181b; background: #f0f0f2; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; margin: 2px 0 0 -4px; color: #8b9099; }
+.crumbs button { padding: 2px 4px; border: 0; border-radius: 4px; background: none; color: #a9adb6; font-size: 11px; font-weight: 400; }
+.crumbs button:hover { color: #f3f4f6; background: #33363c; }
 .crumbs svg { width: 10px; height: 10px; transform: rotate(-90deg); }
-.ed .hint { display: grid; justify-items: center; gap: 6px; padding: 56px 16px; text-align: center; color: #63636e; }
-.ed .hint b { color: #18181b; font-size: 14px; font-weight: 600; }
-.ed .hint svg { width: 26px; height: 26px; margin-bottom: 6px; color: #6d5bd0; }
-.tools { display: flex; margin: 12px 0 2px; border: 1px solid #e4e4e7; border-radius: 10px; overflow: hidden; }
-.tools button { flex: 1; display: grid; place-items: center; height: 34px; padding: 0; border: 0; border-left: 1px solid #e4e4e7; background: none; color: #3f3f46; }
+.ed .hint { display: grid; justify-items: center; gap: 6px; padding: 56px 16px; text-align: center; color: #a9adb6; }
+.ed .hint b { color: #f3f4f6; font-size: 14px; font-weight: 600; }
+.ed .hint svg { width: 26px; height: 26px; margin-bottom: 6px; color: #9b82ff; }
+.tools { display: flex; margin: 12px 0 2px; border: 1px solid #3f434a; border-radius: 10px; overflow: hidden; }
+.tools button { flex: 1; display: grid; place-items: center; height: 34px; padding: 0; border: 0; border-left: 1px solid #3f434a; background: none; color: #d1d5db; }
 .tools button:first-child { border-left: 0; }
-.tools button:hover:not([disabled]) { background: #f4f4f5; }
+.tools button:hover:not([disabled]) { background: #33363c; }
 .tools button:focus-visible { outline-offset: -2px; border-radius: 9px; }
-.tools button[data-act=remove]:hover:not([disabled]) { background: #fef2f2; color: #b91c1c; }
-.sec { margin: 0 -14px; padding: 0 14px; border-top: 1px solid #ececef; }
+.tools button[data-act=remove]:hover:not([disabled]) { background: #452528; color: #fca5a5; }
+.sec { margin: 0 -14px; padding: 0 14px; border-top: 1px solid #34373d; }
 .sec.one { margin-top: 12px; }
 .tools + .sec, .say + .sec { margin-top: 12px; }
 .side .st0 { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 13px 0; border: 0; background: none; font-size: 13px; font-weight: 600; text-align: left; }
-.st0 svg { width: 14px; height: 14px; color: #71717a; transition: transform .12s; }
+.st0 svg { width: 14px; height: 14px; color: #a9adb6; transition: transform .12s; }
 .st0[aria-expanded=false] svg { transform: rotate(-90deg); }
 .st0 .muted { font-weight: 400; font-size: 12px; }
 .sb { padding: 0 0 14px; }
 .f { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px 10px; align-items: center; }
-.f label { color: #63636e; font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
-.f label.req::after { content: " *"; color: #b91c1c; }
+.f label { color: #a9adb6; font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
+.f label.req::after { content: " *"; color: #fca5a5; }
 /* a field: grey, with no border; what is inside it (a swatch, a unit) has no box of its own */
-.fl, .f > input, .f > select, .f > textarea, .ed > textarea, .sb textarea, .find { width: 100%; min-width: 0; min-height: 32px; border: 1px solid transparent; border-radius: 8px; background-color: #f4f4f5; color: #18181b; font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; outline: none; }
+.fl, .f > input, .f > select, .f > textarea, .ed > textarea, .sb textarea, .find { width: 100%; min-width: 0; min-height: 32px; border: 1px solid transparent; border-radius: 8px; background-color: #1c1e21; color: #f3f4f6; font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; outline: none; }
 .f > input, .f > select { padding: 0 9px; }
 .f > textarea, .ed > textarea, .sb textarea { display: block; padding: 8px 9px; resize: vertical; min-height: 64px; }
-.fl:hover, .f > input:hover, .f > select:hover, .ed textarea:hover { background-color: #eeeef0; }
-.fl:focus-within, .f > input:focus, .f > select:focus, .ed textarea:focus, .find:focus-within { border-color: #6d5bd0; background-color: #fff; }
+.fl:hover, .f > input:hover, .f > select:hover, .ed textarea:hover { background-color: #202226; }
+.fl:focus-within, .f > input:focus, .f > select:focus, .ed textarea:focus, .find:focus-within { border-color: #9b82ff; background-color: #1c1e21; }
 .fl { display: flex; align-items: center; }
 .fl > input, .fl > select:not(.pre), .find input { flex: 1; width: 100%; min-width: 0; height: 30px; padding: 0 0 0 9px; border: 0; background-color: transparent; color: inherit; font: inherit; outline: none; }
 .fl > select:focus-visible { outline: none; }
-.side select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 12px; background-position: right 9px center; text-overflow: ellipsis; cursor: pointer; }
+.side select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9adb6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 12px; background-position: right 9px center; text-overflow: ellipsis; cursor: pointer; }
 .side .f > select, .side .fl > select:not(.pre) { padding-right: 26px; }
-.side .unset, .side .fl > select.unset { color: #63636e; }
-.fl .u { color: #63636e; font-size: 11px; }
+.side .unset, .side .fl > select.unset { color: #a9adb6; }
+.fl .u { color: #a9adb6; font-size: 11px; }
 .fl .pre { flex: none; width: 28px; height: 30px; padding: 0; border: 0; border-radius: 8px; background-color: transparent; color: transparent; }
-.fl .pre option { color: #18181b; }
-.sw { position: relative; flex: none; width: 20px; height: 20px; margin-left: 7px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.16); overflow: hidden; }
+.fl .pre option { color: #f3f4f6; }
+.sw { position: relative; flex: none; width: 20px; height: 20px; margin-left: 7px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); overflow: hidden; }
 .sw.no { background: linear-gradient(135deg, #fff 46%, #dc2626 46% 54%, #fff 54%); }
 .sw input { position: absolute; inset: -4px; width: 40px; height: 40px; padding: 0; border: 0; opacity: 0; cursor: pointer; }
-.bound { min-height: 32px; padding: 7px 9px; border-radius: 8px; background: #f3f0ff; color: #5b46c4; font: 12px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.seg { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: #f4f4f5; }
-.seg button { flex: 1; display: grid; place-items: center; min-width: 0; min-height: 26px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: #52525b; }
-.seg button:hover:not([disabled]) { color: #18181b; }
-.seg button.on { background: #fff; color: #18181b; box-shadow: 0 1px 2px rgba(0,0,0,.16); }
-.side .btn { min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: #f4f4f5; color: #18181b; }
-.side .btn:hover:not([disabled]) { background: #e9e9ec; }
+.bound { min-height: 32px; padding: 7px 9px; border-radius: 8px; background: #35304f; color: #c4b5fd; font: 12px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seg { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: #1c1e21; }
+.seg button { flex: 1; display: grid; place-items: center; min-width: 0; min-height: 26px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: #b6bac2; }
+.seg button:hover:not([disabled]) { color: #f3f4f6; }
+.seg button.on { background: #464a52; color: #f3f4f6; box-shadow: 0 1px 2px rgba(0,0,0,.16); }
+.side .btn { min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: #33363c; color: #f3f4f6; }
+.side .btn:hover:not([disabled]) { background: #3d4148; }
 .btn.pri, .side .btn.pri { background: #6d5bd0; border-color: #6d5bd0; color: #fff; }
 .btn.pri:hover, .side .btn.pri:hover:not([disabled]) { background: #5d4bc0; }
 .btn[disabled] { opacity: .45; cursor: default; }
 .side .wide { display: block; width: 100%; margin-top: 10px; }
-.side .more { margin-top: 10px; padding: 4px 0; border: 0; background: none; color: #5b46c4; }
+.side .more { margin-top: 10px; padding: 4px 0; border: 0; background: none; color: #c4b5fd; }
 .side .more:hover { text-decoration: underline; }
 .acts { display: flex; gap: 6px; margin-top: 10px; }
 .acts .btn { flex: 1; min-width: 0; padding: 7px 8px; }
-.say { margin-top: 12px; padding: 9px 11px; border-radius: 9px; background: #f3f0ff; color: #4a37b0; font-size: 12px; }
-.say.warn { background: #fef6e0; color: #7a4a05; }
+.say { margin-top: 12px; padding: 9px 11px; border-radius: 9px; background: #35304f; color: #d3c8ff; font-size: 12px; }
+.say.warn { background: #40351a; color: #fcd34d; }
 .say .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.say .btn { flex: none; min-height: 26px; background: #fff; }
+.say .btn { flex: none; min-height: 26px; background: #464a52; }
 /* what a save said: a small pill over the panel's end; a refused one is a box under it, to read */
 .foot { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 3; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
-.foot.in { position: static; flex: none; justify-items: stretch; max-height: 45%; overflow: auto; padding: 10px 12px 12px; border-top: 1px solid #ececef; pointer-events: auto; }
-.foot .tip { max-width: 100%; padding: 7px 12px; border-radius: 12px; background: #27272a; color: #fff; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+.foot.in { position: static; flex: none; justify-items: stretch; max-height: 45%; overflow: auto; padding: 10px 12px 12px; border-top: 1px solid #34373d; pointer-events: auto; }
+.foot .tip { max-width: 100%; padding: 7px 12px; border-radius: 12px; background: #464a52; color: #fff; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .foot .tip.good { background: #166534; animation: gone .3s forwards; }
 .f[inert] { opacity: .5; }
 @keyframes gone { to { opacity: 0; } }
 .foot summary { cursor: pointer; font: 500 12px/1.4 ui-sans-serif, system-ui, sans-serif; }
 .foot details[open] summary { margin-bottom: 6px; }
-.foot .tip.warn { background: #fef6e0; color: #7a4a05; box-shadow: 0 0 0 1px #f0d48a, 0 4px 14px rgba(0,0,0,.12); }
-.foot .tip.bad { background: #fef2f2; color: #991b1b; box-shadow: none; border-radius: 9px; }
+.foot .tip.warn { background: #40351a; color: #fcd34d; box-shadow: 0 0 0 1px #6b561f, 0 4px 14px rgba(0,0,0,.12); }
+.foot .tip.bad { background: #452528; color: #fecaca; box-shadow: none; border-radius: 9px; }
 .foot .tip.st.bad { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .foot .tip.st.bad .ib { width: 20px; height: 20px; color: inherit; flex: none; }
 .foot .rep { white-space: pre-wrap; font: 11px/1.45 ui-monospace, Menlo, monospace; }
@@ -212,40 +212,74 @@ textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; bord
 .th h5 { margin: 12px 0 0; font: 600 13px/1.3 ui-sans-serif, system-ui, sans-serif; }
 .th h5:first-child { margin-top: 0; }
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 8px; }
-.side .pz { display: grid; justify-items: center; gap: 6px; padding: 6px 4px 7px; border: 0; border-radius: 10px; background: #f4f4f5; color: #3f3f46; font-size: 11px; }
-.side .pz:hover:not([disabled]) { background: #e9e9ec; }
-.side .pz.on { background: #f3f0ff; color: #4a37b0; box-shadow: inset 0 0 0 2px #6d5bd0; }
-.pz > i { display: grid; place-items: center; width: calc(100% - 4px); height: 30px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+.side .pz { display: grid; justify-items: center; gap: 6px; padding: 6px 4px 7px; border: 0; border-radius: 10px; background: #33363c; color: #d1d5db; font-size: 11px; }
+.side .pz:hover:not([disabled]) { background: #3d4148; }
+.side .pz.on { background: #35304f; color: #d3c8ff; box-shadow: inset 0 0 0 2px #9b82ff; }
+.pz > i { display: grid; place-items: center; width: calc(100% - 4px); height: 30px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
 .pz > i > i { width: 14px; height: 14px; border-radius: 50%; }
 .dots { display: grid; grid-template-columns: repeat(10, 24px); justify-content: space-between; row-gap: 9px; }
-.dot { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
-.side .dot.on { outline: 2px solid #6d5bd0; outline-offset: 2px; }
-.side .dot.own { display: grid; place-items: center; background: #f4f4f5; color: #52525b; }
+.dot { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.side .dot.on { outline: 2px solid #9b82ff; outline-offset: 2px; }
+.side .dot.own { display: grid; place-items: center; background: #33363c; color: #b6bac2; }
 .dots .sw { width: 24px; height: 24px; margin: 0; border-radius: 8px; background: conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #6366f1, #d946ef, #ef4444); }
-.dots .sw.on { outline: 2px solid #6d5bd0; outline-offset: 2px; }
+.dots .sw.on { outline: 2px solid #9b82ff; outline-offset: 2px; }
 .pal { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.find { display: flex; align-items: center; flex: none; padding-left: 9px; color: #63636e; }
-.find input { color: #18181b; }
-.pal .to { margin: 10px 0 0; font-size: 12px; color: #63636e; }
+.find { display: flex; align-items: center; flex: none; padding-left: 9px; color: #a9adb6; }
+.find input { color: #f3f4f6; }
+.pal .to { margin: 10px 0 0; font-size: 12px; color: #a9adb6; }
 .pal .seg { margin-top: 8px; flex: none; }
-.pal .items { flex: 1; min-height: 0; overflow: auto; margin: 8px -14px 0; padding: 0 14px 20px; border-top: 1px solid #ececef; }
+.pal .items { flex: 1; min-height: 0; overflow: auto; margin: 8px -14px 0; padding: 0 14px 20px; border-top: 1px solid #34373d; }
 .ed.room .items { padding-bottom: 64px; }
-.pal h5 { margin: 14px 0 4px; color: #63636e; font: 600 11px/1.3 ui-sans-serif, system-ui, sans-serif; }
+.pal h5 { margin: 14px 0 4px; color: #a9adb6; font: 600 11px/1.3 ui-sans-serif, system-ui, sans-serif; }
 .pal .row { display: flex; align-items: center; margin: 0 -6px; border-radius: 8px; }
-.pal .row:hover, .pal .it.open .row { background: #f4f4f5; }
+.pal .row:hover, .pal .it.open .row { background: #33363c; }
 .pal .nmb { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 6px; border: 0; border-radius: 8px; background: none; text-align: left; }
-.pal .nmb svg { color: #63636e; }
+.pal .nmb svg { color: #a9adb6; }
 .pal .it b { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side .plus { flex: none; margin-right: 3px; }
 .side .plus:hover:not([disabled]) { background: #6d5bd0; color: #fff; }
-.pal .ref { padding: 8px 2px 14px; color: #3f3f46; font-size: 12px; line-height: 1.5; }
-.pal .ref h5 { margin: 12px 0 2px; color: #18181b; }
+.pal .ref { padding: 8px 2px 14px; color: #d1d5db; font-size: 12px; line-height: 1.5; }
+.pal .ref h5 { margin: 12px 0 2px; color: #f3f4f6; }
 .pal .ref .pr { padding: 4px 0; overflow-wrap: anywhere; }
 .pal .ref .pr b { font-size: 12px; font-weight: 600; white-space: normal; }
-.pal .ref .pr i { margin-left: 6px; color: #5b46c4; font: 11px ui-monospace, Menlo, monospace; }
-.pal .ref .pr div { color: #63636e; font-size: 11px; }
+.pal .ref .pr i { margin-left: 6px; color: #c4b5fd; font: 11px ui-monospace, Menlo, monospace; }
+.pal .ref .pr div { color: #a9adb6; font-size: 11px; }
+/* the edge between the page and the panel: drag it to give one of them more room */
+.rz { position: fixed; z-index: 2147483647; top: 0; bottom: 0; right: calc(var(--dock) - 6px); width: 12px; cursor: col-resize; touch-action: none; outline: none; }
+.rz::before { content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; background: transparent; }
+.rz:hover::before, .rz:focus-visible::before, .rz.on::before { background: #9b82ff; }
+.rz i { position: absolute; left: 0; top: calc(50% - 14px); display: grid; place-items: center; width: 12px; height: 28px; border: 1px solid #4b5058; border-radius: 4px; background: #33363c; color: #b6bac2; }
+.rz:hover i, .rz:focus-visible i, .rz.on i { border-color: #9b82ff; color: #fff; }
+.rz svg { width: 12px; height: 14px; }
+@media (max-width: 700px) { .rz { display: none; } }
+/* what is inside a part, and the items of a prop that is a list */
+.ins { display: grid; gap: 2px; }
+.side .kid, .side .lih { display: flex; align-items: center; gap: 9px; min-width: 0; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: none; text-align: left; }
+.side .kid:hover:not([disabled]) { background: #33363c; }
+.kid svg { color: #a9adb6; }
+.kid b { flex: none; font-weight: 500; }
+.kid span, .lih span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kid span { color: #a9adb6; font-weight: 400; }
+.adds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.side .adds button { display: grid; justify-items: center; gap: 5px; padding: 8px 2px 7px; border: 0; border-radius: 8px; background: #33363c; font-size: 11px; }
+.side .adds button:hover:not([disabled]) { background: #3d4148; }
+.li { grid-column: 1 / -1; display: grid; gap: 4px; min-width: 0; }
+.li > label { margin-bottom: 2px; }
+.lit { border-radius: 8px; background: #2f3238; min-width: 0; }
+.lit.flat { background: none; }
+.lir { display: flex; align-items: center; min-width: 0; }
+.side .lih { flex: 1; }
+.lih svg { width: 13px; height: 13px; color: #a9adb6; }
+.lih[aria-expanded=false] svg { transform: rotate(-90deg); }
+.lir .ib { flex: none; width: 24px; }
+.lir .ib svg { width: 14px; height: 14px; }
+.lir > input { flex: 1; min-width: 0; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 8px; background: #1c1e21; color: #f3f4f6; font: inherit; outline: none; }
+.lir > input:focus { border-color: #9b82ff; }
+.lit > .f { padding: 4px 8px 10px; }
+.side .li > .btn { justify-self: start; margin-top: 2px; }
 /* a phone: the panel is the lower half, the page stays in reach above it, the toolbar below */
-@media (max-width: 700px) { .win.side, .win.side.big { left: 8px; right: 8px; top: auto; bottom: 66px; width: auto; height: 44vh; } .win.side.big { height: 80vh; } .side .hint { padding: 20px 16px; } }
+@media (max-width: 700px) { :host([dragging]) .win { opacity: .12; pointer-events: none; }
+  .win.side { left: 8px; right: 8px; top: auto; bottom: 66px; width: auto; height: 44vh; border-width: 1px; border-radius: 10px; box-shadow: 0 16px 44px rgba(0,0,0,.4); } .win.side.big { height: 80vh; } .side .hint { padding: 20px 16px; } }
 .hl { position: fixed; z-index: 2147483645; pointer-events: none; border: 2px solid #5b8def; background: rgba(91,141,239,.12); border-radius: 3px; }
 .hl span { position: absolute; left: -2px; top: -20px; padding: 2px 6px; background: #5b8def; color: #fff; font: 600 11px/1.3 ui-sans-serif, system-ui, sans-serif; border-radius: 3px; white-space: nowrap; }
 table { width: 100%; border-collapse: collapse; }
@@ -323,8 +357,8 @@ export function attach(o) {
   document.documentElement.append(hostEl);
 
   const KEY = "agui-devtools";
-  /** @type {{ open: string | null, big: boolean, hidden: boolean }} */
-  let ui = { open: null, big: false, hidden: false };
+  /** @type {{ open: string | null, big: boolean, hidden: boolean, side: number }} side: the width of the Edit panel */
+  let ui = { open: null, big: false, hidden: false, side: 328 };
   try { Object.assign(ui, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { /* start closed */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* no storage */ } };
 
@@ -348,19 +382,45 @@ export function attach(o) {
   // while the part is selected); looks: the style values being saved, shown before the file has them
   // sel: the source pointer of the selected part; occ: which of the parts with that pointer (the 3rd card of a list), so the
   // outline stays on the one clicked; design: changes to a part that repeats (a component's template, a list's item) are on
-  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, ref: string, palTop: number, tab: "design" | "insert" | "theme" | "ai", open: Record<string, boolean>, more: boolean, first: { key: string, names: Set<string> } | null, looks: { at: string, page: string, k: string, v: string, done: boolean }[], wrong: { at: string, k: string, v: string, msg: string } | null, json: boolean, draft: string | null, ai: string, saved: number, moving: boolean, thinking: string }} */
-  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", ref: "", palTop: 0, tab: "design", open: { content: true, text: true, layout: true, fill: true, border: true, advanced: false }, more: false, first: null, looks: [], wrong: null, json: false, draft: null, ai: "", saved: 0, moving: false, thinking: "" };
+  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, ref: string, palTop: number, tab: "design" | "insert" | "theme" | "ai", open: Record<string, boolean>, more: boolean, first: { key: string, names: Set<string> } | null, looks: { at: string, page: string, k: string, v: string, done: boolean }[], wrong: { at: string, k: string, v: string, msg: string } | null, json: boolean, item: Record<string, number>, draft: string | null, ai: string, saved: number, moving: boolean, thinking: string }} */
+  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", ref: "", palTop: 0, tab: "design", open: { inside: true, content: true, text: true, layout: true, fill: true, border: true, advanced: false }, more: false, first: null, looks: [], wrong: null, json: false, item: {}, draft: null, ai: "", saved: 0, moving: false, thinking: "" };
   const DISABLED = ':disabled, [aria-disabled="true"]';
   const editing_page = () => ui.open === "edit" && !ui.hidden && !!TOKEN;
 
   const passThrough = h("style", {}, ['#app button:disabled, #app input:disabled, #app select:disabled, #app textarea:disabled { pointer-events: none !important; }']);
+  // while the panel is open the page is that much narrower: the panel is beside it, never over it (on a phone it is the lower half).
+  // solidUI's own layers over the page (a dialog, a drawer, the bar at the bottom) keep to the page too
+  const docked = h("style", {}, ["@media (min-width: 701px) { html { max-width: calc(100% - var(--agui-dock)) !important; margin-right: var(--agui-dock) !important; } .fixed:is(.inset-0, .inset-x-0, .right-0) { right: var(--agui-dock) !important; } .fixed.left-1\\/2 { left: calc((100% - var(--agui-dock)) / 2) !important; } } @media (max-width: 700px) { html { padding-bottom: calc(44vh + 74px) !important; } .fixed:is(.inset-0, .inset-y-0, .bottom-0) { bottom: calc(44vh + 74px) !important; } .fixed.inset-y-0 { height: auto !important; } .fixed [role=dialog], .fixed[role=dialog]:not(.inset-0) { max-height: calc(56vh - 90px) !important; overflow: auto !important; } }"]);
+  let dockedAt = "";
+  // (the page keeps 320px at least)
+  const SIDE = 328, sideMax = () => Math.max(280, Math.min(900, innerWidth - 320)), sideNow = () => Math.round(Math.max(280, Math.min(sideMax(), Number(ui.side) || SIDE)));
+  const rz = h("div", { class: "rz", hidden: true, role: "separator", tabindex: "0", "aria-orientation": "vertical", "aria-label": "Width of the Edit panel", "aria-valuemin": "280", title: "Drag to resize (double-click: as it was)" }, [h("i", {}, [icon("grip")])]);
+  const widen = (/** @type {number} */ px) => { ui.side = Math.max(280, Math.min(sideMax(), px)); dock(); placeSel(); };
+  rz.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); rz.setPointerCapture(e.pointerId); rz.classList.add("on");
+    const from = e.clientX, was = sideNow();
+    const go = (/** @type {PointerEvent} */ m) => widen(was + from - m.clientX);
+    const end = () => { rz.removeEventListener("pointermove", go); rz.removeEventListener("lostpointercapture", end); rz.classList.remove("on"); save(); later(); };
+    rz.addEventListener("pointermove", go); rz.addEventListener("lostpointercapture", end);
+  });
+  rz.addEventListener("dblclick", () => { widen(SIDE); save(); later(); });
+  rz.addEventListener("keydown", (e) => { const by = e.key === "ArrowLeft" ? 16 : e.key === "ArrowRight" ? -16 : 0; if (by) { e.preventDefault(); widen(sideNow() + by); save(); } });
+  function dock() {
+    const w = editing_page() ? `${sideNow()}px` : "";
+    rz.hidden = !w; rz.setAttribute("aria-valuenow", String(sideNow())); rz.setAttribute("aria-valuemax", String(sideMax()));
+    if (w === dockedAt) return;
+    dockedAt = w; hostEl.style.setProperty("--dock", w);
+    if (w) { docked.textContent = (docked.textContent || "").replace(/^(:root \{.*?\} )?/, `:root { --agui-dock: ${w}; } `); document.head.append(docked); } else docked.remove();
+    dispatchEvent(new Event("resize")); // what measures the page itself (a chart, a carousel) does it again
+  }
   const hl = h("div", { class: "hl", hidden: true }, [h("span")]);
   const slName = h("span"), slGrip = h("div", { class: "grip" }, [icon("grip"), slName]), slBin = h("button", { class: "bin", title: "Remove it from the page (Delete key)", "aria-label": "Remove", onclick: () => { if (!ed.busy) act({ op: "delete" }); } }, [icon("bin")]);
   const slTag = h("div", { class: "tag" }, [slGrip, slBin]), sl = h("div", { class: "sl", hidden: true }, [slTag]);
   const dropLine = h("div", { class: "dl", hidden: true }), dropText = h("div", { class: "dt", hidden: true });
   const bar = h("div", { class: "bar" });
   const win = h("div", { class: "win", hidden: true });
-  shadow.append(hl, sl, dropLine, dropText, win, bar);
+  shadow.append(hl, sl, dropLine, dropText, win, rz, bar);
 
   if (!o.editOnly) fetch("/__agui/status").then((r) => r.json()).then((s) => { version = s.agui || ""; draw(); }, () => {});
 
@@ -398,7 +458,9 @@ export function attach(o) {
       if (was && was.sel !== ed.sel) { select(was.sel, was.occ); ed.design = was.design; }
       return;
     }
-    if (e.key === "Escape" && ui.open && (t === document.body || shadow.contains(/** @type {Node} */ (t)))) {
+    // (while the page is edited, wherever the focus is: a dialog opened to edit it has it, and must not close itself)
+    if (e.key === "Escape" && ui.open && (editing_page() || t === document.body || shadow.contains(/** @type {Node} */ (t)))) {
+      if (editing_page() && !shadow.contains(/** @type {Node} */ (t))) e.stopImmediatePropagation();
       if (inline) { closeInline(); return; }
       // a field with something typed: Esc gives its old value back, nothing is saved
       const f = fieldOn();
@@ -418,8 +480,11 @@ export function attach(o) {
     else if (e.key.toLowerCase() === "z" && (e.metaKey || e.ctrlKey) && !e.shiftKey) { e.preventDefault(); undo(); }
   }, true);
 
+  /** @returns {DOMRect | null} */
   function rectOf(/** @type {Node | undefined} */ el) {
     if (!el || !(el instanceof Element || el instanceof Text)) return null;
+    // (a wrapper with no box of its own: the one element in it, not what that one hides, like the next slides of a carousel)
+    if (el instanceof Element && el.childNodes.length === 1 && el.firstElementChild && getComputedStyle(el).display === "contents") return rectOf(el.firstElementChild);
     const range = document.createRange(); range.selectNodeContents(el);
     const r = el instanceof Element && getComputedStyle(el).display !== "contents" ? el.getBoundingClientRect() : range.getBoundingClientRect();
     return r.width || r.height ? r : null;
@@ -651,10 +716,21 @@ export function attach(o) {
    *  lands on the button that was pressed (saving a field draws the panel, and the press would be lost with the old button) */
   let held = false, choosing = false;
   const flush = () => { if (waiting) { waiting = false; later(); } };
-  const release = () => { if (held) { held = false; flush(); } };
+  // (a popover opened to edit it closes at any press outside it, one on the panel too: it is opened again)
+  const release = () => { if (held) { held = false; flush(); if (opened.size) bringOut(); } };
   const textField = (/** @type {unknown} */ t) => (t instanceof HTMLInputElement && t.type !== "color") || t instanceof HTMLTextAreaElement;
   const fieldOn = () => { const f = shadow.activeElement; return textField(f) && f?.closest(".ed") ? /** @type {HTMLInputElement} */ (f) : null; };
   win.addEventListener("focusin", (e) => { if (textField(e.target)) field_last = true; });
+  /** a dialog opened to edit it takes the focus each time the page is drawn: the field in use has it back (a few times at most) */
+  let taken = 0, takenAt = 0;
+  shadow.addEventListener("focusout", (ev) => {
+    const e = /** @type {FocusEvent} */ (ev), f = /** @type {any} */ (e.target), to = /** @type {Node | null} */ (e.relatedTarget);
+    if (!opened.size || !editing_page() || !to || to === hostEl || shadow.contains(to)) return;
+    if (Date.now() - takenAt > 1000) { taken = 0; takenAt = Date.now(); }
+    if (++taken > 6) return;
+    const typing = typing_in, a = f.selectionStart ?? null, b = f.selectionEnd ?? null;
+    queueMicrotask(() => { if (!f.isConnected) return; f.focus({ preventScroll: true }); try { if (a !== null) f.setSelectionRange(a, b); } catch { /* a number has no caret */ } if (typing && textField(f)) typing_in = true; });
+  }, true);
   win.addEventListener("input", (e) => { if (textField(e.target)) typing_in = true; });
   win.addEventListener("change", (e) => { typing_in = false; if (e.target instanceof HTMLSelectElement) choosing = false; }, true);
   win.addEventListener("focusout", (e) => { typing_in = false; if (e.target instanceof HTMLSelectElement) choosing = false; flush(); });
@@ -679,7 +755,7 @@ export function attach(o) {
     let n = findLive(ed.sel || "", ed.occ);
     while (n?.parent && n.parent.source.startsWith(r.at + "/")) n = n.parent;
     if (!n) return null;
-    const items = app?.state?.(m[1]);
+    const items = o.getApp() === app ? app?.state?.(m[1]) : null;
     if (!Array.isArray(items)) return null;
     let index = live().all.filter((x) => x.source === n.source && x.el).findIndex((x) => x.id === n.id);
     const id = n.props?.id;
@@ -723,6 +799,51 @@ export function attach(o) {
     for (let el = /** @type {Node | null} */ (t); el; el = el.parentNode) { const n = byEl.get(el); if (n && n.kind !== "text") return n; }
     return null;
   }
+  const OVER = ["Modal", "Drawer", "BottomSheet"];
+  /** a part of the page as it was compiled and the ones around it, the nearest first; also the ones that do not show now
+   *  @param {string | null} at @returns {any[]} */
+  function around(at) {
+    const all = app?.debug?.artifact?.nodes || [], out = [];
+    let i = at ? all.findIndex((/** @type {any} */ n) => n.source === at) : -1;
+    if (i < 0 && at) i = all.findIndex((/** @type {any} */ n) => n.source?.startsWith(at + "/~"));
+    for (; i >= 0 && all[i]; i = all[i].parent ?? -1) out.push(all[i]);
+    return out;
+  }
+  /** what was opened to show the part selected in it, and how it is closed again @type {Map<unknown, () => void>} */
+  const opened = new Map();
+  let letting = false;
+  /** @type {string | null} */ let scrollTo_ = null;
+  /** the selected part is inside something closed (an accordion, a popover, a dialog a state opens): it is opened on the page
+   *  while it is selected. Nothing is saved */
+  function bringOut() {
+    // (the page is being drawn again: when the new one is there)
+    if (o.getApp() !== app) return;
+    const up = editing_page() && ed.sel ? around(ed.sel) : [], want = new Set(), el = up.length ? findLive(ed.sel || "", ed.occ)?.el : null;
+    // chosen by its name in the panel: the page goes to it
+    if (scrollTo_ && up.length && scrollTo_ === ed.sel) {
+      const at = up.map((n) => rectOf(findLive(n.source)?.el)).find((r) => r), d = !at ? 0 : at.top < 40 ? at.top - 80 : at.top > innerHeight - 80 ? at.top - innerHeight / 3 : 0;
+      if (d) scrollBy({ top: d, behavior: "instant" });
+      scrollTo_ = null;
+    }
+    for (const n of up) {
+      const st = OVER.includes(n.name) && /^state\.([A-Za-z_$][\w$]*)$/.exec(n.props?.open?.bind || "")?.[1];
+      if (st) {
+        const now = app?.state?.(st);
+        if (now === false || opened.has(st)) want.add(st);
+        if (now === false) { opened.set(st, () => { if (app?.state?.(st) === true) app.debug.setState(st, "false"); }); app.debug.setState(st, "true"); }
+      } else if (n.name === "Popover") {
+        const key = "popover " + n.source, press = () => /** @type {HTMLElement | null} */ (findLive(n.source)?.el?.querySelector?.("button[aria-expanded]"));
+        want.add(key);
+        const tap = (/** @type {string} */ is) => { const b = press(); if (b?.getAttribute("aria-expanded") !== is) return; letting = true; try { b.click(); } finally { letting = false; } };
+        opened.set(key, () => tap("true")); tap("false");
+      }
+    }
+    const own = up[0]?.name === "Accordion" && el instanceof Element ? el.querySelector("details") : null;
+    const unfold = (/** @type {HTMLDetailsElement} */ d) => { if (!d.open) { d.open = true; opened.set(d, () => { d.open = false; }); } want.add(d); };
+    if (own) unfold(own);
+    for (let d = (el instanceof Element ? el : el?.parentElement)?.closest("details"); d; d = d.parentElement?.closest("details")) unfold(d);
+    for (const [k, close] of [...opened]) if (!want.has(k)) { opened.delete(k); close(); }
+  }
   const label = (/** @type {any} */ n) => n.source.endsWith("/~Box") ? "Box" : n.name || "text";
   function placeSel() {
     const n = ed.sel ? findLive(ed.sel, ed.occ) : null;
@@ -743,7 +864,7 @@ export function attach(o) {
     sl.hidden = false;
   }
   addEventListener("scroll", () => { if (editing_page()) placeSel(); }, true);
-  addEventListener("resize", () => { if (editing_page()) placeSel(); });
+  addEventListener("resize", () => { if (editing_page()) { dock(); placeSel(); } });
 
   async function call(/** @type {Record<string, any>} */ body, path = "/__agui/edit") {
     try {
@@ -755,12 +876,18 @@ export function attach(o) {
   async function loadInfo() { if (!ed.info) { ed.info = await call({}, "/__agui/editor"); draw(); } }
   /** the values being saved, and those saved that the part shown was read without @type {{ at: string, page: string, path: string, value: any, done: boolean }[]} */
   let given = [];
+  /** a copy with one value changed, at its path (slides/2/title); null takes it out @returns {any} */
+  function setIn(/** @type {any} */ v, /** @type {string[]} */ [k, ...rest], /** @type {any} */ x) {
+    /** @type {any} */ const out = Array.isArray(v) ? [...v] : { ...v };
+    if (rest.length) out[k] = setIn(out[k] ?? {}, rest, x); else if (x === null) delete out[k]; else out[k] = x;
+    return out;
+  }
   /** a part with them in it: a field drawn again shows what was given, not what it was before */
   function withGiven(/** @type {any} */ n, /** @type {string | null} */ at) {
     for (const x of given) {
       if (x.at !== at || x.page !== route()) continue;
       if (x.path === "value") n = { ...n, value: x.value };
-      else if (x.path.startsWith("props/")) { const props = { ...n.props }, k = x.path.slice(6); if (x.value === null) delete props[k]; else props[k] = x.value; n = { ...n, props }; }
+      else if (x.path.startsWith("props/")) n = { ...n, props: setIn(n.props || {}, x.path.slice(6).split("/"), x.value) };
     }
     return n;
   }
@@ -775,7 +902,7 @@ export function attach(o) {
   function select(/** @type {string | null} */ src, occ = 0) {
     pageChanged(); commit();
     hl.hidden = true; field_last = false;
-    ed.sel = src; ed.occ = occ; ed.design = false; ed.node = null; ed.adding = null; ed.more = ed.json = false; ed.first = null; ed.draft = null; ed.msg = ""; ed.report = "";
+    ed.sel = src; ed.occ = occ; ed.design = false; ed.node = null; ed.adding = null; ed.more = ed.json = false; ed.item = {}; ed.first = null; ed.draft = null; ed.msg = ""; ed.report = "";
     if (src) loadNode(src);
     draw(); placeSel();
   }
@@ -857,7 +984,8 @@ export function attach(o) {
     // (a value is for the part its field was drawn for, or its text was opened on)
     const { since = value && body.at ? drawn : shifts.length, ...rest } = body; body = rest;
     if (value) {
-      const x = body.op === "set" && body.at && typeof body.value !== "function" ? { at: body.at, page: on, path: String(body.path), value: body.value, done: false } : null;
+      const { show = body.value, ...plain } = body; body = plain;
+      const x = body.op === "set" && body.at && typeof show !== "function" ? { at: body.at, page: on, path: String(body.path), value: show, done: false } : null;
       if (x) given.push(x);
       return inTurn(() => send(body, doing, true, from, sel, on, since, x));
     }
@@ -963,6 +1091,8 @@ export function attach(o) {
     const more = a.ok ? await showPage() : "";
     if (a.ok && a.sel) shift({ from: null, to: null });
     if (a.ok && a.page) showTheme(a);
+    // (a value given next is for the part as the file has it now)
+    if (a.ok && !a.sel && ed.sel) await loadNode(ed.sel, true);
     ed.busy = ""; ed.msg = a.ok ? `Undone in ${a.file}.${more}` : a.error; ed.kind = a.ok ? "good" : "bad"; ed.report = "";
     if (a.ok && a.sel) {
       // parts were moved, added or removed: what was selected before that change is selected again, not what has its place now
@@ -980,7 +1110,7 @@ export function attach(o) {
   addEventListener("pointerup", () => { press = null; if (drag) drop(); }, true);
   for (const type of ["click", "dblclick", "mousedown", "mouseup", "pointerdown", "pointerup", "submit", "auxclick"]) {
     addEventListener(type, (e) => {
-      if (!editing_page() || ours(e)) return;
+      if (!editing_page() || ours(e) || letting) return;
       e.preventDefault(); e.stopImmediatePropagation();
       // (a finger scrolls the page: there the handle of the selected part drags)
       if (type === "pointerdown") { const p = /** @type {PointerEvent} */ (e); if (!pageOld() && p.button === 0 && p.pointerType !== "touch") hold(p, nodeAt(under(p))); }
@@ -1247,7 +1377,7 @@ export function attach(o) {
   /** a new node of a component, with what it must have (required props) */
   function newNode(/** @type {string} */ name) {
     if (name === "#text") return { kind: "text", value: "New text" };
-    const c = ed.info?.registry?.components?.[name] || {};
+    const reg = ed.info?.registry?.components || {}, c = reg[name] || {};
     /** @type {Record<string, any>} */ const props = {};
     for (const [k, p] of Object.entries(c.props || {})) {
       const q = /** @type {any} */ (p);
@@ -1255,18 +1385,20 @@ export function attach(o) {
       // an address: AGUI's own logo for a picture (always there), a file to put in public/ for a video
       props[k] = q.enum ? q.enum[0] : k === "src" ? (name === "VideoPlayer" ? "/video.mp4" : "/agui/logo.png") : q.type === "number" ? 0 : q.type === "boolean" ? false : q.type === "array" ? [] : q.type === "object" ? {} : ["label", "text", "title"].includes(k) ? name : "New " + k;
     }
-    return { kind: "component", name, ...(Object.keys(props).length ? { props } : {}) };
+    // panes to put things in: with none, there is nothing to see or to select
+    const pane = (/** @type {string} */ t) => ({ kind: "component", name: "Box", props: { padding: "md" }, children: [reg.Text ? { kind: "component", name: "Text", props: { text: t } } : { kind: "text", value: t }] });
+    return { kind: "component", name, ...(Object.keys(props).length ? { props } : {}), ...(name === "ResizableSplit" && reg.Box ? { children: [pane("One"), pane("Two")] } : {}) };
   }
 
   /** a prop's name in words: textSize -> Text size */
   const words = (/** @type {string} */ k) => { const w = k.replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").trim().toLowerCase().replace(/\bcolor\b/, "colour"); return w ? w[0].toUpperCase() + w.slice(1) : k; };
   /** a small button with only a picture @param {keyof typeof ICONS} ic @param {string} title @param {Record<string, any>} attrs */
   const iconBtn = (ic, title, attrs) => h("button", { class: "ib", title, "aria-label": title, ...attrs }, [icon(ic)]);
-  /** one prop's field: a control that fits its type; a value from state shows as it is (change it in the JSON) */
-  function field(/** @type {string} */ k, /** @type {any} */ spec, /** @type {any} */ v, /** @type {((x: any) => void) | null} */ onset = null) {
+  /** one prop's field: a control that fits its type; a value from state shows as it is (change it in the JSON) @returns {Node[]} */
+  function field(/** @type {string} */ k, /** @type {any} */ spec, /** @type {any} */ v, /** @type {((x: any) => void) | null} */ onset = null, path = "props/" + k) {
     // the part it is a field of, not the one selected by the time it is saved
-    const at = ed.sel, page = route(), set = onset || ((/** @type {any} */ x) => act({ op: "set", at, route: page, path: "props/" + k, value: x }));
-    const name = words(k), id = { "data-prop": k, "aria-label": name };
+    const at = ed.sel, page = route(), set = onset || ((/** @type {any} */ x) => act({ op: "set", at, route: page, path, value: x }));
+    const name = words(k), id = { "data-prop": path.startsWith("props/") ? path.slice(6) : k, "aria-label": name };
     const lab = h("label", { class: spec.required ? "req" : "", title: k + (spec.description ? ": " + spec.description : "") + (spec.default !== undefined ? ` (default ${json(spec.default)})` : "") }, [name]);
     // shown from a prop of the component this is part of: change that prop, on the page
     const via = typeof v?.bind === "string" && v.bind.startsWith("props.") && ed.node?.instance ? v.bind.slice(6) : null;
@@ -1285,6 +1417,8 @@ export function attach(o) {
       sel.addEventListener("change", () => set(sel.value === "" ? null : JSON.parse(sel.value)));
       return [lab, sel];
     }
+    const of = spec.type === "array" ? itemSpec(k, spec, v) : null;
+    if (of) return [listField(lab, name, of, v || [], path)];
     if (spec.type === "array" || spec.type === "object") {
       const ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { ...id, rows: 3 }, [v === undefined ? "" : json(v, 2)]));
       ta.addEventListener("change", () => { if (!ta.value.trim()) return set(null); try { set(JSON.parse(ta.value)); } catch { ed.msg = `${k}: not JSON`; ed.kind = "bad"; draw(); } });
@@ -1293,7 +1427,7 @@ export function attach(o) {
     const inp = /** @type {HTMLInputElement} */ (h("input", { ...id, type: spec.type === "number" ? "number" : "text", value: v === undefined ? "" : String(v), placeholder: spec.default !== undefined ? String(spec.default) : spec.required ? "" : "Not set" }));
     inp.addEventListener("change", () => {
       // not a number (the browser gives "" for it), or a number of an item left empty: nothing is saved
-      if (spec.type === "number" && (inp.validity.badInput || (inp.value === "" && spec.keep))) { inp.value = inp.defaultValue; ed.msg = `${name} needs a number.`; ed.kind = "bad"; later(); return; }
+      if (spec.type === "number" && (inp.validity.badInput || (inp.value === "" && (spec.keep || spec.required)))) { inp.value = inp.defaultValue; ed.msg = `${name} needs a number.`; ed.kind = "bad"; later(); return; }
       set(inp.value === "" && !spec.required && !spec.keep ? null : spec.type === "number" ? Number(inp.value) : inp.value);
     });
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
@@ -1304,6 +1438,92 @@ export function attach(o) {
     const css = !v ? "" : CSS_ok("background", v) ? v : `var(--agui-${v}, var(--color-${v}-600, transparent))`, sw = h("span", { class: "sw" + (v ? "" : " no") }, [pick]);
     if (css) sw.style.background = css;
     return [lab, h("div", { class: "fl" }, [sw, inp])];
+  }
+
+  /** what the items of a prop that is a list are: "string", "number" or their fields; null: not known, it is shown as JSON
+   *  @returns {string | Record<string, any> | null} */
+  function itemSpec(/** @type {string} */ k, /** @type {any} */ spec, /** @type {any} */ v) {
+    const i = spec.items, list = Array.isArray(v) ? v : [];
+    if (v !== undefined && v !== null && !Array.isArray(v)) return null;
+    if (i === "string" || i === "number") return list.every((x) => typeof x === i) ? i : null;
+    // (a field may be only its type, "number": then it is needed)
+    if (i?.fields) return list.every((x) => x && typeof x === "object" && !Array.isArray(x)) ? Object.fromEntries(Object.entries(i.fields).map(([f, t]) => [f, typeof t === "string" ? { type: t, required: true } : t])) : null;
+    // rows with any keys: those of the columns beside them, else those the rows have
+    if (list.length && list.every((x) => typeof x === "string")) return "string";
+    if (list.some((x) => !x || typeof x !== "object" || Array.isArray(x) || x.bind || Object.values(x).some((y) => y && typeof y === "object"))) return null;
+    const cols = ed.node?.node ? withGiven(ed.node.node, ed.sel).props?.columns : null;
+    const keys = [...new Set([...(k === "rows" && Array.isArray(cols) ? cols.map((/** @type {any} */ c) => c?.key).filter((/** @type {any} */ x) => typeof x === "string" && x && !x.includes("/")) : []), ...list.flatMap((x) => Object.keys(x))])];
+    const type = (/** @type {string} */ key) => { const t = typeof list.find((x) => x[key] !== undefined && x[key] !== null)?.[key]; return t === "number" || t === "boolean" ? t : "string"; };
+    return keys.length ? Object.fromEntries(keys.map((key) => [key, { type: type(key), keep: type(key) === "number" }])) : null;
+  }
+  /** a new item: what it needs, and something to read in it */
+  function newItem(/** @type {string | Record<string, any>} */ of, /** @type {any[]} */ list) {
+    if (of === "string") return `New ${list.length + 1}`;
+    if (of === "number") return 0;
+    /** @type {Record<string, any>} */ const out = {}, all = Object.entries(of), some = all.some(([, s]) => s.required), first = ["title", "label", "name", "text"].find((k) => all.some(([x]) => x === k)) || all.find(([, s]) => s.type === "string" && !s.enum)?.[0];
+    for (const [k, s] of all) {
+      if (some ? !s.required : k !== first) continue;
+      if (k === "id" || k === "key") { let n = list.length + 1; while (list.some((x) => x?.[k] === `item${n}`)) n++; out[k] = `item${n}`; }
+      else out[k] = s.enum ? s.enum[0] : s.type === "number" ? 0 : s.type === "boolean" ? false : s.type === "array" ? [] : s.type === "object" ? {} : /^(href|to)$/.test(k) ? "/" : k === "url" ? "https://example.com" : "New " + words(k).toLowerCase();
+    }
+    return out;
+  }
+  /** a prop that is a list (slides, tabs, links): its items, each opened to change it, moved, removed; and one more
+   *  @param {Node} lab @param {string} name @param {string | Record<string, any>} of @param {any[]} list @param {string} path @returns {Node} */
+  function listField(lab, name, of, list, path) {
+    const at = ed.sel, page = route(), id = path.slice(6), set = (/** @type {string} */ p, /** @type {any} */ x) => act({ op: "set", at, route: page, path: p, value: x });
+    const inside = (/** @type {any} */ n) => { const l = path.split("/").reduce((v, k) => v?.[k], n); return Array.isArray(l) ? [...l] : []; };
+    const like = (/** @type {any} */ x) => JSON.stringify(x, (_, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v);
+    /** the whole list is changed: shown at once, and made from what the file has when it is saved (an Undo or a refused value may
+     *  have come before it). `i`: the item it is about, found again there @param {(list: any[], i: number) => void} go */
+    const all = (go, i = -1) => {
+      commit();
+      const seen = inside(withGiven(ed.node?.node, at)), show = [...seen], x = like(seen[i]);
+      go(show, i);
+      act({ op: "set", at, route: page, path, show, value: async (/** @type {string} */ now) => {
+        const a = await call({ op: "node", route: page, at: now });
+        if (!a.ok) throw new Error(a.error);
+        const list = inside(a.node), is = i < 0 || like(list[i]) === x ? i : list.findIndex((y) => like(y) === x), k = is < 0 && list.length === seen.length ? i : is;
+        if (i >= 0 && (k < 0 || k >= list.length)) throw new Error("The list changed before this was saved: please do it again.");
+        go(list, k); return list;
+      } });
+    };
+    const tools = (/** @type {number} */ i) => {
+      const move = (/** @type {number} */ by) => { all((l, k) => { if (k + by >= 0 && k + by < l.length) [l[k], l[k + by]] = [l[k + by], l[k]]; }, i); if (ed.item[path] === i) ed.item[path] = i + by; else if (ed.item[path] === i + by) ed.item[path] = i; };
+      return [iconBtn("up", "Move up", { "data-act": `${id}/${i}/up`, disabled: !i, onclick: () => move(-1) }), iconBtn("down", "Move down", { "data-act": `${id}/${i}/down`, disabled: i === list.length - 1, onclick: () => move(1) }),
+        iconBtn("close", "Remove", { "data-act": `${id}/${i}/remove`, onclick: () => { all((l, k) => { l.splice(k, 1); }, i); if (ed.item[path] === i) delete ed.item[path]; else if (ed.item[path] > i) ed.item[path]--; } })];
+    };
+    // what is read first, the id last
+    const order = ["title", "label", "name", "text", "content"], place = (/** @type {string} */ k) => k === "id" ? 9 : (order.indexOf(k) + 1 || 8);
+    const rows = list.map((x, i) => {
+      if (typeof of === "string") {
+        const inp = /** @type {HTMLInputElement} */ (h("input", { type: of === "number" ? "number" : "text", "data-prop": `${id}/${i}`, "aria-label": `${name} ${i + 1}`, value: String(x) }));
+        inp.addEventListener("change", () => { if (of === "number" && (inp.value === "" || inp.validity.badInput)) { inp.value = inp.defaultValue; ed.msg = `${name} needs a number.`; ed.kind = "bad"; later(); return; } set(`${path}/${i}`, of === "number" ? Number(inp.value) : inp.value); });
+        inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
+        return h("div", { class: "lit flat" }, [h("div", { class: "lir" }, [inp, ...tools(i)])]);
+      }
+      const open = ed.item[path] === i, say = ["title", "label", "name", "text", "content", "author"].map((k) => x[k]).concat(Object.values(x)).find((v) => typeof v === "string" && v) || `${name} ${i + 1}`;
+      return h("div", { class: "lit" }, [
+        h("div", { class: "lir" }, [h("button", { class: "lih", "data-act": `${id}/${i}`, "aria-expanded": open ? "true" : "false", onclick: () => { commit(); if (open) delete ed.item[path]; else ed.item[path] = i; draw(); } }, [icon("chev"), h("span", {}, [short(say, 60)])]), ...tools(i)]),
+        open ? h("div", { class: "f" }, Object.entries(of).sort(([a], [b]) => place(a) - place(b)).flatMap(([k, s]) => field(k, s, x[k], (v) => { if (v !== null) set(`${path}/${i}/${k}`, v); else all((l, j) => { l[j] = setIn(l[j], [k], null); }, i); }, `${path}/${i}/${k}`))) : null,
+      ]);
+    });
+    return h("div", { class: "li", "data-list": id }, [lab, ...rows, h("button", { class: "btn", "data-act": `${id}/add`, onclick: () => { if (typeof of !== "string") ed.item[path] = list.length; all((l) => { l.push(newItem(of, l)); }); } }, ["+ Add"])]);
+  }
+  /** can other parts go inside it? */
+  const holds = (/** @type {any} */ n) => n.kind === "each" || n.kind === "component" ? (componentsOf()[n.name] ? componentsOf()[n.name].children?.allow !== "none" : Array.isArray(n.children)) : n.kind === "element" && !/^(img|input|br|hr|source|track|wbr|col|area|embed|textarea|select|iframe|video|audio|canvas|svg)$/.test(n.tag);
+  /** what is inside the selected part: each one a press away (also when the page does not show it now), and the ones to add */
+  function insideSection(/** @type {any} */ n) {
+    const at = ed.sel || "", reg = componentsOf(), kids = Array.isArray(n.children) ? n.children : [], can = !ed.busy, group = (/** @type {string} */ k) => reg[k]?.group || "Other";
+    const say = (/** @type {any} */ c) => { const v = c.kind === "text" ? c.value : c.kind === "each" ? c.of : ["title", "label", "text", "name", "alt", "src"].map((k) => c.props?.[k]).find((x) => x !== undefined && x !== "") ?? (c.children || []).find((/** @type {any} */ x) => x.kind === "text")?.value; return v === undefined ? "" : typeof v === "string" ? short(v, 60) : v?.bind ? `{${v.bind}}` : ""; };
+    const add = (/** @type {string} */ k) => act({ op: "insert", at, where: "inside", node: newNode(k) });
+    const quick = /** @type {[string, string, keyof typeof ICONS][]} */ ([["Text", reg.Text ? "Text" : "#text", "text"], ["Image", "Image", "image"], ["Video", "VideoPlayer", "play"], ["Button", "Button", "press"]]).filter(([, k]) => k === "#text" || reg[k]);
+    return section("inside", kids.length ? `Inside (${kids.length})` : "Inside", [
+      kids.length ? h("div", { class: "ins" }, kids.map((/** @type {any} */ c, /** @type {number} */ i) => h("button", { class: "kid", "data-kid": String(i), disabled: !can || c.kind === "slot", title: c.kind === "slot" ? "What the page puts here" : "Select it", onclick: () => { scrollTo_ = `${at}/children/${i}`; select(scrollTo_); } }, [icon(c.kind === "text" ? "text" : c.kind === "component" ? pictureOf(c.name, group(c.name)) : "box"), h("b", {}, [c.kind === "text" ? "Text" : c.name || (c.tag ? `<${c.tag}>` : c.kind)]), h("span", {}, [say(c)])])))
+        : h("div", { class: "muted", style: "font-size:12px" }, ["Nothing yet. Add:"]),
+      h("div", { class: "adds" }, [...quick.map(([name, k, ic]) => h("button", { "data-add": k, title: `Add ${name.toLowerCase()} inside`, disabled: !can, onclick: () => add(k) }, [icon(ic), name])),
+        h("button", { "data-add": "more", title: "Add any other component inside", disabled: !can, onclick: () => { ed.q = ""; ed.palTop = 0; setTab("insert"); ed.adding = "inside"; draw(); } }, [icon("plus"), "More"])]),
+    ]);
   }
 
   /** the fields of one item of a list (the one product), each changed alone */
@@ -1453,8 +1673,8 @@ export function attach(o) {
     const none = (/** @type {string} */ k) => h("button", { class: "dot own" + (t[k] ? "" : " on"), "data-theme-set": k + ":", disabled: off, title: "The theme's own", "aria-label": "The theme's own", "aria-pressed": t[k] ? "false" : "true", onclick: () => setTheme(k, null) }, [icon("theme")]);
     const own = (t.brand || "").startsWith("#"), custom = /** @type {HTMLInputElement} */ (h("input", { type: "color", disabled: off, "aria-label": "Brand: any colour", title: "Any colour", value: own ? t.brand : "#888888" }));
     custom.addEventListener("change", () => setTheme("brand", custom.value));
-    return [h("div", { class: "th", title: "The whole site follows it. Kept in agui.json." }, [
-      h("h5", {}, ["Theme"]),
+    return [h("div", { class: "th" }, [
+      h("h5", { title: "The whole site follows it. Kept in agui.json." }, ["Theme"]),
       h("div", { class: "themes" }, all.presets.map((/** @type {any} */ p) => { const on = (t.preset || "ink") === p.name, [brand, panel] = light ? p.light : p.dark; return h("button", { class: "pz" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", "data-theme-set": "preset:" + p.name, disabled: off, onclick: () => setTheme("preset", p.name === "ink" ? null : p.name) }, [h("i", { style: `background:${panel}` }, [h("i", { style: `background:${brand}` })]), words(p.name)]); })),
       h("h5", {}, ["Page opens in"]), seg("mode", [["Dark", null], ["Light", "light"]]),
       h("h5", {}, ["Brand colour"]), h("div", { class: "dots" }, [none("brand"), ...dots("brand", all.brands), h("span", { class: "sw" + (own ? " on" : ""), title: "Any colour" }, [custom])]),
@@ -1562,11 +1782,13 @@ export function attach(o) {
   /** the selected part: its name, what can be done with it, its fields @returns {(Node | null)[]} */
   function designTab() {
     const reg = componentsOf(), read = ed.node, a = read && { ...read, node: withGiven(read.node, ed.sel), inst: read.inst && withGiven(read.inst, read.instance) }, n = a?.node;
-    if (!ed.sel) return [h("div", { class: "hint", title: o.editOnly ? "A change is checked first, then saved, and every visitor sees it." : "Every change is written to your files in src/. The compiler checks it first. Delete removes the selected part, Cmd/Ctrl+Z undoes, Esc lets go of it." }, [icon("events"), h("b", {}, ["Click a part of the page"]), h("span", {}, ["Drag it to move it."]), h("span", {}, ["Double-click a text to change it."])])];
+    if (!ed.sel) return [h("div", { class: "hint", title: o.editOnly ? "A change is checked first, then saved, and every visitor sees it." : "Every change is written to your files in src/. The compiler checks it first. Delete removes the selected part, Cmd/Ctrl+Z undoes, Esc lets go of it." }, [icon("events"), h("b", {}, ["Click a part of the page"]), h("span", {}, ["Drag it to move it."]), h("span", {}, ["Double-click a text to change it."]), ed.info?.ok ? h("button", { class: "btn", style: "margin-top:10px", "data-act": "all-parts", title: "Also the ones that do not show now, like a closed dialog", onclick: () => select("/root") }, ["List all parts"]) : null])];
     if (!a) return [h("div", { class: "muted" }, [ed.msg ? "" : "Reading…"])];
     const name = n.kind === "component" ? n.name : n.kind === "element" ? "<" + n.tag + ">" : n.kind === "text" ? "Text" : n.kind;
     const crumbs = [], can = !ed.busy, X = a.templateOf || name;
     for (let p = findLive(ed.sel, ed.occ)?.parent; p; p = p.parent) if (p.kind !== "text" && p.source) crumbs.unshift(p);
+    // (not on the page now, like what is inside a closed dialog: what is around it is known from the file)
+    if (!crumbs.length) for (let p = around(ed.sel)[1]; p; p = around(p.source)[1]) crumbs.unshift(p);
     /** @type {(Node | null)[]} */ const kids = [h("div", { class: "nm", title: a.file }, [name]),
       crumbs.length ? h("div", { class: "crumbs" }, crumbs.slice(-3).flatMap((p, i) => [i ? icon("chev") : null, h("button", { title: `Select the ${label(p)} around it`, onclick: () => select(p.source, occOf(p)) }, [label(p)])])) : null];
     if (repeats(a) && !ed.design) {
@@ -1590,6 +1812,9 @@ export function attach(o) {
       tool("copy", "copy", "Make a copy of it", () => act({ op: "duplicate" })), tool("bin", "remove", "Remove it (Delete key)", () => act({ op: "delete" })),
       tool("plus", "add", "Add a component next to it or inside it", () => { ed.adding = null; ed.q = ""; ed.palTop = 0; setTab("insert"); }, true),
     ]));
+    const shut = OVER.includes(n.name) && !n.props?.open;
+    if (shut) kids.push(h("div", { class: "say" }, ["Closed: it does not show on the page. Its Open says when it does (Yes, or a state)."]));
+    if (holds(n)) kids.push(insideSection(n));
     const rows = (/** @type {Node[] | undefined} */ f) => f?.length ? [h("div", { class: "f" }, f)] : [], look = styleFields(n);
     /** @type {(Node | null)[]} */ const last = []; // (a Box's looks come before its many other props)
     // the fields: the component's props from the registry (those it has first), a text's value, an element's attributes
@@ -1640,6 +1865,7 @@ export function attach(o) {
     const logout = async () => { await fetch("/__agui/logout", { method: "POST", headers: { "x-agui-edit": "1" } }); location.reload(); };
     const locked = repeats(ed.node) && !ed.design;
     const kids = ed.tab === "insert" ? [ed.info?.ok ? palette(ed.node, locked) : h("div", { class: "muted" }, [ed.info?.error || "Reading…"])] : ed.tab === "theme" ? themeTab() : ed.tab === "ai" ? aiTab() : designTab();
+    const wide = sideNow() >= Math.min(480, sideMax());
     win.className = "win side" + (ui.big ? " big" : "");
     win.replaceChildren(
       h("div", { class: "head" }, [
@@ -1647,7 +1873,7 @@ export function attach(o) {
         h("span", { class: "grow" }),
         iconBtn("undo", "Undo the last change (Cmd/Ctrl+Z)", { "data-act": "undo", disabled: !!ed.busy, onclick: undo }),
         o.editOnly ? iconBtn("out", "Log out", { "data-act": "logout", onclick: logout }) : null,
-        iconBtn("max", ui.big ? "Smaller" : "Bigger", { onclick: () => { ui.big = !ui.big; save(); draw(); } }),
+        iconBtn("max", (innerWidth > 700 ? wide : ui.big) ? "Smaller" : "Bigger", { onclick: () => { if (innerWidth > 700) ui.side = wide ? SIDE : 480; else ui.big = !ui.big; save(); draw(); } }),
         iconBtn("close", "Close", { onclick: () => { ui.open = null; save(); draw(); } })]),
       h("div", { class: `ed t-${ed.tab}` + (foot.length && !bad && !ed.report ? " room" : ""), role: "tabpanel" }, kids),
       ...(foot.length ? [h("div", { class: "foot" + (bad || ed.report ? " in" : "") }, foot)] : []));
@@ -1663,7 +1889,7 @@ export function attach(o) {
     if (editing_page() && ((typing_in && fieldOn()) || held || choosing)) { waiting = true; return; }
     const on = /** @type {any} */ (shadow.activeElement), f = editing_page() && on?.matches(".ed input, .ed textarea, .ed select") ? on : null, fields = () => [...win.querySelectorAll(".ed input, .ed textarea, .ed select")];
     // the same control again: by its name, else by its place
-    const key = editing_page() && win.contains(on) ? ["data-prop", "data-style", "data-pre", "data-pick", "data-tab", "data-section", "data-act", "data-icon"].find((k) => on.hasAttribute(k)) : null, find = key ? `[${key}="${CSS_escape(on.getAttribute(key))}"]` : on ? "" : lost;
+    const key = editing_page() && win.contains(on) ? ["data-prop", "data-style", "data-pre", "data-pick", "data-tab", "data-section", "data-act", "data-kid", "data-add", "data-icon"].find((k) => on.hasAttribute(k)) : null, find = key ? `[${key}="${CSS_escape(on.getAttribute(key))}"]` : on ? "" : lost;
     lost = "";
     const nth = f && !find ? fields().indexOf(/** @type {any} */ (f)) : -1, caret = f?.selectionStart ?? null, end = f?.selectionEnd ?? caret, was = ed.sel;
     drawNow();
@@ -1674,7 +1900,10 @@ export function attach(o) {
       else if (g && (!on || g.localName === on.localName)) { g.focus({ preventScroll: true }); try { if (caret !== null) g.setSelectionRange(caret, end); } catch { /* a number has no caret */ } } }
   }
   function drawNow() {
-    pageChanged(); drawn = shifts.length;
+    drawTools(); bringOut(); placeSel();
+  }
+  function drawTools() {
+    pageChanged(); drawn = shifts.length; dock();
     if (!editing_page()) { sl.hidden = true; closeInline(); }
     // while the page is edited, a click on a disabled control goes to what is behind it, never lost (see under)
     if (editing_page() !== !!passThrough.parentNode) { if (editing_page()) document.head.append(passThrough); else passThrough.remove(); }

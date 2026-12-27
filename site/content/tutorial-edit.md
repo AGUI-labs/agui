@@ -30,7 +30,7 @@ It works in two places:
 
 ## In agui dev
 
-Run `agui dev`, open a page and click the pencil at the bottom left. The panel opens on the right, and the page stops reacting to clicks: a click now selects.
+Run `agui dev`, open a page and click the pencil at the bottom left. The panel opens on the right. The page makes room for it, and stops reacting to clicks: a click now selects. Drag the edge between the page and the panel to give one of them more room (a double-click sets it back).
 
 - **Hover** a part: its outline and name show.
 - **Click** it: it is selected (violet outline). The **Design** tab shows its name and the parts around it (click one of those names to select it).
@@ -50,9 +50,24 @@ When you click a part while **Theme** is open, the panel goes to **Design**. **I
 
 ### Change a prop
 
-The **Content** section of **Design** has the props of the component, from the [registry](registries.md). Those that are set or needed show first; **More** shows the rest. Each has a control that fits it: a list for a choice (`variant`: `primary`, `danger`...), a text box for a text or a number, JSON for a list or an object. A change is saved when the control loses focus or you press Enter. In a list, the first choice (**default** or **not set**) removes the prop. An empty text box removes it too, unless the prop is required.
+The **Content** section of **Design** has the props of the component, from the [registry](registries.md). Those that are set or needed show first; **More** shows the rest. Each has a control that fits it: a list for a choice (`variant`: `primary`, `danger`...), a text box for a text or a number, a list of items for a list (see below), JSON for an object. A change is saved when the control loses focus or you press Enter. In a list, the first choice (**default** or **not set**) removes the prop. An empty text box removes it too, unless the prop is required.
 
 A prop that reads state (`{"bind": "state.name"}`) shows as a chip: change it in its JSON (under **Advanced**).
+
+### What is inside a part
+
+An `Accordion`, a `Card`, a `Modal`, a `Section`, a `Box`: other parts go inside them. When one is selected, **Inside** is the first section:
+
+![An Accordion is selected and open: Inside lists its Text, Image and Button, with buttons to add a text, an image, a video, a button or any other component](images/edit-inside.webp)
+
+- **Text**, **Image**, **Video** and **Button** add one inside, at the end, and select it, so you can fill it in. **More** opens the **Insert** tab for any other component.
+- Each part inside is in the list: click it to select it. The names above (`div`, `Accordion`) go back to what is around it.
+- What is closed opens while you edit it: an `Accordion`, a `Popover`, and a `Modal`, `Drawer` or `BottomSheet` that a state opens (`"open": {"bind": "state.show"}`). It closes again when you select something else, and nothing about that is saved.
+- A closed dialog cannot be clicked on the page. With nothing selected, press **List all parts** and find it by its name.
+
+### Lists: slides, tabs, links, options
+
+Some components take their content as a list: the slides of a `Carousel`, the names of `Tabs`, the options of a `Select`, the columns and links of a `Footer`, the rows of a `Table`. Each item has its line under **Content**: click it to change its fields, the arrows move it, the cross removes it, and **+ Add** adds one more. A list that comes from state is not changed here.
 
 ### Add, move, copy, remove
 
@@ -69,7 +84,7 @@ Move, copy and remove work on a part inside a list of parts (the children of a B
 
 ### Drag a part to another place
 
-Hold the mouse down on a part and move it: a violet line shows where it goes, and a label at the pointer says it in words (`Card: below HeroSlide`). Let go, and it is there, in the file too. The panel fades while you drag, so the whole page can be reached; near the top or the bottom of the window the page scrolls.
+Hold the mouse down on a part and move it: a violet line shows where it goes, and a label at the pointer says it in words (`Card: below HeroSlide`). Let go, and it is there, in the file too. Near the top or the bottom of the window the page scrolls.
 
 | Let go | It goes |
 |---|---|
