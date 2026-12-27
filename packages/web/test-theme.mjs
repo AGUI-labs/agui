@@ -1,11 +1,27 @@
 // The look, in agui dev and Chrome: agui.json "theme" (solidUI's themes, Tailwind's brand and greys, corners, the mode a page opens in),
-// the editor's Theme and Style sections, and `class` / `style` on a component. Run: node packages/web/test-theme.mjs (needs target/release/agui).
+// the editor's Theme tab and its looks of one part (Design), and `class` / `style` on a component. Run: node packages/web/test-theme.mjs (needs target/release/agui).
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import net from "node:net";
 import { fileURLToPath } from "node:url"; import { spawn, spawnSync } from "node:child_process";
 import puppeteer from "../../tools/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."), agui = path.join(root, "target/release/agui");
 let fails = 0; const ok = (/** @type {unknown} */ c, /** @type {string} */ m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+/** what the checks use to reach the panel's controls, in the page: a tab, a button by what it does, a prop's or a look's control.
+ *  A closed section, or a prop behind "More", is opened first. */
+const LIB = `
+  const tabOf = (t) => root.querySelector('.win button[data-tab="' + t + '"]');
+  const tabNow = () => [...root.querySelectorAll(".win button[data-tab]")].filter((b) => b.getAttribute("aria-selected") === "true").map((b) => b.dataset.tab).join(",");
+  const tab = (t) => { if (tabNow() !== t) tabOf(t).click(); };
+  const act = (n) => root.querySelector('.win [data-act="' + n + '"]');
+  const section = (n) => { const b = root.querySelector('.win [data-section="' + n + '"]'); if (b && b.getAttribute("aria-expanded") !== "true") b.click(); return !!b; };
+  const propNow = (k) => root.querySelector('.ed [data-prop="' + k + '"]');
+  const prop = (k) => { if (!propNow(k)) section("content"); if (!propNow(k)) act("more")?.click(); return propNow(k); };
+  const lookNow = (k) => root.querySelector('.ed [data-style="' + k + '"]');
+  const look = (k) => { for (const s of ["text", "layout", "fill", "border", "advanced"]) { if (lookNow(k)) break; section(s); } return lookNow(k); };
+  const jsonBox = () => { if (!root.getElementById("ed-json")) section("advanced"); if (!root.getElementById("ed-json")) act("json")?.click(); return root.getElementById("ed-json"); };
+  const said = () => root.querySelector(".win .tip.st.good, .win .tip.st.bad, .win .tip.st.warn")?.textContent || "";
+  const put = (c, v) => { c.value = v; c.dispatchEvent(new Event("change")); };
+`;
 const freePort = () => new Promise((r) => { const s = net.createServer().listen(0, () => { const p = /** @type {any} */ (s.address()).port; s.close(() => r(p)); }); });
 const up = async (/** @type {number} */ port) => { for (let i = 0; i < 80; i++) { try { await fetch(`http://localhost:${port}/`); return; } catch { await sleep(100); } } };
 const app = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "agui-theme-")), "site");
@@ -49,14 +65,14 @@ try {
   const st = await p.evaluate(() => { const e = document.querySelector("#app button.rounded-full"); return e && [getComputedStyle(e).backgroundColor, e.getAttribute("aria-busy"), e.hasAttribute("disabled")]; });
   ok(st && st[0] === "rgb(255, 0, 85)", "they stay when the component changes (loading): " + JSON.stringify(st));
 
-  // ---- the editor's Theme section ----
+  // ---- the editor's Theme tab ----
   /** @param {string} src @param {...unknown} a */
-  const sh = (src, ...a) => p.evaluate((src, ...a) => new Function("root", "...a", src)(/** @type {any} */ (document.querySelector("agui-devtools")).shadowRoot, ...a), src, ...a);
+  const sh = (src, ...a) => p.evaluate((src, ...a) => new Function("root", "...a", src)(/** @type {any} */ (document.querySelector("agui-devtools")).shadowRoot, ...a), LIB + src, ...a);
   const set = async (/** @type {string} */ what) => { await sh(`root.querySelector('[data-theme-set="' + a[0] + '"]').click()`, what); await sleep(700); };
   const theme = () => JSON.parse(fs.readFileSync(conf, "utf8")).theme;
   const before = fs.readFileSync(conf, "utf8");
-  await sh(`root.querySelector('.ic[title="Edit the page"]').click()`); await sleep(1200);
-  ok(await sh(`return root.querySelectorAll(".pz").length`) === 8, "solidUI's 8 themes are offered");
+  await sh(`root.querySelector('.ic[title="Edit the page"]').click()`); await sleep(1200); await sh(`tab("theme")`); await sleep(200);
+  ok(await sh(`return root.querySelectorAll('[data-theme-set^="preset:"]').length`) === 8, "solidUI's 8 themes are offered");
   await set("preset:ocean");
   ok(theme() === "ocean" && await v("--color-primary-600") === "#26959b", "ocean: in agui.json and on the page with no reload " + await v("--color-primary-600"));
   await set("brand:amber");
@@ -70,18 +86,18 @@ try {
   const want = [await v("--color-primary-600"), await v("--color-bg-base"), await p.evaluate(() => getComputedStyle(document.body).backgroundColor)];
   await open();
   ok(JSON.stringify([await v("--color-primary-600"), await v("--color-bg-base"), await p.evaluate(() => getComputedStyle(document.body).backgroundColor)]) === JSON.stringify(want) && await p.evaluate(() => document.documentElement.dataset.theme) === "light", "the same after a reload " + JSON.stringify(want));
-  for (let i = 0; i < 5; i++) { await sh(`root.querySelector('.win .btn[title^="Undo"]').click()`); await sleep(900); }
+  for (let i = 0; i < 5; i++) { await sh(`act("undo").click()`); await sleep(900); }
   ok(fs.readFileSync(conf, "utf8") === before && await v("--color-primary-600") === "#3f3f46" && await p.evaluate(() => document.documentElement.dataset.theme) === "dark", "undo takes the theme back, on the page too");
 
-  // ---- the Style section ----
-  await (await p.evaluateHandle(() => [...document.querySelectorAll("#app button")].find((x) => x.textContent === "Plain"))).asElement()?.click(); await sleep(900);
-  const pickStyle = async (/** @type {string} */ k, /** @type {string} */ v) => { await sh(`const s = root.querySelector('[data-style="' + a[0] + '"]'); s.value = a[1]; s.dispatchEvent(new Event("change"))`, k, v); await sleep(1800); };
+  // ---- the looks of one part, on the Design tab ----
+  await (await p.evaluateHandle(() => [...document.querySelectorAll("#app button")].find((x) => x.textContent === "Plain"))).asElement()?.click(); await sleep(900); await sh(`tab("design")`);
+  const pickStyle = async (/** @type {string} */ k, /** @type {string} */ v) => { await sh(`put(look(a[0]), a[1])`, k, v); await sleep(1800); };
   await pickStyle("border-radius", "9999px"); await pickStyle("background", "var(--agui-danger, #dc2626)"); await pickStyle("class", "uppercase tracking-widest");
   const props = JSON.parse(fs.readFileSync(page, "utf8")).root.children[0].props;
-  ok(props.style === "border-radius: 9999px; background: var(--agui-danger, #dc2626)" && props.class === "uppercase tracking-widest", "the Style section writes style and class: " + JSON.stringify(props));
+  ok(props.style === "border-radius: 9999px; background: var(--agui-danger, #dc2626)" && props.class === "uppercase tracking-widest", "the looks write style and class: " + JSON.stringify(props));
   ok(parseFloat(await css("Plain", "border-top-left-radius")) > 1000 && await css("Plain", "text-transform") === "uppercase", "and the Button shows them");
   await pickStyle("class", "no-such-class");
-  ok(/refused|not in the registry/.test(await sh(`return root.querySelector(".ed").innerText`)) && JSON.parse(fs.readFileSync(page, "utf8")).root.children[0].props.class === "uppercase tracking-widest", "a class that does not exist is refused");
+  ok(/refused|not in the registry/.test(await sh(`return root.querySelector(".win").textContent`)) && JSON.parse(fs.readFileSync(page, "utf8")).root.children[0].props.class === "uppercase tracking-widest", "a class that does not exist is refused");
   await pickStyle("border-radius", ""); await pickStyle("background", "");
   ok(JSON.parse(fs.readFileSync(page, "utf8")).root.children[0].props.style === undefined, "not set takes it away");
 

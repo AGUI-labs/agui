@@ -88,12 +88,8 @@ h4 { margin: 10px 0 4px; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; 
 .c-state { border-left-color: #5b8def; } .c-res { border-left-color: #a78bfa; } .c-ev { border-left-color: #4ade80; } .c-rd { border-left-color: #f59e0b; }
 textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; border: 1px solid #3a3e45; border-radius: 4px; font: inherit; padding: 8px; }
 .note { position: absolute; left: 12px; bottom: 10px; padding: 6px 10px; border-radius: 4px; background: #1f2125; border: 1px solid #34373d; color: #9ca3af; }
-.win.side { left: auto; right: 12px; top: 12px; bottom: 12px; width: min(400px, calc(100vw - 24px)); height: auto; }
-.win.side.big { width: min(680px, calc(100vw - 24px)); height: auto; }
-/* a phone: the panel is the lower half, the page stays in reach above it, the toolbar below */
-@media (max-width: 700px) { .win.side, .win.side.big { left: 8px; right: 8px; top: auto; bottom: 66px; width: auto; height: 44vh; } .win.side.big { height: 80vh; } }
-/* what a save said stays in view while the panel is scrolled */
-.ed .tip.st { pointer-events: none; position: sticky; top: -12px; z-index: 2; box-shadow: 0 0 0 1px #34373d; }
+.win.side { left: auto; right: 12px; top: 12px; bottom: 12px; width: min(328px, calc(100vw - 24px)); height: auto; }
+.win.side.big { width: min(480px, calc(100vw - 24px)); height: auto; }
 .sl { position: fixed; z-index: 2147483645; pointer-events: none; border: 2px solid #9b82ff; border-radius: 3px; }
 /* its name, the handle to drag it by, and the button that removes it, on the page itself */
 .sl .tag { position: absolute; left: -2px; top: -26px; display: flex; align-items: center; height: 24px; background: #9b82ff; color: #1b1530; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; border-radius: 3px; white-space: nowrap; pointer-events: auto; overflow: hidden; }
@@ -114,62 +110,142 @@ textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; bord
 .dt.bad { border-color: #ef4444; color: #fca5a5; }
 .inl { position: fixed; z-index: 2147483647; display: flex; gap: 4px; padding: 4px; border-radius: 5px; background: #1f2125; border: 1px solid #9b82ff; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
 .inl input { min-width: 220px; padding: 5px 8px; border-radius: 4px; border: 1px solid #3a3e45; background: #2b2e33; color: #eee; font: 13px ui-sans-serif, system-ui, sans-serif; outline: none; }
-.ed { padding: 12px 14px; overflow: auto; flex: 1; font-family: ui-sans-serif, system-ui, sans-serif; }
-.ed .nm { font: 700 14px/1.3 ui-monospace, Menlo, monospace; color: #f3f4f6; }
-.ed .crumbs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 10px; }
-.ed .crumbs button { padding: 2px 6px; border-radius: 4px; border: 1px solid #34373d; background: none; color: #9ca3af; font: 11px ui-monospace, Menlo, monospace; cursor: pointer; }
-.ed .crumbs button:hover { color: #fff; border-color: #5b8def; }
-.ed .acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
-.ed .tip { margin: 6px 0; padding: 8px 10px; border-radius: 4px; background: #23272e; color: #c4c8d0; font-size: 12px; line-height: 1.45; }
-.ed .tip.warn { background: #2e2616; color: #fcd34d; }
-.ed .tip.bad { background: #2e1a1a; color: #fca5a5; white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
-.ed .tip.good { background: #16291d; color: #86efac; }
-.f { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; align-items: center; margin: 4px 0; }
-.f label { color: #9ca3af; font: 12px ui-monospace, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.f label.req::after { content: " *"; color: #fca5a5; }
-.f input, .f select, .ed textarea, .pal input { width: 100%; padding: 5px 8px; border-radius: 4px; border: 1px solid #3a3e45; background: #2b2e33; color: #eee; font: 12px ui-sans-serif, system-ui, sans-serif; outline: none; }
-.f input:focus, .f select:focus, .ed textarea:focus, .pal input:focus { border-color: #9b82ff; }
-.f .bound { padding: 5px 8px; border-radius: 4px; background: #23272e; color: #c4b5fd; font: 12px ui-monospace, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.col { display: flex; gap: 6px; }
-.col select { flex: 1; min-width: 0; }
-.ed input[type=color] { flex: none; width: 34px; height: 28px; padding: 2px; border-radius: 4px; border: 1px solid #3a3e45; background: #2b2e33; cursor: pointer; }
-.fold { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
-.th { display: grid; gap: 6px; }
-.th label { margin-top: 6px; color: #9ca3af; font-size: 12px; }
-.pre { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; }
-.pz { display: flex; align-items: center; gap: 7px; padding: 5px 7px; border-radius: 5px; border: 1px solid #34373d; background: #222428; color: #c4c8d0; font: 12px ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
-.pz > i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; border: 1px solid #3a3e45; }
-.pz > i > i { width: 10px; height: 10px; border-radius: 50%; }
-.pz.on, .seg .btn.on, .dots .btn.on { border-color: #9b82ff; color: #fff; }
-.seg, .dots { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.dot { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid #222428; cursor: pointer; }
-.dot.on { outline: 2px solid #9b82ff; }
-.pz:focus-visible, .dot:focus-visible, .fold:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
-.pal { margin: 8px 0; padding: 8px; border-radius: 5px; border: 1px solid #34373d; background: #222428; }
-.pal .where { display: flex; gap: 4px; margin-bottom: 6px; }
-.pal .where button.on { border-color: #9b82ff; color: #fff; }
-.pal .muted { font-size: 11px; line-height: 1.45; }
-.pal .items { max-height: 340px; overflow: auto; margin-top: 6px; }
-.pal h5 { margin: 10px 6px 4px; color: #9ca3af; font: 600 11px ui-sans-serif, system-ui, sans-serif; }
-.pal .it { border-radius: 4px; }
-.pal .it.open { background: #282b31; }
-.pal .row { display: flex; align-items: center; gap: 6px; padding-right: 4px; border-radius: 4px; }
-.pal .row:hover { background: #2c3036; }
-.pal .nmb { flex: 1; min-width: 0; padding: 5px 6px; border: 0; background: none; text-align: left; cursor: pointer; }
-.pal .nmb:focus-visible { outline: 2px solid #9b82ff; outline-offset: -2px; border-radius: 4px; }
-.pal .it b { font: 600 12px ui-monospace, Menlo, monospace; color: #e5e7eb; }
-.pal .it span { display: block; color: #8b9099; font: 11px ui-sans-serif, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pal .plus { flex: none; padding: 2px 8px; }
-.pal .ref { padding: 2px 8px 10px; color: #c4c8d0; font-size: 12px; line-height: 1.45; }
-.pal .ref h5 { margin: 8px 0 4px; }
-.pal .ref .pr { padding: 3px 0; overflow-wrap: anywhere; }
-.pal .ref .pr i { margin-left: 6px; color: #c4b5fd; font: 11px ui-monospace, Menlo, monospace; }
-.pal .ref .pr div { color: #8b9099; font-size: 11px; }
-.pal .ref .btn { margin-top: 8px; }
-.btn.pri { background: #6d5bd0; border-color: #6d5bd0; color: #fff; }
-.btn.pri:hover { background: #7c6ae0; }
-.btn.danger:hover { border-color: #ef4444; color: #fca5a5; }
+/* ---- the Edit panel: white, grey fields, few words ---- */
+.win.side { border: 0; border-radius: 14px; background: #fff; color: #18181b; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 16px 44px rgba(0,0,0,.24); font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; color-scheme: light; }
+.side .head { gap: 2px; padding: 10px 10px 10px 12px; background: none; border-bottom: 1px solid #ececef; }
+.side .muted, .side .empty { color: #63636e; }
+.side svg { width: 16px; height: 16px; display: block; flex: none; }
+.side button { font: 500 12px/1.2 ui-sans-serif, system-ui, sans-serif; color: inherit; cursor: pointer; }
+.side button[disabled] { opacity: .38; cursor: default; }
+.side button:focus-visible, .side select:focus-visible, .side .sw:focus-within { outline: 2px solid #6d5bd0; outline-offset: 1px; }
+.tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: #ececef; }
+.tabs button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: #52525b; white-space: nowrap; }
+.tabs button:hover { color: #18181b; }
+.tabs button[aria-selected=true] { background: #fff; color: #18181b; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+.ib { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: none; color: #52525b; }
+.side .ib { color: #52525b; }
+.ib:hover:not([disabled]) { background: #f0f0f2; color: #18181b; }
+.ed { flex: 1; min-height: 0; overflow: auto; padding: 14px 14px 20px; }
+.ed.room { padding-bottom: 64px; }
+.ed.t-insert { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+.ed .nm { font: 600 15px/1.3 ui-sans-serif, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; margin: 2px 0 0 -4px; color: #a1a1aa; }
+.crumbs button { padding: 2px 4px; border: 0; border-radius: 4px; background: none; color: #63636e; font-size: 11px; font-weight: 400; }
+.crumbs button:hover { color: #18181b; background: #f0f0f2; }
+.crumbs svg { width: 10px; height: 10px; transform: rotate(-90deg); }
+.ed .hint { display: grid; justify-items: center; gap: 6px; padding: 56px 16px; text-align: center; color: #63636e; }
+.ed .hint b { color: #18181b; font-size: 14px; font-weight: 600; }
+.ed .hint svg { width: 26px; height: 26px; margin-bottom: 6px; color: #6d5bd0; }
+.tools { display: flex; margin: 12px 0 2px; border: 1px solid #e4e4e7; border-radius: 10px; overflow: hidden; }
+.tools button { flex: 1; display: grid; place-items: center; height: 34px; padding: 0; border: 0; border-left: 1px solid #e4e4e7; background: none; color: #3f3f46; }
+.tools button:first-child { border-left: 0; }
+.tools button:hover:not([disabled]) { background: #f4f4f5; }
+.tools button:focus-visible { outline-offset: -2px; border-radius: 9px; }
+.tools button[data-act=remove]:hover:not([disabled]) { background: #fef2f2; color: #b91c1c; }
+.sec { margin: 0 -14px; padding: 0 14px; border-top: 1px solid #ececef; }
+.sec.one { margin-top: 12px; }
+.tools + .sec, .say + .sec { margin-top: 12px; }
+.side .st0 { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 13px 0; border: 0; background: none; font-size: 13px; font-weight: 600; text-align: left; }
+.st0 svg { width: 14px; height: 14px; color: #71717a; transition: transform .12s; }
+.st0[aria-expanded=false] svg { transform: rotate(-90deg); }
+.st0 .muted { font-weight: 400; font-size: 12px; }
+.sb { padding: 0 0 14px; }
+.f { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px 10px; align-items: center; }
+.f label { color: #63636e; font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
+.f label.req::after { content: " *"; color: #b91c1c; }
+/* a field: grey, with no border; what is inside it (a swatch, a unit) has no box of its own */
+.fl, .f > input, .f > select, .f > textarea, .ed > textarea, .sb textarea, .find { width: 100%; min-width: 0; min-height: 32px; border: 1px solid transparent; border-radius: 8px; background-color: #f4f4f5; color: #18181b; font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; outline: none; }
+.f > input, .f > select { padding: 0 9px; }
+.f > textarea, .ed > textarea, .sb textarea { display: block; padding: 8px 9px; resize: vertical; min-height: 64px; }
+.fl:hover, .f > input:hover, .f > select:hover, .ed textarea:hover { background-color: #eeeef0; }
+.fl:focus-within, .f > input:focus, .f > select:focus, .ed textarea:focus, .find:focus-within { border-color: #6d5bd0; background-color: #fff; }
+.fl { display: flex; align-items: center; }
+.fl > input, .fl > select:not(.pre), .find input { flex: 1; width: 100%; min-width: 0; height: 30px; padding: 0 0 0 9px; border: 0; background-color: transparent; color: inherit; font: inherit; outline: none; }
+.fl > select:focus-visible { outline: none; }
+.side select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 12px; background-position: right 9px center; text-overflow: ellipsis; cursor: pointer; }
+.side .f > select, .side .fl > select:not(.pre) { padding-right: 26px; }
+.side .unset, .side .fl > select.unset { color: #63636e; }
+.fl .u { color: #63636e; font-size: 11px; }
+.fl .pre { flex: none; width: 28px; height: 30px; padding: 0; border: 0; border-radius: 8px; background-color: transparent; color: transparent; }
+.fl .pre option { color: #18181b; }
+.sw { position: relative; flex: none; width: 20px; height: 20px; margin-left: 7px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.16); overflow: hidden; }
+.sw.no { background: linear-gradient(135deg, #fff 46%, #dc2626 46% 54%, #fff 54%); }
+.sw input { position: absolute; inset: -4px; width: 40px; height: 40px; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.bound { min-height: 32px; padding: 7px 9px; border-radius: 8px; background: #f3f0ff; color: #5b46c4; font: 12px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seg { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: #f4f4f5; }
+.seg button { flex: 1; display: grid; place-items: center; min-width: 0; min-height: 26px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: #52525b; }
+.seg button:hover:not([disabled]) { color: #18181b; }
+.seg button.on { background: #fff; color: #18181b; box-shadow: 0 1px 2px rgba(0,0,0,.16); }
+.side .btn { min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: #f4f4f5; color: #18181b; }
+.side .btn:hover:not([disabled]) { background: #e9e9ec; }
+.btn.pri, .side .btn.pri { background: #6d5bd0; border-color: #6d5bd0; color: #fff; }
+.btn.pri:hover, .side .btn.pri:hover:not([disabled]) { background: #5d4bc0; }
 .btn[disabled] { opacity: .45; cursor: default; }
+.side .wide { display: block; width: 100%; margin-top: 10px; }
+.side .more { margin-top: 10px; padding: 4px 0; border: 0; background: none; color: #5b46c4; }
+.side .more:hover { text-decoration: underline; }
+.acts { display: flex; gap: 6px; margin-top: 10px; }
+.acts .btn { flex: 1; min-width: 0; padding: 7px 8px; }
+.say { margin-top: 12px; padding: 9px 11px; border-radius: 9px; background: #f3f0ff; color: #4a37b0; font-size: 12px; }
+.say.warn { background: #fef6e0; color: #7a4a05; }
+.say .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.say .btn { flex: none; min-height: 26px; background: #fff; }
+/* what a save said: a small pill over the panel's end; a refused one is a box under it, to read */
+.foot { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 3; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.foot.in { position: static; flex: none; justify-items: stretch; max-height: 45%; overflow: auto; padding: 10px 12px 12px; border-top: 1px solid #ececef; pointer-events: auto; }
+.foot .tip { max-width: 100%; padding: 7px 12px; border-radius: 12px; background: #27272a; color: #fff; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+.foot .tip.good { background: #166534; animation: gone .3s forwards; }
+.f[inert] { opacity: .5; }
+@keyframes gone { to { opacity: 0; } }
+.foot summary { cursor: pointer; font: 500 12px/1.4 ui-sans-serif, system-ui, sans-serif; }
+.foot details[open] summary { margin-bottom: 6px; }
+.foot .tip.warn { background: #fef6e0; color: #7a4a05; box-shadow: 0 0 0 1px #f0d48a, 0 4px 14px rgba(0,0,0,.12); }
+.foot .tip.bad { background: #fef2f2; color: #991b1b; box-shadow: none; border-radius: 9px; }
+.foot .tip.st.bad { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.foot .tip.st.bad .ib { width: 20px; height: 20px; color: inherit; flex: none; }
+.foot .rep { white-space: pre-wrap; font: 11px/1.45 ui-monospace, Menlo, monospace; }
+.tip.think { display: flex; align-items: center; gap: 8px; }
+.tip.think svg { width: 14px; height: 14px; color: #c4b5fd; animation: think 1.4s ease-in-out infinite; }
+@keyframes think { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .tip.think svg { animation: none; } }
+.th { display: grid; gap: 8px; }
+.th h5 { margin: 12px 0 0; font: 600 13px/1.3 ui-sans-serif, system-ui, sans-serif; }
+.th h5:first-child { margin-top: 0; }
+.themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 8px; }
+.side .pz { display: grid; justify-items: center; gap: 6px; padding: 6px 4px 7px; border: 0; border-radius: 10px; background: #f4f4f5; color: #3f3f46; font-size: 11px; }
+.side .pz:hover:not([disabled]) { background: #e9e9ec; }
+.side .pz.on { background: #f3f0ff; color: #4a37b0; box-shadow: inset 0 0 0 2px #6d5bd0; }
+.pz > i { display: grid; place-items: center; width: calc(100% - 4px); height: 30px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+.pz > i > i { width: 14px; height: 14px; border-radius: 50%; }
+.dots { display: grid; grid-template-columns: repeat(10, 24px); justify-content: space-between; row-gap: 9px; }
+.dot { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.side .dot.on { outline: 2px solid #6d5bd0; outline-offset: 2px; }
+.side .dot.own { display: grid; place-items: center; background: #f4f4f5; color: #52525b; }
+.dots .sw { width: 24px; height: 24px; margin: 0; border-radius: 8px; background: conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #6366f1, #d946ef, #ef4444); }
+.dots .sw.on { outline: 2px solid #6d5bd0; outline-offset: 2px; }
+.pal { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.find { display: flex; align-items: center; flex: none; padding-left: 9px; color: #63636e; }
+.find input { color: #18181b; }
+.pal .to { margin: 10px 0 0; font-size: 12px; color: #63636e; }
+.pal .seg { margin-top: 8px; flex: none; }
+.pal .items { flex: 1; min-height: 0; overflow: auto; margin: 8px -14px 0; padding: 0 14px 20px; border-top: 1px solid #ececef; }
+.ed.room .items { padding-bottom: 64px; }
+.pal h5 { margin: 14px 0 4px; color: #63636e; font: 600 11px/1.3 ui-sans-serif, system-ui, sans-serif; }
+.pal .row { display: flex; align-items: center; margin: 0 -6px; border-radius: 8px; }
+.pal .row:hover, .pal .it.open .row { background: #f4f4f5; }
+.pal .nmb { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 6px; border: 0; border-radius: 8px; background: none; text-align: left; }
+.pal .nmb svg { color: #63636e; }
+.pal .it b { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side .plus { flex: none; margin-right: 3px; }
+.side .plus:hover:not([disabled]) { background: #6d5bd0; color: #fff; }
+.pal .ref { padding: 8px 2px 14px; color: #3f3f46; font-size: 12px; line-height: 1.5; }
+.pal .ref h5 { margin: 12px 0 2px; color: #18181b; }
+.pal .ref .pr { padding: 4px 0; overflow-wrap: anywhere; }
+.pal .ref .pr b { font-size: 12px; font-weight: 600; white-space: normal; }
+.pal .ref .pr i { margin-left: 6px; color: #5b46c4; font: 11px ui-monospace, Menlo, monospace; }
+.pal .ref .pr div { color: #63636e; font-size: 11px; }
+/* a phone: the panel is the lower half, the page stays in reach above it, the toolbar below */
+@media (max-width: 700px) { .win.side, .win.side.big { left: 8px; right: 8px; top: auto; bottom: 66px; width: auto; height: 44vh; } .win.side.big { height: 80vh; } .side .hint { padding: 20px 16px; } }
 .hl { position: fixed; z-index: 2147483645; pointer-events: none; border: 2px solid #5b8def; background: rgba(91,141,239,.12); border-radius: 3px; }
 .hl span { position: absolute; left: -2px; top: -20px; padding: 2px 6px; background: #5b8def; color: #fff; font: 600 11px/1.3 ui-sans-serif, system-ui, sans-serif; border-radius: 3px; white-space: nowrap; }
 table { width: 100%; border-collapse: collapse; }
@@ -187,6 +263,26 @@ const ICONS = {
   edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>', // a pencil: change the page
   grip: '<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/>', // six dots: hold here and drag
   bin: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  // the Edit panel
+  design: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', // two sliders
+  insert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  theme: '<path d="M12 3.5c3.6 4.1 6 7 6 10.2a6 6 0 0 1-12 0c0-3.2 2.4-6.1 6-10.2z"/>', // a drop of colour
+  ai: '<path d="M11 4l1.9 5.1L18 11l-5.1 1.9L11 18l-1.9-5.1L4 11l5.1-1.9L11 4zM19 16v5M16.5 18.5h5"/>',
+  undo: '<path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/>',
+  out: '<path d="M14 4H6v16h8M10 12h11M17.5 8.5 21 12l-3.5 3.5"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', chev: '<path d="m6 9 6 6 6-6"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  left: '<path d="M4 6h16M4 12h10M4 18h13"/>', center: '<path d="M4 6h16M7 12h10M5.5 18h13"/>', right: '<path d="M4 6h16M10 12h10M7 18h13"/>',
+  // what a component is, in the list of components
+  own: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zM4 7.5l8 4.5 8-4.5M12 12v9"/>', box: '<rect x="4" y="4" width="16" height="16" rx="3"/>',
+  text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', field: '<rect x="3" y="7" width="18" height="10" rx="2.5"/><path d="M7 10.5v3"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16zM10 21h4"/>', table: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M10 5v14"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m5 18 5-4.5 3 2.5 3-3 4 4"/>',
+  press: '<path d="M12 17H6a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2"/><path d="m13 12 8 3-3.5 1.5L16 20l-3-8z"/>',
+  chart: '<path d="M4 4v16h16M8 15l4-5 3 3 5-6"/>', play: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="m10.5 9 4.5 3-4.5 3V9z"/>',
+  date: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/>', check: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8 12 3 3 5-6"/>',
+  choose: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="m13.5 11 2 2 2-2M7 12h3"/>', chat: '<path d="M4 5h16v11h-9l-4 4v-4H4V5z"/>',
   max: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
@@ -248,10 +344,12 @@ export function attach(o) {
 
   // the screen editor: on when its tool is open; the page's own clicks then select parts instead
   const TOKEN = o.token || /** @type {HTMLMetaElement | null} */ (document.querySelector('meta[name="agui-edit"]'))?.content || "";
+  // tab: what the panel shows; open: which sections of Design are; first: the props shown before "More" (they keep their place
+  // while the part is selected); looks: the style values being saved, shown before the file has them
   // sel: the source pointer of the selected part; occ: which of the parts with that pointer (the 3rd card of a list), so the
   // outline stays on the one clicked; design: changes to a part that repeats (a component's template, a list's item) are on
-  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, ref: string, palTop: number, look: boolean | null, json: boolean, draft: string | null, ai: string, saved: number, moving: boolean, thinking: string }} */
-  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", ref: "", palTop: 0, look: null, json: false, draft: null, ai: "", saved: 0, moving: false, thinking: "" };
+  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, ref: string, palTop: number, tab: "design" | "insert" | "theme" | "ai", open: Record<string, boolean>, more: boolean, first: { key: string, names: Set<string> } | null, looks: { at: string, page: string, k: string, v: string, done: boolean }[], wrong: { at: string, k: string, v: string, msg: string } | null, json: boolean, draft: string | null, ai: string, saved: number, moving: boolean, thinking: string }} */
+  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", ref: "", palTop: 0, tab: "design", open: { content: true, text: true, layout: true, fill: true, border: true, advanced: false }, more: false, first: null, looks: [], wrong: null, json: false, draft: null, ai: "", saved: 0, moving: false, thinking: "" };
   const DISABLED = ':disabled, [aria-disabled="true"]';
   const editing_page = () => ui.open === "edit" && !ui.hidden && !!TOKEN;
 
@@ -314,7 +412,7 @@ export function attach(o) {
     if ((e.key === "Delete" || e.key === "Backspace") && ed.sel) {
       if (field_last) return;
       e.preventDefault();
-      if (repeats(ed.node) && !ed.design) { ed.msg = "This part repeats: removing it removes it from every copy. Use \"Change the design\" first."; ed.kind = "warn"; draw(); }
+      if (repeats(ed.node) && !ed.design) { ed.msg = "This part repeats: removing it removes it from every copy. Press the button that changes all of them first."; ed.kind = "warn"; draw(); }
       else act({ op: "delete" });
     }
     else if (e.key.toLowerCase() === "z" && (e.metaKey || e.ctrlKey) && !e.shiftKey) { e.preventDefault(); undo(); }
@@ -337,7 +435,7 @@ export function attach(o) {
   // ---- the windows ----
   /** @param {keyof typeof ICONS} ic @param {string} title @param {(Node | null | false)[]} extra @param {Node} body */
   function frame(ic, title, extra, body) {
-    win.className = "win" + (ic === "edit" ? " side" : "") + (ui.big ? " big" : "");
+    win.className = "win" + (ui.big ? " big" : "");
     win.replaceChildren(
       h("div", { class: "head" }, [h("span", { class: "title" }, [icon(ic), title]), ...extra, h("span", { class: "grow" }),
         h("button", { class: "btn", title: ui.big ? "Smaller" : "Bigger", onclick: () => { ui.big = !ui.big; save(); draw(); } }, [icon("max")]),
@@ -569,7 +667,8 @@ export function attach(o) {
   addEventListener("blur", release);
   // (a scrollbar gives no pointerup)
   addEventListener("pointermove", (e) => { if (held && !e.buttons) release(); }, true);
-  shadow.addEventListener("click", (e) => { release(); if (!textField(e.target)) field_last = false; }, true);
+  shadow.addEventListener("click", (e) => { release(); const t = /** @type {Element} */ (e.target); if (!textField(t)) field_last = !!t.closest?.(".ed") && !t.closest("button"); }, true);
+  // (so Backspace after a click beside a field, or on one that is off while parts move, never removes the part)
   /** what was typed is saved (its change event), in the part it was typed for, before another part is selected */
   const commit = () => { fieldOn()?.blur(); saveInline?.(); };
   /** the item of a list the selected part shows (the 3rd product): the state, its place, its id and its value now */
@@ -648,30 +747,93 @@ export function attach(o) {
 
   async function call(/** @type {Record<string, any>} */ body, path = "/__agui/edit") {
     try {
-      const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", "x-agui-edit": TOKEN }, body: JSON.stringify(body) });
+      const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", "x-agui-edit": TOKEN }, body: JSON.stringify(body), signal: body.op === "ai" ? null : AbortSignal.timeout(30000) });
       return await r.json();
     } catch (e) { return { ok: false, error: "the dev server did not answer: " + String(e) }; }
   }
   const route = () => location.pathname.replace(/\/+$/, "") || "/";
   async function loadInfo() { if (!ed.info) { ed.info = await call({}, "/__agui/editor"); draw(); } }
+  /** the values being saved, and those saved that the part shown was read without @type {{ at: string, page: string, path: string, value: any, done: boolean }[]} */
+  let given = [];
+  /** a part with them in it: a field drawn again shows what was given, not what it was before */
+  function withGiven(/** @type {any} */ n, /** @type {string | null} */ at) {
+    for (const x of given) {
+      if (x.at !== at || x.page !== route()) continue;
+      if (x.path === "value") n = { ...n, value: x.value };
+      else if (x.path.startsWith("props/")) { const props = { ...n.props }, k = x.path.slice(6); if (x.value === null) delete props[k]; else props[k] = x.value; n = { ...n, props }; }
+    }
+    return n;
+  }
   async function loadNode(/** @type {string} */ src, quiet = false) {
-    const a = await call({ op: "node", route: route(), at: src });
+    const known = ed.looks.filter((x) => x.done && x.at === src), seen = given.filter((x) => x.done), a = await call({ op: "node", route: route(), at: src });
     // a part of a component's template: the component on the page too, whose props the template shows ({"bind": "props.title"})
     if (a.ok && a.instance) { const i = await call({ op: "node", route: route(), at: a.instance }); if (i.ok) a.inst = i.node; }
     if (ed.sel !== src) return;
-    if (a.ok) { ed.node = a; ed.sel = a.at; } else if (quiet) { ed.node = null; ed.sel = null; } else { ed.node = null; ed.msg = a.error; ed.kind = "bad"; }
+    if (a.ok) { ed.node = a; ed.sel = a.at; ed.looks = ed.looks.filter((x) => !known.includes(x)); given = given.filter((x) => !seen.includes(x)); } else if (quiet) { ed.node = null; ed.sel = null; } else { ed.node = null; ed.msg = a.error; ed.kind = "bad"; }
     draw(); placeSel();
   }
   function select(/** @type {string | null} */ src, occ = 0) {
     pageChanged(); commit();
     hl.hidden = true; field_last = false;
-    ed.sel = src; ed.occ = occ; ed.design = false; ed.node = null; ed.adding = null; ed.json = false; ed.draft = null; ed.msg = ""; ed.report = "";
+    ed.sel = src; ed.occ = occ; ed.design = false; ed.node = null; ed.adding = null; ed.more = ed.json = false; ed.first = null; ed.draft = null; ed.msg = ""; ed.report = "";
     if (src) loadNode(src);
     draw(); placeSel();
   }
-  /** a value that is being saved is waited for: what comes next (another value, a button) is not lost. A change that moves parts
-   *  is not waited for: a second press meant the same one */
-  const saved = async () => { while (ed.busy && !ed.moving) await new Promise((r) => setTimeout(r, 30)); };
+  // every change waits for the ones before it, so each is saved, in the order they were given, and none is built on an old file
+  /** @type {Promise<unknown>} */ let turn = Promise.resolve();
+  let queued_n = 0, moves = 0;
+  /** every change that moved parts: the part it was about, where that is now (null: not known), and, when only what is inside
+   *  one part changed, that part @type {{ from: string | null, to: string | null, only?: string }[]} */
+  const shifts = [];
+  /** how many of them the fields of the panel know (as it was last drawn): a field being typed in is not drawn again */
+  let drawn = 0;
+  /** where a part named before those changes is now; null: it cannot be told @param {string} at @param {number} since */
+  function follow(at, since) {
+    for (const x of shifts.slice(since)) {
+      if (x.only && !at.startsWith(x.only + "/")) continue;
+      if (x.from !== at || !x.to) return null;
+      at = x.to;
+    }
+    return at;
+  }
+  /** while parts are moved, and in agui dev a moment after the answer, a part of the page still has the place it had before */
+  let shiftedAt = 0, shiftedApp = /** @type {any} */ (null);
+  function shift(/** @type {{ from: string | null, to: string | null, only?: string }} */ x) { shifts.push(x); shiftedAt = Date.now(); shiftedApp = o.getApp(); }
+  const pageOld = () => moves > 0 || (!!ed.busy && ed.moving) || (!o.reload && Date.now() - shiftedAt < 800 && o.getApp() === shiftedApp);
+  /** what was clicked on the page, when the page is up to date: the same part, wherever it is by then (what has its place now
+   *  may be another one). When it cannot be told, nothing is selected @param {MouseEvent} e @param {(el: EventTarget | null) => void} go */
+  async function whenFresh(e, go) {
+    bind();
+    const el = under(e);
+    if (!pageOld()) { go(el); return; }
+    const html = /** @type {Element | null} */ (nodeAt(el)?.el instanceof Element ? nodeAt(el).el : null)?.outerHTML, on = route();
+    const alike = () => [...live().byEl.keys()].filter((x) => x instanceof Element && x.isConnected && x.outerHTML === html);
+    // (one of two just alike cannot be told from the other afterwards)
+    const one = alike().length === 1;
+    // (nothing is selected meanwhile: a Delete pressed now is not for the part before)
+    if (ed.sel) select(null);
+    while (pageOld()) await new Promise((r) => setTimeout(r, 20));
+    bind();
+    if (!editing_page() || route() !== on || !html) return;
+    const same = alike();
+    if (one && same.length === 1) { go(same[0]); return; }
+    select(null); ed.msg = "The page was changing: click the part again."; ed.kind = "warn"; draw();
+  }
+  /** a value that was refused while others waited: they do not hide it @type {{ msg: string, report: string, kind: string } | null} */
+  let refused = null;
+  /** @template T @param {() => Promise<T>} go @returns {Promise<T>} */
+  function inTurn(go) {
+    queued_n++;
+    const mine = turn.then(go).finally(() => { if (!--queued_n) refused = null; });
+    turn = mine.catch(() => {});
+    return mine;
+  }
+  const saved = () => turn;
+  /** the page as it is now (only `agui start --edit`: agui dev shows it by itself) @returns {Promise<string>} what to add to the message */
+  async function showPage() {
+    if (!o.reload) return "";
+    try { await o.reload(); bind(); return ""; } catch { return " Reload the page to see it."; }
+  }
   /** another page is open: a pointer of the page before names a different part here, so nothing is selected @returns {boolean} */
   let onPage = route();
   function pageChanged() {
@@ -679,29 +841,71 @@ export function attach(o) {
     onPage = route();
     // what was typed is saved first: in its own part, on the page that was left (every field knows both)
     commit(); typing_in = choosing = false; closeInline(); stopDrag();
-    ed.sel = ed.node = ed.adding = ed.draft = null; ed.design = ed.json = false; ed.msg = ed.report = ""; ed.where = {};
+    ed.sel = ed.node = ed.adding = ed.draft = ed.first = null; ed.design = ed.json = ed.more = false; ed.msg = ed.report = ""; ed.where = {};
     hl.hidden = sl.hidden = true;
     return true;
   }
   /** what is selected, kept with a change that moves, adds or removes parts: undoing it selects this again */
   const selNow = () => ({ route: route(), at: ed.sel, occ: ed.occ, design: ed.design });
-  /** a change: sent, checked by the compiler, written; the page comes back with it (live reload) */
+  /** a change: sent, checked by the compiler, written; the page comes back with it (live reload). A value that depends on the
+   *  ones before it is a function, called when it is its turn @returns {Promise<boolean>} saved or not */
   async function act(/** @type {Record<string, any>} */ body, /** @type {string} */ doing = "Saving…") {
     const value = body.op === "set" || body.op === "item", from = ed.sel, sel = selNow();
     // a value of a page that was left is saved there (body.route); anything else is about a part that is not here any more
     const on = body.route || route();
-    if (pageChanged() && !body.route) { draw(); return; }
-    await saved();
-    if (ed.busy || (!body.route && on !== route())) return;
+    if (pageChanged() && !body.route) { draw(); return false; }
+    // (a value is for the part its field was drawn for, or its text was opened on)
+    const { since = value && body.at ? drawn : shifts.length, ...rest } = body; body = rest;
+    if (value) {
+      const x = body.op === "set" && body.at && typeof body.value !== "function" ? { at: body.at, page: on, path: String(body.path), value: body.value, done: false } : null;
+      if (x) given.push(x);
+      return inTurn(() => send(body, doing, true, from, sel, on, since, x));
+    }
+    // (a second press while parts are being moved meant the same one)
+    if (moves) return false;
+    moves++;
+    return inTurn(() => send(body, doing, false, from, sel, on, since)).finally(() => { moves--; });
+  }
+  async function send(/** @type {Record<string, any>} */ body, /** @type {string} */ doing, /** @type {boolean} */ value, /** @type {string | null} */ from, /** @type {any} */ sel, /** @type {string} */ on, /** @type {number} */ since, /** @type {{ at: string, done: boolean } | null} */ x = null) {
+    const ok = await sent(body, doing, value, from, sel, on, since, x);
+    if (!ok && x) { given = given.filter((y) => y !== x); draw(); }
+    return ok;
+  }
+  async function sent(/** @type {Record<string, any>} */ body, /** @type {string} */ doing, /** @type {boolean} */ value, /** @type {string | null} */ from, /** @type {any} */ sel, /** @type {string} */ on, /** @type {number} */ since, /** @type {{ at: string, done: boolean } | null} */ x) {
+    if (!body.route && on !== route()) return false;
+    // parts were moved while this waited: the part it is for is followed, or it says so (never given to the part there now)
+    const target = body.op === "item" ? null : body.at ?? from;
+    if (target && target !== "/root") {
+      const to = follow(target, since);
+      if (!to) {
+        ed.msg = "The page changed before this was saved: please do it again."; ed.kind = "warn"; ed.report = "";
+        if (queued_n > 1) refused = { msg: ed.msg, report: "", kind: "warn" };
+        draw(); return false;
+      }
+      if (to !== target) body = { ...body, at: to };
+    }
     ed.moving = !value; ed.busy = doing; ed.msg = ""; ed.report = "";
     // not at once: this runs inside a field's change event, before the next field has the focus
     later();
-    const a = await call({ route: on, at: from, ...(value ? {} : { sel }), ...body });
-    if (a.ok && o.reload && body.op !== "node") { await o.reload(); bind(); }
+    /** @type {any} */ let a, more = "";
+    try {
+      if (typeof body.value === "function") body = { ...body, value: await body.value(body.at) };
+      a = await call({ route: on, at: from, ...(value ? {} : { sel }), ...body });
+    } catch (e) { a = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+    if (a.ok) more = await showPage();
+    // (together with the part selected below: what is drawn before this still has the old places)
+    if (a.ok && !value) {
+      const at = body.at ?? from;
+      shift({ from: at, to: ["move", "place", "replace"].includes(body.op) ? a.at : body.op === "duplicate" || (body.op === "insert" && body.where !== "before") ? at : null });
+    }
     ed.busy = "";
+    // (it may have moved: shown where it is now, till it is read again)
+    if (a.ok && x) { x.done = true; x.at = body.at; }
     if (a.ok) {
       ed.saved++; if (!value) ed.adding = null; ed.json = false; ed.draft = null;
-      ed.msg = `Saved in ${a.file}.`; ed.kind = "good";
+      // the new part is shown, to fill it in
+      if (body.op === "insert" && ed.tab === "insert") ed.tab = "design";
+      ed.msg = `Saved in ${a.file}.${more}`; ed.kind = "good";
       // the panel keeps showing the part until it is read again (no flash): the same part for a change made elsewhere (an
       // item of a list, the component's prop on the page), else the part where it is now (moved, added)
       // (or another part was selected while it was saved)
@@ -713,8 +917,13 @@ export function attach(o) {
       else if (a.at) { if (a.at !== ed.sel) { ed.sel = a.at; ed.adding = null; } loadNode(a.at, true); }
       else if (a.at === undefined) setTimeout(() => ed.sel && loadNode(ed.sel, true), 500);
       else select(null);
-    } else failed(a);
+      if (refused) { ed.msg = refused.msg; ed.report = refused.report; ed.kind = refused.kind; }
+    } else {
+      failed(a);
+      if (queued_n > 1 && ed.kind === "bad") refused = { msg: ed.msg, report: ed.report, kind: ed.kind };
+    }
     draw();
+    return !!a.ok;
   }
   /** the AI changes the selected part. It takes a while, and the page can be changed meanwhile (the server finds the part again) */
   async function askAI() {
@@ -724,34 +933,37 @@ export function attach(o) {
     const from = ed.sel, asked = { text: ed.ai, route: route() }, name = ed.node?.node?.name || ed.node?.node?.tag || "this part";
     ed.thinking = `The AI is changing ${name}… (the compiler checks every try). You can go on with other changes.`; ed.msg = ""; ed.report = ""; draw();
     const a = await call({ op: "ai", route: route(), at: from, prompt: asked.text, sel: selNow() });
-    while (ed.busy) await new Promise((r) => setTimeout(r, 30));
-    ed.thinking = "";
-    if (a.ok) {
-      if (o.reload) { await o.reload(); bind(); }
-      ed.saved++; if (ed.ai === asked.text) ed.ai = "";
-      ed.json = false; ed.draft = null; ed.kind = "good";
-      ed.msg = `Saved in ${a.file}` + (a.tries > 1 ? ` (the AI needed ${a.tries} tries)` : "") + ".";
-      // the part, or a part that was inside it and may be gone
-      if (pageChanged() || route() !== asked.route) { /* another page is open now */ }
-      else if (ed.sel && (ed.sel === a.at || ed.sel.startsWith(a.at + "/"))) { ed.sel = a.at; loadNode(a.at, true); }
-      else if (ed.sel) loadNode(ed.sel, true);
-    } else failed(a);
-    draw();
+    await inTurn(async () => {
+      ed.thinking = "";
+      if (a.ok) {
+        const more = await showPage();
+        shift({ from: null, to: null, only: a.at });
+        ed.saved++; if (ed.ai === asked.text) ed.ai = "";
+        ed.json = false; ed.draft = null; ed.kind = "good";
+        ed.msg = `Saved in ${a.file}` + (a.tries > 1 ? ` (the AI needed ${a.tries} tries)` : "") + "." + more;
+        // the part, or a part that was inside it and may be gone
+        if (pageChanged() || route() !== asked.route) { /* another page is open now */ }
+        else if (ed.sel && (ed.sel === a.at || ed.sel.startsWith(a.at + "/"))) { ed.sel = a.at; loadNode(a.at, true); }
+        else if (ed.sel) loadNode(ed.sel, true);
+      } else failed(a);
+      draw();
+    });
   }
   /** a change that was refused: the first reason in the message itself: it stays in view, the whole report may not */
   function failed(/** @type {any} */ a) {
-    const why = /error\[\w+\]: (.*)/.exec(a.report || "");
-    ed.msg = (a.error || "refused") + (why ? ": " + why[1] : ""); ed.kind = "bad"; ed.report = a.report || "";
+    const why = /error\[\w+\]: (.*)/.exec(a.report || ""), hint = /did you mean [^\n]*/i.exec(a.report || "")?.[0];
+    ed.msg = (a.error || "refused") + (why ? ": " + why[1] : "") + (hint && !why?.[1].includes(hint) ? ". " + hint[0].toUpperCase() + hint.slice(1) : ""); ed.report = a.report || "";
+    // (nothing is wrong: it is the first or the last one)
+    ed.kind = /already at that end/.test(ed.msg) ? "warn" : "bad"; if (ed.kind === "warn") ed.msg = "It is already at that end.";
   }
-  async function undo() {
-    await saved();
-    if (ed.busy) return;
+  const undo = () => inTurn(async () => {
     pageChanged();
     ed.busy = "Undoing…"; ed.moving = true; draw();
     const a = await call({ op: "undo" });
-    if (a.ok && o.reload) { await o.reload(); bind(); }
+    const more = a.ok ? await showPage() : "";
+    if (a.ok && a.sel) shift({ from: null, to: null });
     if (a.ok && a.page) showTheme(a);
-    ed.busy = ""; ed.msg = a.ok ? `Undone in ${a.file}.` : a.error; ed.kind = a.ok ? "good" : "bad"; ed.report = "";
+    ed.busy = ""; ed.msg = a.ok ? `Undone in ${a.file}.${more}` : a.error; ed.kind = a.ok ? "good" : "bad"; ed.report = "";
     if (a.ok && a.sel) {
       // parts were moved, added or removed: what was selected before that change is selected again, not what has its place now
       const [m, k] = [ed.msg, ed.kind], here = a.sel.route === route() && a.sel.at;
@@ -759,22 +971,23 @@ export function attach(o) {
     }
     else if (a.ok && ed.sel) setTimeout(() => ed.sel && loadNode(ed.sel, true), 600);
     draw();
-  }
+  });
 
   // the page's own clicks select instead while the editor is on (the tools themselves still work)
   const ours = (/** @type {Event} */ e) => e.composedPath().includes(hostEl);
   // (before the listeners below, which stop the page's events: a dragged part is let go)
+  addEventListener("pointerdown", () => { lost = ""; }, true); // (the person went on: the focus is not brought back)
   addEventListener("pointerup", () => { press = null; if (drag) drop(); }, true);
   for (const type of ["click", "dblclick", "mousedown", "mouseup", "pointerdown", "pointerup", "submit", "auxclick"]) {
     addEventListener(type, (e) => {
       if (!editing_page() || ours(e)) return;
       e.preventDefault(); e.stopImmediatePropagation();
       // (a finger scrolls the page: there the handle of the selected part drags)
-      if (type === "pointerdown") { const p = /** @type {PointerEvent} */ (e); if (p.button === 0 && p.pointerType !== "touch") hold(p, nodeAt(under(p))); }
+      if (type === "pointerdown") { const p = /** @type {PointerEvent} */ (e); if (!pageOld() && p.button === 0 && p.pointerType !== "touch") hold(p, nodeAt(under(p))); }
       if (type === "pointerdown") swallow = false;
       if (type === "click" && swallow) { swallow = false; return; }
-      if (type === "click") { const n = nodeAt(under(/** @type {MouseEvent} */ (e))); if (n) select(n.source, occOf(n)); }
-      if (type === "dblclick") inlineEdit(under(/** @type {MouseEvent} */ (e)));
+      if (type === "click") whenFresh(/** @type {MouseEvent} */ (e), (el) => { const n = nodeAt(el); if (n) { if (ed.tab === "theme") ed.tab = "design"; select(n.source, occOf(n)); } });
+      if (type === "dblclick") whenFresh(/** @type {MouseEvent} */ (e), inlineEdit);
     }, true);
   }
   addEventListener("mousemove", (e) => {
@@ -824,7 +1037,7 @@ export function attach(o) {
   }
   async function startDrag(/** @type {{ src: string, occ: number }} */ p) {
     // what was typed is saved first
-    commit(); hl.hidden = true;
+    commit(); hl.hidden = true; if (ed.tab === "theme") ed.tab = "design";
     const design = ed.design && p.src === ed.sel;
     /** @type {NonNullable<typeof drag>} */
     const d = { at: "", name: "", el: null, to: null, x: 0, y: 0, over: null, route: route(), version: "", around: "", design, why: "" };
@@ -985,7 +1198,7 @@ export function attach(o) {
   function closeInline() { inline?.remove(); inline = saveInline = null; }
   async function inlineEdit(/** @type {EventTarget | null} */ target) {
     closeInline();
-    const n = nodeAt(target);
+    const n = nodeAt(target), since = shifts.length;
     if (!n) return;
     const shown = (/** @type {any} */ x) => String(x.el?.textContent ?? "").trim();
     // a text of its own (kind text) under the element clicked, else a component's string prop that is the text shown
@@ -1013,7 +1226,7 @@ export function attach(o) {
       }
     }
     if (t?.kind === "item" && item?.where && item.where.ok === false) t = { kind: "server", error: item.where.error };
-    const why = !t ? "No text to change here: select it and use the form." : t.kind === "shared" ? `This text is the same on every ${X}. To change it on all of them, use "Change the design of every ${X}".` : t.kind === "state" ? `This text comes from state ({${t.bind}}): it changes while the page runs, not here.` : t.kind === "server" ? t.error : null;
+    const why = !t ? "No text to change here: select it and use the form." : t.kind === "shared" ? `This text is the same on every ${X}. To change it on all of them, press "Change every ${X}".` : t.kind === "state" ? `This text comes from state ({${t.bind}}): it changes while the page runs, not here.` : t.kind === "server" ? t.error : null;
     if (why) { ed.msg = why; ed.kind = "warn"; draw(); return; }
     const value = t.value === undefined || t.value === null ? "" : String(t.value);
     const r = rectOf(n.el) || { left: 20, top: 20, height: 20 };
@@ -1022,7 +1235,7 @@ export function attach(o) {
       const v = input.value; closeInline();
       if (v === value) return;
       if (t.kind === "item") setItem(item, t.field, typed(t.value, v));
-      else act({ op: "set", path: t.path, value: typed(t.value, v), at: t.at || a.at, route: page });
+      else act({ op: "set", path: t.path, value: typed(t.value, v), at: t.at || a.at, route: page, since });
     };
     input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") done(); if (e.key === "Escape") closeInline(); });
     inline = h("div", { class: "inl", style: `left:${Math.max(8, r.left)}px;top:${Math.max(8, r.top + r.height + 6)}px` }, [input, h("button", { class: "btn pri", onclick: done }, ["Save"])]);
@@ -1045,100 +1258,163 @@ export function attach(o) {
     return { kind: "component", name, ...(Object.keys(props).length ? { props } : {}) };
   }
 
+  /** a prop's name in words: textSize -> Text size */
+  const words = (/** @type {string} */ k) => { const w = k.replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").trim().toLowerCase().replace(/\bcolor\b/, "colour"); return w ? w[0].toUpperCase() + w.slice(1) : k; };
+  /** a small button with only a picture @param {keyof typeof ICONS} ic @param {string} title @param {Record<string, any>} attrs */
+  const iconBtn = (ic, title, attrs) => h("button", { class: "ib", title, "aria-label": title, ...attrs }, [icon(ic)]);
   /** one prop's field: a control that fits its type; a value from state shows as it is (change it in the JSON) */
   function field(/** @type {string} */ k, /** @type {any} */ spec, /** @type {any} */ v, /** @type {((x: any) => void) | null} */ onset = null) {
     // the part it is a field of, not the one selected by the time it is saved
     const at = ed.sel, page = route(), set = onset || ((/** @type {any} */ x) => act({ op: "set", at, route: page, path: "props/" + k, value: x }));
-    const lab = h("label", { class: spec.required ? "req" : "", title: (spec.description || k) + (spec.default !== undefined ? ` (default ${json(spec.default)})` : "") }, [k]);
+    const name = words(k), id = { "data-prop": k, "aria-label": name };
+    const lab = h("label", { class: spec.required ? "req" : "", title: k + (spec.description ? ": " + spec.description : "") + (spec.default !== undefined ? ` (default ${json(spec.default)})` : "") }, [name]);
     // shown from a prop of the component this is part of: change that prop, on the page
     const via = typeof v?.bind === "string" && v.bind.startsWith("props.") && ed.node?.instance ? v.bind.slice(6) : null;
     if (via && typeof (ed.node.inst?.props?.[via] ?? "") === "string") {
-      const inp = /** @type {HTMLInputElement} */ (h("input", { value: ed.node.inst?.props?.[via] ?? "", title: `${ed.node.templateOf}'s ${via}, on this page` }));
+      const inp = /** @type {HTMLInputElement} */ (h("input", { ...id, value: ed.node.inst?.props?.[via] ?? "", title: `${ed.node.templateOf}'s ${via}, on this page` }));
       const inst = ed.node.instance;
       inp.addEventListener("change", () => act({ op: "set", at: inst, route: page, path: "props/" + via, value: inp.value }));
       inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
-      return [h("label", { title: `${ed.node.templateOf}'s ${via}, on this page` }, [`${k} ← ${via}`]), inp];
+      return [h("label", { title: `${k}, from ${ed.node.templateOf}'s ${via}, on this page` }, [name]), inp];
     }
-    if (v !== undefined && v !== null && typeof v === "object" && !Array.isArray(v) && (v.bind || v.fn || v.expr)) return [lab, h("div", { class: "bound", title: json(v) }, [v.bind ? "{" + v.bind + "}" : "ƒ " + (v.fn || "expression")])];
+    if (v !== undefined && v !== null && typeof v === "object" && !Array.isArray(v) && (v.bind || v.fn || v.expr)) return [lab, h("div", { class: "bound", "data-prop": k, title: "It changes while the page runs: " + json(v) }, [v.bind ? "{" + v.bind + "}" : "ƒ " + (v.fn || "expression")])];
     if (spec.enum || spec.type === "boolean") {
-      const opts = spec.enum || [true, false];
-      const sel = /** @type {HTMLSelectElement} */ (h("select", {}, [h("option", { value: "" }, [spec.default !== undefined ? `default (${spec.default})` : "not set"]), ...opts.map((/** @type {any} */ x) => h("option", { value: json(x), selected: v !== undefined && json(v) === json(x) }, [String(x)]))]));
+      const opts = spec.enum || [true, false], say = (/** @type {any} */ x) => x === true ? "Yes" : x === false ? "No" : String(x);
+      const known = v === undefined || v === null || opts.some((/** @type {any} */ x) => json(x) === json(v));
+      const sel = /** @type {HTMLSelectElement} */ (h("select", { ...id, class: v === undefined ? "unset" : "" }, [h("option", { value: "" }, [spec.default !== undefined ? `${say(spec.default)} (default)` : "Not set"]), ...opts.map((/** @type {any} */ x) => h("option", { value: json(x), selected: v !== undefined && json(v) === json(x) }, [say(x)])), known ? null : h("option", { value: json(v), selected: true }, [String(v)])]));
       sel.addEventListener("change", () => set(sel.value === "" ? null : JSON.parse(sel.value)));
       return [lab, sel];
     }
     if (spec.type === "array" || spec.type === "object") {
-      const ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { rows: 3 }, [v === undefined ? "" : json(v, 2)]));
+      const ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { ...id, rows: 3 }, [v === undefined ? "" : json(v, 2)]));
       ta.addEventListener("change", () => { if (!ta.value.trim()) return set(null); try { set(JSON.parse(ta.value)); } catch { ed.msg = `${k}: not JSON`; ed.kind = "bad"; draw(); } });
       return [lab, ta];
     }
-    const inp = /** @type {HTMLInputElement} */ (h("input", { type: spec.type === "number" ? "number" : "text", value: v === undefined ? "" : String(v), placeholder: spec.default !== undefined ? String(spec.default) : "" }));
-    inp.addEventListener("change", () => set(inp.value === "" && !spec.required && !spec.keep ? null : spec.type === "number" ? Number(inp.value) : inp.value));
+    const inp = /** @type {HTMLInputElement} */ (h("input", { ...id, type: spec.type === "number" ? "number" : "text", value: v === undefined ? "" : String(v), placeholder: spec.default !== undefined ? String(spec.default) : spec.required ? "" : "Not set" }));
+    inp.addEventListener("change", () => {
+      // not a number (the browser gives "" for it), or a number of an item left empty: nothing is saved
+      if (spec.type === "number" && (inp.validity.badInput || (inp.value === "" && spec.keep))) { inp.value = inp.defaultValue; ed.msg = `${name} needs a number.`; ed.kind = "bad"; later(); return; }
+      set(inp.value === "" && !spec.required && !spec.keep ? null : spec.type === "number" ? Number(inp.value) : inp.value);
+    });
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
-    return [lab, inp];
+    if (!spec.color) return [lab, inp];
+    // a colour of a Box: a word of the theme or any colour, with the colour itself beside it
+    const pick = /** @type {HTMLInputElement} */ (h("input", { type: "color", "data-pick": k, "aria-label": `${name}: any colour`, title: "Any colour", value: /^#[0-9a-f]{6}$/i.test(v || "") ? v : "#888888" }));
+    pick.addEventListener("change", () => set(pick.value));
+    const css = !v ? "" : CSS_ok("background", v) ? v : `var(--agui-${v}, var(--color-${v}-600, transparent))`, sw = h("span", { class: "sw" + (v ? "" : " no") }, [pick]);
+    if (css) sw.style.background = css;
+    return [lab, h("div", { class: "fl" }, [sw, inp])];
   }
 
   /** the fields of one item of a list (the one product), each changed alone */
   function itemSection(/** @type {any} */ item) {
-    const w = item.where;
-    const out = [h("h4", {}, [`This item: ${item.list}[${item.index}]`])];
-    if (!w || w.checking) return [...out, h("div", { class: "muted" }, ["Looking for where it is kept…"])];
+    const w = item.where, place = `${item.list}[${item.index}]`, ok = w?.ok;
+    const sec = (/** @type {Node[]} */ kids) => [h("div", { class: "sec one", "data-item": place, "data-saved-in": ok ? w.file : null, title: ok ? `Only this item changes. Saved in ${w.file}${w.where === "data" ? " (the data API)" : ""}` : null }, [
+      h("div", { class: "st0" }, [h("span", {}, ["This item ", h("span", { class: "muted" }, [place])])]), h("div", { class: "sb" }, kids)])];
+    if (!w || w.checking) return sec([h("div", { class: "muted" }, ["Looking for where it is kept…"])]);
     const fields = Object.entries(item.value).filter(([, v]) => v === null || ["string", "number", "boolean"].includes(typeof v));
-    if (!w.ok) return [...out, h("div", { class: "tip warn" }, [w.error]), h("div", { class: "f" }, fields.flatMap(([k, v]) => [h("label", {}, [k]), h("div", { class: "bound", title: "from the server" }, [String(v)])]))];
-    out.push(h("div", { class: "muted", style: "font-size:11px;margin-bottom:6px" }, [`Saved in ${w.file}${w.where === "data" ? " (the data API)" : ""}: only this item changes.`]));
-    out.push(h("div", { class: "f" }, fields.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : typeof v === "boolean" ? "boolean" : "string", keep: true }, v, (x) => setItem(item, k, x)))));
-    return out;
+    if (!ok) return sec([h("div", { class: "say warn", style: "margin:0 0 10px" }, [w.error]), h("div", { class: "f" }, fields.flatMap(([k, v]) => [h("label", { title: k }, [words(k)]), h("div", { class: "bound", "data-prop": k, title: "from the server" }, [String(v)])]))]);
+    return sec([h("div", { class: "f" }, fields.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : typeof v === "boolean" ? "boolean" : "string", keep: true }, v, (x) => setItem(item, k, x))))]);
   }
   /** the props written on this one use of a component (not its design) */
   function instanceSection(/** @type {any} */ a) {
     const props = Object.entries(a.inst.props || {}).filter(([, v]) => ["string", "number", "boolean"].includes(typeof v));
     if (!props.length) return [];
-    return [h("h4", {}, [`This ${a.templateOf} on this page`]), h("div", { class: "f" }, props.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : typeof v === "boolean" ? "boolean" : "string", keep: true }, v, ((page) => (/** @type {any} */ x) => act({ op: "set", at: a.instance, route: page, path: "props/" + k, value: x }))(route()))))];
+    return [h("div", { class: "sec one" }, [h("div", { class: "st0" }, [`This ${a.templateOf}`]), h("div", { class: "sb" }, [h("div", { class: "f" }, props.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : typeof v === "boolean" ? "boolean" : "string", keep: true }, v, ((page) => (/** @type {any} */ x) => act({ op: "set", at: a.instance, route: page, path: "props/" + k, value: x }))(route()))))])])];
   }
 
   // ---- the look of one part: its `style` (these controls) and its `class` (Tailwind's, or the project's own) ----
   /** "a: b; c: d" -> [[a, b], [c, d]] */
   const styleOf = (/** @type {unknown} */ s) => (String(s ?? "").replace(/\/\*[\s\S]*?\*\//g, "").match(/(?:"[^"]*"|'[^']*'|\([^)]*\)|[^;"'(])+/g) || []).map((d) => d.trim()).filter(Boolean).map((d) => { const i = d.indexOf(":"); return /** @type {[string, string]} */ ([d.slice(0, i).trim(), d.slice(i + 1).trim()]); });
   const THEME_COLORS = [["Brand", "brand", "#6d5bd0"], ["Text", "text", "#f4f4f5"], ["Quiet text", "textMuted", "#a1a1aa"], ["Page", "base", "#0c0c0c"], ["Panel", "surface", "#141414"], ["Panel 2", "surface2", "#1c1c1c"], ["Red", "danger", "#dc2626"], ["Green", "success", "#16a34a"], ["Amber", "warning", "#d97706"], ["Blue", "info", "#2563eb"]].map(([name, v, d]) => [name, `var(--agui-${v}, ${d})`]);
-  const px = (/** @type {number[]} */ ...n) => n.map((x) => [x + "px", x + "px"]);
-  /** @type {[string, string, string[][] | "color"][]} */
+  const px = (/** @type {number[]} */ ...n) => n.map((x) => [String(x), x + "px"]);
+  /** the section, the name, the CSS property, how it is shown (a colour, a size in px with ready ones, icons, a list), its values
+   *  @type {[string, string, string, "color" | "px" | "icons" | "list", string[][]][]} */
   const LOOKS = [
-    ["Text colour", "color", "color"], ["Background", "background", "color"], ["Text size", "font-size", px(12, 14, 16, 18, 20, 24, 30, 36, 48, 60)],
-    ["Text weight", "font-weight", [["Normal", "400"], ["Medium", "500"], ["Semibold", "600"], ["Bold", "700"], ["Extra bold", "800"]]], ["Text align", "text-align", [["Left", "left"], ["Centre", "center"], ["Right", "right"]]],
-    ["Padding", "padding", px(0, 4, 8, 12, 16, 24, 32, 48)], ["Margin", "margin", px(0, 4, 8, 12, 16, 24, 32, 48)], ["Width", "width", [["Full", "100%"], ["Half", "50%"], ["As its content", "fit-content"]]],
-    ["Corners", "border-radius", [["Square", "0px"], ["Small", "4px"], ["Medium", "8px"], ["Large", "16px"], ["Pill", "9999px"]]],
-    ["Border", "border", [["None", "none"], ["Thin", "1px solid var(--agui-border, #3a3e45)"], ["Brand", "2px solid var(--agui-brand, #6d5bd0)"]]],
-    ["Shadow", "box-shadow", [["None", "none"], ["Small", "0 1px 3px rgba(0, 0, 0, 0.3)"], ["Medium", "0 6px 16px rgba(0, 0, 0, 0.3)"], ["Large", "0 16px 40px rgba(0, 0, 0, 0.4)"]]],
+    ["text", "Text size", "font-size", "px", px(12, 14, 16, 18, 20, 24, 30, 36, 48, 60)], ["text", "Weight", "font-weight", "list", [["Normal", "400"], ["Medium", "500"], ["Semibold", "600"], ["Bold", "700"], ["Extra bold", "800"]]],
+    ["text", "Align", "text-align", "icons", [["Left", "left"], ["Centre", "center"], ["Right", "right"]]], ["text", "Colour", "color", "color", THEME_COLORS],
+    ["layout", "Width", "width", "list", [["Full", "100%"], ["Half", "50%"], ["As its content", "fit-content"]]], ["layout", "Padding", "padding", "px", px(0, 4, 8, 12, 16, 24, 32, 48)], ["layout", "Margin", "margin", "px", px(0, 4, 8, 12, 16, 24, 32, 48)],
+    ["fill", "Background", "background", "color", THEME_COLORS],
+    ["border", "Corners", "border-radius", "px", [["Square (0)", "0px"], ["Small (4)", "4px"], ["Medium (8)", "8px"], ["Large (16)", "16px"], ["Pill", "9999px"]]],
+    ["border", "Border", "border", "list", [["None", "none"], ["Thin", "1px solid var(--agui-border, #3a3e45)"], ["Brand", "2px solid var(--agui-brand, #6d5bd0)"]]],
+    ["border", "Shadow", "box-shadow", "list", [["None", "none"], ["Small", "0 1px 3px rgba(0, 0, 0, 0.3)"], ["Medium", "0 6px 16px rgba(0, 0, 0, 0.3)"], ["Large", "0 16px 40px rgba(0, 0, 0, 0.4)"]]],
   ];
-  function styleSection(/** @type {any} */ n) {
+  /** a Box has its look in props of its own: they are shown in the same sections */
+  const BOX = /** @type {Record<string, string>} */ (Object.fromEntries(Object.entries({
+    text: ["textSize", "weight", "textAlign", "color", "font"], layout: ["direction", "columns", "gap", "align", "justify", "padding", "margin", "width", "maxWidth", "height"],
+    fill: ["background", "backgroundImage"], border: ["radius", "border", "borderColor", "shadow"],
+  }).flatMap(([sec, ks]) => ks.map((k) => [k, sec]))));
+  /** the fields of a part's style and class, by section, or why it has none @returns {Record<string, Node[]> & { why?: string }} */
+  function styleFields(/** @type {any} */ n) {
+    /** @type {any} */ const out = {};
     const c = componentsOf()[n.name];
-    const note = (/** @type {string} */ t) => [h("h4", {}, ["Style"]), h("div", { class: "muted", style: "font-size:12px;line-height:1.45" }, [t])];
     if (n.kind === "component") {
-      if (n.name === "Box") return note("A Box's look is in its props above: background, padding, radius, border, shadow, textSize…");
-      if (!c) return [];
-      if (["Modal", "Drawer", "BottomSheet", "Toast"].includes(n.name)) return note(`${n.name} opens over the page, so style and classes do not reach it. Style the parts inside it, or change the theme.`);
-      if (c.file) return note(`${n.name} is your own component: click a part inside it on the page, then "Change the design of every ${n.name}", to style it.`);
-    } else if (n.kind !== "element") return [];
-    const at = ed.sel, page = route(), now = styleOf(n.props?.style), get = (/** @type {string} */ k) => now.filter(([x]) => x === k).at(-1)?.[1] ?? "";
-    const put = (/** @type {string} */ k, /** @type {string} */ v) => {
-      // where it was; a new one before its own parts (padding before padding-left), so they keep their say
-      const i = now.findIndex(([x]) => x === k), part = now.findIndex(([x]) => x.startsWith(k + "-")), next = now.filter(([x]) => x !== k);
+      if (n.name === "Box" || !c) return out;
+      if (["Modal", "Drawer", "BottomSheet", "Toast"].includes(n.name)) return { ...out, why: `${n.name} opens over the page: style the parts inside it, or change the theme.` };
+      if (c.file) return { ...out, why: `To style ${n.name}, click a part inside it.` };
+    } else if (n.kind !== "element") return out;
+    const at = ed.sel || "", page = route();
+    /** a value in a style: where it was; a new one before its own parts (padding before padding-left), so they keep their say */
+    const put1 = (/** @type {string} */ css, /** @type {string[]} */ [k, v]) => {
+      const was = styleOf(css), i = was.findIndex(([x]) => x === k), part = was.findIndex(([x]) => x.startsWith(k + "-")), next = was.filter(([x]) => x !== k);
       if (v) next.splice(i >= 0 ? i : part >= 0 ? part : next.length, 0, [k, v]);
-      act({ op: "set", at, route: page, path: "props/style", value: next.length ? next.map(([a, b]) => `${a}: ${b}`).join("; ") : null });
+      return next.map(([a, b]) => `${a}: ${b}`).join("; ");
     };
-    const rows = LOOKS.flatMap(([title, k, of]) => {
-      const v = get(k), opts = of === "color" ? THEME_COLORS : of, known = !v || opts.some(([, x]) => x === v);
-      const sel = /** @type {HTMLSelectElement} */ (h("select", { "data-style": k, "aria-label": title }, [h("option", { value: "" }, ["not set"]), ...opts.map(([name, x]) => h("option", { value: x, selected: x === v }, [name])), known ? null : h("option", { value: v, selected: true }, [v])]));
-      sel.addEventListener("change", () => put(k, sel.value));
-      if (of !== "color") return [h("label", { title: k }, [title]), sel];
-      const pick = /** @type {HTMLInputElement} */ (h("input", { type: "color", "aria-label": `${title}: any colour`, title: "Any colour", value: /^#[0-9a-f]{6}$/i.test(v) ? v : "#888888" }));
-      pick.addEventListener("change", () => put(k, pick.value));
-      return [h("label", { title: k }, [title]), h("div", { class: "col" }, [sel, pick])];
-    });
-    const cls = n.props?.class, tw = /** @type {HTMLInputElement} */ (h("input", { "data-style": "class", "aria-label": "Classes", value: typeof cls === "string" ? cls : "", placeholder: "rounded-full shadow-lg hover:bg-sky-600" }));
+    // (values being saved are not in the part yet)
+    const now = () => styleOf(ed.looks.filter((x) => x.at === at && x.page === page).reduce((css, x) => put1(css, [x.k, x.v]), String(n.props?.style ?? ""))), get = (/** @type {string} */ k) => now().filter(([x]) => x === k).at(-1)?.[1] ?? "";
+    const put = async (/** @type {string} */ k, /** @type {string} */ v) => {
+      if (v && !CSS_ok(k, v)) {
+        ed.msg = `"${v}" is not a value for this.` + (LOOKS.some((l) => l[2] === k && l[3] === "px") ? " Try 16, 8 16 or 2rem." : ""); ed.kind = "bad";
+        // what was typed stays, to fix it (drawn after this event: the next field has the focus by then)
+        ed.wrong = { at, k, v, msg: ed.msg }; later(); return;
+      }
+      const look = { at, page, k, v, done: false }; ed.looks.push(look);
+      // put in the style the file has when it is its turn: nothing saved before it is lost
+      look.done = await act({ op: "set", at, route: page, path: "props/style", value: async (/** @type {string} */ to) => {
+        const a = await call({ op: "node", route: page, at: to });
+        if (!a.ok) throw new Error(a.error);
+        return put1(String(a.node.props?.style ?? ""), [k, v]) || null;
+      } });
+      if (!look.done) { ed.looks = ed.looks.filter((x) => x !== look); draw(); }
+    };
+    for (const [sec, title, k, how, opts] of LOOKS) {
+      const v = get(k), known = !v || opts.some(([, x]) => x === v), id = { "data-style": k, "aria-label": title };
+      /** @type {Node} */ let control;
+      if (how === "px") {
+        const num = /^(-?[\d.]+)px$/.exec(v);
+        const inp = /** @type {HTMLInputElement} */ (h("input", { ...id, value: ed.wrong?.at === at && ed.wrong.k === k && ed.wrong.msg === ed.msg ? ed.wrong.v : num ? num[1] : v, placeholder: "Not set", title: v || "Not set", inputmode: "decimal" }));
+        inp.addEventListener("change", () => { const t = inp.value.trim(), each = t.split(/,?\s+/); put(k, each.every((x) => /^-?(\d+\.?\d*|\.\d+)(px)?$/.test(x)) ? each.map((x) => x.endsWith("px") ? x : x + "px").join(" ") : t); });
+        inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
+        const pre = /** @type {HTMLSelectElement} */ (h("select", { class: "pre", "data-pre": k, "aria-label": `${title}: ready sizes`, title: "Ready sizes" }, [h("option", { value: "" }, ["Not set"]), ...opts.map(([name, x]) => h("option", { value: x, selected: x === v }, [name])), known ? null : h("option", { value: v, selected: true }, [num ? num[1] : v])]));
+        pre.addEventListener("change", () => put(k, pre.value));
+        control = h("div", { class: "fl" }, [inp, num || !v ? h("span", { class: "u" }, ["PX"]) : null, pre]);
+      } else if (how === "icons") {
+        // (the value itself is in a field of its own, the icons write to it)
+        const val = /** @type {HTMLInputElement} */ (h("input", { ...id, type: "hidden", value: v }));
+        val.addEventListener("change", () => put(k, val.value));
+        control = h("div", { class: "seg", role: "group", "aria-label": title }, [val, ...opts.map(([name, x]) => h("button", { class: x === v ? "on" : "", "data-icon": `${k}:${x}`, title: x === v ? name + " (press to take it away)" : name, "aria-label": name, "aria-pressed": x === v ? "true" : "false", onclick: () => put(k, x === v ? "" : x) }, [icon(/** @type {"left" | "center" | "right"} */ (x))])), known ? null : h("button", { class: "on", title: "Press to take it away", onclick: () => put(k, "") }, [v])]);
+      } else {
+        const sel = /** @type {HTMLSelectElement} */ (h("select", { ...id, class: v ? "" : "unset" }, [h("option", { value: "" }, ["Not set"]), ...opts.map(([name, x]) => h("option", { value: x, selected: x === v }, [name])), known ? null : h("option", { value: v, selected: true }, [/^#[0-9a-f]{3,8}$/i.test(v) ? v.slice(1).toUpperCase() : v])]));
+        sel.addEventListener("change", () => put(k, sel.value));
+        if (how === "color") {
+          const pick = /** @type {HTMLInputElement} */ (h("input", { type: "color", "data-pick": k, "aria-label": `${title}: any colour`, title: "Any colour", value: /^#[0-9a-f]{6}$/i.test(v) ? v : "#888888" }));
+          pick.addEventListener("change", () => put(k, pick.value));
+          const sw = h("span", { class: "sw" + (v ? "" : " no") }, [pick]);
+          if (v) sw.style.background = v;
+          control = h("div", { class: "fl" }, [sw, sel]);
+        } else control = sel;
+      }
+      (out[sec] ||= []).push(h("label", { title: k }, [title]), control);
+    }
+    const cls = n.props?.class, tw = /** @type {HTMLInputElement} */ (h("input", { "data-style": "class", "aria-label": "Classes", value: typeof cls === "string" ? cls : "", placeholder: "rounded-full shadow-lg" }));
     tw.addEventListener("change", () => act({ op: "set", at, route: page, path: "props/class", value: tw.value.trim() || null }));
     tw.addEventListener("keydown", (e) => { if (e.key === "Enter") tw.blur(); });
-    return [h("h4", {}, ["Style"]), h("div", { class: "f" }, [...rows, h("label", { title: "Tailwind classes, or classes of src/styles.css" }, ["Classes"]), cls !== undefined && typeof cls !== "string" ? h("div", { class: "bound", title: json(cls) }, ["ƒ expression"]) : tw]),
-      h("div", { class: "muted", style: "font-size:11px;line-height:1.45" }, ["Classes: any Tailwind class, or one from src/styles.css. Style wins over a class."])];
+    out.advanced = [h("label", { title: "Any Tailwind class, or one from src/styles.css. Style wins over a class." }, ["Classes"]), cls !== undefined && typeof cls !== "string" ? h("div", { class: "bound", title: json(cls) }, ["ƒ expression"]) : tw];
+    const raw = /** @type {HTMLInputElement} */ (h("input", { "data-prop": "style", "aria-label": "Style (CSS)", value: typeof n.props?.style === "string" ? n.props.style : "", placeholder: "display: flex; gap: 8px" }));
+    raw.addEventListener("change", () => act({ op: "set", at, route: page, path: "props/style", value: raw.value.trim() || null }));
+    raw.addEventListener("keydown", (e) => { if (e.key === "Enter") raw.blur(); });
+    out.advanced.push(h("label", { title: "The style of this part, as CSS: what the sections above set, and anything else" }, ["CSS"]), raw);
+    return out;
   }
 
   // ---- the look of the whole site: agui.json "theme" ----
@@ -1158,9 +1434,7 @@ export function attach(o) {
   }
   /** @returns {Record<string, string>} */
   const themeNow = () => { const t = ed.info?.theme; return typeof t === "string" ? { preset: t } : { ...(t || {}) }; };
-  async function setTheme(/** @type {string} */ k, /** @type {string | null} */ v) {
-    await saved();
-    if (ed.busy) return;
+  const setTheme = (/** @type {string} */ k, /** @type {string | null} */ v) => inTurn(async () => {
     const t = themeNow();
     if (v === null) delete t[k]; else t[k] = v;
     const keys = Object.keys(t);
@@ -1169,29 +1443,24 @@ export function attach(o) {
     if (a.ok) { showTheme(a); ed.saved++; }
     ed.busy = ""; ed.msg = a.ok ? "Saved in agui.json: the whole site has this look." : a.error; ed.kind = a.ok ? "good" : "bad";
     draw();
-  }
-  function themeSection() {
+  });
+  function themeTab() {
     const all = ed.info?.themes;
-    if (!all) return [];
-    const open = ed.look ?? !ed.sel, t = themeNow(), light = document.documentElement.dataset.theme === "light";
-    const out = [h("h4", {}, [h("button", { class: "fold", "aria-expanded": open ? "true" : "false", onclick: () => { ed.look = !open; draw(); } }, [(open ? "▾ " : "▸ ") + "Theme of the whole site"])])];
-    if (!open) return out;
-    const off = !!ed.busy;
-    const seg = (/** @type {string} */ k, /** @type {[string, string | null][]} */ opts) => h("div", { class: "seg" }, opts.map(([name, v]) => h("button", { class: "btn" + ((t[k] ?? null) === v ? " on" : ""), "data-theme-set": `${k}:${v ?? ""}`, "aria-pressed": (t[k] ?? null) === v ? "true" : "false", disabled: off, onclick: () => setTheme(k, v) }, [name])));
-    const dots = (/** @type {string} */ k, /** @type {{ name: string, color: string }[]} */ list) => list.map((c) => h("button", { class: "dot" + (t[k] === c.name ? " on" : ""), style: `background:${c.color}`, title: c.name, "aria-label": c.name, "aria-pressed": t[k] === c.name ? "true" : "false", "data-theme-set": `${k}:${c.name}`, disabled: off, onclick: () => setTheme(k, c.name) }));
-    const none = (/** @type {string} */ k) => h("button", { class: "btn" + (t[k] ? "" : " on"), "data-theme-set": k + ":", disabled: off, title: "As the theme has it", onclick: () => setTheme(k, null) }, ["Theme's own"]);
-    const custom = /** @type {HTMLInputElement} */ (h("input", { type: "color", disabled: off, "aria-label": "Brand: any colour", title: "Any colour", value: (t.brand || "").startsWith("#") ? t.brand : "#888888" }));
+    if (!all) return [h("div", { class: "muted" }, [ed.info ? "The themes could not be read." : "Reading…"])];
+    const t = themeNow(), light = document.documentElement.dataset.theme === "light", off = !!ed.busy;
+    const seg = (/** @type {string} */ k, /** @type {[string, string | null][]} */ opts) => h("div", { class: "seg" }, opts.map(([name, v]) => h("button", { class: (t[k] ?? null) === v ? "on" : "", "data-theme-set": `${k}:${v ?? ""}`, "aria-pressed": (t[k] ?? null) === v ? "true" : "false", disabled: off, onclick: () => setTheme(k, v) }, [name])));
+    const dots = (/** @type {string} */ k, /** @type {{ name: string, color: string }[]} */ list) => list.map((c) => h("button", { class: "dot" + (t[k] === c.name ? " on" : ""), style: `background:${c.color}`, title: words(c.name), "aria-label": words(c.name), "aria-pressed": t[k] === c.name ? "true" : "false", "data-theme-set": `${k}:${c.name}`, disabled: off, onclick: () => setTheme(k, c.name) }));
+    const none = (/** @type {string} */ k) => h("button", { class: "dot own" + (t[k] ? "" : " on"), "data-theme-set": k + ":", disabled: off, title: "The theme's own", "aria-label": "The theme's own", "aria-pressed": t[k] ? "false" : "true", onclick: () => setTheme(k, null) }, [icon("theme")]);
+    const own = (t.brand || "").startsWith("#"), custom = /** @type {HTMLInputElement} */ (h("input", { type: "color", disabled: off, "aria-label": "Brand: any colour", title: "Any colour", value: own ? t.brand : "#888888" }));
     custom.addEventListener("change", () => setTheme("brand", custom.value));
-    out.push(h("div", { class: "th" }, [
-      h("label", {}, ["Design system (solidUI)"]),
-      h("div", { class: "pre" }, all.presets.map((/** @type {any} */ p) => { const on = (t.preset || "ink") === p.name, [brand, panel] = light ? p.light : p.dark; return h("button", { class: "pz" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", "data-theme-set": "preset:" + p.name, disabled: off, onclick: () => setTheme("preset", p.name === "ink" ? null : p.name) }, [h("i", { style: `background:${panel}` }, [h("i", { style: `background:${brand}` })]), p.name]); })),
-      h("label", {}, ["A page opens in"]), seg("mode", [["Dark", null], ["Light", "light"]]),
-      h("label", {}, ["Brand colour (Tailwind)"]), h("div", { class: "dots" }, [none("brand"), ...dots("brand", all.brands), custom]),
-      h("label", {}, ["Greys (Tailwind)"]), h("div", { class: "dots" }, [none("gray"), ...dots("gray", all.grays)]),
-      h("label", {}, ["Corners"]), seg("corners", [["Theme's own", null], ["Square", "square"], ["Round", "round"]]),
-      h("div", { class: "muted", style: "font-size:11px;line-height:1.45" }, ["Every component follows it. Kept in agui.json; Undo takes a change back."]),
-    ]));
-    return out;
+    return [h("div", { class: "th", title: "The whole site follows it. Kept in agui.json." }, [
+      h("h5", {}, ["Theme"]),
+      h("div", { class: "themes" }, all.presets.map((/** @type {any} */ p) => { const on = (t.preset || "ink") === p.name, [brand, panel] = light ? p.light : p.dark; return h("button", { class: "pz" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", "data-theme-set": "preset:" + p.name, disabled: off, onclick: () => setTheme("preset", p.name === "ink" ? null : p.name) }, [h("i", { style: `background:${panel}` }, [h("i", { style: `background:${brand}` })]), words(p.name)]); })),
+      h("h5", {}, ["Page opens in"]), seg("mode", [["Dark", null], ["Light", "light"]]),
+      h("h5", {}, ["Brand colour"]), h("div", { class: "dots" }, [none("brand"), ...dots("brand", all.brands), h("span", { class: "sw" + (own ? " on" : ""), title: "Any colour" }, [custom])]),
+      h("h5", {}, ["Greys"]), h("div", { class: "dots" }, [none("gray"), ...dots("gray", all.grays)]),
+      h("h5", {}, ["Corners"]), seg("corners", [["Theme's own", null], ["Square", "square"], ["Round", "round"]]),
+    ])];
   }
 
   /** where a new component goes: next to or inside the selected part, after the component it is a part of (its own design
@@ -1200,7 +1469,7 @@ export function attach(o) {
     if (!a) return ed.sel ? { why: "Reading the selected part…" } : { at: "/root", places: ["inside"], where: "inside", text: "at the end of the page" };
     if (locked) {
       if (a.templateOf && !instanceRepeats(a)) return { at: a.instance, places: ["after"], where: "after", text: `after this ${a.templateOf}` };
-      return { why: `This part repeats: to add to it, press "Change the design of every ${a.templateOf || a.node?.name || a.node?.tag || "item"}" first, or select a part outside the list.` };
+      return { why: `This part repeats: to add to it, press "Change every ${a.templateOf || a.node?.name || a.node?.tag || "item"}" in Design first.` };
     }
     const n = a.node, places = [...(a.inList ? ["before", "after"] : []), ...(n.kind !== "text" && componentsOf()[n.name]?.children?.allow !== "none" ? ["inside"] : [])];
     if (!places.length) return { why: "Nothing can be added next to this part or inside it. Select the part around it." };
@@ -1217,26 +1486,26 @@ export function attach(o) {
     const rank = (/** @type {string} */ k) => { const l = k === "#text" ? "text (plain)" : k.toLowerCase(); return !q ? 0 : l.startsWith(q) ? (k === "#text" ? 1 : 0) : l.includes(q) ? 1 : (reg[k]?.synonyms || []).some((/** @type {string} */ w) => w.includes(q)) ? 2 : about(k).toLowerCase().includes(q) ? 3 : 9; };
     const group = (/** @type {string} */ k) => k === "#text" ? "Text and media" : reg[k]?.group || "Other";
     const names = ["#text", ...Object.keys(reg).sort()].filter((k) => rank(k) < 9).sort((x, y) => rank(x) - rank(y));
-    const qi = /** @type {HTMLInputElement} */ (h("input", { placeholder: "Find a component (button, card, table…)", value: ed.q }));
+    const qi = /** @type {HTMLInputElement} */ (h("input", { placeholder: "Find a component", "aria-label": "Find a component", value: ed.q }));
     qi.addEventListener("input", () => { ed.q = qi.value; ed.palTop = 0; typing_in = false; draw(); const again = /** @type {HTMLInputElement | null} */ (shadow.querySelector(".pal input")); again?.focus(); again?.setSelectionRange(ed.q.length, ed.q.length); });
     const type = (/** @type {any} */ p) => p.enum ? p.enum.map(String).join(" | ") : p.type || "any";
     const reference = (/** @type {string} */ k) => {
       const c = reg[k] || {}, props = Object.entries(c.props || {}), events = Object.entries(c.events || {});
       return h("div", { class: "ref" }, [
         h("div", { class: "what" }, [about(k)]),
+        h("button", { class: "btn pri wide", disabled: !place.at || !!ed.busy, title: place.why || `Add it ${place.text}`, onclick: () => add(k) }, [place.at ? `Add ${place.text}` : "Add"]),
         c.synonyms?.length ? h("div", { class: "muted" }, [`Also called: ${c.synonyms.join(", ")}`]) : null,
         k === "#text" ? null : h("div", { class: "muted" }, [c.children?.allow === "none" ? "Holds no other parts." : "Other parts can go inside it."]),
         props.length ? h("h5", {}, [`Props (* needed)`]) : null,
         ...props.map(([n, p]) => h("div", { class: "pr" }, [h("b", {}, [n + (p.required ? " *" : "")]), h("i", {}, [type(p) + (p.default !== undefined && p.default !== "" ? `, default ${json(p.default)}` : "")]), p.description ? h("div", {}, [p.description]) : null])),
         events.length ? h("h5", {}, ["Events"]) : null,
         ...events.map(([n, e]) => h("div", { class: "pr" }, [h("b", {}, [n]), e?.description ? h("div", {}, [e.description]) : null])),
-        h("button", { class: "btn pri", disabled: !place.at || !!ed.busy, title: place.why || `Add it ${place.text}`, onclick: () => add(k) }, [place.at ? `Add ${place.text}` : "Add"]),
       ]);
     };
     const row = (/** @type {string} */ k) => h("div", { class: "it" + (ed.ref === k ? " open" : ""), "data-name": k }, [
       h("div", { class: "row" }, [
-        h("button", { class: "nmb", "aria-expanded": ed.ref === k ? "true" : "false", title: "What it is for, its props and events", onclick: () => { ed.ref = ed.ref === k ? "" : k; draw(); } }, [h("b", {}, [k === "#text" ? "Text (plain)" : k]), ed.ref === k ? null : h("span", {}, [about(k)])]),
-        h("button", { class: "btn plus", disabled: !place.at || !!ed.busy, "aria-label": `Add ${k === "#text" ? "plain text" : k}`, title: place.why || `Add it ${place.text}`, onclick: () => add(k) }, ["+"]),
+        h("button", { class: "nmb", "aria-expanded": ed.ref === k ? "true" : "false", title: about(k) || "What it is for, its props and events", onclick: () => { ed.ref = ed.ref === k ? "" : k; draw(); if (ed.ref) reveal(".pal .it.open"); } }, [icon(pictureOf(k, group(k))), h("b", {}, [k === "#text" ? "Text (plain)" : k])]),
+        iconBtn("plus", place.why || `Add it ${place.text}`, { class: "ib plus", disabled: !place.at || !!ed.busy, "aria-label": `Add ${k === "#text" ? "plain text" : k}`, onclick: () => add(k) }),
       ]),
       ed.ref === k ? reference(k) : null,
     ]);
@@ -1247,126 +1516,165 @@ export function attach(o) {
       const order = ["Your components", "Layout", "Text and media", "Inputs", "Feedback", "Data", "AI"];
       const at = (/** @type {string} */ g) => { const i = order.indexOf(g); return i < 0 ? order.length : i; };
       const groups = [...new Set(names.map(group))].sort((x, y) => at(x) - at(y) || x.localeCompare(y));
-      rows = groups.flatMap((g) => { const of = names.filter((k) => group(k) === g); return [h("h5", {}, [`${g} (${of.length})`]), ...of.map(row)]; });
+      rows = groups.flatMap((g) => { const of = names.filter((k) => group(k) === g); return [h("h5", { title: `${of.length} components` }, [g]), ...of.map(row)]; });
     }
     const items = h("div", { class: "items" }, rows.length ? rows : [h("div", { class: "muted" }, ["No component for these words."])]);
     items.addEventListener("scroll", () => { if (items.isConnected) ed.palTop = items.scrollTop; });
     const top = ed.palTop;
     requestAnimationFrame(() => { items.scrollTop = top; });
-    return h("div", {}, [
-      h("h4", {}, [`Components (${Object.keys(reg).length})`]),
-      h("div", { class: "pal" }, [
-        (place.places?.length || 0) > 1 ? h("div", { class: "where" }, ["before", "after", "inside"].map((w) => h("button", { class: "btn" + (place.where === w ? " on" : ""), disabled: !place.places?.includes(w), onclick: () => { ed.adding = w; draw(); } }, [w[0].toUpperCase() + w.slice(1)]))) : null,
-        h("div", { class: "muted", style: "margin-bottom:6px" }, [place.why || `Click a name to read about it, + to add it ${place.text}.`]),
-        qi, items,
-      ]),
+    return h("div", { class: "pal" }, [
+      h("div", { class: "find" }, [icon("find"), qi]),
+      h("div", { class: "to" }, [place.why || `Goes ${place.text}`]),
+      (place.places?.length || 0) > 1 ? h("div", { class: "seg" }, ["before", "after", "inside"].map((w) => h("button", { class: place.where === w ? "on" : "", "data-where": w, "aria-pressed": place.where === w ? "true" : "false", disabled: !place.places?.includes(w), onclick: () => { ed.adding = w; draw(); } }, [w[0].toUpperCase() + w.slice(1)]))) : null,
+      items,
     ]);
   }
+  /** the picture beside a component's name: by what its name says, else by its group @returns {keyof typeof ICONS} */
+  function pictureOf(/** @type {string} */ k, /** @type {string} */ group) {
+    if (group === "Your components") return "own";
+    for (const [re, ic] of /** @type {[RegExp, keyof typeof ICONS][]} */ ([[/video|audio|player/i, "play"], [/chat|message|prompt/i, "chat"], [/image|avatar|gallery|carousel|hero|logo/i, "image"], [/button|calltoaction|link/i, "press"], [/Chart|^Stats?([A-Z]|$)|Progress|Metric/, "chart"], [/date|time|calendar/i, "date"], [/check|switch|radio|toggle/i, "check"], [/select|menu|combobox/i, "choose"], [/table|grid/i, "table"], [/^#?text$|heading|badge|markdown|code|quote/i, "text"]])) if (re.test(k)) return ic;
+    return /** @type {Record<string, keyof typeof ICONS>} */ ({ "Text and media": "text", Inputs: "field", Feedback: "bell", Data: "table", AI: "ai" })[group] || "box";
+  }
 
+  const TABS = /** @type {["design" | "insert" | "theme" | "ai", string, keyof typeof ICONS][]} */ ([["design", "Design", "design"], ["insert", "Insert", "insert"], ["theme", "Theme", "theme"], ["ai", "Ask AI", "ai"]]);
+  function setTab(/** @type {"design" | "insert" | "theme" | "ai"} */ t) {
+    // what was typed is saved first
+    commit(); typing_in = false;
+    if (ed.tab !== t) { ed.tab = t; const b = win.querySelector(".ed"); if (b) b.scrollTop = 0; }
+    draw();
+  }
+  /** what was just opened comes into view: its end, or its start when it is taller than the panel @param {string} find */
+  function reveal(find) {
+    // (after the list of components has its place again, see palette)
+    requestAnimationFrame(() => {
+      const el = win.querySelector(find), box = el?.closest(".items, .ed");
+      if (!el || !box) return;
+      const a = el.getBoundingClientRect(), b = box.getBoundingClientRect(), over = a.bottom + 12 - b.bottom;
+      if (over > 0) box.scrollTop += Math.min(over, a.top - b.top - 8);
+    });
+  }
+  /** a part of the Design tab that opens and closes @param {string} id @param {string} title @param {(Node | null)[]} kids */
+  function section(id, title, kids) {
+    if (!kids.length) return null;
+    const open = !!ed.open[id];
+    return h("div", { class: "sec" }, [h("button", { class: "st0", "data-section": id, "aria-expanded": open ? "true" : "false", onclick: () => { commit(); ed.open[id] = !open; draw(); if (!open) reveal(`.sec:has(> [data-section="${id}"])`); } }, [title, icon("chev")]), open ? h("div", { class: "sb" }, kids) : null]);
+  }
+  /** the selected part: its name, what can be done with it, its fields @returns {(Node | null)[]} */
+  function designTab() {
+    const reg = componentsOf(), read = ed.node, a = read && { ...read, node: withGiven(read.node, ed.sel), inst: read.inst && withGiven(read.inst, read.instance) }, n = a?.node;
+    if (!ed.sel) return [h("div", { class: "hint", title: o.editOnly ? "A change is checked first, then saved, and every visitor sees it." : "Every change is written to your files in src/. The compiler checks it first. Delete removes the selected part, Cmd/Ctrl+Z undoes, Esc lets go of it." }, [icon("events"), h("b", {}, ["Click a part of the page"]), h("span", {}, ["Drag it to move it."]), h("span", {}, ["Double-click a text to change it."])])];
+    if (!a) return [h("div", { class: "muted" }, [ed.msg ? "" : "Reading…"])];
+    const name = n.kind === "component" ? n.name : n.kind === "element" ? "<" + n.tag + ">" : n.kind === "text" ? "Text" : n.kind;
+    const crumbs = [], can = !ed.busy, X = a.templateOf || name;
+    for (let p = findLive(ed.sel, ed.occ)?.parent; p; p = p.parent) if (p.kind !== "text" && p.source) crumbs.unshift(p);
+    /** @type {(Node | null)[]} */ const kids = [h("div", { class: "nm", title: a.file }, [name]),
+      crumbs.length ? h("div", { class: "crumbs" }, crumbs.slice(-3).flatMap((p, i) => [i ? icon("chev") : null, h("button", { title: `Select the ${label(p)} around it`, onclick: () => select(p.source, occOf(p)) }, [label(p)])])) : null];
+    if (repeats(a) && !ed.design) {
+      // a part that repeats: what changes only this one first (this item of the list, this component's props on the page);
+      // its design (the same for all) behind a button
+      const item = itemOf(a), count = copies(ed.sel) || copies(a.instance || "") || 1;
+      kids.push(h("div", { class: "say", title: a.repeat ? `The list ${a.repeat.of} shows it once per item, all with the same design.` : `Its design is the same on every ${a.templateOf}.` }, [a.repeat ? `One of ${count} in a list` : `Part of ${a.templateOf}`]));
+      if (item) kids.push(...itemSection(item));
+      else if (a.templateOf && !instanceRepeats(a) && a.inst) kids.push(...instanceSection(a));
+      kids.push(h("div", { class: "acts" }, [
+        a.instance && a.templateOf ? h("button", { class: "btn", "data-act": "select-owner", title: `Select the ${a.templateOf} this part belongs to`, onclick: () => { const i = findLive(ed.sel || "", ed.occ); let p = i; while (p && p.source !== a.instance) p = p.parent; select(a.instance, p ? occOf(p) : 0); } }, [`Select ${a.templateOf}`]) : null,
+        h("button", { class: "btn", "data-act": "design", title: a.repeat && !a.templateOf ? `Change the design of all ${count}: every ${X} in the list` : `Change the design of every ${X}: add, move, remove or change its parts`, onclick: () => { commit(); ed.design = true; draw(); } }, [a.repeat && !a.templateOf ? `Change all ${count}` : `Change every ${X}`]),
+      ]));
+      return kids;
+    }
+    if (repeats(a)) kids.push(h("div", { class: "say warn" }, [h("div", { class: "row" }, [h("span", {}, [a.repeat && !a.templateOf ? "Changing all of them in the list" : `Changing the design of every ${X}`]), h("button", { class: "btn", "data-act": "design-done", onclick: () => { commit(); ed.design = false; draw(); } }, ["Done"])])]));
+    const fixed = "It is the whole page or a component's root: it cannot move, be copied or removed here";
+    const tool = (/** @type {keyof typeof ICONS} */ ic, /** @type {string} */ id, /** @type {string} */ title, /** @type {() => void} */ go, free = false) => h("button", { "data-act": id, title: free || a.inList ? title : fixed, "aria-label": title, disabled: !can || !(free || a.inList), onclick: go }, [icon(ic)]);
+    kids.push(h("div", { class: "tools" }, [
+      tool("up", "up", "Move it up", () => act({ op: "move", dir: "up" })), tool("down", "down", "Move it down", () => act({ op: "move", dir: "down" })),
+      tool("copy", "copy", "Make a copy of it", () => act({ op: "duplicate" })), tool("bin", "remove", "Remove it (Delete key)", () => act({ op: "delete" })),
+      tool("plus", "add", "Add a component next to it or inside it", () => { ed.adding = null; ed.q = ""; ed.palTop = 0; setTab("insert"); }, true),
+    ]));
+    const rows = (/** @type {Node[] | undefined} */ f) => f?.length ? [h("div", { class: "f" }, f)] : [], look = styleFields(n);
+    /** @type {(Node | null)[]} */ const last = []; // (a Box's looks come before its many other props)
+    // the fields: the component's props from the registry (those it has first), a text's value, an element's attributes
+    if (n.kind === "text") kids.push(section("content", "Content", rows(field("value", { type: "string", required: true }, n.value, ((at, page) => (/** @type {any} */ x) => act({ op: "set", at, route: page, path: "value", value: x }))(ed.sel, route())))));
+    else if (n.kind === "component" && reg[n.name]) {
+      const all = Object.entries(reg[n.name].props || {}), box = n.name === "Box", key = ed.sel + " " + n.name;
+      if (box) for (const [k, sec] of Object.entries(BOX)) { const spec = reg.Box.props[k]; if (spec) (/** @type {any} */ (look)[sec] ||= []).push(...field(k, { ...spec, color: ["color", "background", "borderColor"].includes(k) }, n.props?.[k])); }
+      const specs = all.filter(([k]) => !box || !BOX[k]);
+      if (ed.first?.key !== key) ed.first = { key, names: new Set(specs.filter(([k, s]) => n.props?.[k] !== undefined || s.required || (!box && ["label", "title", "text", "variant", "size"].includes(k))).map(([k]) => k)) };
+      const names = ed.first.names, top = specs.filter(([k]) => names.has(k)), rest = specs.filter((x) => !top.includes(x));
+      const show = (/** @type {typeof specs} */ list) => list.flatMap(([k, spec]) => field(k, spec, n.props?.[k]));
+      (box ? last : kids).push(section("content", box ? "Other" : "Content", specs.length ? [...rows([...show(top), ...(ed.more ? show(rest) : [])]), rest.length ? h("button", { class: "more", "data-act": "more", "aria-expanded": ed.more ? "true" : "false", onclick: () => { commit(); ed.more = !ed.more; draw(); } }, [ed.more ? "Less" : `More (${rest.length})`]) : null] : []));
+    } else if (n.kind === "element") {
+      const attrs = Object.entries(n.props || {}).filter(([k]) => k !== "style" && k !== "class");
+      kids.push(section("content", "Content", rows(attrs.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : "string" }, v)))));
+    }
+    if (look.why) kids.push(h("div", { class: "sec" }, [h("div", { class: "muted", style: "padding:12px 0;font-size:12px" }, [look.why])]));
+    kids.push(section("text", "Text", rows(look.text)), section("layout", "Layout", rows(look.layout)), section("fill", "Fill", rows(look.fill)), section("border", "Border and effects", rows(look.border)), ...last);
+    // its classes, and the node as JSON, for what the form does not cover (events, visible, children)
+    /** @type {(Node | null)[]} */ const more = [...rows(look.advanced), h("button", { class: "more", "data-act": "json", "aria-expanded": ed.json ? "true" : "false", onclick: () => { ed.json = !ed.json; draw(); if (ed.json) reveal(".jsn"); } }, [ed.json ? "Hide JSON" : "Edit as JSON"])];
+    if (ed.json) {
+      // what was typed stays after a refused save, to fix it
+      const ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { rows: 12, id: "ed-json", "aria-label": "JSON", style: "margin-top:6px;font:12px/1.5 ui-monospace,Menlo,monospace" }, [ed.draft ?? json(n, 2)]));
+      ta.addEventListener("input", () => { ed.draft = ta.value; });
+      more.push(h("div", { class: "jsn" }, [ta, h("button", { class: "btn pri wide", "data-act": "save-json", disabled: !can, onclick: () => { try { act({ op: "replace", node: JSON.parse(ta.value) }); } catch (e) { ed.msg = "This is not valid JSON: " + (e instanceof Error ? e.message : String(e)); ed.kind = "bad"; draw(); } } }, ["Save JSON"])]));
+    }
+    kids.push(section("advanced", "Advanced", more));
+    return kids;
+  }
+  /** ask AI: for the selected part, or the whole page @returns {Node[]} */
+  function aiTab() {
+    if (ed.info && !ed.info.ai) return [h("div", { class: "hint", title: o.editOnly ? "" : "The key stays on your computer: it is never written to the project or sent to the page." }, [icon("ai"), h("b", {}, ["AI is off"]), h("span", {}, [o.editOnly ? "Set GEMINI_API_KEY on the server to use it." : "Start agui dev with GEMINI_API_KEY set to use it."])])];
+    const n = ed.node?.node, ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { rows: 5, "data-ask": "", "aria-label": "What to change", placeholder: ed.sel ? "Show the price and the discount" : "What to change on the page" }, [ed.ai]));
+    ta.addEventListener("input", () => { ed.ai = ta.value; });
+    return [h("div", { style: "margin-bottom:8px;font-weight:600" }, [ed.sel && n ? `Change this ${n.name || n.tag || n.kind}` : "Change the page"]), ta,
+      h("button", { class: "btn pri wide", "data-act": "ask", disabled: !!ed.busy || !!ed.thinking || !ed.info, onclick: askAI }, ["Change it"])];
+  }
+  /** since when the message is there: a good one fades after a while */
+  const said = { msg: "", at: 0 };
   function editWin() {
     if (!ed.info) loadInfo();
-    const reg = ed.info?.registry?.components || {};
-    const a = ed.node, n = a?.node;
-    const kids = [];
-    let locked = false;
-    const status = ed.busy ? h("div", { class: "tip st" }, [ed.busy]) : ed.msg ? h("div", { class: "tip st " + ed.kind }, [ed.msg]) : null;
-    if (!ed.sel) {
-      kids.push(h("div", { class: "tip" }, [o.editOnly ? "Click a part of the page to select it. Hold and drag it to move it. Double-click a text to change it where it is. A change is checked first, then saved, and every visitor sees it." : "Click a part of the page to select it. Hold and drag it to move it. Double-click a text to change it where it is. Every change is written to your files in src/ (the compiler checks it first), so it shows in git like a change made by hand."]),
-        h("div", { class: "muted", style: "margin-top:8px;font-size:12px" }, ["Keys: Delete removes the selected part, Cmd/Ctrl+Z undoes, Esc lets go of it."]));
-      if (status) kids.push(status);
-      if (ed.report) kids.push(h("div", { class: "tip bad" }, [ed.report.replace(/^(\s*= allowed: .{0,160}).*$/gm, "$1 …")]));
-    } else if (!a) {
-      kids.push(status || h("div", { class: "muted" }, ["Reading…"]));
-    } else {
-      const name = n.kind === "component" ? n.name : n.kind === "element" ? "<" + n.tag + ">" : n.kind;
-      const crumbs = [];
-      for (let p = findLive(ed.sel, ed.occ)?.parent; p; p = p.parent) if (p.kind !== "text" && p.source) crumbs.unshift(p);
-      kids.push(h("div", { class: "nm" }, [name]), h("div", { class: "muted", style: "font-size:11px" }, [a.file + (a.templateOf ? ` · part of ${a.templateOf}` : "")]));
-      if (crumbs.length) kids.push(h("div", { class: "crumbs" }, crumbs.slice(-5).map((p) => h("button", { title: "Select it", onclick: () => select(p.source, occOf(p)) }, [label(p)]))));
-      const X = a.templateOf || name;
-      locked = repeats(a) && !ed.design;
-      if (locked) {
-        // a part that repeats: what changes only this one first (this item of the list, this component's props on the page);
-        // its design (the same for all) behind a button
-        const item = itemOf(a), count = copies(ed.sel) || copies(a.instance || "") || 1;
-        kids.push(h("div", { class: "tip" }, [a.repeat ? `One of ${count} on this page: the list ${a.repeat.of} shows it once per item, all with the same design.` : `Part of ${a.templateOf}: its design is the same on every ${a.templateOf}.`]));
-        if (item) kids.push(...itemSection(item));
-        else if (a.templateOf && !instanceRepeats(a) && a.inst) kids.push(...instanceSection(a));
-        if (status) kids.push(status);
-        if (ed.report) kids.push(h("div", { class: "tip bad" }, [ed.report.replace(/^(\s*= allowed: .{0,160}).*$/gm, "$1 …")]));
-        kids.push(h("div", { class: "acts", style: "margin-top:12px" }, [
-          a.instance && a.templateOf ? h("button", { class: "btn", title: `Select the ${a.templateOf} this part belongs to`, onclick: () => { const i = findLive(ed.sel || "", ed.occ); let p = i; while (p && p.source !== a.instance) p = p.parent; select(a.instance, p ? occOf(p) : 0); } }, [`Select this ${a.templateOf}`]) : null,
-          h("button", { class: "btn", title: `Add, move, remove or change parts of the design: every ${X} changes`, onclick: () => { ed.design = true; draw(); } }, [`Change the design of every ${X}`]),
-        ]));
-      } else {
-      if (repeats(a)) kids.push(h("div", { class: "tip warn" }, [`Changing the design of every ${X}: what you change here shows on all of them. `, h("button", { class: "btn", onclick: () => { ed.design = false; draw(); } }, ["Done"])]));
-      const can = !ed.busy;
-      const fixed = "It is not in a list of parts (it is the whole page or a component's root), so it cannot move, be copied or removed here";
-      kids.push(h("div", { class: "acts" }, [
-        h("button", { class: "btn pri", disabled: !can, title: "Add a new component next to it or inside it", onclick: () => { ed.adding = ed.adding ? null : a.inList ? "after" : "inside"; ed.q = ""; draw(); } }, ["+ Add"]),
-        h("button", { class: "btn", disabled: !can || !a.inList, title: a.inList ? "Move it above the part before it" : fixed, onclick: () => act({ op: "move", dir: "up" }) }, ["↑ Move up"]),
-        h("button", { class: "btn", disabled: !can || !a.inList, title: a.inList ? "Move it below the part after it" : fixed, onclick: () => act({ op: "move", dir: "down" }) }, ["↓ Move down"]),
-        h("button", { class: "btn", disabled: !can || !a.inList, title: a.inList ? "Add a copy of it right after it" : fixed, onclick: () => act({ op: "duplicate" }) }, ["Copy"]),
-        h("button", { class: "btn danger", disabled: !can || !a.inList, title: a.inList ? "Remove it from the page (Delete key)" : fixed, onclick: () => act({ op: "delete" }) }, ["Remove"]),
-      ]));
-      if (ed.adding) kids.push(palette(a, false));
-      if (status) kids.push(status);
-      if (ed.report) kids.push(h("div", { class: "tip bad" }, [ed.report.replace(/^(\s*= allowed: .{0,160}).*$/gm, "$1 …")]));
-      // the fields: the component's props from the registry; a text's value
-      if (n.kind === "text") {
-        kids.push(h("h4", {}, ["Text"]));
-        kids.push(h("div", { class: "f" }, field("value", { type: "string", required: true }, n.value, ((at, page) => (/** @type {any} */ x) => act({ op: "set", at, route: page, path: "value", value: x }))(ed.sel, route()))));
-      } else if (n.kind === "component" && reg[n.name]) {
-        const specs = Object.entries(reg[n.name].props || {});
-        kids.push(h("h4", {}, [`Props (${specs.length})`]));
-        kids.push(h("div", { class: "f" }, specs.flatMap(([k, spec]) => field(k, spec, n.props?.[k]))));
-      } else if (n.kind === "element" && n.props && Object.keys(n.props).length) {
-        const attrs = Object.entries(n.props);
-        kids.push(h("h4", {}, [`Attributes (${attrs.length})`]));
-        kids.push(h("div", { class: "f" }, attrs.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : "string" }, v))));
-      }
-      kids.push(...styleSection(n));
-      // the node as JSON, for what the form does not cover (events, visible, children)
-      kids.push(h("h4", { style: "cursor:pointer", onclick: () => { ed.json = !ed.json; draw(); } }, [(ed.json ? "▾ " : "▸ ") + "JSON"]));
-      if (ed.json) {
-        // what was typed stays after a refused save, to fix it
-        const ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { rows: 12, id: "ed-json", style: "font-family:ui-monospace,Menlo,monospace" }, [ed.draft ?? json(n, 2)]));
-        ta.addEventListener("input", () => { ed.draft = ta.value; });
-        kids.push(ta, h("div", { class: "acts" }, [h("button", { class: "btn pri", disabled: !can, onclick: () => { try { act({ op: "replace", node: JSON.parse(ta.value) }); } catch (e) { ed.msg = "Not JSON: " + String(e); ed.kind = "bad"; draw(); } } }, ["Save JSON"])]));
-      }
-      }
-    }
-    if (!ed.sel) kids.push(...themeSection());
-    // the components there are, what each is for, and adding one ("+ Add" brings the list up under the buttons)
-    if (ed.info?.ok && !ed.adding) kids.push(palette(a, locked));
-    if (ed.sel) kids.push(...themeSection());
-    // ask AI: for the selected part, or the whole page
-    kids.push(h("h4", {}, ["Ask AI"]));
-    if (ed.info && !ed.info.ai) kids.push(h("div", { class: "tip" }, [o.editOnly ? "AI is off: the server needs GEMINI_API_KEY set when agui start runs." : "Start agui dev with GEMINI_API_KEY set to ask AI for a change here. The key stays on your computer: it is never written to the project or sent to the page."]));
-    else {
-      const ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { rows: 3, placeholder: ed.sel ? "What to change in this part, e.g. \"show the price and the discount\"" : "Select a part first, or describe a change to the whole page" }, [ed.ai]));
-      ta.addEventListener("input", () => { ed.ai = ta.value; });
-      kids.push(ta, h("div", { class: "acts" }, [h("button", { class: "btn pri", disabled: !!ed.busy || !!ed.thinking || !ed.info, onclick: askAI }, ["Change it"])]));
-      if (ed.thinking) kids.push(h("div", { class: "tip" }, [ed.thinking]));
-    }
+    if (!ed.msg) said.at = 0; else if (!said.at || said.msg !== ed.msg) { said.at = Date.now(); said.msg = ed.msg; }
+    const bad = ed.kind === "bad" && !!ed.msg && !ed.busy, foot = [
+      ed.thinking ? h("div", { class: "tip think", role: "status" }, [icon("ai"), h("span", {}, [ed.thinking])]) : null,
+      ed.busy ? h("div", { class: "tip st", role: "status" }, [ed.busy]) : ed.msg ? h("div", { class: "tip st " + ed.kind, role: "status", style: ed.kind === "good" ? `animation-delay:${4000 - (Date.now() - said.at)}ms` : null }, [h("span", {}, [ed.msg]), bad ? iconBtn("close", "Dismiss", { onclick: () => { ed.msg = ed.report = ""; draw(); } }) : null]) : null,
+      ed.report ? h("details", { class: "tip bad rep" }, [h("summary", {}, ["Details"]), ed.report.replace(/^(\s*= allowed: .{0,160}).*$/gm, "$1 …")]) : null,
+    ].filter((x) => x);
     const logout = async () => { await fetch("/__agui/logout", { method: "POST", headers: { "x-agui-edit": "1" } }); location.reload(); };
-    frame("edit", "Edit", [h("button", { class: "btn", disabled: !!ed.busy, title: "Undo the last change (Cmd/Ctrl+Z)", onclick: undo }, ["Undo"]), o.editOnly ? h("button", { class: "btn", onclick: logout }, ["Log out"]) : null], h("div", { class: "ed" }, kids));
+    const locked = repeats(ed.node) && !ed.design;
+    const kids = ed.tab === "insert" ? [ed.info?.ok ? palette(ed.node, locked) : h("div", { class: "muted" }, [ed.info?.error || "Reading…"])] : ed.tab === "theme" ? themeTab() : ed.tab === "ai" ? aiTab() : designTab();
+    win.className = "win side" + (ui.big ? " big" : "");
+    win.replaceChildren(
+      h("div", { class: "head" }, [
+        h("div", { class: "tabs", role: "tablist", "aria-label": "Edit" }, TABS.map(([id, name, ic]) => h("button", { role: "tab", "data-tab": id, title: name, "aria-label": name, "aria-selected": ed.tab === id ? "true" : "false", onclick: () => setTab(id) }, [icon(ic), ed.tab === id ? name : null]))),
+        h("span", { class: "grow" }),
+        iconBtn("undo", "Undo the last change (Cmd/Ctrl+Z)", { "data-act": "undo", disabled: !!ed.busy, onclick: undo }),
+        o.editOnly ? iconBtn("out", "Log out", { "data-act": "logout", onclick: logout }) : null,
+        iconBtn("max", ui.big ? "Smaller" : "Bigger", { onclick: () => { ui.big = !ui.big; save(); draw(); } }),
+        iconBtn("close", "Close", { onclick: () => { ui.open = null; save(); draw(); } })]),
+      h("div", { class: `ed t-${ed.tab}` + (foot.length && !bad && !ed.report ? " room" : ""), role: "tabpanel" }, kids),
+      ...(foot.length ? [h("div", { class: "foot" + (bad || ed.report ? " in" : "") }, foot)] : []));
     placeSel();
   }
 
   const TOOLS = /** @type {[keyof typeof ICONS, string][]} */ (o.editOnly ? [["edit", "Edit the page"]] : [...(TOKEN ? [["edit", "Edit the page"]] : []), ["errors", "Errors"], ["server", "Server calls"], ["graph", "Reactivity graph"], ["tree", "Components"], ["events", "Events"]]);
+  /** the control that had the focus and cannot have it now */
+  let lost = "";
   function draw() {
     if (ui.open === "edit" && !TOKEN) ui.open = null;
     // while something is typed in the panel it is not drawn again: the text, the cursor and the focus stay
     if (editing_page() && ((typing_in && fieldOn()) || held || choosing)) { waiting = true; return; }
     const on = /** @type {any} */ (shadow.activeElement), f = editing_page() && on?.matches(".ed input, .ed textarea, .ed select") ? on : null, fields = () => [...win.querySelectorAll(".ed input, .ed textarea, .ed select")];
-    const nth = f ? fields().indexOf(/** @type {any} */ (f)) : -1, caret = f?.selectionStart ?? null, end = f?.selectionEnd ?? caret, was = ed.sel;
+    // the same control again: by its name, else by its place
+    const key = editing_page() && win.contains(on) ? ["data-prop", "data-style", "data-pre", "data-pick", "data-tab", "data-section", "data-act", "data-icon"].find((k) => on.hasAttribute(k)) : null, find = key ? `[${key}="${CSS_escape(on.getAttribute(key))}"]` : on ? "" : lost;
+    lost = "";
+    const nth = f && !find ? fields().indexOf(/** @type {any} */ (f)) : -1, caret = f?.selectionStart ?? null, end = f?.selectionEnd ?? caret, was = ed.sel;
     drawNow();
     // a field that only had the focus has it again
-    if (nth >= 0 && was === ed.sel) { const g = /** @type {any} */ (fields()[nth]); if (g?.localName === f?.localName) { g.focus({ preventScroll: true }); try { if (caret !== null) g.setSelectionRange(caret, end); } catch { /* a number has no caret */ } } }
+    if ((find || nth >= 0) && (was === ed.sel || /data-(tab|act)/.test(find))) { const g = /** @type {any} */ (find ? win.querySelector(find) : fields()[nth]);
+      // (a button that waits for its own change has it when that is done)
+      if (g?.disabled) lost = find;
+      else if (g && (!on || g.localName === on.localName)) { g.focus({ preventScroll: true }); try { if (caret !== null) g.setSelectionRange(caret, end); } catch { /* a number has no caret */ } } }
   }
   function drawNow() {
-    pageChanged();
+    pageChanged(); drawn = shifts.length;
     if (!editing_page()) { sl.hidden = true; closeInline(); }
     // while the page is edited, a click on a disabled control goes to what is behind it, never lost (see under)
     if (editing_page() !== !!passThrough.parentNode) { if (editing_page()) document.head.append(passThrough); else passThrough.remove(); }
@@ -1410,3 +1718,5 @@ export function attach(o) {
 
 /** CSS.escape where it exists (a data-id holds ':' and other signs) @param {string} s */
 function CSS_escape(s) { return typeof globalThis.CSS?.escape === "function" ? globalThis.CSS.escape(s) : s.replace(/["\\]/g, "\\$&"); }
+/** a value this property takes (an unknown word would be written and do nothing) @param {string} k @param {string} v */
+function CSS_ok(k, v) { return typeof globalThis.CSS?.supports !== "function" || globalThis.CSS.supports(k, v); }

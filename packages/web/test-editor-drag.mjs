@@ -47,7 +47,7 @@ try {
   /** a place in a part: 0..1 of its width and height @param {string} sel @returns {Promise<number[]>} */
   const at = (sel, fx = 0.5, fy = 0.5) => p.evaluate((sel, fx, fy) => { const r = /** @type {Element} */ (document.querySelector(sel)).getBoundingClientRect(); return [r.left + r.width * fx, r.top + r.height * fy]; }, sel, fx, fy);
   const words = () => sh(`const t = root.querySelector(".dt"); return t.hidden ? "" : t.textContent + (root.querySelector(".dl").hidden ? " (no line)" : "")`);
-  const status = () => sh(`return root.querySelector(".ed .tip.good, .ed .tip.bad, .ed .tip.warn")?.innerText || ""`);
+  const status = () => sh(`return root.querySelector(".win .tip.st.good, .win .tip.st.bad, .win .tip.st.warn")?.textContent || ""`);
   const name = () => sh(`return root.querySelector(".ed .nm")?.textContent || ""`);
   /** @param {number[]} from @param {number[]} to */
   const pull = async (from, to) => { await p.mouse.move(from[0], from[1]); await p.mouse.down(); await p.mouse.move(from[0] + 5, from[1] + 5); await p.mouse.move(from[0] + 12, from[1] + 4); await sleep(300); await p.mouse.move(to[0], to[1], { steps: 4 }); await sleep(150); return words(); };

@@ -19,7 +19,7 @@ An AI writes your pages, but a small change should not need a new prompt or a JS
 
 Every change is written to your files in `src/`, keeping their formatting, so `git diff` shows only what changed. The compiler checks it first: a change that would break the page is not written, and its report shows instead.
 
-![Edit: the heading of a PageHeader is selected; the panel offers this PageHeader's title and subtitle, the design of every PageHeader behind its own button, and Ask AI](images/edit-panel.webp)
+![Edit: the heading of a PageHeader is selected; the Design tab offers this PageHeader's title and subtitle, and the design of every PageHeader behind its own button](images/edit-panel.webp)
 
 It works in two places:
 
@@ -33,26 +33,39 @@ It works in two places:
 Run `agui dev`, open a page and click the pencil at the bottom left. The panel opens on the right, and the page stops reacting to clicks: a click now selects.
 
 - **Hover** a part: its outline and name show.
-- **Click** it: it is selected (violet outline). The panel shows its name, its file and the path to it (click one of the names above it to select a parent).
+- **Click** it: it is selected (violet outline). The **Design** tab shows its name and the parts around it (click one of those names to select it).
 - **Double-click** a text: a box opens on it. Type, then Enter to save or Esc to cancel.
 - **Esc** closes the text box, then clears the selection, then closes the tool. The page works as usual again.
 
+The panel has four tabs:
+
+| Tab | For |
+|---|---|
+| **Design** | the selected part: its texts and props, its look, its JSON |
+| **Insert** | every component there is, to read about and to add |
+| **Theme** | the look of the whole site |
+| **Ask AI** | a change in your own words |
+
+When you click a part while **Theme** is open, the panel goes to **Design**. **Insert** and **Ask AI** stay open, so you can choose where to add, or which part to ask about. The buttons are icons: hold the mouse over one to read what it does. The result of each change (saved, or why not) shows at the bottom of the panel.
+
 ### Change a prop
 
-The **Props** list has a control for every prop the component has, from the [registry](registries.md): a list for a choice (`variant`: `primary`, `danger`...), a text box for a text or a number, JSON for a list or an object. A change is saved when the control loses focus or you press Enter. In a list, the first choice (**default** or **not set**) removes the prop. An empty text box removes it too, unless the prop is required.
+The **Content** section of **Design** has the props of the component, from the [registry](registries.md). Those that are set or needed show first; **More** shows the rest. Each has a control that fits it: a list for a choice (`variant`: `primary`, `danger`...), a text box for a text or a number, JSON for a list or an object. A change is saved when the control loses focus or you press Enter. In a list, the first choice (**default** or **not set**) removes the prop. An empty text box removes it too, unless the prop is required.
 
-A prop that reads state (`{"bind": "state.name"}`) shows as a chip: change it in the JSON part below.
+A prop that reads state (`{"bind": "state.name"}`) shows as a chip: change it in its JSON (under **Advanced**).
 
 ### Add, move, copy, remove
 
+The buttons under the name of the selected part:
+
 | Button | Does |
 |---|---|
-| **+ Add** | Brings up the list of components. Pick where (**before**, **after** or **inside** the selected one) and press the **+** of a component. It comes with the props it needs, and is selected next |
-| **↑ Move up**, **↓ Move down** | Swaps it with the part before or after it, in the same list. A heading above a paragraph: select the paragraph, **Move up**, and it is above the heading |
+| **Add** (a plus) | Opens the **Insert** tab. Pick where (**before**, **after** or **inside** the selected one) and press the **+** of a component. It comes with the props it needs. The panel then goes back to **Design**, with the new part selected |
+| **Move up**, **Move down** (arrows) | Swaps it with the part before or after it, in the same list. A heading above a paragraph: select the paragraph, **Move up**, and it is above the heading |
 | **Copy** | Adds a second one right after it, the same in every way |
-| **Remove** (or the Delete key) | Takes it off the page. Nothing is selected after it, so a second Delete takes nothing else |
+| **Remove** (a bin, or the Delete key) | Takes it off the page. Nothing is selected after it, so a second Delete takes nothing else |
 
-These four work on a part inside a list of parts (the children of a Box, a Row, a page). The page itself, or the root of a component, has no place to move to: then they are greyed out, and their tooltip says why.
+Move, copy and remove work on a part inside a list of parts (the children of a Box, a Row, a page). The page itself, or the root of a component, has no place to move to: then they are greyed out, and their tooltip says why.
 
 ### Drag a part to another place
 
@@ -66,7 +79,7 @@ Hold the mouse down on a part and move it: a violet line shows where it goes, an
 
 **Esc** while dragging leaves everything as it was, the selection too, and **Undo** brings the part back. The selected part has its name on the page, with a handle (six dots, for a finger too) and a **bin** that removes it.
 
-- A part of a shared component (the title of a `HeroSlide`) moves the whole component. To move parts inside its design, open **Change the design** first.
+- A part of a shared component (the title of a `HeroSlide`) moves the whole component. To move parts inside its design, press **Change every HeroSlide** first.
 - One card of a [list](tutorial-lists.md) cannot be dragged: its place comes from the data. The part around the whole list is selected instead: drag that by its handle.
 - The mouse drags the part right under it. To move what is around it (a Box with its buttons), select that by its name in the panel and drag it by its handle.
 - A part of the layout (the menu, the footer) is on every page: it is moved in the layout's design, not on one page.
@@ -74,11 +87,21 @@ Hold the mouse down on a part and move it: a violet line shows where it goes, an
 
 ### The components: what there is
 
-**Components** lists every component in groups (Layout, Inputs, Data...), your own from `src/components/` first. Type to search: `button`, `chart`, `dropdown`. Click a name to read about it: what it is for, its props with their values and defaults, its events, and whether other parts go inside it. **+** adds it next to the selected part, or at the end of the page when nothing is selected. **Text (plain)** adds words with no component.
+The **Insert** tab lists every component in groups (Layout, Inputs, Data...), your own from `src/components/` first. Type to search: `button`, `chart`, `dropdown`. Click a name to read about it: what it is for, its props with their values and defaults, its events, and whether other parts go inside it. **+** adds it next to the selected part, or at the end of the page when nothing is selected. **Text (plain)** adds words with no component.
 
 ### Style
 
-**Style** changes the look of the selected component: text colour, background, size, weight, padding, margin, width, corners, border, shadow. The colours are the theme's (they follow dark and light), or any colour from the picker. **Classes** takes [Tailwind classes](tutorial-pages.md) (`rounded-full shadow-lg hover:bg-sky-600`) and the classes of `src/styles.css`. **not set** gives the component its own look back.
+The other sections of **Design** change the look of the selected component. Click the name of a section to open or close it:
+
+| Section | Changes |
+|---|---|
+| **Text** | colour, size, weight, align |
+| **Layout** | padding, margin, width |
+| **Fill** | background |
+| **Border and effects** | border, corners, shadow |
+| **Advanced** | classes, the whole style as CSS, and the part's JSON |
+
+The colours are the theme's (they follow dark and light), or any colour from the picker. A size can be any number of pixels: type `13` and it is saved as `13px`, or `8 16` for two sides. **Classes** takes [Tailwind classes](tutorial-pages.md) (`rounded-full shadow-lg hover:bg-sky-600`) and the classes of `src/styles.css`. A look that is not set is the component's own: clear a value to go back to it.
 
 In the file they are two more props, which every component of the registry takes, for its outermost element:
 
@@ -86,23 +109,23 @@ In the file they are two more props, which every component of the registry takes
 { "kind": "component", "name": "Button", "props": { "label": "Buy", "style": "border-radius: 9999px", "class": "shadow-lg" } }
 ```
 
-A `Box` has its own props for this, and your own component is styled in its design. What opens over the page (`Modal`, `Drawer`, `BottomSheet`, `Toast`) does not take them.
+A `Box` has its own props for this, shown in the same sections (its other props are under **Other**), and your own component is styled in its design. What opens over the page (`Modal`, `Drawer`, `BottomSheet`, `Toast`) does not take them.
 
 ### The theme of the whole site
 
-**Theme of the whole site** changes every component at once, and is saved in `agui.json`: one of solidUI's themes, dark or light, a brand colour and greys from Tailwind's palette (or any brand colour), square or round corners. The same by hand: [Theme](tutorial-pages.md#theme).
+The **Theme** tab changes every component at once, and is saved in `agui.json`: one of solidUI's themes, dark or light, a brand colour and greys from Tailwind's palette (or any brand colour), square or round corners. The same by hand: [Theme](tutorial-pages.md#theme).
 
 ### The JSON
 
-Open **JSON** to see the selected part as it is in the file. Change anything (an action, a binding, the children) and press **Save JSON**.
+Open **Advanced** in the **Design** tab, then **Edit as JSON**, to see the selected part as it is in the file. Change anything (an action, a binding, the children) and press **Save JSON**.
 
 ### Undo
 
-**Undo** at the top of the panel, or Cmd+Z (Ctrl+Z), takes back the last change, then the one before, and so on. What was selected before that change is selected again. Undo refuses when the file changed since in another way (you saved it in your editor): your own change is never lost.
+**Undo** (the curved arrow at the top of the panel), or Cmd+Z (Ctrl+Z), takes back the last change, then the one before, and so on. What was selected before that change is selected again. Undo refuses when the file changed since in another way (you saved it in your editor): your own change is never lost.
 
 ### When the compiler says no
 
-Nothing is written. The panel shows the reason, with the same report as `agui check`:
+Nothing is written. The panel shows the reason; **Details** opens the same report as `agui check`:
 
 ![The compiler refused a change: Bage is not a component; did you mean Badge?](images/edit-refused.webp)
 
@@ -125,9 +148,9 @@ Click such a part and the panel changes **only the one you clicked**:
   | the [data API](reference-cli.md) (`data/products.json`, at `/api/products`) | that item, in `data/products.json` |
   | another server (your backend, behind `"proxy"`) | nowhere: AGUI cannot change another server's data. The panel says which server and address it comes from, so you change it there |
 
-- **This PageHeader on this page** (a shared component used once): the props written on this use of it. The heading shows `{"bind": "props.title"}`: double-click it, and the change goes to this page's `title`, not to the component.
+- **This PageHeader** (a shared component used on this page): the props written on this use of it. The heading shows `{"bind": "props.title"}`: double-click it, and the change goes to this page's `title`, not to the component.
 
-The design, the same for every copy (add a part to every card, remove the badge from all of them), waits behind **Change the design of every ProductCard**. Then the usual buttons are back, with a reminder that the change shows on all of them, and **Done** to go back. The Delete key never removes a repeated part without that step.
+The design, the same for every copy (add a part to every card, remove the badge from all of them), waits behind **Change every ProductCard** (**Change all 6** for a list of six that is not a shared component). The usual buttons are then there, with a reminder that the change shows on all of them, and **Done** to go back. The Delete key never removes a repeated part without that step.
 
 ## Ask AI
 
@@ -137,7 +160,7 @@ Start `agui dev` with a Gemini API key:
 GEMINI_API_KEY=... agui dev
 ```
 
-Select a part, describe the change under **Ask AI** ("make this a danger button that says Leave", "add a Contact button next to it") and press **Change it**. The AI gets the [skill](ai-agents.md), the registry and the page file, and answers with the new JSON of the selected part (and new state when it needs some). The compiler checks the answer; when it has errors, they go back to the AI, up to three tries. Only the selected part changes, and Undo takes it back like any change.
+Select a part, open the **Ask AI** tab, describe the change ("make this a danger button that says Leave", "add a Contact button next to it") and press **Change it**. The AI gets the [skill](ai-agents.md), the registry and the page file, and answers with the new JSON of the selected part (and new state when it needs some). The compiler checks the answer; when it has errors, they go back to the AI, up to three tries. Only the selected part changes, and Undo takes it back like any change.
 
 The AI can take from a few seconds to a minute. You can go on changing other parts meanwhile: its answer lands on the part you asked about, even when that part has moved. When you changed or removed that part yourself, the answer is not used, and the panel says so.
 
