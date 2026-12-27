@@ -76,7 +76,8 @@ fn fetch(repo: &str, tag: &str, name: &str) -> Result<Option<Vec<u8>>, String> {
 
 /// Puts the new binary where the old one is. It is written beside it, run once, then renamed over it, so there is always a whole
 /// one there; a running agui (agui dev in another terminal) goes on with the old one until it is started again.
-fn replace(exe: &Path, bin: &[u8]) -> Result<(), String> {
+/// false: the new one does not run on this computer (a Linux older than the one it was built on), and the old one stays.
+fn replace(exe: &Path, bin: &[u8], v: &str) -> Result<bool, String> {
     let dir = exe.parent().ok_or("this agui has no folder")?;
     let ext = if cfg!(windows) { ".exe" } else { "" };
     let new = dir.join(format!(".agui-new-{}{ext}", std::process::id()));
@@ -90,21 +91,25 @@ fn replace(exe: &Path, bin: &[u8]) -> Result<(), String> {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755)).map_err(|e| undo(e.to_string()))?;
     }
-    let runs = Command::new(&new).arg("--version").output().is_ok_and(|o| o.status.success() && o.stdout.starts_with(b"agui "));
-    if !runs {
-        return Err(undo("the new agui does not run on this computer, so the old one stays".into()));
+    let said = Command::new(&new).arg("--version").output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).to_string());
+    let Some(is) = said.as_deref().and_then(|s| s.strip_prefix("agui ")).and_then(|s| s.split_whitespace().next()) else {
+        undo(String::new());
+        return Ok(false);
+    };
+    if is != v {
+        return Err(undo(format!("the file of release {v} says it is agui {is}, so the old one stays. Please report it: {REPO}/issues")));
     }
     // Windows does not write over a program that runs, but lets it be renamed
     if cfg!(windows) {
         let old = dir.join("agui-old.exe");
         let _ = std::fs::remove_file(&old);
         std::fs::rename(exe, &old).map_err(|e| undo(format!("cannot replace {}: {e}", exe.display())))?;
-        return std::fs::rename(&new, exe).map_err(|e| {
+        return std::fs::rename(&new, exe).map(|()| true).map_err(|e| {
             let _ = std::fs::rename(&old, exe);
             undo(format!("cannot replace {}: {e}", exe.display()))
         });
     }
-    std::fs::rename(&new, exe).map_err(|e| undo(format!("cannot replace {}: {e}", exe.display())))
+    std::fs::rename(&new, exe).map(|()| true).map_err(|e| undo(format!("cannot replace {}: {e}", exe.display())))
 }
 
 fn cargo_home() -> Option<PathBuf> {
@@ -131,13 +136,13 @@ fn from_code(exe: &Path, check: bool) -> Result<ExitCode, String> {
         return Ok(ExitCode::SUCCESS);
     }
     if check {
-        println!("{}", if have.is_some() && newest.is_some() { "There is newer code. Run: agui update" } else { "This agui was not installed from GitHub's code, so it cannot be compared. To get the newest: agui update" });
+        println!("{}", if newest.is_none() { "GitHub did not say what its newest code is: try again later." } else if have.is_some() { "There is newer code. Run: agui update" } else { "This agui was not installed from GitHub's code, so it cannot be compared. To get the newest: agui update" });
         return Ok(ExitCode::SUCCESS);
     }
     let named = bin.map(|b| b.join(if cfg!(windows) { "cargo.exe" } else { "cargo" })).filter(|p| p.exists());
     let cargo = named.unwrap_or_else(|| PathBuf::from("cargo"));
     if !Command::new(&cargo).arg("--version").output().is_ok_and(|o| o.status.success()) {
-        return Err(format!("there is no ready agui for this computer yet, and Rust, which builds it, was not found. The install line brings both: see {REPO}#install"));
+        return Err(format!("there is no ready agui for this computer, and Rust, which builds it, was not found. The install line brings both: see {REPO}#install"));
     }
     // Windows does not write over a program that runs: it is renamed first, and comes back when the build fails
     let old = exe.with_file_name("agui-old.exe");
@@ -178,7 +183,7 @@ pub fn run(args: &[String]) -> Result<ExitCode, String> {
     }
 }
 
-/// What was done with a release, in words. None: it has no binary for this computer.
+/// What was done with a release, in words. None: it has no binary that runs on this computer.
 fn from_release(repo: &str, tag: &str, name: &str, exe: &Path, now: &str, check: bool) -> Result<Option<String>, String> {
     let v = tag.trim_start_matches('v');
     if parts(tag) <= parts(now) {
@@ -189,7 +194,10 @@ fn from_release(repo: &str, tag: &str, name: &str, exe: &Path, now: &str, check:
     }
     println!("Downloading agui {v}...");
     let Some(bin) = fetch(repo, tag, name)? else { return Ok(None) };
-    replace(exe, &bin)?;
+    if !replace(exe, &bin, v)? {
+        println!("The ready agui does not run on this computer.");
+        return Ok(None);
+    }
     Ok(Some(format!("agui {now} -> {v}. Start agui dev again if it is running.\nWhat is new: {repo}/releases/tag/{tag}")))
 }
 
@@ -255,7 +263,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("agui-update-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let exe = dir.join("agui");
-        let new = b"#!/bin/sh\necho agui 0.2.0\n".to_vec();
+        let new = b"#!/bin/sh\necho 'agui 0.2.0 (pre-alpha)'\n".to_vec();
         let go = |files, check| {
             std::fs::write(&exe, "old").unwrap();
             let r = from_release(&site(None, files), "v0.2.0", "agui-test", &exe, "0.1.0", check);
@@ -272,9 +280,13 @@ mod tests {
         assert!(r.unwrap().unwrap().contains("0.2.0 is there") && now == b"old");
         let (r, now) = go(vec![("agui-test", new.clone()), ("agui-test.sha256", sum(b"other"))], false);
         assert!(r.unwrap_err().contains("checksum") && now == b"old");
+        // (one that does not run here: the code is built instead)
         let bad = b"#!/bin/sh\nexit 1\n".to_vec();
         let (r, now) = go(vec![("agui-test", bad.clone()), ("agui-test.sha256", sum(&bad))], false);
-        assert!(r.unwrap_err().contains("does not run") && now == b"old");
+        assert!(r.unwrap().is_none() && now == b"old");
+        let other = b"#!/bin/sh\necho 'agui 0.1.9 (pre-alpha)'\n".to_vec();
+        let (r, now) = go(vec![("agui-test", other.clone()), ("agui-test.sha256", sum(&other))], false);
+        assert!(r.unwrap_err().contains("says it is agui 0.1.9") && now == b"old");
         let (r, now) = go(vec![], false);
         assert!(r.unwrap().is_none() && now == b"old");
         // the same or an older release: nothing to do
