@@ -1,5 +1,9 @@
 {
   "specVersion": "1",
+  "meta": {
+    "title": "Todos | My AGUI app",
+    "description": "A list of things to do that stays while you move between pages."
+  },
   "state": { "draft": { "type": "string", "initial": "" } },
   "root": {
     "kind": "component",

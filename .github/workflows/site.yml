@@ -1,10 +1,11 @@
-# Checks that the docs site builds (with the wasm runtime and compiler) on every push. The site itself is hosted on
+# Checks that the docs site builds (with the wasm runtime and compiler) on every push to main and every pull request. The site itself is hosted on
 # Vercel (https://agui-site.vercel.app), which builds site/ from main by itself. Optional: set the repo variable
 # SITE_URL (for a custom domain) so llms.txt carries absolute links.
 name: site
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read

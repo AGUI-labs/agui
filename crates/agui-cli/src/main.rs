@@ -197,6 +197,7 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     if let Some(dir) = &home {
         pages::add_style_classes(dir, &mut loaded.manifest, &src);
         theme::check(dir)?;
+        pages::site_url(dir)?;
     }
     if source::is_url(&reg_src) && !loaded.pinned {
         eprintln!("note: registry link is not pinned; add #sha256={} to pin it", loaded.manifest.hash);
@@ -221,6 +222,9 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     if let Some(dir) = &site {
         let routes: Vec<String> = pages::discover(dir).map(|v| v.into_iter().map(|p| p.route).collect()).unwrap_or_default();
         result.diagnostics.extend(pages::check_links(&original, &routes, &pages::dir_name(dir)));
+    }
+    if let Some(dir) = &home {
+        result.diagnostics.extend(pages::check_head(dir, &original));
         if result.diagnostics.iter().any(|d| d.is_error()) {
             result.artifact = None;
         }

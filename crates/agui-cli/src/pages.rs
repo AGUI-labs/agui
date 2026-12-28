@@ -568,9 +568,172 @@ fn distance(a: &str, b: &str) -> usize {
     row[b.len()]
 }
 
-/// What the page script reads: the routes (`{"/": "pages/index.artifact.json", ...}`) and the global states, whose values it
-/// keeps while the person moves between pages.
-pub fn routes_json(pages: &[Page], shared: &[String]) -> String {
+/// The title of a page that names none, and whose layout names none.
+pub const NO_TITLE: &str = "AGUI app";
+
+/// What a page says about itself, for the browser's tab, search engines and a shared link: `meta.title`, `meta.description` and
+/// `meta.image` of its file, else the layout's.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Head {
+    pub title: String,
+    pub description: String,
+    pub image: String,
+}
+
+impl Head {
+    fn of(docs: &[&Value]) -> Head {
+        let get = |k: &str| docs.iter().filter_map(|d| d.pointer(&format!("/meta/{k}")).and_then(Value::as_str)).map(str::trim).find(|s| !s.is_empty()).unwrap_or("").to_string();
+        let mut h = Head { title: get("title"), description: get("description"), image: get("image") };
+        if h.title.is_empty() {
+            h.title = NO_TITLE.into();
+        }
+        h
+    }
+
+    /// From one route's entry in routes.json.
+    pub fn from_json(v: &Value) -> Head {
+        Head::of(&[&json!({ "meta": v })])
+    }
+
+    fn json(&self) -> Value {
+        let mut m = serde_json::Map::new();
+        for (k, v) in [("title", &self.title), ("description", &self.description), ("image", &self.image)] {
+            if !v.is_empty() {
+                m.insert(k.into(), json!(v));
+            }
+        }
+        Value::Object(m)
+    }
+}
+
+fn read_json(f: &Path) -> Value {
+    std::fs::read_to_string(f).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null)
+}
+
+/// The head of a project's only document (a project with no pages folder).
+pub fn head_of_document(file: &Path) -> Head {
+    Head::of(&[&read_json(file)])
+}
+
+/// Is this a whole web address: `https://` (or `http://` when allowed), a host that can be one, no spaces, no user or password?
+fn web_address(u: &str, http: bool) -> bool {
+    let Some(rest) = u.strip_prefix("https://").or_else(|| u.strip_prefix("http://").filter(|_| http)) else { return false };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    // "[::1]:8080", "example.com:8080": the port is after the last ':' that is not in the brackets
+    let (name, port) = match host.rfind(':').filter(|i| !host[*i..].contains(']')) {
+        Some(i) => (&host[..i], Some(&host[i + 1..])),
+        None => (host, None),
+    };
+    let named = match name.strip_prefix('[') {
+        Some(v6) => v6.strip_suffix(']').is_some_and(|a| a.parse::<std::net::Ipv6Addr>().is_ok()),
+        None => name.trim_end_matches('.').split('.').all(|l| !l.is_empty() && !l.starts_with('-') && l.chars().all(|c| c.is_alphanumeric() || c == '-' || c == '_')),
+    };
+    named && port.is_none_or(|p| p.parse::<u16>().is_ok_and(|n| n > 0)) && !u.contains(|c: char| c.is_whitespace() || c.is_control() || matches!(c, '"' | '<' | '>' | '\\'))
+}
+
+/// Where the site will be (agui.json "url": "https://shop.example.com"), with no slash at the end: a shared link needs the whole
+/// address of its picture.
+pub fn site_url(project: &Path) -> Result<Option<String>, String> {
+    let cfg = config(project);
+    let Some(v) = cfg.get("url") else { return Ok(None) };
+    let u = v.as_str().unwrap_or("").trim().trim_end_matches('/');
+    if !web_address(u, true) || u.contains(['?', '#']) || u.split('/').any(|p| p == ".." || p == ".") {
+        return Err(format!("agui.json: \"url\" must be the site's address, like \"https://shop.example.com\" (got {v})"));
+    }
+    Ok(Some(u.to_string()))
+}
+
+/// Why `meta.image` cannot be shown, when it cannot. The file's name is compared letter by letter: a Mac finds `Share.PNG`
+/// for `share.png`, the server the site goes to does not.
+fn picture_problem(project: &Path, s: &str) -> Option<String> {
+    if web_address(s, false) {
+        return None;
+    }
+    if !s.starts_with('/') || s.starts_with("//") {
+        return Some(format!("meta.image is '{s}': use a file of public/, like \"/share.png\", or an https:// address"));
+    }
+    if s.contains(|c: char| c.is_whitespace() || c.is_control() || c == '#') {
+        return Some(format!("meta.image is '{s}': an address has no spaces and no '#'"));
+    }
+    let public = public_dir(project);
+    let missing = || Some(format!("meta.image is '{s}', but there is no such file in {}/", label(project, &public)));
+    let mut at = public.clone();
+    for part in s[1..].split('?').next().unwrap_or("").split('/') {
+        if part.is_empty() || part.starts_with('.') || part.contains(|c: char| c.is_whitespace() || matches!(c, '\\' | '%' | '#')) {
+            return Some(format!("meta.image is '{s}': the path of a file in public/ has no '..', no hidden files and no spaces, '%', '#' or '\\'"));
+        }
+        let Some(names) = std::fs::read_dir(&at).ok().map(|d| d.flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect::<Vec<_>>()) else { return missing() };
+        if !names.iter().any(|n| n == part) {
+            let near = names.iter().find(|n| n.to_lowercase() == part.to_lowercase());
+            return near.map(|n| format!("meta.image is '{s}', but the name in {}/ is '{n}': capital and small letters must be the same", label(project, &public))).or_else(missing);
+        }
+        at.push(part);
+    }
+    // a link to a place outside public/ is not served
+    let inside = std::fs::canonicalize(&at).ok().zip(std::fs::canonicalize(&public).ok()).is_some_and(|(f, p)| f.starts_with(p));
+    if at.is_file() && inside { None } else { missing() }
+}
+
+/// The key of `meta` that `k` was probably meant to be: other letter case, one letter wrong, missing or too many, or two
+/// letters swapped. Not more, and not a longer word made from it, because every other key is the author's own (`time`, `site`,
+/// `tile`, `images`, `titles`).
+fn meant(k: &str) -> Option<&'static str> {
+    let low = k.to_lowercase();
+    ["title", "description", "image"].into_iter().find(|n| {
+        let (a, b): (Vec<char>, Vec<char>) = (n.chars().collect(), low.chars().collect());
+        let wrong: Vec<usize> = if a.len() == b.len() { (0..a.len()).filter(|&i| a[i] != b[i]).collect() } else { vec![] };
+        let swapped = matches!(wrong[..], [i, j] if j == i + 1 && a[i] == b[j] && a[j] == b[i]);
+        low == *n || swapped || (distance(n, &low) == 1 && !low.starts_with(n) && low != "tile")
+    })
+}
+
+/// Checks `meta.title`, `meta.description` and `meta.image` of a page, the layout or a project's only document (UI4011).
+/// Other keys of `meta` are free; one that looks like a typing mistake of these three is a warning.
+pub fn check_head(project: &Path, src: &str) -> Vec<Diagnostic> {
+    const KEYS: [&str; 3] = ["title", "description", "image"];
+    let Ok(doc) = serde_json::from_str::<Value>(src) else { return vec![] };
+    let Some(meta) = doc.get("meta") else { return vec![] };
+    let Some(meta) = meta.as_object() else {
+        return vec![Diagnostic::error("UI4011", "meta must be an object, like {\"title\": \"Pricing\"}", "/meta")];
+    };
+    let mut out = vec![];
+    for (k, v) in meta {
+        let ptr = format!("/meta/{}", k.replace('~', "~0").replace('/', "~1"));
+        if !KEYS.contains(&k.as_str()) {
+            if let Some(near) = meant(k).filter(|n| !meta.contains_key(*n)) {
+                out.push(Diagnostic::warning("UI4011", format!("meta.{k} is not used: did you mean '{near}'?"), ptr).with_hint(json!({ "allowed": KEYS, "didYouMean": near })));
+            }
+            continue;
+        }
+        let Some(s) = v.as_str().map(str::trim).filter(|s| !s.is_empty()) else {
+            out.push(Diagnostic::error("UI4011", format!("meta.{k} must be a text that is not empty: it is written in the page's HTML, so it cannot be a binding"), ptr));
+            continue;
+        };
+        if let Some(problem) = (k == "image").then(|| picture_problem(project, s)).flatten() {
+            out.push(Diagnostic::error("UI4011", problem, ptr));
+        }
+    }
+    out
+}
+
+/// `agui build` says it when a file names a picture of its own site for a shared link and agui.json has no "url".
+pub fn note_picture(project: &Path, files: &[PathBuf]) -> Result<(), String> {
+    let own = files.iter().any(|f| read_json(f).pointer("/meta/image").and_then(Value::as_str).is_some_and(|i| i.trim().starts_with('/')));
+    if own && site_url(project)?.is_none() {
+        eprintln!("note: a page has a meta.image, but a shared link shows it only when agui.json says where the site is: \"url\": \"https://shop.example.com\"");
+    }
+    Ok(())
+}
+
+/// What the page script reads: the routes (`{"/": "pages/index.artifact.json", ...}`), the global states, whose values it
+/// keeps while the person moves between pages, and each page's title and description.
+pub fn routes_json(project: &Path, pages: &[Page], shared: &[String]) -> String {
+    let layout = read_json(&dir(project).join(LAYOUT));
+    let meta: serde_json::Map<String, Value> = pages.iter().map(|p| (p.route.clone(), Head::of(&[&read_json(&p.file), &layout]).json())).collect();
     let m: serde_json::Map<String, Value> = pages.iter().map(|p| (p.route.clone(), json!(p.artifact))).collect();
-    json!({ "routes": m, "sharedState": shared }).to_string()
+    let mut table = json!({ "routes": m, "sharedState": shared, "meta": meta });
+    if let Ok(Some(url)) = site_url(project) {
+        table["url"] = json!(url);
+    }
+    table.to_string()
 }

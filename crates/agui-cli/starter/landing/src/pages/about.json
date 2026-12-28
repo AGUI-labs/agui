@@ -1,5 +1,9 @@
 {
   "specVersion": "1",
+  "meta": {
+    "title": "About | My AGUI app",
+    "description": "Who makes My AGUI app."
+  },
   "root": {
     "kind": "component",
     "name": "Layout",

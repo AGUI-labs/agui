@@ -1,5 +1,9 @@
 {
   "specVersion": "1",
+  "meta": {
+    "title": "Users | My AGUI app",
+    "description": "People from an API, with a form that adds one."
+  },
   "root": {
     "kind": "component",
     "name": "Layout",

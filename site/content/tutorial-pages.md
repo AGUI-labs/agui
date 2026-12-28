@@ -288,6 +288,38 @@ To look right in both themes:
 
 Everything in `public/` is served at its own address and copied into `dist/` by `agui build`: `public/logo.png` is `/logo.png`, so a page writes `{ "kind": "component", "name": "Image", "props": { "src": "/logo.png", "alt": "Logo" } }`. Put pictures, icons and `robots.txt` there.
 
+## Title, description and picture of a page
+
+Each page says what it is in `meta`:
+
+```json
+{
+  "specVersion": "1",
+  "meta": {
+    "title": "Pricing | My shop",
+    "description": "Three plans, no hidden costs.",
+    "image": "/share.png"
+  },
+  "root": { "kind": "component", "name": "Layout", "children": [] }
+}
+```
+
+- `title` is the name in the browser's tab and in search results. It changes when the person moves to another page.
+- `description` is the text under the title in search results.
+- `image` is the picture people see when they share the link. It is a file in `public/`, or an `https://` address.
+
+What a page leaves out comes from the `meta` of `src/pages/layout.json`, so a picture for the whole site is written once, there.
+
+`agui build` writes all three in the page's HTML file, where search engines and chat apps read them. A shared link needs the whole address of the picture, so say in `agui.json` where the site is:
+
+```json
+{ "url": "https://shop.example.com" }
+```
+
+A picture that is not in `public/`, or a title that is not a plain text, is error UI4011. A key that looks misspelled (`titel`) is a warning. Your own keys in `meta` are free.
+
+A project with one document and no `src/pages/` works the same way: `meta` in that document, pictures in `public/`.
+
 ## Links between pages
 
 A link to a page is its route, written as an address that starts with `/`:
