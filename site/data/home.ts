@@ -6,13 +6,16 @@ export const HERO = `{
   "specVersion": "1",
   "state": { "count": { "type": "number", "initial": 0 } },
   "root": {
-    "kind": "component", "name": "Card", "props": { "title": "Counter" },
+    "kind": "component", "name": "Card",
+    "props": { "title": "Counter" },
     "children": [
       { "kind": "component", "name": "Heading",
         "props": { "text": { "bind": "state.count" }, "level": 2 } },
       { "kind": "component", "name": "Button",
         "props": { "label": "Add one", "variant": "primary" },
-        "on": { "press": [{ "action": "state.update", "target": "count", "op": "inc" }] } }
+        "on": { "press": [
+          { "action": "state.update", "target": "count", "op": "inc" }
+        ] } }
     ]
   }
 }`;
@@ -205,6 +208,9 @@ export const APP: { title: string; text: string; href: string; cta: string }[] =
   { title: "Themes and Tailwind", text: "Eight themes in dark and light, your own brand colour, and Tailwind classes built in, with no npm.", href: "#/tutorial-pages", cta: "Style your app" },
   { title: "Developer tools", text: "See errors, server calls, what depends on what, components and events, right on the page.", href: "#/tutorial-devtools", cta: "Take the tour" },
 ];
+
+/** The row of names under the hero: the tools and models the cards of AGENTS speak of. */
+export const TOOLS = ["Claude Code", "Codex", "Cursor", "ChatGPT", "Gemini", "Ollama", "LM Studio", "llama.cpp"];
 
 /** Where AGUI meets the AI the reader already uses. */
 export const AGENTS: { title: string; text: string; href: string; cta: string }[] = [

@@ -764,27 +764,25 @@ function startHeroDemo() {
   };
   tabs.forEach((b) => (b.onclick = () => show(/** @type {string} */ (b.dataset.step))));
   startShowcase();
-  startCommands();
   startTabs("#bx", ".bx-tab", ".bx-pane");
+  startCards();
+}
+/** The row of picture cards: half of the next card shows at the column's edge, and an arrow moves the row by one card; the
+ *  arrow with nothing left to show is off. */
+function startCards() {
+  const row = $("#arts"); if (!row) return;
+  const nav = $(".arts-nav"), arrows = /** @type {HTMLButtonElement[]} */ ($$("button", nav));
+  const paint = () => {
+    const rest = row.scrollWidth - row.clientWidth;
+    nav.hidden = rest < 4; arrows[0].disabled = row.scrollLeft < 4; arrows[1].disabled = row.scrollLeft > rest - 4;
+  };
+  arrows.forEach((b) => (b.onclick = () => row.scrollBy({ left: Number(b.dataset.d) * (/** @type {HTMLElement} */ (row.firstElementChild).offsetWidth + 16), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })));
+  row.addEventListener("scroll", paint, { passive: true }); new ResizeObserver(paint).observe(row); paint();
 }
 /** A plain tab list: click, or arrow keys. @param {string} boxSel @param {string} tabSel @param {string} paneSel */
 function startTabs(boxSel, tabSel, paneSel) {
   const box = $(boxSel); if (!box) return;
   const tabs = $$(tabSel, box), panes = $$(paneSel, box);
-  const pick = (/** @type {number} */ i, /** @type {boolean} */ focus) => {
-    const at = (i + tabs.length) % tabs.length;
-    tabs.forEach((t, k) => { const on = k === at; t.classList.toggle("on", on); t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
-    panes.forEach((p, k) => (p.hidden = k !== at)); if (focus) tabs[at].focus();
-  };
-  tabs.forEach((t, k) => {
-    t.onclick = () => pick(k, false);
-    t.onkeydown = (e) => { const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); pick(k + d, true); } };
-  });
-}
-// "One tool for the whole job": a list of commands on the left, the chosen one's terminal on the right (click, or arrow keys)
-function startCommands() {
-  const box = $("#cmdx"); if (!box) return;
-  const tabs = $$(".cmdx-tab", box), panes = $$(".cmdx-pane", box);
   const pick = (/** @type {number} */ i, /** @type {boolean} */ focus) => {
     const at = (i + tabs.length) % tabs.length;
     tabs.forEach((t, k) => { const on = k === at; t.classList.toggle("on", on); t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
@@ -874,3 +872,6 @@ document.addEventListener("click", async (e) => { const b = /** @type {HTMLEleme
 $$(".stabs").forEach((box) => { const bs = $$(".tabs button", box), ps = $$(".sp", box); bs.forEach((b, i) => (b.onclick = () => { bs.forEach((x, j) => x.classList.toggle("on", i === j)); ps.forEach((p, j) => (p.hidden = i !== j)); })); });
 
 $$("details.acc>summary").forEach((sm) => sm.addEventListener("click", (e) => { e.preventDefault(); location.hash = "#/components/" + /** @type {HTMLElement} */ (sm.parentElement).dataset.set; }));
+
+// the bar on the home page floats over #scroll: its middle is the middle of the page without the scrollbar
+{ const sc = /** @type {HTMLElement} */ (document.querySelector("#scroll")); new ResizeObserver(() => document.body.style.setProperty("--sbw", sc.offsetWidth - sc.clientWidth + "px")).observe(sc); }

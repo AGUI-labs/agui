@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { highlight } from "./src/hl.js";
-import { HERO, HERO_TYPO, FEATURES, COMMANDS, AGENTS, APP, BENCH, COMPARE, EDITING } from "./data/home.ts";
+import { HERO, HERO_TYPO, FEATURES, COMMANDS, AGENTS, TOOLS, APP, BENCH, COMPARE, EDITING } from "./data/home.ts";
 
 // ---- what the build reads: the registry manifests, the galleries and solidUI's component catalog ----
 type PropSpec = { type?: string; enum?: unknown[]; required?: boolean; default?: unknown; description?: string };
@@ -62,15 +62,17 @@ const inline = (t: string) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").re
 
 
 // "From prompt to UI" diagram (the same chart as solidUI's /agui page), as static SVG.
-const FLOW_BOXES: [number, number, string, string, string][] = [
-  [20, 56, "1  Prompt", "You describe the UI in words", "plain"], [290, 56, "2  AI agent", "Reads the AGUI skill or MCP tools, writes JSON", "plain"], [560, 56, "3  AGUI JSON", "State, nodes, actions. No code", "plain"],
-  [290, 144, "Registry manifest", "Components, props, events. Pinned by sha256", "host"], [560, 232, "4  Compiler (Rust)", "Parse, resolve, validate, host policy", "rust"],
-  [290, 232, "5  Artifact", "Pinned and hashed. A flat node table", "rust"], [20, 232, "6  Runtime (Rust, wasm)", "State, each, resources. Says what changed", "rust"],
-  [20, 396, "7  Host (DOM)", "Applies those changes to the page", "plain"], [290, 396, "8  Components", "solidUI kit now. Plain DOM. Other registries later", "host"], [560, 396, "9  UI", "What the user sees and clicks", "plain"],
+const FLOW_BOXES: [number, number, string, string, string, string][] = [
+  [8, 44, "1", "Prompt", "You describe the UI in words", "plain"], [268, 44, "2", "AI agent", "Reads the AGUI skill or MCP tools, writes JSON", "plain"], [528, 44, "3", "AGUI JSON", "State, nodes, actions. No code", "plain"],
+  [268, 164, "", "Registry manifest", "Components, props, events. Pinned by sha256", "host"], [528, 284, "4", "Compiler (Rust)", "Parse, resolve, validate, host policy", "rust"],
+  [268, 284, "5", "Artifact", "Pinned and hashed. A flat node table", "rust"], [8, 284, "6", "Runtime (Rust, wasm)", "State, each, resources. Says what changed", "rust"],
+  [8, 410, "7", "Host (DOM)", "Applies those changes to the page", "plain"], [268, 410, "8", "Components", "solidUI kit now. Plain DOM. Other registries later", "host"], [528, 410, "9", "UI", "What the user sees and clicks", "plain"],
 ];
-const FLOW_ARROWS: ([string] | [string, number] | [string, number, string])[] = [["220,92 288,92"], ["490,92 558,92"], ["660,128 660,230"], ["558,268 492,268"], ["288,268 222,268"], ["120,304 120,394"], ["222,432 288,432"], ["492,432 558,432"],
-  ["390,144 390,130", 1], ["492,180 610,180 610,230", 1], ["762,268 784,268 784,24 390,24 390,54", 1, "errors with a JSON Pointer and a hint: fix loop"]];
-const flowchart = () => `<figure class="flow"><div class="flow-box"><svg viewBox="0 0 800 490" role="img" aria-label="From prompt to UI: the prompt goes to an AI agent that writes AGUI JSON, the Rust compiler checks it against the registry and sends errors back to the agent, the artifact runs on the Rust runtime, a DOM host applies the changes using the registry's components, and the UI appears."><defs><marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>${FLOW_ARROWS.map(([p, d, t]) => `<polyline points="${p}" fill="none" stroke-width="1.5"${d ? ' stroke-dasharray="5 4"' : ""} marker-end="url(#flow-arrow)"/>${t ? `<text x="590" y="17" text-anchor="middle" font-size="11">${t}</text>` : ""}`).join("")}${FLOW_BOXES.map(([x, y, t, d, k]) => `<g class="fb ${k}"><rect x="${x}" y="${y}" width="200" height="72" rx="8" stroke-width="1.5"/><text x="${x + 12}" y="${y + 24}" font-size="13" font-weight="600">${t}</text><foreignObject x="${x + 8}" y="${y + 30}" width="184" height="40"><p>${d}</p></foreignObject></g>`).join("")}</svg></div><figcaption><span><b>Solid border</b> the parts AGUI ships (compiler, artifact, runtime)</span><span><b>Dashed border</b> the parts the host chooses (registry, components)</span><span>Dashed arrows: what flows in from the side, and errors going back</span></figcaption></figure>`;
+// "side": what flows in from the registry; "loop": errors going back to the agent
+const FLOW_ARROWS: [string, string?][] = [["224,89 266,89"], ["484,89 526,89"], ["670,134 670,282"], ["528,329 486,329"], ["268,329 226,329"], ["116,374 116,408"], ["224,455 266,455"], ["484,455 526,455"],
+  ["376,164 376,136", "side"], ["484,209 602,209 602,282", "side"], ["744,329 764,329 764,18 376,18 376,42", "loop"]];
+const flowHead = (id: string) => `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>`;
+const flowchart = () => `<figure class="flow"><div class="flow-box"><svg viewBox="0 0 772 508" role="img" aria-label="From prompt to UI: the prompt goes to an AI agent that writes AGUI JSON, the Rust compiler checks it against the registry and sends errors back to the agent, the artifact runs on the Rust runtime, a DOM host applies the changes using the registry's components, and the UI appears."><defs>${flowHead("flow-arrow")}${flowHead("flow-loop")}</defs>${FLOW_ARROWS.map(([p, k]) => `<polyline class="${k ?? ""}" points="${p}" marker-end="url(#flow-${k === "loop" ? "loop" : "arrow"})"/>`).join("")}<text class="fl" x="570" y="22" text-anchor="middle">errors with a hint: fix loop</text>${FLOW_BOXES.map(([x, y, n, t, d, k]) => `<g class="fb ${k}"><rect x="${x}" y="${y}" width="216" height="90" rx="2"/><text class="ft" x="${x + 14}" y="${y + 27}">${t}</text>${n ? `<text class="fn" x="${x + 202}" y="${y + 26}" text-anchor="end">${n}</text>` : ""}<foreignObject x="${x + 14}" y="${y + 38}" width="190" height="44"><p xmlns="http://www.w3.org/1999/xhtml">${d}</p></foreignObject></g>`).join("")}</svg></div><figcaption><span class="k rust">Made by AGUI</span><span class="k host">Chosen by your app</span><span class="k loop">Errors go back to the AI</span></figcaption></figure>`;
 function md(src: string): string {
   const L = src.split(/\r?\n/);
   let o = "", i = 0;
@@ -207,55 +209,79 @@ const AGENT_ICONS = [
   '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/>',
   '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
 ];
-const APP_ICONS = [
-  '<rect x="8" y="3" width="12" height="15" rx="2"/><path d="M16 21H6a2 2 0 0 1-2-2V7"/>',
-  '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-13"/><path d="M4.5 12c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8"/>',
-  '<path d="M12 3s6.5 6.6 6.5 11.2a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z"/><path d="M12 17.5a3.3 3.3 0 0 0 3.3-3.3"/>',
-  '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M9.5 12.5L7 15l2.5 2.5M14.5 12.5L17 15l-2.5 2.5"/>',
+/** Editing: the pointer, and the four arrows of a drag. */
+const EDIT_ICONS = [
+  '<path d="M5 3.5l14 7-6 2-2 6z"/>',
+  '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
 ];
+const mark = (path: string, cls: string) => `<svg class="${cls}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+const CHECK = mark('<path d="M5 12.5l4.5 4.5L19 7.5"/>', "yes"), CROSS = mark('<path d="M7 7l10 10M17 7L7 17"/>', "no");
 const cardIcon = (path: string) => `<span class="agent-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${path}</svg></span>`;
 const installBox = (id: string) => `<div class="inst" data-inst="${id}"><div class="inst-code"><pre data-os="unix"><span class="pr">$</span> curl -fsSL https://raw.githubusercontent.com/Frame-Square/agui/main/install.sh | bash</pre><pre data-os="win" hidden><span class="pr">&gt;</span> irm https://raw.githubusercontent.com/Frame-Square/agui/main/install.ps1 | iex</pre><button class="inst-copy" type="button" aria-label="Copy the install command">${COPY_ICON}</button></div>
 <div class="inst-foot"><div class="inst-tabs" role="tablist"><button type="button" class="on" data-os="unix" role="tab" aria-selected="true">macOS &amp; Linux</button><button type="button" data-os="win" role="tab" aria-selected="false">Windows</button></div><span>Installs Rust if needed, then the <code>agui</code> command</span></div></div>`;
 const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+/** The small label over a heading: a square and the part's name. */
+const tag = (text: string) => `<span class="tag">${text}</span>`;
+/** A part's opening: the heading on the left, what it means on the right. */
+const head = (label: string, title: string, text: string, more = "") => `<div class="band-h"><div>${tag(label)}<h2>${title}</h2>${more}</div><p>${text}</p></div>`;
+/** A dark button with small letters, for the way out of a part. */
+const ink = (href: string, text: string) => `<a class="btn-ink" href="${href}">${text}</a>`;
+/** What a command prints, coloured: the command, the errors and the ok lines. */
+const term = (out: string) => `<div class="term"><div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>Terminal</span></div><pre>${esc(out).replace(/^(\$ .*)$/gm, '<span class="pr">$1</span>').replace(/(error\[UI\d+\])/g, '<span class="err">$1</span>').replace(/^(ok\b.*)$/gm, '<span class="okl">$1</span>')}</pre></div>`;
+/** The commands told step by step, each with its terminal; the others are a row of small cells under them. */
+const STEPS = ["agui init", "agui dev", "agui check", "agui start"].map((c) => COMMANDS.find((x) => x.cmd === c)!);
+const OTHERS = COMMANDS.filter((c) => !STEPS.includes(c));
+const num = (i: number) => String(i + 1).padStart(2, "0");
+/** The benchmark's numbers for the row of figures: AGUI against the slowest or longest way in the same test. */
+const benchOf = (tab: string) => { const rows = BENCH.find((b) => b.tab === tab)!.rows; return { agui: rows[0], html: rows[rows.length - 1] }; };
+const less = (tab: string) => { const { agui, html } = benchOf(tab); return `${Math.round((1 - agui.value / html.value) * 100)}%`; };
+const FIGURES: [string, string][] = [
+  [`${less("Output tokens")} fewer tokens`, "To write a screen, compared with HTML"],
+  [`${less("Time")} less waiting`, "From the request to the last word, compared with HTML"],
+  [`${benchOf("Screens that work").agui.shown.replace(/ /g, "")} screens work`, `Clicked in a real browser. HTML: ${benchOf("Screens that work").html.shown.replace(/ /g, "")}`],
+];
+const go = (href: string, text: string) => `<a class="btn-go" href="${href}"><span>${text}</span><i aria-hidden="true">${ARROW}</i></a>`;
 const home = `<section class="page home" data-page="overview" data-title="AGUI: let AI build screens, safely">
-<div class="hero"><div class="hero-l">
-<a class="eyebrow" href="#/updates"><b>v${VERSION} pre-alpha</b> See what is new ${ARROW}</a>
-<h1>AI writes the screen.<br>AGUI <em>checks</em> it.<br>Your app shows it.</h1>
-<p class="lead">AGUI is a small JSON language for user interfaces. The compiler checks what the AI wrote and says exactly what to fix. Then your app draws it with your own components. No code from the AI ever runs.</p>
-${installBox("hero")}
-<div class="cta"><a class="btn-p" href="#/getting-started">Quickstart ${ARROW}</a><a class="btn-s" href="#/introduction">Read the docs</a></div>
-</div>
-<div class="hero-r"><div class="demo" id="hero-demo"><div class="demo-tabs" role="tablist"><button type="button" class="on" data-step="write" role="tab" aria-selected="true"><i>1</i>Write</button><button type="button" data-step="check" role="tab" aria-selected="false"><i>2</i>Check</button><button type="button" data-step="run" role="tab" aria-selected="false"><i>3</i>Run</button></div>
+<div class="hero dk"><div class="hero-c">
+<a class="eyebrow" href="#/updates">v${VERSION} pre-alpha: see what is new</a>
+<h1>AI writes the screen.<br>AGUI checks it.</h1>
+<div class="cta">${go("#/getting-started", "Quickstart")}<a class="btn-s" href="#/introduction">Read the docs</a></div></div>
+<div class="hero-b"><div class="hero-t"><p>A small JSON language for user interfaces. Your app draws every screen with your own components, and no code from the AI ever runs.</p><small>Open source</small><span>Apache License 2.0</span></div>
+<a class="hero-v" href="#/tutorial-edit"><span><b>Change any part of a page on the screen, without code</b><small>See the editor</small></span><img src="images/home-edit.webp" width="1489" height="940" alt=""></a></div></div>
+<div class="tools"><p>Works with the AI you already use</p><ul>${TOOLS.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
+<div class="band how"><div class="how-l">${tag("How it works")}<h2>Write, check, run.</h2><p>The AI writes a screen as JSON. The compiler says exactly what is wrong and how to fix it. Only a screen that passes reaches your app.</p>
+${installBox("hero")}</div>
+<div class="soft s1 how-r"><div class="demo" id="hero-demo"><div class="demo-tabs" role="tablist" aria-label="Write, check, run">${["Write", "Check", "Run"].map((t, i) => `<button type="button"${i ? "" : ' class="on"'} data-step="${t.toLowerCase()}" role="tab" aria-selected="${!i}"><i>${num(i)}</i>${t}</button>`).join("")}</div>
 <div class="demo-pane" data-step="write"><p class="demo-cap">An AI agent writes the screen as JSON: a card, a number and a button.</p><pre><code>${highlight(HERO, "json")}</code></pre></div>
 <div class="demo-pane" data-step="check" hidden><p class="demo-cap">The AI misspelled one word (<code>primry</code>). The compiler stops the screen before it runs, says where the mistake is, and suggests the fix.</p><div class="demo-diag"></div></div>
 <div class="demo-pane" data-step="run" hidden><p class="demo-cap">The checked screen runs in the page with real components. Press the button.</p><div class="demo-run"></div></div>
-<div class="demo-foot">This is the real AGUI compiler and runtime, running in your browser.</div></div></div>
-</div>
-<div class="band"><div class="band-h"><h2>Change it on the screen.</h2><p>Run <code>agui dev</code>, press Edit and click any part of the page. No code, and no design tool to keep in step.</p></div>
-<div class="sky"><div class="mac"><div class="mac-bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="images/home-edit.webp" width="1489" height="940" loading="lazy" alt="The editor of agui dev on the landing page of a shop: the heading of the first slide is selected, and the panel beside the page shows its title, text, button, image and price"></div></div>
-<div class="pts">${EDITING.map((e) => `<div><h3>${esc(e.title)}</h3><p>${esc(e.text)}</p></div>`).join("")}</div>
-<a class="more" href="#/tutorial-edit">How to edit on the screen ${ARROW}</a></div>
-<div class="band"><div class="band-h"><h2>One tool for the whole job.</h2><p>The <code>agui</code> command makes a project, shows it while you work, finds mistakes, tests, builds, runs and updates it. There is nothing else to set up.</p></div>
-<div class="cmdx" id="cmdx"><div class="cmdx-list" role="tablist" aria-label="agui commands">${COMMANDS.map((c, i) => `<button type="button" class="cmdx-tab${i ? "" : " on"}" role="tab" id="cmdx-t${i}" aria-controls="cmdx-p${i}" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${esc(c.cmd)}</button>`).join("")}</div>
-<div class="cmdx-panes">${COMMANDS.map((c, i) => `<div class="cmdx-pane" role="tabpanel" id="cmdx-p${i}" aria-labelledby="cmdx-t${i}"${i ? " hidden" : ""}><div class="cmdx-head"><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p><a href="${c.href}">Learn more ${ARROW}</a></div><div class="cmdx-term"><div class="cmdx-bar"><i></i><i></i><i></i><span>Terminal</span></div><pre>${esc(c.out).replace(/^(\$ .*)$/gm, '<span class="pr">$1</span>').replace(/(error\[UI\d+\])/g, '<span class="err">$1</span>').replace(/^(ok\b.*)$/gm, '<span class="okl">$1</span>')}</pre></div></div>`).join("")}</div></div>
-<a class="more" href="#/reference-cli">Every command and option ${ARROW}</a></div>
-<div class="band"><div class="band-h"><h2>A screen is data, not code.</h2><p>Still, it can remember values, react to clicks, show lists, load data and check forms. Pick one to see the whole screen.</p></div>
-<div class="show" id="show"><div class="show-list" role="tablist" aria-label="What a screen can do">${FEATURES.map((f, i) => `<button type="button" class="show-tab${i ? "" : " on"}" role="tab" id="show-t${i}" aria-controls="show-p${i}" aria-selected="${!i}" tabindex="${i ? -1 : 0}"><span class="show-n">${String(i + 1).padStart(2, "0")}</span><span class="show-h">${esc(f.title)}</span><span class="show-p">${esc(f.text)}</span><span class="show-bar" aria-hidden="true"></span></button>`).join("")}</div>
-<div class="show-code">${FEATURES.map((f, i) => `<div class="show-pane" role="tabpanel" id="show-p${i}" aria-labelledby="show-t${i}"${i ? " hidden" : ""}><div class="fname"><span class="show-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="show-file">${esc(f.file)}</span><a href="${f.href}">Learn how ${ARROW}</a></div><pre><code>${highlight(f.code, "json")}</code></pre></div>`).join("")}</div></div></div>
-<div class="band"><div class="band-h"><h2>Whole apps, not only screens.</h2><p>Pages, data, themes and tools come with the same command.</p></div>
-<div class="agents">${APP.map((a, i) => `<a class="agent" href="${a.href}">${cardIcon(APP_ICONS[i % APP_ICONS.length])}<h3>${esc(a.title)}</h3><p>${esc(a.text)}</p><span class="agent-cta">${esc(a.cta)} ${ARROW}</span></a>`).join("")}</div></div>
-<div class="band"><div class="band-h"><h2>Works with the AI you already use.</h2><p>Any model that can write JSON can write AGUI. The agent reads one skill file, and the compiler tells it how to fix its mistakes.</p></div>
-<div class="agents">${AGENTS.map((a, i) => `<a class="agent" href="${a.href}">${cardIcon(AGENT_ICONS[i % AGENT_ICONS.length])}<h3>${esc(a.title)}</h3><p>${esc(a.text)}</p><span class="agent-cta">${esc(a.cta)} ${ARROW}</span></a>`).join("")}</div></div>
-<div class="band"><div class="band-h"><h2>Less to write. Less to wait for.</h2><p>The same UI tasks, written by the same model as AGUI, as React JSX and as HTML. Every number comes from a script in this repository.</p></div>
+<div class="demo-foot">This is the real AGUI compiler and runtime, running in your browser.</div></div></div></div>
+<div class="band arts">${head("What you get", "Whole apps, not only screens.", "Pages, data, themes and tools come with the same command.")}
+<div class="arts-row" id="arts" tabindex="0" role="group" aria-label="What a whole app gets">${APP.map((a, i) => `<a class="art${i === 1 ? " lt" : ""}" href="${a.href}" style="background-image:url(images/home-art-${i + 1}.webp)"><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p><span>${esc(a.cta)}</span></a>`).join("")}</div>
+<div class="arts-nav" hidden><button type="button" data-d="-1" aria-label="Earlier cards">${ARROW}</button><button type="button" data-d="1" aria-label="More cards">${ARROW}</button></div></div>
+<div class="figs">${FIGURES.map(([n, t]) => `<div><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join("")}</div>
+<div class="band">${head("The editor", "Change it<br>on the screen.", "Run <code>agui dev</code>, press Edit and click any part of the page. No code, and no design tool to keep in step.", ink("#/tutorial-edit", "How to edit"))}
+<div class="soft s2 shop"><div class="mac"><div class="mac-bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="images/home-edit.webp" width="1489" height="940" loading="lazy" alt="The editor of agui dev on the landing page of a shop: the heading of the first slide is selected, and the panel beside the page shows its title, text, button, image and price"></div></div>
+<div class="duo"><div class="soft s5 duo-c"><div class="chat" aria-hidden="true"><p class="me">Make this heading shorter</p><p>Done. Only the heading changed.</p><p class="me">Now a little bigger</p><p>Done. The compiler checked it.</p></div><div class="duo-t"><h3>${esc(EDITING[2].title)}</h3><p>${esc(EDITING[2].text)}</p></div></div>
+<div class="duo-c plain"><div class="said" aria-hidden="true"><b>The compiler refused the change</b><p>src/pages/about.json was not changed: Component 'Bage' is not in registry 'solidui'.</p><p class="said-f"><span>Did you mean</span><code>Badge</code></p></div><div class="duo-t"><h3>${esc(EDITING[3].title)}</h3><p>${esc(EDITING[3].text)}</p></div></div></div>
+<div class="cells two">${EDITING.slice(0, 2).map((e, i) => `<div class="cell">${cardIcon(EDIT_ICONS[i])}<h3>${esc(e.title)}</h3><p>${esc(e.text)}</p></div>`).join("")}</div></div>
+<div class="band"><div class="split"><div class="split-l"><div>${tag("The command")}<h2>One tool for the whole job.</h2><p>The <code>agui</code> command makes a project, shows it while you work, finds mistakes, tests, builds, runs and updates it. There is nothing else to set up.</p>${ink("#/reference-cli", "Every command")}</div></div>
+<div class="split-r">${STEPS.map((c, i) => `<section class="step"><div class="step-h"><div><h3>${esc(c.title)}</h3><code>${esc(c.cmd)}</code></div><span>${num(i)}</span></div><p>${esc(c.text)} <a href="${c.href}">Learn more</a></p><div class="soft s${i + 1}">${term(c.out)}</div></section>`).join("")}
+<div class="cells mini">${OTHERS.map((c) => `<a class="cell" href="${c.href}"><code>${esc(c.cmd)}</code><h3>${esc(c.title)}</h3></a>`).join("")}</div></div></div></div>
+<div class="band">${head("The language", "A screen is data,<br>not code.", "Still, it can remember values, react to clicks, show lists, load data and check forms. Pick one to see the whole screen.")}
+<div class="show" id="show"><div class="show-list" role="tablist" aria-label="What a screen can do">${FEATURES.map((f, i) => `<button type="button" class="show-tab${i ? "" : " on"}" role="tab" id="show-t${i}" aria-controls="show-p${i}" aria-selected="${!i}" tabindex="${i ? -1 : 0}"><span class="show-h">${esc(f.title)}</span><span class="show-n">${num(i)}</span><span class="show-p">${esc(f.text)}</span><span class="show-bar" aria-hidden="true"></span></button>`).join("")}</div>
+<div class="soft s3"><div class="show-code">${FEATURES.map((f, i) => `<div class="show-pane" role="tabpanel" id="show-p${i}" aria-labelledby="show-t${i}"${i ? " hidden" : ""}><div class="fname"><span class="show-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="show-file">${esc(f.file)}</span><a href="${f.href}">Learn how ${ARROW}</a></div><pre><code>${highlight(f.code, "json")}</code></pre></div>`).join("")}</div></div></div></div>
+<div class="band"><div class="split"><div class="split-l"><div>${tag("Your AI")}<h2>Set it up with the AI you use.</h2><p>Any model that can write JSON can write AGUI. The agent reads one skill file, and the compiler tells it how to fix its mistakes.</p>${ink("#/ai-agents", "Set it up")}</div></div>
+<div class="split-r cells quad">${AGENTS.map((a, i) => `<a class="cell" href="${a.href}">${cardIcon(AGENT_ICONS[i % AGENT_ICONS.length])}<h3>${esc(a.title)}</h3><p>${esc(a.text)}</p><b>${esc(a.cta)}</b></a>`).join("")}</div></div></div>
+<div class="band"><div class="soft s4 bench dk">${tag("Benchmarks")}<h2>Less to write. Less to wait for.</h2><p>The same UI tasks, written by the same model as AGUI, as React JSX and as HTML. Every number comes from a script in this repository.</p>
 <div class="bx" id="bx"><div class="bx-tabs" role="tablist" aria-label="Benchmarks">${BENCH.map((b, i) => `<button type="button" class="bx-tab${i ? "" : " on"}" role="tab" id="bx-t${i}" aria-controls="bx-p${i}" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${esc(b.tab)}</button>`).join("")}</div>
 ${BENCH.map((b, i) => { const max = Math.max(...b.rows.map((r) => r.value)); return `<div class="bx-pane" role="tabpanel" id="bx-p${i}" aria-labelledby="bx-t${i}"${i ? " hidden" : ""}><div class="bx-title">${esc(b.title)} <span>${b.better === "lower" ? "Lower is better" : "Higher is better"}</span></div>${b.rows.map((r, k) => `<div class="bx-row${k ? "" : " win"}"><span class="bx-name">${esc(r.name)}</span><span class="bx-track"><i style="--w:${(r.value / max * 100).toFixed(1)}%"></i></span><span class="bx-val">${esc(r.shown)}</span></div>`).join("")}<p class="bx-note">${esc(b.note)}</p></div>`; }).join("")}</div>
-<a class="more" href="#/benchmarks">How we measured, and where AGUI is not better ${ARROW}</a></div>
-<div class="band"><div class="band-h"><h2>What changes when the AI writes AGUI.</h2><p>Instead of asking the AI for React or HTML code.</p></div>
-<div class="tw cmp"><table><thead><tr><th></th><th>AI writes HTML or React</th><th>AI writes AGUI</th></tr></thead><tbody>${COMPARE.map(([a, b, c]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join("")}</tbody></table></div>
-<a class="more" href="#/when-to-use">When AGUI is a good fit, and when it is not ${ARROW}</a></div>
-<div class="band end"><div class="band-h"><h2>Make your first screen in five minutes.</h2><p>Install the <code>agui</code> command, then run <code>agui init my-app</code>.</p></div>
+<a class="more" href="#/benchmarks">How we measured, and where AGUI is not better ${ARROW}</a></div></div>
+<div class="band">${head("The difference", "What changes when<br>the AI writes AGUI.", "Instead of asking the AI for React or HTML code.", ink("#/when-to-use", "When it is a good fit"))}
+<div class="vs"><table><thead><tr><th><span class="sr">What</span></th><th>AI writes HTML or React</th><th>AI writes AGUI</th></tr></thead><tbody>${COMPARE.map(([a, b, c]) => `<tr><th scope="row">${esc(a)}</th><td><div>${CROSS}<span>${esc(b)}</span></div></td><td><div>${CHECK}<span>${esc(c)}</span></div></td></tr>`).join("")}</tbody></table></div></div>
+<div class="end dk"><h2>Make your first screen<br>in five minutes.</h2><p>Install the <code>agui</code> command, then run <code>agui init my-app</code>.</p>
 ${installBox("end")}
-<div class="cta"><a class="btn-p" href="#/getting-started">Quickstart ${ARROW}</a><a class="btn-s" href="#/playground">Try it in the browser</a></div></div>
+<div class="cta">${go("#/getting-started", "Quickstart")}<a class="btn-s" href="#/playground">Try it in the browser</a></div></div>
 </section>`;
 html += home;
 
@@ -429,9 +455,11 @@ const FOOT_COLS: [string, [string, string][]][] = [
   ["For AI agents", [["Use AGUI with an AI agent", "#/ai-agents"], ["Agent skill", "#/agent-skill"], ["llms.txt", "llms.txt"], ["MCP server", `${GITHUB}/tree/main/tools/mcp`]]],
   ["Project", [["GitHub", GITHUB], ["Updates", "#/updates"], ["Roadmap", "#/roadmap"], ["Contributing", `${GITHUB}/blob/main/CONTRIBUTING.md`], ["License (Apache-2.0)", `${GITHUB}/blob/main/LICENSE`]]],
 ];
-const footer = `<footer class="foot"><div class="foot-in"><div class="foot-brand"><a class="brand" href="#/"><img class="logo logo-dark" width="28" height="28" src="${ICON}" alt="" aria-hidden="true"><img class="logo logo-light" width="28" height="28" src="${ICON_LIGHT}" alt="" aria-hidden="true">AGUI</a><p>A JSON UI language for AI agents: a compiler that checks every screen, and a runtime that draws it with your components.</p><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a></div>
+// the Frame Square logo with its name; it takes the colour of the text around it
+const FRAME_SQUARE = fs.readFileSync(path.join(here, "../docs/assets/frame-square.svg"), "utf8").trim().replace("<svg ", '<svg role="img" aria-label="Frame Square" width="171" height="28" ');
+const footer = `<footer class="foot"><div class="foot-in"><div class="foot-brand"><a class="brand" href="#/"><img class="logo logo-dark" width="28" height="28" src="${ICON}" alt="" aria-hidden="true"><img class="logo logo-light" width="28" height="28" src="${ICON_LIGHT}" alt="" aria-hidden="true">AGUI</a><p>The AI writes JSON. A compiler checks it. Your components draw it.</p><a class="foot-gh" href="${GITHUB}" target="_blank" rel="noopener">${GH_ICON}<span>View on GitHub</span></a></div>
 ${FOOT_COLS.map(([h, ls]) => `<div class="foot-col"><h4>${h}</h4>${ls.map(([t, u]) => `<a href="${u}"${u.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}>${esc(t)}</a>`).join("")}</div>`).join("")}</div>
-<div class="foot-bar"><span>AGUI is open source under the Apache License 2.0.</span><a class="mono" href="#/updates">v${VERSION} · pre-alpha</a></div></footer>`;
+<div class="foot-bar"><span>Open source, Apache License 2.0</span><a class="made" href="https://github.com/Frame-Square" target="_blank" rel="noopener"><span>Made by </span>${FRAME_SQUARE}</a><a class="foot-v" href="#/updates">v${VERSION} pre-alpha</a></div></footer>`;
 
 // Before the first paint (app.js is a module and runs later), set what route() in app.js sets, so a refresh does not show the docs
 // frame with every section first and then the page: the body classes, the open page, and the sidebar's section. route() takes over.
@@ -450,7 +478,7 @@ ${BOOT}
 <header class="topbar"><button class="ibtn" id="menu" aria-label="Menu">${ic("menu")}</button><a class="brand" href="#/"><img class="logo logo-dark" width="28" height="28" src="${ICON}" alt="" aria-hidden="true"><img class="logo logo-light" width="28" height="28" src="${ICON_LIGHT}" alt="" aria-hidden="true">AGUI</a>
 <nav class="tnav" aria-label="Main"><a href="#/introduction" data-top="docs">Docs</a><a href="#/components" data-top="components">Components</a><a href="#/playground" data-top="playground">Playground</a><a href="#/ai" data-top="ai">AI Playground</a></nav>
 <div class="tsearch"><label class="search">${ic("search", 15)}<input id="q" placeholder="Search docs and components…" aria-label="Search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qres"><kbd>/</kbd></label><div class="qres" id="qres" role="listbox" hidden></div></div>
-<div class="tr"><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a><button class="ibtn" id="theme" type="button" aria-label="Switch between dark and light">${ic("sun")}</button></div></header>
+<div class="tr"><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a><button class="ibtn" id="theme" type="button" aria-label="Switch between dark and light">${ic("sun")}</button><a class="top-cta" href="#/getting-started">Get started</a></div></header>
 <nav class="tabrow" id="tabrow" aria-label="Sections">${tabrow}</nav>
 <div class="app" id="app">
 <aside class="side"><nav class="nav" id="nav" aria-label="Documentation">${nav.replace("@@ACC@@", navAcc)}</nav></aside><script>document.getElementById("nav").dataset.cur=window.__sec||"tools"</script>
