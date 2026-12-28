@@ -653,7 +653,12 @@ const allOrder = /** @type {string[]} */ (links.map((a) => a.dataset.v));
 const chevron = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>';
 const titleOf = (/** @type {string} */ v) => /** @type {HTMLElement} */ (links.find((a) => a.dataset.v === v)).dataset.title || v;
 const firstOf = (/** @type {string} */ sec) => /** @type {HTMLElement} */ ($(`#tabrow a[data-tab="${sec}"]`)).getAttribute("href") || "#/";
+/** what "On this page" lists: the sections, and on Updates the key points of each version too */
+const railHeads = (/** @type {HTMLElement} */ page) => $$(".prose h2, .sech h2, h2.rh, .cat-grp.rh" + (page.dataset.sec === "updates" ? ", .prose h3" : ""), page);
+/** the link of "On this page" that was clicked last @type {number | null} */
+let picked = null;
 function route() {
+  picked = null;
   let v = location.hash.replace(/^#\/?/, "") || "overview";
   if (!$(`[data-page="${v}"]`)) v = "notfound";
   const page = $(`[data-page="${v}"]`);
@@ -682,11 +687,11 @@ function route() {
   }
   // right rail: on this page + quick info
   const rail = $("#rail"); rail.replaceChildren();
-  const heads = $$(".prose h2, .sech h2, h2.rh, .cat-grp.rh", page);
+  const heads = railHeads(page);
   if (heads.length > 1 && !wide) {
     const h5 = el("h5", "", "On this page"); rail.append(h5);
     const label = (/** @type {HTMLElement} */ h) => ([...h.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim() || h.querySelector("span")?.textContent || h.textContent).trim();
-    heads.forEach((h, k) => { const a = el("a", h.tagName === "H3" ? "l3" : "", label(h)); if (h.dataset.count) a.append(el("span", "pill", h.dataset.count)); a.href = "javascript:void 0"; a.onclick = () => h.scrollIntoView({ behavior: "smooth", block: "start" }); if (k === 0) a.classList.add("on"); rail.append(a); });
+    heads.forEach((h, k) => { const a = el("a", h.tagName === "H3" ? "l3" : "", label(h)); if (h.dataset.count) a.append(el("span", "pill", h.dataset.count)); a.href = "javascript:void 0"; a.onclick = () => { picked = k; h.scrollIntoView({ behavior: "smooth", block: "start" }); markRail(); }; if (k === 0) a.classList.add("on"); rail.append(a); });
   }
   const pnb = $(".pnb", page);
   if (pnb && page.dataset.set) {
@@ -705,13 +710,15 @@ function route() {
   if (v === "ai") requestAnimationFrame(() => fitAi());
 }
 addEventListener("hashchange", route);
-// rail highlight while scrolling
-$("#scroll").addEventListener("scroll", () => {
+// rail highlight while scrolling. A link that was clicked stays marked (the last ones cannot reach the top) until the reader scrolls
+for (const t of ["wheel", "touchmove", "keydown", "pointerdown"]) addEventListener(t, () => { picked = null; }, { passive: true, capture: true });
+function markRail() {
   const page = $(".page.on"); if (!page) return;
-  const heads = $$(".prose h2, .sech h2, h2.rh, .cat-grp.rh", page), rl = $$("#rail a"); if (!rl.length) return;
+  const heads = railHeads(page), rl = $$("#rail a"); if (!rl.length) return;
   let cur = 0; heads.forEach((h, k) => { if (h.getBoundingClientRect().top < 160) cur = k; });
-  rl.forEach((a, k) => a.classList.toggle("on", k === cur));
-}, { passive: true });
+  rl.forEach((a, k) => a.classList.toggle("on", k === (picked ?? cur)));
+}
+$("#scroll").addEventListener("scroll", markRail, { passive: true });
 
 // A small message at the bottom of the screen ("Copied to clipboard"), read out by screen readers; it goes away by itself.
 /** @type {HTMLElement | undefined} */

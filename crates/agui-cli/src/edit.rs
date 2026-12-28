@@ -26,6 +26,8 @@
 //!   {"op": "ai", ..., "at", "prompt": "..."}                  see ai.rs; other changes go on while the model thinks
 //!   {"op": "theme", "theme": {"preset": "ocean", "brand": "sky"}}   the look of the whole site, in agui.json (null: the usual one);
 //!                                                             the answer (and undo's) has "page": what the page puts on itself
+//!                                                             and "own": the project's own colours that cover the theme's
+//!   {"op": "themeColors"}                                     takes those out of the project's own CSS
 //!   {"op": "node",      ..., "at"}                            read only: the node's JSON, its file, what it is part of, and
 //!                                                             the list it repeats in ("repeat": {"at", "of", "as"}), if any
 //!   {"op": "item", "route", "list": "products", "index": 3, "id": 7, "field": "name", "value": "Shoes"}
@@ -801,6 +803,8 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
         if file == project.join("agui.json") {
             answer["theme"] = crate::pages::config(project).get("theme").cloned().unwrap_or(Value::Null);
             answer["page"] = crate::theme::of(project).json();
+        } else if file == crate::pages::styles_file(project) {
+            answer["own"] = crate::theme::own_colors(project);
         }
         return Ok(answer);
     }
@@ -819,7 +823,17 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
             std::fs::write(&file, &doc.text).map_err(|e| fail(format!("cannot write agui.json: {e}")))?;
             remember(file, old, doc.text, Step::Stay);
         }
-        return Ok(json!({"ok": true, "file": "agui.json", "theme": theme, "page": page}));
+        return Ok(json!({"ok": true, "file": "agui.json", "theme": theme, "page": page, "own": crate::theme::own_colors(project)}));
+    }
+    if op == "themeColors" {
+        let file = crate::pages::styles_file(project);
+        let old = std::fs::read_to_string(&file).map_err(|e| fail(format!("cannot read {}: {e}", rel(project, &file))))?;
+        let (new, names) = crate::theme::without_own_colors(&old);
+        if !names.is_empty() {
+            std::fs::write(&file, &new).map_err(|e| fail(format!("cannot write {}: {e}", rel(project, &file))))?;
+            remember(file.clone(), old, new, Step::Stay);
+        }
+        return Ok(json!({"ok": true, "file": rel(project, &file), "colors": names, "own": null}));
     }
     if op == "item" {
         return change_item(project, req);
@@ -1076,6 +1090,17 @@ mod tests {
         assert!(go(json!({"op": "undo"})).is_err() && read() == "{}");
         go(json!({"op": "theme", "theme": "sage"})).unwrap();
         assert_eq!(serde_json::from_str::<Value>(&read()).unwrap(), json!({"theme": "sage"}), "into an empty object");
+        // the app's own colours cover the theme: taken out of its CSS, and back with undo
+        let css = d.join("src/styles.css");
+        std::fs::create_dir_all(d.join("src")).unwrap();
+        let had = ":root:root[data-preset][data-theme] { --color-primary: red; --mine: blue; }\n";
+        std::fs::write(&css, had).unwrap();
+        assert_eq!(go(json!({"op": "theme", "theme": "rose"})).unwrap()["own"], json!({"file": "src/styles.css", "colors": ["--color-primary"]}));
+        let a = go(json!({"op": "themeColors"})).unwrap();
+        assert!(a["own"].is_null() && a["file"] == "src/styles.css" && std::fs::read_to_string(&css).unwrap() == ":root:root[data-preset][data-theme] { --mine: blue; }\n");
+        go(json!({"op": "themeColors"})).unwrap(); // nothing left to take out: nothing to undo either
+        assert_eq!(go(json!({"op": "undo"})).unwrap()["own"]["file"], "src/styles.css");
+        assert_eq!(std::fs::read_to_string(&css).unwrap(), had);
         std::fs::write(&conf, "{ nope").unwrap();
         assert!(go(json!({"op": "theme", "theme": "sage"})).is_err() && read() == "{ nope");
         let _ = std::fs::remove_dir_all(&d);

@@ -178,6 +178,201 @@ impl Theme {
     }
 }
 
+/// How strong a selector is, when it is for the page itself (`:root`, `html`, with `[data-theme]`, `[data-preset]`, a class):
+/// (classes and attributes, tags). None: it is for something inside the page.
+fn root_strength(sel: &str) -> Option<(u32, u32)> {
+    let (mut rest, mut n) = (sel.trim(), (0, 0));
+    if rest.is_empty() {
+        return None;
+    }
+    while !rest.is_empty() {
+        rest = if let Some(r) = rest.strip_prefix(":root") {
+            n.0 += 1;
+            r
+        } else if let Some(r) = rest.strip_prefix("html").filter(|_| n == (0, 0)) {
+            n.1 += 1;
+            r
+        } else if rest.starts_with("[data-theme") || rest.starts_with("[data-preset") {
+            n.0 += 1;
+            &rest[rest.find(']')? + 1..]
+        } else if let Some(r) = rest.strip_prefix(".dark").or_else(|| rest.strip_prefix(".light")) {
+            n.0 += 1;
+            r
+        } else {
+            return None;
+        };
+        if rest.starts_with(|c: char| c.is_alphanumeric() || c == '-' || c == '_') {
+            return None;
+        }
+    }
+    Some(n)
+}
+
+/// The end of the CSS part that starts at `i`: the index of the first of `stop` outside strings, comments, brackets and blocks
+/// (the end of the text when there is none). None: something is not closed, or closed twice. Then nothing is cut from the file:
+/// a browser goes on after such a mistake in its own way, and what this takes for one value may be the rest of the file.
+fn css_end(b: &[u8], mut i: usize, stop: &[u8]) -> Option<usize> {
+    let mut open: Vec<u8> = vec![];
+    while i < b.len() {
+        match b[i] {
+            c if open.is_empty() && stop.contains(&c) => return Some(i),
+            b'/' if b.get(i + 1) == Some(&b'*') => i += 3 + b[i + 2..].windows(2).position(|w| w == b"*/")?,
+            q @ (b'"' | b'\'') => {
+                i += 1;
+                while *b.get(i)? != q {
+                    match b[i] {
+                        b'\n' => return None,
+                        b'\\' => i += 2,
+                        _ => i += 1,
+                    }
+                }
+            }
+            b'\\' => i += 1,
+            // an address with no quotes: any character up to the bracket
+            b'(' if i >= 3 && b[i - 3..i].eq_ignore_ascii_case(b"url") && !b[i + 1..].trim_ascii_start().starts_with(b"\"") && !b[i + 1..].trim_ascii_start().starts_with(b"'") => i += b[i..].iter().position(|c| *c == b')')?,
+            b'(' => open.push(b')'),
+            b'[' => open.push(b']'),
+            b'{' => open.push(b'}'),
+            c @ (b')' | b']' | b'}') => {
+                if open.pop() != Some(c) {
+                    return None;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    open.is_empty().then_some(b.len())
+}
+
+/// Past the spaces and comments at `i`. None: a comment that does not end.
+fn css_skip(css: &str, i: usize) -> Option<usize> {
+    let mut i = i.min(css.len());
+    loop {
+        i += css[i..].len() - css[i..].trim_start().len();
+        if !css[i..].starts_with("/*") {
+            return Some(i);
+        }
+        i += 4 + css[i + 2..].find("*/")?;
+    }
+}
+
+/// Is this one value, and not one that lost its `;` and has the next line in it?
+fn one_value(v: &str) -> bool {
+    !v.contains(['{', '}', ':'])
+}
+
+/// Where the project's CSS sets a colour of the theme for the whole page, stronger than the theme does (so picking a theme
+/// changes nothing): what to cut, and the names. `is_ours`: a variable a theme sets. None: this CSS has a mistake in it.
+fn covers(css: &str, from: usize, to: usize, deep: u8, is_ours: &dyn Fn(&str) -> bool, out: &mut Vec<(usize, usize)>, names: &mut Vec<String>) -> Option<()> {
+    let b = &css.as_bytes()[..to];
+    let mut i = from;
+    loop {
+        i = css_skip(&css[..to], i)?;
+        if i >= to {
+            return Some(());
+        }
+        let open = css_end(b, i, b"{;")?;
+        if open >= to {
+            return None; // words with no rule
+        }
+        if b[open] == b';' {
+            if !css[i..].strip_prefix('@').is_some_and(|r| r.starts_with(|c: char| c.is_ascii_alphabetic() || c == '-')) {
+                return None; // (a browser takes these words and the next rule as one)
+            }
+            i = open + 1; // @import ...;
+            continue;
+        }
+        let (head, close) = (css[i..open].trim(), css_end(b, open + 1, b"}")?);
+        if close >= to {
+            return None;
+        }
+        if head.starts_with("@media") || head.starts_with("@supports") {
+            // (a rule for paper covers nothing on the screen)
+            if deep < 8 && !head.contains("print") {
+                covers(css, open + 1, close, deep + 1, is_ours, out, names)?;
+            }
+        } else if !head.starts_with('@') {
+            // a preset is :root[data-preset][data-theme], and its CSS comes after the project's: only a stronger one covers it
+            let strong: Option<Vec<_>> = head.split(',').map(root_strength).collect();
+            if let Some(strong) = strong {
+                let strong = strong.iter().any(|s| *s > (3, 0));
+                let (mut at, mut cuts, mut left) = (open + 1, vec![], false);
+                loop {
+                    at = css_skip(&css[..close], at)?;
+                    if at >= close {
+                        break;
+                    }
+                    let end = css_end(&b[..close], at, b";")?;
+                    let (name, value) = css[at..end].split_once(':').unwrap_or((&css[at..end], ""));
+                    let (name, last) = (name.trim(), value.split_whitespace().collect::<String>().to_lowercase());
+                    if is_ours(name) && (strong || last.ends_with("!important")) && one_value(value) {
+                        cuts.push((at, (end + 1).min(close)));
+                        if !names.iter().any(|n| n == name) {
+                            names.push(name.to_string());
+                        }
+                    } else {
+                        left = true;
+                    }
+                    at = end + 1;
+                }
+                // nothing else in the rule: the whole rule goes
+                if !cuts.is_empty() && !left && !css[open..close].contains("/*") {
+                    cuts = vec![(i, close + 1)];
+                }
+                out.extend(cuts);
+            }
+        }
+        i = close + 1;
+    }
+}
+
+/// The variables a theme sets: those of the presets (in the kit's CSS), and of a brand and greys.
+fn set_by_themes() -> &'static std::collections::HashSet<String> {
+    static S: OnceLock<std::collections::HashSet<String>> = OnceLock::new();
+    S.get_or_init(|| {
+        let kit = crate::web::assets().find(|(p, _, _)| *p == "agui/kit/agui-kit.css").map(|(_, _, b)| String::from_utf8_lossy(b).to_string()).unwrap_or_default();
+        let ours = Theme { preset: "ink".into(), light: false, brand: Some("sky".into()), gray: Some("slate".into()), corners: None }.css();
+        let presets = kit.split('}').filter(|r| r.split('{').next().is_some_and(|h| h.contains("[data-preset="))).filter_map(|r| r.split_once('{')).map(|(_, b)| b);
+        let brand = ours.split('}').filter_map(|r| r.split_once('{')).map(|(_, b)| b);
+        presets.chain(brand).flat_map(|b| b.split(';')).filter_map(|d| d.split_once(':')).map(|(k, _)| k.trim().to_string()).filter(|k| k.starts_with("--color-") || k.starts_with("--agui-")).collect()
+    })
+}
+
+/// The project's CSS without the colours that cover the theme's, and their names (none: the CSS as it is, also when it has a
+/// mistake in it that makes it unsure where a rule ends).
+pub fn without_own_colors(css: &str) -> (String, Vec<String>) {
+    let (mut cuts, mut names) = (vec![], vec![]);
+    let from = if css.starts_with('\u{feff}') { 3 } else { 0 };
+    if covers(css, from, css.len(), 0, &|n| set_by_themes().contains(n), &mut cuts, &mut names).is_none() {
+        return (css.to_string(), vec![]);
+    }
+    let (mut out, mut at) = (String::new(), 0);
+    for (a, z) in cuts {
+        out += &css[at..a];
+        at = z;
+        // a line with nothing left on it goes too, else only the space after the cut
+        let after = css[at..].len() - css[at..].trim_start_matches([' ', '\t']).len();
+        let end = ["\n", "\r\n"].iter().find(|e| css[at + after..].starts_with(**e)).map(|e| e.len());
+        let line = out.rfind('\n').map_or(0, |n| n + 1);
+        if let Some(end) = end.filter(|_| out[line..].trim().is_empty() && !out[line..].contains('\u{feff}')) {
+            out.truncate(line);
+            at += after + end;
+        } else {
+            at += after;
+        }
+    }
+    out += &css[at..];
+    (out, names)
+}
+
+/// The colours of the project's own CSS that cover the theme's, for the editor: the file and their names. Null: there are none.
+pub fn own_colors(project: &Path) -> Value {
+    let file = crate::pages::styles_file(project);
+    let names = std::fs::read_to_string(&file).map(|c| without_own_colors(&c).1).unwrap_or_default();
+    if names.is_empty() { Value::Null } else { json!({"file": crate::pages::label(project, &file), "colors": names}) }
+}
+
 /// Every theme there is, for the editor: solidUI's with their colours (from the kit's CSS), Tailwind's brands and greys.
 pub fn choices() -> &'static Value {
     static C: OnceLock<Value> = OnceLock::new();
@@ -206,6 +401,45 @@ pub fn choices() -> &'static Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn own_colours_that_cover_the_theme_are_found_and_taken_out() {
+        let css = "/* My app */\n:root:root[data-preset][data-theme] {\n  --color-primary: #ea6a1f; --color-primary-500: rgb(1, 2, 3);\n  --color-bg-base: #141016;\n  --accent: #ffa566; --color-border: red; --soft: rgba(1,2,3,.1);\n}\n/* light */\nhtml:root[data-theme=\"light\"][data-preset] { --color-bg-base: #fff }\n.card { --color-primary: blue; color: red; }\n";
+        let (out, names) = without_own_colors(css);
+        assert_eq!(out, "/* My app */\n:root:root[data-preset][data-theme] {\n  --accent: #ffa566; --soft: rgba(1,2,3,.1);\n}\n/* light */\n.card { --color-primary: blue; color: red; }\n");
+        assert_eq!(names, ["--color-primary", "--color-primary-500", "--color-bg-base", "--color-border"]);
+        assert_eq!(without_own_colors(&out), (out.clone(), vec![]), "once is enough");
+        // what does not cover the theme stays: weaker rules, parts of the page, other variables, text in strings and comments
+        for same in ["", ":root { --color-primary: red }", "[data-theme=dark] { --color-bg-base: #000 }", ":root[data-preset][data-theme] { --color-primary: red }",
+            ":root:root:root:root .x { --color-primary: red }", ":root:root:root:root { --mine: red; --color-mine: red }", ":root:root:root:rootx { --color-primary: red }",
+            "/* :root:root:root:root { --color-primary: red } */", "a::after { content: \"} :root:root:root:root { --color-primary: red }\" }", "@import \"x.css\";", "@layer x { :root:root:root:root { --color-primary: red } }", ":root:root:root:root {", "} }", "\u{1f600} é { x: \"é"] {
+            assert_eq!(without_own_colors(same), (same.to_string(), vec![]), "{same}");
+        }
+        assert_eq!(without_own_colors(":root { --color-primary: red !important; }\na { b: c }").0, "a { b: c }");
+        // a mistake in the CSS (or in how it is read): nothing is cut, never the rest of the file
+        let good = "\n.card { color: red }\n.b { color: blue }\n";
+        for bad in ["#fff);", "'red;", "rgb(1,2,3;", "[1;", "\"a\nb\";", "/* x;", "red\n  --mine: 1;", "red } }"] {
+            let css = format!(":root:root[data-preset][data-theme] {{ --color-primary: {bad} }}{good}");
+            assert_eq!(without_own_colors(&css), (css.clone(), vec![]), "{bad}");
+        }
+        assert_eq!(without_own_colors(&format!(":root:root:root:root {{ --color-primary: url(/i/*.png); --mine: 1 }}{good}")).0, format!(":root:root:root:root {{ --mine: 1 }}{good}"));
+        // colours no theme sets, and rules for paper, stay
+        for same in [":root:root:root:root { --color-danger: red; --color-amber-500: red; --color-white: red }", "@media print { :root:root:root:root { --color-bg-base: #fff } }"] {
+            assert_eq!(without_own_colors(same), (same.to_string(), vec![]), "{same}");
+        }
+        let joined = "import url(x.css);\n:root:root:root:root { --color-primary: red !important; }\n.card { color: red }";
+        assert_eq!(without_own_colors(joined).0, joined);
+        for v in ["red --mine: 1", "red\n /* note */ --mine: 1", "red\n --größe: 1", "red\r --mine: 1"] {
+            let css = format!(":root:root:root:root {{ --color-primary: {v} }}");
+            assert_eq!(without_own_colors(&css).0, css);
+        }
+        let nested = "@media x{".repeat(5000) + &"}".repeat(5000);
+        assert_eq!(without_own_colors(&nested).0, nested);
+        assert_eq!(without_own_colors(":root:root:root:root {\r\n  --color-primary: red; --mine: 1;\r\n  --color-bg-base: red;\r\n}\r\n").0, ":root:root:root:root {\r\n  --mine: 1;\r\n}\r\n");
+        assert_eq!(without_own_colors("\u{feff}:root:root:root:root { --color-primary: red; --mine: 1 }").0, "\u{feff}:root:root:root:root { --mine: 1 }");
+        assert_eq!(without_own_colors("@media (min-width: 1px) {\n  html:root:root:root { --color-primary: red; }\n}").0, "@media (min-width: 1px) {\n}");
+        assert_eq!(without_own_colors(":root:root:root:root{--color-primary:red;/* why */}").0, ":root:root:root:root{/* why */}");
+    }
 
     #[test]
     fn a_theme_is_a_name_or_an_object_and_a_wrong_one_says_what_it_takes() {

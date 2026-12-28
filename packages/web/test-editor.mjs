@@ -104,7 +104,7 @@ try {
   ok(await sh(`return root.querySelector(".pal .it b").textContent`) === "Badge", "the palette finds a component by its name first");
   await sh(`root.querySelector(".pal .it .nmb").click()`); await sleep(200);
   const refText = String(await sh(`return root.querySelector(".pal .it.open .ref")?.innerText || ""`));
-  ok(/Props/.test(refText) && /after the selected Button/.test(refText), "its name opens its reference: what it is for, its props: " + refText.slice(0, 160).replace(/\n/g, " / "));
+  ok(/Its options/i.test(refText) && /after the selected Button/.test(refText), "its name opens its reference: what it is for, its props: " + refText.slice(0, 160).replace(/\n/g, " / "));
   await sh(`root.querySelector(".pal .it .plus").click()`);
   ok(/Saved/.test(await settled()) && JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children[3]?.name === "Badge", "a Badge is added after the button");
   ok(await tabNow() === "design" && await sh(`return root.querySelector(".ed .nm")?.textContent`) === "Badge", "then the panel is at Design, with the new Badge selected");
@@ -124,7 +124,7 @@ try {
   let [bx, by] = await spot("Locked"); await p.mouse.click(bx, by); await sleep(900);
   ok(await sh(`return root.querySelector(".ed .nm").textContent`) === "Button" && await sh(`return !!look("border-radius")`), "a disabled Button can be selected and styled");
   [bx, by] = await spot("Raw"); await p.mouse.click(bx, by); await sleep(900);
-  ok(await sh(`return root.querySelector(".ed .nm").textContent`) === "<button>", "a plain disabled <button> too");
+  ok(await sh(`return root.querySelector(".ed .nm").textContent`) === "Button", "a plain disabled <button> too");
   fs.writeFileSync(about, was); await sleep(1500);
   [bx, by] = await spot("Go home"); await p.mouse.click(bx, by); await sleep(900);
 
@@ -334,7 +334,7 @@ try {
 
   // ---- the panel itself: its tabs, its fields, and that everything in it can be read and reached ----
   const looksFile = path.join(app, "src/pages/looks.json"), lone = () => JSON.parse(fs.readFileSync(looksFile, "utf8")).root.children[1].props;
-  fs.writeFileSync(looksFile, JSON.stringify({ specVersion: "1", root: { kind: "element", tag: "div", children: [{ kind: "element", tag: "h2", children: [{ kind: "text", value: "Looks" }] }, { kind: "component", name: "Button", props: { label: "Lone", style: "padding: 2rem" } }, button("Other")] } }, null, 2)); await sleep(1500);
+  fs.writeFileSync(looksFile, JSON.stringify({ specVersion: "1", root: { kind: "element", tag: "div", children: [{ kind: "element", tag: "h2", children: [{ kind: "text", value: "Looks" }] }, { kind: "component", name: "Button", props: { label: "Lone", class: "block w-72", style: "padding: 2rem" } }, button("Other")] } }, null, 2)); await sleep(1500);
   await open("/looks", "#app h2");
   const TABS = ["design", "insert", "theme", "ai"], seen = [];
   for (const t of [...TABS.slice(1), "design"]) { await at(`tabOf("${t}")`); await sleep(200); seen.push(await tabNow()); }
@@ -344,7 +344,34 @@ try {
   ok(stays.theme === "design" && stays.insert === "insert" && stays.ai === "ai", "a part clicked: Theme goes to Design, Insert and Ask AI stay: " + JSON.stringify(stays));
   await tab("design"); await pick("Lone"); await typeLabel("Lone 2"); await at(`tabOf("theme")`); await sleep(2000);
   ok(lone().label === "Lone 2" && await tabNow() === "theme", `typed, then a tab clicked: saved, and the tab is open: ${lone().label} / ${await tabNow()}`);
-  await tab("design");
+  // the app's own CSS covers the theme's colours: said, taken out with one click, back with undo
+  const cssFile = path.join(app, "src/styles.css"), cssHad = fs.readFileSync(cssFile, "utf8"), bg = () => p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-bg-base").trim());
+  fs.writeFileSync(cssFile, cssHad + "\n:root:root[data-preset][data-theme] {\n  --color-bg-base: #123456;\n  --mine: red;\n}\n"); await sleep(1500);
+  await open("/looks", "#app h2"); await tab("theme"); await sleep(300);
+  const covered = await sh(`return root.querySelector(".own-c")?.textContent || ""`), bgOwn = await bg();
+  await sh(`act("theme-colors").click()`); await sleep(2500);
+  const cssNow = fs.readFileSync(cssFile, "utf8"), bgTheme = await bg();
+  ok(/src\/styles\.css/.test(String(covered)) && bgOwn === "#123456" && bgTheme !== "#123456" && !cssNow.includes("#123456") && cssNow.includes("--mine: red") && !(await sh(`return !!root.querySelector(".own-c")`)), `the app's own colours cover the theme: said, and taken out: ${bgOwn} -> ${bgTheme}`);
+  await sh(`act("undo").click()`); await sleep(2500);
+  ok(fs.readFileSync(cssFile, "utf8").includes("#123456") && await bg() === "#123456" && await sh(`return !!root.querySelector(".own-c")`), "undo puts them back, and the note with them");
+  // the file changed by hand while the tab is open: the note goes and comes with it
+  const noted = () => sh(`return !!root.querySelector(".own-c")`), presetNow = () => JSON.parse(fs.readFileSync(path.join(app, "agui.json"), "utf8")).theme;
+  const cssMine = fs.readFileSync(cssFile, "utf8"), themeHad = JSON.stringify(presetNow());
+  fs.writeFileSync(cssFile, cssHad); await sleep(2000); const without = await noted();
+  fs.writeFileSync(cssFile, cssMine); await sleep(2000);
+  ok(!without && await noted(), "the CSS changed by hand: the note goes, and comes back");
+  // a double click on its button is one click: the theme that moves up to its place is not chosen
+  const btn = /** @type {{ x: number, y: number }} */ (await sh(`const r = act("theme-colors").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }`));
+  await p.mouse.click(btn.x, btn.y); await sleep(1500); await p.mouse.click(btn.x, btn.y); await sleep(2500);
+  ok(!fs.readFileSync(cssFile, "utf8").includes("#123456") && JSON.stringify(presetNow()) === themeHad, "a second click at its place picks no theme");
+  // agui.json changed by hand while the tab is open: a choice changes only its own part of it, and the page follows
+  const confFile = path.join(app, "agui.json"), confHad = fs.readFileSync(confFile, "utf8");
+  fs.writeFileSync(confFile, JSON.stringify({ ...JSON.parse(confHad), theme: { preset: "rose", mode: "light" } }, null, 2)); await sleep(800);
+  await sh(`root.querySelector('[data-theme-set="preset:ocean"]').click()`); await sleep(2500);
+  ok(presetNow().preset === "ocean" && presetNow().mode === "light" && await p.evaluate(() => document.documentElement.dataset.theme) === "light", "a theme picked after agui.json was changed by hand keeps the rest of it: " + JSON.stringify(presetNow()));
+  fs.writeFileSync(confFile, confHad);
+  fs.writeFileSync(cssFile, cssHad); await sleep(1500); await open("/looks", "#app h2");
+  await tab("design"); await pick("Lone 2");
   // a value that is not in px, written by hand: shown, and kept when another look changes
   const shownPad = await sh(`const c = look("padding"); return c.value + " " + c.parentElement.textContent`);
   ok(/2\s*rem/.test(String(shownPad)) || (/^2 /.test(String(shownPad)) && /rem/.test(String(shownPad))), "a padding of 2rem is shown as it is: " + shownPad);
@@ -474,6 +501,43 @@ try {
   await pull(500); await p.setViewport({ width: 900, height: 820 }); await sleep(400); { const l = await lie(); ok(l.left >= 319 && l.page <= l.left + .5, "a narrower window: the page still has its 320px: " + Math.round(l.left)); }
   await p.setViewport({ width: 1300, height: 820 }); await sleep(300); { const [x, y] = await edge(); await p.mouse.click(x, y, { count: 2 }); await sleep(300); }
 
+  // ---- easy to read: only what works is offered, colours have names, the help line says what is pointed at ----
+  const easyFile = path.join(app, "src/pages/easy.json"), easy = () => JSON.parse(fs.readFileSync(easyFile, "utf8")).root.children;
+  fs.writeFileSync(easyFile, JSON.stringify({ specVersion: "1", root: { kind: "element", tag: "div", children: [
+    { kind: "component", name: "Hero", props: { title: "Big words", subtitle: "Small words" } },
+    { kind: "component", name: "Box", props: { padding: "lg" }, children: [{ kind: "text", value: "In a box" }] },
+    { kind: "component", name: "Navbar", props: { brand: "Bar", links: [{ label: "One", href: "/" }] } },
+    { kind: "component", name: "Box", props: { align: "center" }, children: [{ kind: "component", name: "Heading", props: { text: "Fits", class: "italic" } }] }, { kind: "component", name: "Heading", props: { text: "Wide", class: "underline" } } ] } }, null, 2)); await sleep(1500);
+  await open("/easy", "#app h1");
+  await tab("design"); await sh(`act("all-parts")?.focus()`);
+  const allParts = await sh(`return !!act("all-parts")`); if (allParts) { await p.keyboard.press("Enter"); await sleep(1500); }
+  ok(!allParts || await sh(`return root.activeElement?.dataset.tab`) === "design", "List all parts pressed with the keyboard: the focus stays in the panel");
+  const partAt = async (/** @type {string} */ at) => { await sh(`document.activeElement?.blur()`); await p.evaluate((at) => { /** @type {HTMLElement} */ (document.querySelector(at)).click(); }, at); await sleep(1500); };
+  await partAt("#app h1");
+  const heroLooks = await sh(`section("text"); return ["font-size", "color", "text-align"].filter((k) => lookNow(k)).join()`);
+  ok(await sh(`return root.querySelector(".nm").textContent`) === "Hero" && heroLooks === "" && !(await p.evaluate(() => document.querySelector("#app h1")?.closest("[style*='77px']"))), "a Hero sizes and colours its own words: those looks are not offered: " + heroLooks);
+  // Align: only where the words can move
+  const alignOn = async (/** @type {string} */ find) => { await partAt(find); return await sh(`section("text"); return !!lookNow("text-align")`); };
+  ok(!(await alignOn("#app .italic")) && await alignOn("#app .underline"), "Align is offered where the words can move, not in a part as wide as its words");
+  await partAt("#app > div > :nth-child(2)");
+  // a picture that comes later makes the part taller: its outline follows
+  await p.evaluate(() => { const i = document.createElement("img"); i.id = "late"; i.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"/>'); document.querySelector("#app > div > :nth-child(2)")?.append(i); }); await sleep(600);
+  const tall = [await p.evaluate(() => Math.round(/** @type {Element} */ (document.querySelector("#app > div > :nth-child(2)")).getBoundingClientRect().height)), Math.round(Number(await sh(`return root.querySelector(".sl").getBoundingClientRect().height`)))];
+  ok(tall[0] > 290 && Math.abs(tall[0] - tall[1]) <= 1, "the outline follows a picture that came later: " + tall.join(" / "));
+  await p.evaluate(() => document.getElementById("late")?.remove());
+  await sh(`section("fill"); put(prop("background"), "brand")`); await sleep(2000);
+  ok(easy()[1].props.background === "brand" && await sh(`return prop("background").selectedOptions[0].textContent`) === "Brand", "a Box's colour is chosen by its name: " + JSON.stringify(easy()[1].props));
+  await sh(`prop("background").dispatchEvent(new PointerEvent("pointerover", { bubbles: true }))`); const said1 = await sh(`return root.querySelector(".help").textContent`);
+  await sh(`root.querySelector(".nm").dispatchEvent(new PointerEvent("pointerover", { bubbles: true }))`); const said2 = await sh(`return root.querySelector(".help").textContent`);
+  ok(/^Background/.test(String(said1)) && /^Point at/.test(String(said2)), `the help line follows, and lets go: ${said1} / ${said2}`);
+  await sh(`tab("insert")`); await sleep(200); await sh(`tab("design")`); await partAt("#app nav");
+  // (a name typed just before stays: the list is open while it is saved)
+  await sh(`prop("themeToggle"); const b = prop("brand"); b.focus(); b.select()`); await p.keyboard.type("New bar");
+  await at(`prop("themeToggle")`); await sleep(1500);
+  await sh(`put(prop("themeToggle"), "true")`); await sleep(2000);
+  ok(easy()[2].props.brand === "New bar", "a name typed just before the button is switched on stays: " + JSON.stringify(easy()[2].props.brand));
+  ok(easy()[2].props.themeToggle === true && easy()[2].on?.theme?.[0]?.action === "theme.toggle", "the dark/light button of a Navbar is connected when it is switched on: " + JSON.stringify(easy()[2].on));
+
   // from the data API: the item in data/
   await p.goto(`http://localhost:${port}/stock`, { waitUntil: "load" });
   await p.waitForFunction(() => document.querySelectorAll(".tile").length === 2 && document.querySelector("agui-devtools")?.shadowRoot?.querySelector(".ed"), { timeout: 15000 }); await sleep(500); await tab("design");
@@ -487,6 +551,7 @@ try {
 
   // ---- agui start --edit ----
   const sport = await freePort();
+  fs.appendFileSync(cssFile, "\n:root:root[data-preset][data-theme] { --color-bg-base: #123456; }\n");
   server = spawn(agui, ["start", "--edit", "--port", String(sport)], { cwd: app, stdio: "ignore", env: { ...env, AGUI_EDIT_PASSWORD: "a-long-test-password" } });
   await up(sport);
   const visitor = await (await browser.createBrowserContext()).newPage();
@@ -516,6 +581,19 @@ try {
   await es(`root.querySelector('[data-theme-set="preset:ocean"]').click()`); await sleep(2500);
   await visitor.reload({ waitUntil: "load" }); await sleep(1500);
   ok(await visitor.evaluate(() => document.documentElement.dataset.preset) === "ocean", "a theme the editor picks reaches every visitor");
+  const eBg = () => e.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-bg-base").trim()), bgWas = await eBg();
+  await es(`act("theme-colors").click()`); await sleep(3000);
+  const bgThen = await eBg();
+  await es(`act("undo").click()`); await sleep(3000);
+  ok(bgWas === "#123456" && bgThen !== "#123456" && await eBg() === "#123456", `the editor's own page shows the theme's colours at once, and the app's again after an undo: ${bgWas} ${bgThen}`);
+  // Back while the CSS still loads: the editor goes on
+  await e.setRequestInterception(true);
+  let loads = 0; // (the first one is slow, the one after Back is not: it is done first)
+  e.on("request", (r) => { setTimeout(() => r.continue().catch(() => {}), /styles\.css/.test(r.url()) && !loads++ ? 4000 : 0); });
+  await e.evaluate(() => { history.pushState(null, "", location.pathname + "?x"); });
+  await es(`act("theme-colors").click()`); for (let i = 0; i < 100 && !loads; i++) await sleep(50); await e.evaluate(() => history.back()); await sleep(7000);
+  ok(!(await es(`return act("undo").disabled`)) && await eBg() !== "#123456", "Back while the CSS loads: nothing stays at Saving");
+  await e.setRequestInterception(false);
   await es(`act("logout").click()`); await sleep(1500);
   ok(!(await e.evaluate(() => !!document.querySelector("agui-devtools"))), "after Log out the editor is gone");
   ok(errs.length === 0, "no page errors " + errs.join("; "));

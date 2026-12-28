@@ -111,16 +111,18 @@ textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; bord
 .inl input { min-width: 220px; padding: 5px 8px; border-radius: 4px; border: 1px solid #3a3e45; background: #2b2e33; color: #eee; font: 13px ui-sans-serif, system-ui, sans-serif; outline: none; }
 /* ---- the Edit panel: the colours of the other tools, darker fields, few words; it has the right side of the window for itself (see dock) ---- */
 .win.side { border-width: 0 0 0 1px; border-radius: 0; box-shadow: none; font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; color-scheme: dark; }
-.side .head { gap: 2px; padding: 10px 10px 10px 12px;  }
+.side .head { gap: 2px; padding: 8px 10px 6px 14px; border: 0; background: none; }
 .side ::placeholder { color: #9ca1ab; opacity: 1; }
 .side .muted, .side .empty { color: #a9adb6; }
 .side svg { width: 16px; height: 16px; display: block; flex: none; }
 .side button { font: 500 12px/1.2 ui-sans-serif, system-ui, sans-serif; color: inherit; cursor: pointer; }
 .side button[disabled] { opacity: .38; cursor: default; }
 .side button:focus-visible, .side select:focus-visible, .side .sw:focus-within { outline: 2px solid #9b82ff; outline-offset: 1px; }
-.tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: #2f3238; }
-.tabs button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: #b6bac2; white-space: nowrap; }
+.side .ttl { font-size: 14px; font-weight: 600; }
+.tabs { container-type: inline-size; flex: none; display: flex; gap: 2px; margin: 0 12px 10px; padding: 3px; border-radius: 10px; background: #2f3238; }
+.tabs button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 5px; height: 28px; padding: 0 6px; border: 0; border-radius: 7px; background: none; color: #b6bac2; white-space: nowrap; }
 .tabs button:hover { color: #f3f4f6; }
+@container (max-width: 284px) { .tabs svg { display: none; } }
 .tabs button[aria-selected=true] { background: #464a52; color: #f3f4f6; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.14); }
 .ib { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: none; color: #b6bac2; }
 .side .ib { color: #b6bac2; }
@@ -137,7 +139,8 @@ textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; bord
 .ed .hint b { color: #f3f4f6; font-size: 14px; font-weight: 600; }
 .ed .hint svg { width: 26px; height: 26px; margin-bottom: 6px; color: #9b82ff; }
 .tools { display: flex; margin: 12px 0 2px; border: 1px solid #3f434a; border-radius: 10px; overflow: hidden; }
-.tools button { flex: 1; display: grid; place-items: center; height: 34px; padding: 0; border: 0; border-left: 1px solid #3f434a; background: none; color: #d1d5db; }
+.tools button { flex: 1; display: grid; place-items: center; align-content: center; gap: 3px; height: 46px; padding: 0; border: 0; border-left: 1px solid #3f434a; background: none; color: #d1d5db; }
+.tools span { font-size: 11px; font-weight: 400; }
 .tools button:first-child { border-left: 0; }
 .tools button:hover:not([disabled]) { background: #33363c; }
 .tools button:focus-visible { outline-offset: -2px; border-radius: 9px; }
@@ -191,6 +194,10 @@ textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; bord
 .say .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .say .btn { flex: none; min-height: 26px; background: #464a52; }
 /* what a save said: a small pill over the panel's end; a refused one is a box under it, to read */
+/* what the option under the pointer does: always the same height, so nothing jumps */
+.help { flex: none; height: 58px; overflow: hidden; padding: 8px 14px; border-top: 1px solid #34373d; background: #1f2125; color: #c5c9d1; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.help ~ .foot:not(.in) { bottom: 68px; }
+.say div { margin-top: 3px; }
 .foot { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 3; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
 .foot.in { position: static; flex: none; justify-items: stretch; max-height: 45%; overflow: auto; padding: 10px 12px 12px; border-top: 1px solid #34373d; pointer-events: auto; }
 .foot .tip { max-width: 100%; padding: 7px 12px; border-radius: 12px; background: #464a52; color: #fff; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
@@ -210,7 +217,15 @@ textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; bord
 @media (prefers-reduced-motion: reduce) { .tip.think svg { animation: none; } }
 .th { display: grid; gap: 8px; }
 .th h5 { margin: 12px 0 0; font: 600 13px/1.3 ui-sans-serif, system-ui, sans-serif; }
-.th h5:first-child { margin-top: 0; }
+.hd { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 1px 8px; margin-top: 14px; }
+.hd:first-child { margin-top: 0; }
+.th .hd h5 { margin: 0; }
+.hd span { color: #c4b5fd; font-size: 12px; }
+.hd p { grid-column: 1 / -1; margin: 0; color: #a9adb6; font-size: 12px; line-height: 1.35; }
+.own-c { display: grid; justify-items: start; gap: 9px; padding: 10px 12px; border-radius: 10px; background: #40351a; color: #fcd34d; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.own-d { box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: #1f3a2c; color: #bbf7d0; font-size: 12px; }
+.side .own-c button { padding: 6px 11px; border: 0; border-radius: 8px; background: #fcd34d; color: #27200c; font-size: 12px; font-weight: 600; }
+.side .own-c button:hover:not([disabled]) { background: #fde68a; }
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 8px; }
 .side .pz { display: grid; justify-items: center; gap: 6px; padding: 6px 4px 7px; border: 0; border-radius: 10px; background: #33363c; color: #d1d5db; font-size: 11px; }
 .side .pz:hover:not([disabled]) { background: #3d4148; }
@@ -865,6 +880,8 @@ export function attach(o) {
   }
   addEventListener("scroll", () => { if (editing_page()) placeSel(); }, true);
   addEventListener("resize", () => { if (editing_page()) { dock(); placeSel(); } });
+  // (a picture that came later makes its part taller; its load event does not reach the window)
+  document.addEventListener("load", (e) => { if (e.target instanceof Element && editing_page()) placeSel(); }, true);
 
   async function call(/** @type {Record<string, any>} */ body, path = "/__agui/edit") {
     try {
@@ -874,6 +891,14 @@ export function attach(o) {
   }
   const route = () => location.pathname.replace(/\/+$/, "") || "/";
   async function loadInfo() { if (!ed.info) { ed.info = await call({}, "/__agui/editor"); draw(); } }
+  /** the project's files may have changed by hand: the Theme tab shows them as they are now */
+  const readTheme = () => inTurn(async () => {
+    if (!ed.info || ed.tab !== "theme") return;
+    const a = await call({}, "/__agui/editor");
+    if (!a.ok || !ed.info || json([a.own, a.theme]) === json([ed.info.own, ed.info.theme])) return;
+    pageMode ||= themeNow().mode || "dark";
+    ed.info.own = a.own; ed.info.theme = a.theme; draw();
+  });
   /** the values being saved, and those saved that the part shown was read without @type {{ at: string, page: string, path: string, value: any, done: boolean }[]} */
   let given = [];
   /** a copy with one value changed, at its path (slides/2/title); null takes it out @returns {any} */
@@ -900,6 +925,7 @@ export function attach(o) {
     draw(); placeSel();
   }
   function select(/** @type {string | null} */ src, occ = 0) {
+    helpText = "";
     pageChanged(); commit();
     hl.hidden = true; field_last = false;
     ed.sel = src; ed.occ = occ; ed.design = false; ed.node = null; ed.adding = null; ed.more = ed.json = false; ed.item = {}; ed.first = null; ed.draft = null; ed.msg = ""; ed.report = "";
@@ -1018,6 +1044,7 @@ export function attach(o) {
     /** @type {any} */ let a, more = "";
     try {
       if (typeof body.value === "function") body = { ...body, value: await body.value(body.at) };
+      if (typeof body.node === "function") body = { ...body, node: await body.node(body.at) };
       a = await call({ route: on, at: from, ...(value ? {} : { sel }), ...body });
     } catch (e) { a = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
     if (a.ok) more = await showPage();
@@ -1086,11 +1113,12 @@ export function attach(o) {
   }
   const undo = () => inTurn(async () => {
     pageChanged();
-    ed.busy = "Undoing…"; ed.moving = true; draw();
+    noteDone = 0; ed.busy = "Undoing…"; ed.moving = true; draw();
     const a = await call({ op: "undo" });
     const more = a.ok ? await showPage() : "";
     if (a.ok && a.sel) shift({ from: null, to: null });
     if (a.ok && a.page) showTheme(a);
+    if (a.ok && ed.info && "own" in a) ed.info.own = a.own;
     // (a value given next is for the part as the file has it now)
     if (a.ok && !a.sel && ed.sel) await loadNode(ed.sel, true);
     ed.busy = ""; ed.msg = a.ok ? `Undone in ${a.file}.${more}` : a.error; ed.kind = a.ok ? "good" : "bad"; ed.report = "";
@@ -1392,13 +1420,45 @@ export function attach(o) {
 
   /** a prop's name in words: textSize -> Text size */
   const words = (/** @type {string} */ k) => { const w = k.replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").trim().toLowerCase().replace(/\bcolor\b/, "colour"); return w ? w[0].toUpperCase() + w.slice(1) : k; };
+  /** the names people know, for the props whose own name is a word of code */
+  const NAMES = /** @type {Record<string, string>} */ ({
+    href: "Link", src: "File or address", alt: "Picture in words", variant: "Look", disabled: "Switched off", placeholder: "Hint when empty", inputType: "Kind of input", durationMs: "Time (ms)", sticky: "Stay on top", themeToggle: "Dark/light button",
+    primaryLabel: "Main button", primaryHref: "Main button link", secondaryLabel: "Second button", secondaryHref: "Second button link", actionLabel: "Button", actionHref: "Button link", aspectRatio: "Shape",
+    ctaLabel: "Button", ctaHref: "Button link", intervalMs: "Time for each (ms)", defaultIndex: "Opens at number",
+  }), BOX_NAMES = /** @type {Record<string, string>} */ ({
+    direction: "Parts go", wrap: "Go to a new line", gap: "Space between", align: "Line up", justify: "Spread out", columns: "Columns", grow: "Fill free space", padding: "Space inside", paddingX: "Inside, left and right", paddingY: "Inside, top and bottom", margin: "Space outside", marginX: "Outside, left and right", marginY: "Outside, top and bottom",
+    maxWidth: "Largest width", minWidth: "Smallest width", minHeight: "Smallest height", radius: "Corners", weight: "Boldness", textAlign: "Align", backgroundImage: "Picture behind", color: "Colour", nowrap: "Keep on one line",
+    skewX: "Slant sideways", skewY: "Slant up or down", rotate: "Tilt", opacity: "Solid (0 to 1)", overflow: "What does not fit", span: "Columns it takes", rowSpan: "Rows it takes", gradientFrom: "Blend from", gradientVia: "Blend through", gradientTo: "Blend to", gradientAngle: "Blend direction", accent: "Colour of buttons inside", onAccent: "Text on those buttons",
+    x: "From the left (%)", y: "From the top (%)", right: "From the right (%)", bottom: "From the bottom (%)", w: "Width (%)", h: "Height (%)", z: "In front (0 to 100)", centerX: "Centre, sideways", centerY: "Centre, up and down", aspect: "Fixed shape", ratio: "Width divided by height", textScale: "Text grows with it (%)", backdropBlur: "Blur behind it", positioned: "Place parts freely", photoCols: "Photo colours in a row",
+  }), VALUES = /** @type {Record<string, string>} */ ({ xs: "Extra small", sm: "Small", md: "Medium", lg: "Large", xl: "Extra large", "2xl": "Huge", "3xl": "Huge 2", "4xl": "Huge 3", "5xl": "Huge 4", "6xl": "Huge 5", "7xl": "Huge 6", vcutTop: "V cut at the top", vcutBottom: "V cut at the bottom", center: "Centre", between: "To the edges", around: "Evenly", extrabold: "Extra bold", hidden: "Cut off" });
+  const nameOf = (/** @type {string} */ k, /** @type {any} */ spec) => (spec.box ? BOX_NAMES[k] : spec.keep ? "" : NAMES[k]) || words(k);
+  /** a value of a list to choose from, in words */
+  const valueOf = (/** @type {string} */ k, /** @type {any} */ x) => x === true ? "Yes" : x === false ? "No" : k === "direction" && x === "column" ? "Top to bottom" : k === "direction" && x === "row" ? "Side by side" : VALUES[x] || (/^[a-z][a-zA-Z-]*$/.test(String(x)) ? words(String(x)) : String(x));
+  /** the colours of a Box: the theme's (they change with it), and two that stay */
+  const COLOURS = /** @type {[string, string][]} */ ([["Page", "base"], ["Panel", "surface"], ["Panel, stronger", "surface2"], ["Panel, strongest", "surface3"], ["Text", "text"], ["Text, softer", "textMuted"], ["Border", "border"], ["Brand", "brand"], ["Brand, soft", "brandSoft"], ["Text on brand", "onBrand"], ["Red", "danger"], ["Green", "success"], ["Orange", "warning"], ["Blue", "info"], ["Dark", "dark"], ["Text on dark", "onDark"], ["White", "#ffffff"], ["Black", "#000000"], ["See-through", "transparent"]]);
+  /** a component's name in words: CallToAction -> Call to action, OTPInput -> OTP input */
+  const partName = (/** @type {string} */ k) => { const w = k.replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").split(" "); return w.map((x, i) => i && !/^[A-Z]{2,}$/.test(x) ? x.toLowerCase() : x).join(" "); };
+  /** what the registry says of a prop, without what is only for the one who writes the JSON */
+  const plain = (/** @type {unknown} */ d) => String(d || "").split(/(?<=\.)\s+/).filter((x) => !/^Theme names|\b(bind|bound|state|registry|manifest)\b|[{}#]/i.test(x)).slice(0, 2).join(" ");
+  /** the line at the panel's end: what the control under the pointer, or with the focus, does */
+  let helpText = "";
+  const helpNow = () => helpText || (ed.tab === "insert" ? "Point at a component to see what it is for. Press + to add it." : ed.tab === "theme" ? "Changes here are for every page of the site." : ed.tab === "design" && ed.sel ? "Point at an option to see what it does." : "");
+  const help = (/** @type {Event} */ e) => { const t = /** @type {Element} */ (e.target).closest?.("[data-help]")?.getAttribute("data-help"), box = win.querySelector(".help"); if (!box || (!t && !/** @type {Element} */ (e.target).closest?.(".ed"))) return; helpText = t || ""; const now = helpNow(); if (box.textContent !== now) box.textContent = now; };
+  win.addEventListener("pointerover", help); win.addEventListener("focusin", help);
   /** a small button with only a picture @param {keyof typeof ICONS} ic @param {string} title @param {Record<string, any>} attrs */
   const iconBtn = (ic, title, attrs) => h("button", { class: "ib", title, "aria-label": title, ...attrs }, [icon(ic)]);
   /** one prop's field: a control that fits its type; a value from state shows as it is (change it in the JSON) @returns {Node[]} */
   function field(/** @type {string} */ k, /** @type {any} */ spec, /** @type {any} */ v, /** @type {((x: any) => void) | null} */ onset = null, path = "props/" + k) {
+    const parts = control(k, spec, v, onset, path), live = v !== null && typeof v === "object" && !Array.isArray(v) && (v.bind || v.fn || v.expr);
+    const say = live ? "This changes by itself while the page runs, so it is not typed here." : plain(spec.description);
+    if (say) for (const x of parts) if (x instanceof HTMLElement && !x.classList.contains("li")) x.dataset.help = `${nameOf(k, spec)}: ${say}`;
+    return parts;
+  }
+  /** @returns {Node[]} */
+  function control(/** @type {string} */ k, /** @type {any} */ spec, /** @type {any} */ v, /** @type {((x: any) => void) | null} */ onset, /** @type {string} */ path) {
     // the part it is a field of, not the one selected by the time it is saved
     const at = ed.sel, page = route(), set = onset || ((/** @type {any} */ x) => act({ op: "set", at, route: page, path, value: x }));
-    const name = words(k), id = { "data-prop": path.startsWith("props/") ? path.slice(6) : k, "aria-label": name };
+    const name = nameOf(k, spec), id = { "data-prop": path.startsWith("props/") ? path.slice(6) : k, "aria-label": name };
     const lab = h("label", { class: spec.required ? "req" : "", title: k + (spec.description ? ": " + spec.description : "") + (spec.default !== undefined ? ` (default ${json(spec.default)})` : "") }, [name]);
     // shown from a prop of the component this is part of: change that prop, on the page
     const via = typeof v?.bind === "string" && v.bind.startsWith("props.") && ed.node?.instance ? v.bind.slice(6) : null;
@@ -1411,9 +1471,9 @@ export function attach(o) {
     }
     if (v !== undefined && v !== null && typeof v === "object" && !Array.isArray(v) && (v.bind || v.fn || v.expr)) return [lab, h("div", { class: "bound", "data-prop": k, title: "It changes while the page runs: " + json(v) }, [v.bind ? "{" + v.bind + "}" : "ƒ " + (v.fn || "expression")])];
     if (spec.enum || spec.type === "boolean") {
-      const opts = spec.enum || [true, false], say = (/** @type {any} */ x) => x === true ? "Yes" : x === false ? "No" : String(x);
+      const opts = spec.enum || [true, false], say = (/** @type {any} */ x) => valueOf(k, x);
       const known = v === undefined || v === null || opts.some((/** @type {any} */ x) => json(x) === json(v));
-      const sel = /** @type {HTMLSelectElement} */ (h("select", { ...id, class: v === undefined ? "unset" : "" }, [h("option", { value: "" }, [spec.default !== undefined ? `${say(spec.default)} (default)` : "Not set"]), ...opts.map((/** @type {any} */ x) => h("option", { value: json(x), selected: v !== undefined && json(v) === json(x) }, [say(x)])), known ? null : h("option", { value: json(v), selected: true }, [String(v)])]));
+      const sel = /** @type {HTMLSelectElement} */ (h("select", { ...id, class: v === undefined ? "unset" : "" }, [h("option", { value: "" }, [spec.default !== undefined ? `${say(spec.default)} (default)` : "Default"]), ...opts.map((/** @type {any} */ x) => h("option", { value: json(x), selected: v !== undefined && json(v) === json(x) }, [say(x)])), known ? null : h("option", { value: json(v), selected: true }, [String(v)])]));
       sel.addEventListener("change", () => set(sel.value === "" ? null : JSON.parse(sel.value)));
       return [lab, sel];
     }
@@ -1424,6 +1484,17 @@ export function attach(o) {
       ta.addEventListener("change", () => { if (!ta.value.trim()) return set(null); try { set(JSON.parse(ta.value)); } catch { ed.msg = `${k}: not JSON`; ed.kind = "bad"; draw(); } });
       return [lab, ta];
     }
+    if (spec.color) {
+      // a colour of a Box: one of the theme's by its name, or any colour, with the colour itself beside it
+      const known = !v || COLOURS.some(([, x]) => x === v);
+      const sel = /** @type {HTMLSelectElement} */ (h("select", { ...id, class: v ? "" : "unset" }, [h("option", { value: "" }, ["Default"]), ...COLOURS.map(([say, x]) => h("option", { value: x, selected: x === v }, [say])), known ? null : h("option", { value: v, selected: true }, [String(v).replace(/^#/, "").toUpperCase()])]));
+      sel.addEventListener("change", () => set(sel.value || null));
+      const pick = /** @type {HTMLInputElement} */ (h("input", { type: "color", "data-pick": k, "aria-label": `${name}: any colour`, title: "Any colour", value: /^#[0-9a-f]{6}$/i.test(v || "") ? v : "#888888" }));
+      pick.addEventListener("change", () => set(pick.value));
+      const css = !v ? "" : CSS_ok("background", v) ? v : `var(--agui-${v}, var(--color-${v}-600, transparent))`, sw = h("span", { class: "sw" + (v ? "" : " no") }, [pick]);
+      if (css) sw.style.background = css;
+      return [lab, h("div", { class: "fl" }, [sw, sel])];
+    }
     const inp = /** @type {HTMLInputElement} */ (h("input", { ...id, type: spec.type === "number" ? "number" : "text", value: v === undefined ? "" : String(v), placeholder: spec.default !== undefined ? String(spec.default) : spec.required ? "" : "Not set" }));
     inp.addEventListener("change", () => {
       // not a number (the browser gives "" for it), or a number of an item left empty: nothing is saved
@@ -1431,13 +1502,7 @@ export function attach(o) {
       set(inp.value === "" && !spec.required && !spec.keep ? null : spec.type === "number" ? Number(inp.value) : inp.value);
     });
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
-    if (!spec.color) return [lab, inp];
-    // a colour of a Box: a word of the theme or any colour, with the colour itself beside it
-    const pick = /** @type {HTMLInputElement} */ (h("input", { type: "color", "data-pick": k, "aria-label": `${name}: any colour`, title: "Any colour", value: /^#[0-9a-f]{6}$/i.test(v || "") ? v : "#888888" }));
-    pick.addEventListener("change", () => set(pick.value));
-    const css = !v ? "" : CSS_ok("background", v) ? v : `var(--agui-${v}, var(--color-${v}-600, transparent))`, sw = h("span", { class: "sw" + (v ? "" : " no") }, [pick]);
-    if (css) sw.style.background = css;
-    return [lab, h("div", { class: "fl" }, [sw, inp])];
+    return [lab, inp];
   }
 
   /** what the items of a prop that is a list are: "string", "number" or their fields; null: not known, it is shown as JSON
@@ -1518,27 +1583,33 @@ export function attach(o) {
     const say = (/** @type {any} */ c) => { const v = c.kind === "text" ? c.value : c.kind === "each" ? c.of : ["title", "label", "text", "name", "alt", "src"].map((k) => c.props?.[k]).find((x) => x !== undefined && x !== "") ?? (c.children || []).find((/** @type {any} */ x) => x.kind === "text")?.value; return v === undefined ? "" : typeof v === "string" ? short(v, 60) : v?.bind ? `{${v.bind}}` : ""; };
     const add = (/** @type {string} */ k) => act({ op: "insert", at, where: "inside", node: newNode(k) });
     const quick = /** @type {[string, string, keyof typeof ICONS][]} */ ([["Text", reg.Text ? "Text" : "#text", "text"], ["Image", "Image", "image"], ["Video", "VideoPlayer", "play"], ["Button", "Button", "press"]]).filter(([, k]) => k === "#text" || reg[k]);
-    return section("inside", kids.length ? `Inside (${kids.length})` : "Inside", [
-      kids.length ? h("div", { class: "ins" }, kids.map((/** @type {any} */ c, /** @type {number} */ i) => h("button", { class: "kid", "data-kid": String(i), disabled: !can || c.kind === "slot", title: c.kind === "slot" ? "What the page puts here" : "Select it", onclick: () => { scrollTo_ = `${at}/children/${i}`; select(scrollTo_); } }, [icon(c.kind === "text" ? "text" : c.kind === "component" ? pictureOf(c.name, group(c.name)) : "box"), h("b", {}, [c.kind === "text" ? "Text" : c.name || (c.tag ? `<${c.tag}>` : c.kind)]), h("span", {}, [say(c)])])))
+    return section("inside", kids.length ? `What is inside (${kids.length})` : "What is inside", [
+      kids.length ? h("div", { class: "ins" }, kids.map((/** @type {any} */ c, /** @type {number} */ i) => h("button", { class: "kid", "data-kid": String(i), disabled: !can || c.kind === "slot", title: c.kind === "slot" ? "What the page puts here" : "Select it", onclick: (/** @type {MouseEvent} */ e) => { scrollTo_ = `${at}/children/${i}`; select(scrollTo_); byKeys(e); } }, [icon(c.kind === "text" ? "text" : c.kind === "component" ? pictureOf(c.name, group(c.name)) : "box"), h("b", {}, [c.kind === "text" ? "Text" : c.name || (c.tag ? `<${c.tag}>` : c.kind)]), h("span", {}, [say(c)])])))
         : h("div", { class: "muted", style: "font-size:12px" }, ["Nothing yet. Add:"]),
       h("div", { class: "adds" }, [...quick.map(([name, k, ic]) => h("button", { "data-add": k, title: `Add ${name.toLowerCase()} inside`, disabled: !can, onclick: () => add(k) }, [icon(ic), name])),
         h("button", { "data-add": "more", title: "Add any other component inside", disabled: !can, onclick: () => { ed.q = ""; ed.palTop = 0; setTab("insert"); ed.adding = "inside"; draw(); } }, [icon("plus"), "More"])]),
     ]);
   }
 
+  /** a prop of a Box that takes a colour */
+  const isColour = (/** @type {string} */ k, /** @type {any} */ spec) => spec.type === "string" && (/^(color|background)$|Color$|^(textG|g)radient(From|Via|To)$|^(on)?accent$/i).test(k);
+  /** the order of the fields: what is read first on the page comes first, and a button's words before its link */
+  const FIRST = ["title", "name", "label", "text", "heading", "subtitle", "description", "badge"];
+  const rankOf = (/** @type {string} */ k) => { const i = FIRST.indexOf(k); return i >= 0 ? i : /^primary/.test(k) ? 10 : /^(secondary|action)/.test(k) ? 11 : k === "id" ? 12 : 9; };
+  const readFirst = (/** @type {string} */ x, /** @type {string} */ y) => rankOf(x) - rankOf(y) || Number(/(Href|^href)$/.test(x)) - Number(/(Href|^href)$/.test(y));
   /** the fields of one item of a list (the one product), each changed alone */
   function itemSection(/** @type {any} */ item) {
     const w = item.where, place = `${item.list}[${item.index}]`, ok = w?.ok;
     const sec = (/** @type {Node[]} */ kids) => [h("div", { class: "sec one", "data-item": place, "data-saved-in": ok ? w.file : null, title: ok ? `Only this item changes. Saved in ${w.file}${w.where === "data" ? " (the data API)" : ""}` : null }, [
       h("div", { class: "st0" }, [h("span", {}, ["This item ", h("span", { class: "muted" }, [place])])]), h("div", { class: "sb" }, kids)])];
     if (!w || w.checking) return sec([h("div", { class: "muted" }, ["Looking for where it is kept…"])]);
-    const fields = Object.entries(item.value).filter(([, v]) => v === null || ["string", "number", "boolean"].includes(typeof v));
+    const fields = Object.entries(item.value).filter(([, v]) => v === null || ["string", "number", "boolean"].includes(typeof v)).sort(([x], [y]) => readFirst(x, y));
     if (!ok) return sec([h("div", { class: "say warn", style: "margin:0 0 10px" }, [w.error]), h("div", { class: "f" }, fields.flatMap(([k, v]) => [h("label", { title: k }, [words(k)]), h("div", { class: "bound", "data-prop": k, title: "from the server" }, [String(v)])]))]);
     return sec([h("div", { class: "f" }, fields.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : typeof v === "boolean" ? "boolean" : "string", keep: true }, v, (x) => setItem(item, k, x))))]);
   }
   /** the props written on this one use of a component (not its design) */
   function instanceSection(/** @type {any} */ a) {
-    const props = Object.entries(a.inst.props || {}).filter(([, v]) => ["string", "number", "boolean"].includes(typeof v));
+    const props = Object.entries(a.inst.props || {}).filter(([, v]) => ["string", "number", "boolean"].includes(typeof v)).sort(([x], [y]) => readFirst(x, y));
     if (!props.length) return [];
     return [h("div", { class: "sec one" }, [h("div", { class: "st0" }, [`This ${a.templateOf}`]), h("div", { class: "sb" }, [h("div", { class: "f" }, props.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : typeof v === "boolean" ? "boolean" : "string", keep: true }, v, ((page) => (/** @type {any} */ x) => act({ op: "set", at: a.instance, route: page, path: "props/" + k, value: x }))(route()))))])])];
   }
@@ -1546,19 +1617,24 @@ export function attach(o) {
   // ---- the look of one part: its `style` (these controls) and its `class` (Tailwind's, or the project's own) ----
   /** "a: b; c: d" -> [[a, b], [c, d]] */
   const styleOf = (/** @type {unknown} */ s) => (String(s ?? "").replace(/\/\*[\s\S]*?\*\//g, "").match(/(?:"[^"]*"|'[^']*'|\([^)]*\)|[^;"'(])+/g) || []).map((d) => d.trim()).filter(Boolean).map((d) => { const i = d.indexOf(":"); return /** @type {[string, string]} */ ([d.slice(0, i).trim(), d.slice(i + 1).trim()]); });
-  const THEME_COLORS = [["Brand", "brand", "#6d5bd0"], ["Text", "text", "#f4f4f5"], ["Quiet text", "textMuted", "#a1a1aa"], ["Page", "base", "#0c0c0c"], ["Panel", "surface", "#141414"], ["Panel 2", "surface2", "#1c1c1c"], ["Red", "danger", "#dc2626"], ["Green", "success", "#16a34a"], ["Amber", "warning", "#d97706"], ["Blue", "info", "#2563eb"]].map(([name, v, d]) => [name, `var(--agui-${v}, ${d})`]);
+  const THEME_COLORS = [["Brand", "brand", "#6d5bd0"], ["Text", "text", "#f4f4f5"], ["Quiet text", "textMuted", "#a1a1aa"], ["Page background", "base", "#0c0c0c"], ["Card", "surface", "#141414"], ["Card, stronger", "surface2", "#1c1c1c"], ["Red", "danger", "#dc2626"], ["Green", "success", "#16a34a"], ["Amber", "warning", "#d97706"], ["Blue", "info", "#2563eb"]].map(([name, v, d]) => [name, `var(--agui-${v}, ${d})`]);
   const px = (/** @type {number[]} */ ...n) => n.map((x) => [String(x), x + "px"]);
   /** the section, the name, the CSS property, how it is shown (a colour, a size in px with ready ones, icons, a list), its values
    *  @type {[string, string, string, "color" | "px" | "icons" | "list", string[][]][]} */
   const LOOKS = [
-    ["text", "Text size", "font-size", "px", px(12, 14, 16, 18, 20, 24, 30, 36, 48, 60)], ["text", "Weight", "font-weight", "list", [["Normal", "400"], ["Medium", "500"], ["Semibold", "600"], ["Bold", "700"], ["Extra bold", "800"]]],
+    ["text", "Text size", "font-size", "px", px(12, 14, 16, 18, 20, 24, 30, 36, 48, 60)], ["text", "Boldness", "font-weight", "list", [["Normal", "400"], ["Medium", "500"], ["Semibold", "600"], ["Bold", "700"], ["Extra bold", "800"]]],
     ["text", "Align", "text-align", "icons", [["Left", "left"], ["Centre", "center"], ["Right", "right"]]], ["text", "Colour", "color", "color", THEME_COLORS],
-    ["layout", "Width", "width", "list", [["Full", "100%"], ["Half", "50%"], ["As its content", "fit-content"]]], ["layout", "Padding", "padding", "px", px(0, 4, 8, 12, 16, 24, 32, 48)], ["layout", "Margin", "margin", "px", px(0, 4, 8, 12, 16, 24, 32, 48)],
+    ["layout", "Width", "width", "list", [["Full", "100%"], ["Half", "50%"], ["As its content", "fit-content"]]], ["layout", "Space inside", "padding", "px", px(0, 4, 8, 12, 16, 24, 32, 48)], ["layout", "Space outside", "margin", "px", px(0, 4, 8, 12, 16, 24, 32, 48)],
     ["fill", "Background", "background", "color", THEME_COLORS],
     ["border", "Corners", "border-radius", "px", [["Square (0)", "0px"], ["Small (4)", "4px"], ["Medium (8)", "8px"], ["Large (16)", "16px"], ["Pill", "9999px"]]],
     ["border", "Border", "border", "list", [["None", "none"], ["Thin", "1px solid var(--agui-border, #3a3e45)"], ["Brand", "2px solid var(--agui-brand, #6d5bd0)"]]],
     ["border", "Shadow", "box-shadow", "list", [["None", "none"], ["Small", "0 1px 3px rgba(0, 0, 0, 0.3)"], ["Medium", "0 6px 16px rgba(0, 0, 0, 0.3)"], ["Large", "0 16px 40px rgba(0, 0, 0, 0.4)"]]],
   ];
+  const LOOK_HELP = /** @type {Record<string, string>} */ ({
+    "font-size": "How big the text is, in pixels.", "font-weight": "How thick the letters are.", "text-align": "Where the text stands: left, centre or right.", color: "The colour of the text. Brand, Text and Card follow the theme.",
+    width: "How much of the space beside it this part takes.", padding: "Empty space between the edge of this part and what is in it (padding).", margin: "Empty space around this part, between it and its neighbours (margin).", background: "The colour behind this part.",
+    "border-radius": "How round the corners are.", border: "A line around this part.", "box-shadow": "A shadow under this part, so it seems to float.",
+  });
   /** a Box has its look in props of its own: they are shown in the same sections */
   const BOX = /** @type {Record<string, string>} */ (Object.fromEntries(Object.entries({
     text: ["textSize", "weight", "textAlign", "color", "font"], layout: ["direction", "columns", "gap", "align", "justify", "padding", "margin", "width", "maxWidth", "height"],
@@ -1597,15 +1673,17 @@ export function attach(o) {
       } });
       if (!look.done) { ed.looks = ed.looks.filter((x) => x !== look); draw(); }
     };
+    const takes = n.kind === "component" ? textLooks(findLive(at, ed.occ)?.el) : null;
     for (const [sec, title, k, how, opts] of LOOKS) {
+      if (sec === "text" && !get(k) && ((takes && !takes.has(k)) || (k === "text-align" && c?.props?.align))) continue; // (it has an Align of its own)
       const v = get(k), known = !v || opts.some(([, x]) => x === v), id = { "data-style": k, "aria-label": title };
       /** @type {Node} */ let control;
       if (how === "px") {
         const num = /^(-?[\d.]+)px$/.exec(v);
-        const inp = /** @type {HTMLInputElement} */ (h("input", { ...id, value: ed.wrong?.at === at && ed.wrong.k === k && ed.wrong.msg === ed.msg ? ed.wrong.v : num ? num[1] : v, placeholder: "Not set", title: v || "Not set", inputmode: "decimal" }));
+        const inp = /** @type {HTMLInputElement} */ (h("input", { ...id, value: ed.wrong?.at === at && ed.wrong.k === k && ed.wrong.msg === ed.msg ? ed.wrong.v : num ? num[1] : v, placeholder: "Default", title: v || "Default", inputmode: "decimal" }));
         inp.addEventListener("change", () => { const t = inp.value.trim(), each = t.split(/,?\s+/); put(k, each.every((x) => /^-?(\d+\.?\d*|\.\d+)(px)?$/.test(x)) ? each.map((x) => x.endsWith("px") ? x : x + "px").join(" ") : t); });
         inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
-        const pre = /** @type {HTMLSelectElement} */ (h("select", { class: "pre", "data-pre": k, "aria-label": `${title}: ready sizes`, title: "Ready sizes" }, [h("option", { value: "" }, ["Not set"]), ...opts.map(([name, x]) => h("option", { value: x, selected: x === v }, [name])), known ? null : h("option", { value: v, selected: true }, [num ? num[1] : v])]));
+        const pre = /** @type {HTMLSelectElement} */ (h("select", { class: "pre", "data-pre": k, "aria-label": `${title}: ready sizes`, title: "Ready sizes" }, [h("option", { value: "" }, ["Default"]), ...opts.map(([name, x]) => h("option", { value: x, selected: x === v }, [name])), known ? null : h("option", { value: v, selected: true }, [num ? num[1] : v])]));
         pre.addEventListener("change", () => put(k, pre.value));
         control = h("div", { class: "fl" }, [inp, num || !v ? h("span", { class: "u" }, ["PX"]) : null, pre]);
       } else if (how === "icons") {
@@ -1614,7 +1692,7 @@ export function attach(o) {
         val.addEventListener("change", () => put(k, val.value));
         control = h("div", { class: "seg", role: "group", "aria-label": title }, [val, ...opts.map(([name, x]) => h("button", { class: x === v ? "on" : "", "data-icon": `${k}:${x}`, title: x === v ? name + " (press to take it away)" : name, "aria-label": name, "aria-pressed": x === v ? "true" : "false", onclick: () => put(k, x === v ? "" : x) }, [icon(/** @type {"left" | "center" | "right"} */ (x))])), known ? null : h("button", { class: "on", title: "Press to take it away", onclick: () => put(k, "") }, [v])]);
       } else {
-        const sel = /** @type {HTMLSelectElement} */ (h("select", { ...id, class: v ? "" : "unset" }, [h("option", { value: "" }, ["Not set"]), ...opts.map(([name, x]) => h("option", { value: x, selected: x === v }, [name])), known ? null : h("option", { value: v, selected: true }, [/^#[0-9a-f]{3,8}$/i.test(v) ? v.slice(1).toUpperCase() : v])]));
+        const sel = /** @type {HTMLSelectElement} */ (h("select", { ...id, class: v ? "" : "unset" }, [h("option", { value: "" }, ["Default"]), ...opts.map(([name, x]) => h("option", { value: x, selected: x === v }, [name])), known ? null : h("option", { value: v, selected: true }, [/^#[0-9a-f]{3,8}$/i.test(v) ? v.slice(1).toUpperCase() : v])]));
         sel.addEventListener("change", () => put(k, sel.value));
         if (how === "color") {
           const pick = /** @type {HTMLInputElement} */ (h("input", { type: "color", "data-pick": k, "aria-label": `${title}: any colour`, title: "Any colour", value: /^#[0-9a-f]{6}$/i.test(v) ? v : "#888888" }));
@@ -1624,12 +1702,14 @@ export function attach(o) {
           control = h("div", { class: "fl" }, [sw, sel]);
         } else control = sel;
       }
-      (out[sec] ||= []).push(h("label", { title: k }, [title]), control);
+      const say = `${title}: ${LOOK_HELP[k]}`;
+      if (control instanceof HTMLElement) control.dataset.help = say;
+      (out[sec] ||= []).push(h("label", { title: k, "data-help": say }, [title]), control);
     }
     const cls = n.props?.class, tw = /** @type {HTMLInputElement} */ (h("input", { "data-style": "class", "aria-label": "Classes", value: typeof cls === "string" ? cls : "", placeholder: "rounded-full shadow-lg" }));
     tw.addEventListener("change", () => act({ op: "set", at, route: page, path: "props/class", value: tw.value.trim() || null }));
     tw.addEventListener("keydown", (e) => { if (e.key === "Enter") tw.blur(); });
-    out.advanced = [h("label", { title: "Any Tailwind class, or one from src/styles.css. Style wins over a class." }, ["Classes"]), cls !== undefined && typeof cls !== "string" ? h("div", { class: "bound", title: json(cls) }, ["ƒ expression"]) : tw];
+    out.advanced = [h("label", { title: "Any Tailwind class, or one from src/styles.css. Style wins over a class.", "data-help": "CSS classes: any Tailwind class, or one from src/styles.css." }, ["CSS classes"]), cls !== undefined && typeof cls !== "string" ? h("div", { class: "bound", title: json(cls) }, ["ƒ expression"]) : tw];
     const raw = /** @type {HTMLInputElement} */ (h("input", { "data-prop": "style", "aria-label": "Style (CSS)", value: typeof n.props?.style === "string" ? n.props.style : "", placeholder: "display: flex; gap: 8px" }));
     raw.addEventListener("change", () => act({ op: "set", at, route: page, path: "props/style", value: raw.value.trim() || null }));
     raw.addEventListener("keydown", (e) => { if (e.key === "Enter") raw.blur(); });
@@ -1637,10 +1717,48 @@ export function attach(o) {
     return out;
   }
 
+  /** the text looks that change something in this component: many set the size, weight or colour of their words themselves, and a
+   *  field that says "Saved" and changes nothing only confuses. Tried on the page itself, and taken back before it is painted.
+   *  @type {WeakMap<Element, { size: number, takes: Set<string> }>} */
+  const taking = new WeakMap();
+  function textLooks(/** @type {Element | undefined} */ el) {
+    // (taken off the page while it is made again: it has no style to read)
+    if (!(el instanceof HTMLElement) || !el.isConnected) return null;
+    // (measured again when something was put in it since, like the items of a list)
+    const size = el.querySelectorAll("*").length * 1e6 + (el.textContent || "").length, had = taking.get(el);
+    if (had?.size === size) return had.takes;
+    // (a wrapper with no box of its own: the style is on what is in it)
+    const tops = /** @type {HTMLElement[]} */ ([el]); while (tops.length === 1 && getComputedStyle(tops[0]).display === "contents" && tops[0].children.length) tops.splice(0, 1, .../** @type {any} */ (tops[0].children));
+    if (!tops.every((x) => x instanceof HTMLElement)) return null;
+    const worded = [el, ...el.querySelectorAll("*")].filter((x) => /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) || [...x.childNodes].some((c) => c.nodeType === 3 && c.nodeValue?.trim())).slice(0, 200);
+    const tried = /** @type {const} */ ({ "font-size": "77px", "font-weight": "350", color: "rgb(1, 2, 3)" }), keys = /** @type {(keyof typeof tried)[]} */ (Object.keys(tried)), was = tops.map((x) => x.getAttribute("style")), still = document.createElement("style");
+    still.textContent = "* { transition: none !important; }"; document.head.append(still);
+    /** @type {Set<string>} */ let takes;
+    try {
+      for (const x of tops) for (const k of keys) x.style.setProperty(k, tried[k]);
+      takes = new Set(/** @type {string[]} */ (keys.filter((k) => worded.some((x) => getComputedStyle(x).getPropertyValue(k) === tried[k]))));
+      // (align: do the words move? in a box as wide as its words there is nowhere to go)
+      tops.forEach((x, i) => { const w = was[i]; if (w === null) x.removeAttribute("style"); else x.setAttribute("style", w); });
+      const lines = worded.slice(0, 60).flatMap((x) => [...x.childNodes].filter((c) => c.nodeType === 3 && c.nodeValue?.trim())), range = document.createRange();
+      const lefts = (/** @type {string} */ to) => { for (const x of tops) x.style.setProperty("text-align", to); return lines.map((c) => { range.selectNodeContents(c); return range.getBoundingClientRect().left; }); };
+      const a = lefts("left"), b = lefts("right");
+      if (a.some((x, i) => Math.abs(x - b[i]) > 1)) takes.add("text-align");
+    } finally {
+      tops.forEach((x, i) => { const w = was[i]; if (w === null) x.removeAttribute("style"); else x.setAttribute("style", w); });
+      if (worded.length) void getComputedStyle(worded[0]).color; // (back as it was before transitions are on again)
+      still.remove();
+    }
+    taking.set(el, { size, takes });
+    return takes;
+  }
+
   // ---- the look of the whole site: agui.json "theme" ----
+  /** the theme's mode the page was made with, or shown last (the one in the file may be newer) */
+  let pageMode = (() => { try { return localStorage.getItem("agui-theme") ? "" : document.documentElement.dataset.theme || ""; } catch { return ""; } })();
   /** what the page puts on itself for a theme, with no reload */
   function showTheme(/** @type {any} */ a) {
-    const root = document.documentElement, was = themeNow().mode || "dark";
+    const root = document.documentElement, was = pageMode || themeNow().mode || "dark";
+    pageMode = a.page.mode;
     if (ed.info) ed.info.theme = a.theme;
     root.dataset.preset = a.page.preset;
     // the mode changes only when the theme's own mode did: else the page stays as the person's sun/moon button left it
@@ -1654,32 +1772,56 @@ export function attach(o) {
   }
   /** @returns {Record<string, string>} */
   const themeNow = () => { const t = ed.info?.theme; return typeof t === "string" ? { preset: t } : { ...(t || {}) }; };
+  /** the note's height after its button was pressed: it keeps its place, so a second click does not land on the theme that would move up there */
+  let noteDone = 0;
   const setTheme = (/** @type {string} */ k, /** @type {string | null} */ v) => inTurn(async () => {
+    noteDone = 0;
+    ed.moving = false; ed.busy = "Saving…"; ed.msg = ""; ed.report = ""; draw();
+    // (agui.json may have been changed by hand: only this one choice changes in it)
+    const file = await call({}, "/__agui/editor");
+    if (file.ok && ed.info) { pageMode ||= themeNow().mode || "dark"; ed.info.theme = file.theme; }
     const t = themeNow();
     if (v === null) delete t[k]; else t[k] = v;
     const keys = Object.keys(t);
-    ed.moving = false; ed.busy = "Saving…"; ed.msg = ""; ed.report = ""; draw();
     const a = await call({ op: "theme", theme: !keys.length ? null : keys.length === 1 && t.preset ? t.preset : t });
-    if (a.ok) { showTheme(a); ed.saved++; }
-    ed.busy = ""; ed.msg = a.ok ? "Saved in agui.json: the whole site has this look." : a.error; ed.kind = a.ok ? "good" : "bad";
+    if (a.ok) { showTheme(a); ed.saved++; if (ed.info) ed.info.own = a.own; }
+    ed.busy = ""; ed.msg = a.ok ? (a.own ? `Saved in agui.json, but the colours in ${a.own.file} cover it.` : "Saved in agui.json: the whole site has this look.") : a.error; ed.kind = a.ok ? (a.own ? "warn" : "good") : "bad";
+    draw();
+  });
+  /** the app's own CSS sets the theme's colours itself, so no theme shows: takes those lines out of it (Undo puts them back) */
+  const useThemeColors = () => inTurn(async () => {
+    const tall = /** @type {HTMLElement | null} */ (win.querySelector(".own-c"))?.offsetHeight || 0;
+    ed.moving = false; ed.busy = "Saving…"; ed.msg = ""; ed.report = ""; pageChanged(); draw();
+    const a = await call({ op: "themeColors" });
+    const more = a.ok ? await showPage() : "";
+    if (a.ok) { ed.saved++; if (ed.info) ed.info.own = a.own; }
+    ed.busy = ""; ed.msg = !a.ok ? a.error : a.colors.length ? `The theme's colours show now. Undo puts yours back in ${a.file}.${more}` : `Nothing to change: ${a.file} has no such colours now.`; ed.kind = a.ok ? "good" : "bad";
+    if (a.ok) noteDone = tall;
     draw();
   });
   function themeTab() {
     const all = ed.info?.themes;
     if (!all) return [h("div", { class: "muted" }, [ed.info ? "The themes could not be read." : "Reading…"])];
     const t = themeNow(), light = document.documentElement.dataset.theme === "light", off = !!ed.busy;
-    const seg = (/** @type {string} */ k, /** @type {[string, string | null][]} */ opts) => h("div", { class: "seg" }, opts.map(([name, v]) => h("button", { class: (t[k] ?? null) === v ? "on" : "", "data-theme-set": `${k}:${v ?? ""}`, "aria-pressed": (t[k] ?? null) === v ? "true" : "false", disabled: off, onclick: () => setTheme(k, v) }, [name])));
+    const seg = (/** @type {string} */ k, /** @type {[string, string | null][]} */ opts) => h("div", { class: "seg", "data-help": k === "mode" ? "Dark or light: what a visitor sees first." : "Corners: how round buttons, cards and fields are." }, opts.map(([name, v]) => h("button", { class: (t[k] ?? null) === v ? "on" : "", "data-theme-set": `${k}:${v ?? ""}`, "aria-pressed": (t[k] ?? null) === v ? "true" : "false", disabled: off, onclick: () => setTheme(k, v) }, [name])));
     const dots = (/** @type {string} */ k, /** @type {{ name: string, color: string }[]} */ list) => list.map((c) => h("button", { class: "dot" + (t[k] === c.name ? " on" : ""), style: `background:${c.color}`, title: words(c.name), "aria-label": words(c.name), "aria-pressed": t[k] === c.name ? "true" : "false", "data-theme-set": `${k}:${c.name}`, disabled: off, onclick: () => setTheme(k, c.name) }));
+    /** a heading, what is chosen, and what it changes */
+    const head = (/** @type {string} */ name, /** @type {string} */ now, /** @type {string} */ about) => h("div", { class: "hd" }, [h("h5", {}, [name]), h("span", {}, [now]), h("p", {}, [about])]);
     const none = (/** @type {string} */ k) => h("button", { class: "dot own" + (t[k] ? "" : " on"), "data-theme-set": k + ":", disabled: off, title: "The theme's own", "aria-label": "The theme's own", "aria-pressed": t[k] ? "false" : "true", onclick: () => setTheme(k, null) }, [icon("theme")]);
-    const own = (t.brand || "").startsWith("#"), custom = /** @type {HTMLInputElement} */ (h("input", { type: "color", disabled: off, "aria-label": "Brand: any colour", title: "Any colour", value: own ? t.brand : "#888888" }));
+    const own = (t.brand || "").startsWith("#"), light0 = t.mode === "light", custom = /** @type {HTMLInputElement} */ (h("input", { type: "color", disabled: off, "aria-label": "Brand: any colour", title: "Any colour", value: own ? t.brand : "#888888" }));
     custom.addEventListener("change", () => setTheme("brand", custom.value));
+    const mine = ed.info.own;
     return [h("div", { class: "th" }, [
-      h("h5", { title: "The whole site follows it. Kept in agui.json." }, ["Theme"]),
-      h("div", { class: "themes" }, all.presets.map((/** @type {any} */ p) => { const on = (t.preset || "ink") === p.name, [brand, panel] = light ? p.light : p.dark; return h("button", { class: "pz" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", "data-theme-set": "preset:" + p.name, disabled: off, onclick: () => setTheme("preset", p.name === "ink" ? null : p.name) }, [h("i", { style: `background:${panel}` }, [h("i", { style: `background:${brand}` })]), words(p.name)]); })),
-      h("h5", {}, ["Page opens in"]), seg("mode", [["Dark", null], ["Light", "light"]]),
-      h("h5", {}, ["Brand colour"]), h("div", { class: "dots" }, [none("brand"), ...dots("brand", all.brands), h("span", { class: "sw" + (own ? " on" : ""), title: "Any colour" }, [custom])]),
-      h("h5", {}, ["Greys"]), h("div", { class: "dots" }, [none("gray"), ...dots("gray", all.grays)]),
-      h("h5", {}, ["Corners"]), seg("corners", [["Theme's own", null], ["Square", "square"], ["Round", "round"]]),
+      mine ? h("div", { class: "own-c", role: "note" }, [
+        h("span", { title: mine.colors.join(", ") }, [`This app sets its own colours in ${mine.file}. They cover the theme's, so a theme you pick does not show.`]),
+        h("button", { "data-act": "theme-colors", disabled: off, title: `Takes these out of ${mine.file}: ${mine.colors.join(", ")}`, onclick: useThemeColors }, ["Use the theme's colours"]),
+      ]) : noteDone ? h("div", { class: "own-d", style: `min-height:${noteDone}px` }, ["The theme's colours show now."]) : null,
+      head("Theme", words(t.preset || "ink"), "The colours of every page. Saved in agui.json."),
+      h("div", { class: "themes", "data-help": "Theme: the colours of every page." }, all.presets.map((/** @type {any} */ p) => { const on = (t.preset || "ink") === p.name, [brand, panel] = light ? p.light : p.dark; return h("button", { class: "pz" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", "data-theme-set": "preset:" + p.name, disabled: off, onclick: () => setTheme("preset", p.name === "ink" ? null : p.name) }, [h("i", { style: `background:${panel}` }, [h("i", { style: `background:${brand}` })]), words(p.name)]); })),
+      head("Dark or light", light0 ? "Light" : "Dark", "What a visitor sees first."), seg("mode", [["Dark", null], ["Light", "light"]]),
+      head("Brand colour", t.brand ? (own ? t.brand : words(t.brand)) : "Theme's own", "Main buttons, links and highlights."), h("div", { class: "dots", "data-help": "Brand colour: main buttons, links and highlights." }, [none("brand"), ...dots("brand", all.brands), h("span", { class: "sw" + (own ? " on" : ""), title: "Any colour" }, [custom])]),
+      head("Greys", t.gray ? words(t.gray) : "Theme's own", "Backgrounds, borders and text. Each has a slight tint."), h("div", { class: "dots", "data-help": "Greys: backgrounds, borders and text. Each has a slight tint." }, [none("gray"), ...dots("gray", all.grays)]),
+      head("Corners", "", "Of buttons, cards and fields."), seg("corners", [["Theme's own", null], ["Square", "square"], ["Round", "round"]]),
     ])];
   }
 
@@ -1703,7 +1845,7 @@ export function attach(o) {
     const about = (/** @type {string} */ k) => k === "#text" ? "Words on their own, with no component." : String(reg[k]?.semantics || reg[k]?.description || "");
     const add = (/** @type {string} */ k) => { if (place.at) act({ op: "insert", at: place.at, where: place.where, node: newNode(k) }); };
     // a name that starts with the words first, then a name that has them, then what a component is for and its other names
-    const rank = (/** @type {string} */ k) => { const l = k === "#text" ? "text (plain)" : k.toLowerCase(); return !q ? 0 : l.startsWith(q) ? (k === "#text" ? 1 : 0) : l.includes(q) ? 1 : (reg[k]?.synonyms || []).some((/** @type {string} */ w) => w.includes(q)) ? 2 : about(k).toLowerCase().includes(q) ? 3 : 9; };
+    const rank = (/** @type {string} */ k) => { const l = k === "#text" ? "text (plain)" : k.toLowerCase(), w = q.replace(/\s+/g, ""); return !q ? 0 : l.startsWith(q) || (w && l.startsWith(w)) ? (k === "#text" ? 1 : 0) : l.includes(q) || (w && l.includes(w)) ? 1 : (reg[k]?.synonyms || []).some((/** @type {string} */ w) => w.includes(q)) ? 2 : about(k).toLowerCase().includes(q) ? 3 : 9; };
     const group = (/** @type {string} */ k) => k === "#text" ? "Text and media" : reg[k]?.group || "Other";
     const names = ["#text", ...Object.keys(reg).sort()].filter((k) => rank(k) < 9).sort((x, y) => rank(x) - rank(y));
     const qi = /** @type {HTMLInputElement} */ (h("input", { placeholder: "Find a component", "aria-label": "Find a component", value: ed.q }));
@@ -1716,15 +1858,15 @@ export function attach(o) {
         h("button", { class: "btn pri wide", disabled: !place.at || !!ed.busy, title: place.why || `Add it ${place.text}`, onclick: () => add(k) }, [place.at ? `Add ${place.text}` : "Add"]),
         c.synonyms?.length ? h("div", { class: "muted" }, [`Also called: ${c.synonyms.join(", ")}`]) : null,
         k === "#text" ? null : h("div", { class: "muted" }, [c.children?.allow === "none" ? "Holds no other parts." : "Other parts can go inside it."]),
-        props.length ? h("h5", {}, [`Props (* needed)`]) : null,
+        props.length ? h("h5", {}, ["Its options (* needed)"]) : null,
         ...props.map(([n, p]) => h("div", { class: "pr" }, [h("b", {}, [n + (p.required ? " *" : "")]), h("i", {}, [type(p) + (p.default !== undefined && p.default !== "" ? `, default ${json(p.default)}` : "")]), p.description ? h("div", {}, [p.description]) : null])),
         events.length ? h("h5", {}, ["Events"]) : null,
         ...events.map(([n, e]) => h("div", { class: "pr" }, [h("b", {}, [n]), e?.description ? h("div", {}, [e.description]) : null])),
       ]);
     };
-    const row = (/** @type {string} */ k) => h("div", { class: "it" + (ed.ref === k ? " open" : ""), "data-name": k }, [
+    const row = (/** @type {string} */ k) => h("div", { class: "it" + (ed.ref === k ? " open" : ""), "data-name": k, "data-help": plain(about(k)) || null }, [
       h("div", { class: "row" }, [
-        h("button", { class: "nmb", "aria-expanded": ed.ref === k ? "true" : "false", title: about(k) || "What it is for, its props and events", onclick: () => { ed.ref = ed.ref === k ? "" : k; draw(); if (ed.ref) reveal(".pal .it.open"); } }, [icon(pictureOf(k, group(k))), h("b", {}, [k === "#text" ? "Text (plain)" : k])]),
+        h("button", { class: "nmb", "aria-expanded": ed.ref === k ? "true" : "false", title: about(k) || "What it is for, its props and events", onclick: () => { ed.ref = ed.ref === k ? "" : k; draw(); if (ed.ref) reveal(".pal .it.open"); } }, [icon(pictureOf(k, group(k))), h("b", {}, [k === "#text" ? "Text (plain)" : reg[k]?.file ? k : partName(k)])]),
         iconBtn("plus", place.why || `Add it ${place.text}`, { class: "ib plus", disabled: !place.at || !!ed.busy, "aria-label": `Add ${k === "#text" ? "plain text" : k}`, onclick: () => add(k) }),
       ]),
       ed.ref === k ? reference(k) : null,
@@ -1744,7 +1886,7 @@ export function attach(o) {
     requestAnimationFrame(() => { items.scrollTop = top; });
     return h("div", { class: "pal" }, [
       h("div", { class: "find" }, [icon("find"), qi]),
-      h("div", { class: "to" }, [place.why || `Goes ${place.text}`]),
+      h("div", { class: "to" }, [place.why || `It goes ${place.text}.`]),
       (place.places?.length || 0) > 1 ? h("div", { class: "seg" }, ["before", "after", "inside"].map((w) => h("button", { class: place.where === w ? "on" : "", "data-where": w, "aria-pressed": place.where === w ? "true" : "false", disabled: !place.places?.includes(w), onclick: () => { ed.adding = w; draw(); } }, [w[0].toUpperCase() + w.slice(1)]))) : null,
       items,
     ]);
@@ -1756,11 +1898,11 @@ export function attach(o) {
     return /** @type {Record<string, keyof typeof ICONS>} */ ({ "Text and media": "text", Inputs: "field", Feedback: "bell", Data: "table", AI: "ai" })[group] || "box";
   }
 
-  const TABS = /** @type {["design" | "insert" | "theme" | "ai", string, keyof typeof ICONS][]} */ ([["design", "Design", "design"], ["insert", "Insert", "insert"], ["theme", "Theme", "theme"], ["ai", "Ask AI", "ai"]]);
+  const TABS = /** @type {["design" | "insert" | "theme" | "ai", string, keyof typeof ICONS][]} */ ([["design", "Design", "design"], ["insert", "Add", "insert"], ["theme", "Theme", "theme"], ["ai", "Ask AI", "ai"]]);
   function setTab(/** @type {"design" | "insert" | "theme" | "ai"} */ t) {
     // what was typed is saved first
     commit(); typing_in = false;
-    if (ed.tab !== t) { ed.tab = t; const b = win.querySelector(".ed"); if (b) b.scrollTop = 0; }
+    if (ed.tab !== t) { ed.tab = t; const b = win.querySelector(".ed"); if (b) b.scrollTop = 0; if (t === "theme") readTheme(); noteDone = 0; }
     draw();
   }
   /** what was just opened comes into view: its end, or its start when it is taller than the panel @param {string} find */
@@ -1782,31 +1924,32 @@ export function attach(o) {
   /** the selected part: its name, what can be done with it, its fields @returns {(Node | null)[]} */
   function designTab() {
     const reg = componentsOf(), read = ed.node, a = read && { ...read, node: withGiven(read.node, ed.sel), inst: read.inst && withGiven(read.inst, read.instance) }, n = a?.node;
-    if (!ed.sel) return [h("div", { class: "hint", title: o.editOnly ? "A change is checked first, then saved, and every visitor sees it." : "Every change is written to your files in src/. The compiler checks it first. Delete removes the selected part, Cmd/Ctrl+Z undoes, Esc lets go of it." }, [icon("events"), h("b", {}, ["Click a part of the page"]), h("span", {}, ["Drag it to move it."]), h("span", {}, ["Double-click a text to change it."]), ed.info?.ok ? h("button", { class: "btn", style: "margin-top:10px", "data-act": "all-parts", title: "Also the ones that do not show now, like a closed dialog", onclick: () => select("/root") }, ["List all parts"]) : null])];
+    if (!ed.sel) return [h("div", { class: "hint", title: o.editOnly ? "A change is checked first, then saved, and every visitor sees it." : "Every change is written to your files in src/. The compiler checks it first. Delete removes the selected part, Cmd/Ctrl+Z undoes, Esc lets go of it." }, [icon("events"), h("b", {}, ["Click a part of the page"]), h("span", {}, ["Drag it to move it."]), h("span", {}, ["Double-click a text to change it."]), ed.info?.ok ? h("button", { class: "btn", style: "margin-top:10px", "data-act": "all-parts", title: "Also the ones that do not show now, like a closed dialog", onclick: (/** @type {MouseEvent} */ e) => { select("/root"); byKeys(e); } }, ["List all parts"]) : null])];
     if (!a) return [h("div", { class: "muted" }, [ed.msg ? "" : "Reading…"])];
     const name = n.kind === "component" ? n.name : n.kind === "element" ? "<" + n.tag + ">" : n.kind === "text" ? "Text" : n.kind;
+    const inWords = n.kind !== "element" ? name : /^h[1-6]$/.test(n.tag) ? "Heading" : /** @type {Record<string, string>} */ ({ p: "Paragraph", span: "Text", a: "Link", img: "Picture", button: "Button", ul: "List", ol: "List", li: "List item", div: "Group", section: "Section", nav: "Menu", input: "Input", label: "Label", video: "Video" })[n.tag] || name;
     const crumbs = [], can = !ed.busy, X = a.templateOf || name;
     for (let p = findLive(ed.sel, ed.occ)?.parent; p; p = p.parent) if (p.kind !== "text" && p.source) crumbs.unshift(p);
     // (not on the page now, like what is inside a closed dialog: what is around it is known from the file)
     if (!crumbs.length) for (let p = around(ed.sel)[1]; p; p = around(p.source)[1]) crumbs.unshift(p);
-    /** @type {(Node | null)[]} */ const kids = [h("div", { class: "nm", title: a.file }, [name]),
-      crumbs.length ? h("div", { class: "crumbs" }, crumbs.slice(-3).flatMap((p, i) => [i ? icon("chev") : null, h("button", { title: `Select the ${label(p)} around it`, onclick: () => select(p.source, occOf(p)) }, [label(p)])])) : null];
+    /** @type {(Node | null)[]} */ const kids = [h("div", { class: "nm", title: (n.kind === "element" ? name + " in " : "") + a.file }, [inWords]),
+      crumbs.length ? h("div", { class: "crumbs", "data-help": "The parts around this one, the outer first. Press one to select it." }, crumbs.slice(-3).flatMap((p, i) => [i ? icon("chev") : null, h("button", { title: `Select the ${label(p)} around it`, onclick: () => select(p.source, occOf(p)) }, [label(p)])])) : null];
     if (repeats(a) && !ed.design) {
       // a part that repeats: what changes only this one first (this item of the list, this component's props on the page);
       // its design (the same for all) behind a button
       const item = itemOf(a), count = copies(ed.sel) || copies(a.instance || "") || 1;
-      kids.push(h("div", { class: "say", title: a.repeat ? `The list ${a.repeat.of} shows it once per item, all with the same design.` : `Its design is the same on every ${a.templateOf}.` }, [a.repeat ? `One of ${count} in a list` : `Part of ${a.templateOf}`]));
+      kids.push(h("div", { class: "say", title: a.repeat ? `The list ${a.repeat.of} shows it once per item, all with the same design.` : `Its design is the same on every ${a.templateOf}.` }, [h("b", {}, [a.repeat ? `One of ${count} in a list` : `Part of ${a.templateOf}`]), item?.where?.ok || (!item && a.templateOf && !instanceRepeats(a) && a.inst) ? h("div", {}, ["What you change here changes only this one."]) : null]));
       if (item) kids.push(...itemSection(item));
       else if (a.templateOf && !instanceRepeats(a) && a.inst) kids.push(...instanceSection(a));
       kids.push(h("div", { class: "acts" }, [
         a.instance && a.templateOf ? h("button", { class: "btn", "data-act": "select-owner", title: `Select the ${a.templateOf} this part belongs to`, onclick: () => { const i = findLive(ed.sel || "", ed.occ); let p = i; while (p && p.source !== a.instance) p = p.parent; select(a.instance, p ? occOf(p) : 0); } }, [`Select ${a.templateOf}`]) : null,
-        h("button", { class: "btn", "data-act": "design", title: a.repeat && !a.templateOf ? `Change the design of all ${count}: every ${X} in the list` : `Change the design of every ${X}: add, move, remove or change its parts`, onclick: () => { commit(); ed.design = true; draw(); } }, [a.repeat && !a.templateOf ? `Change all ${count}` : `Change every ${X}`]),
+        h("button", { class: "btn", "data-act": "design", title: a.repeat && !a.templateOf ? `Change the design of all ${count}: every ${X} in the list` : `Change the design of every ${X}: add, move, remove or change its parts`, onclick: () => { commit(); ed.design = true; draw(); } }, [a.repeat && !a.templateOf ? `Change all ${count}` : a.templateOf === "Layout" ? "Change the layout" : `Change every ${X}`]),
       ]));
       return kids;
     }
     if (repeats(a)) kids.push(h("div", { class: "say warn" }, [h("div", { class: "row" }, [h("span", {}, [a.repeat && !a.templateOf ? "Changing all of them in the list" : `Changing the design of every ${X}`]), h("button", { class: "btn", "data-act": "design-done", onclick: () => { commit(); ed.design = false; draw(); } }, ["Done"])])]));
     const fixed = "It is the whole page or a component's root: it cannot move, be copied or removed here";
-    const tool = (/** @type {keyof typeof ICONS} */ ic, /** @type {string} */ id, /** @type {string} */ title, /** @type {() => void} */ go, free = false) => h("button", { "data-act": id, title: free || a.inList ? title : fixed, "aria-label": title, disabled: !can || !(free || a.inList), onclick: go }, [icon(ic)]);
+    const tool = (/** @type {keyof typeof ICONS} */ ic, /** @type {string} */ id, /** @type {string} */ title, /** @type {() => void} */ go, free = false) => h("button", { "data-act": id, title: free || a.inList ? title : fixed, "aria-label": title, "data-help": free || a.inList ? title + "." : fixed + ".", disabled: !can || !(free || a.inList), onclick: go }, [icon(ic), h("span", {}, [{ up: "Up", down: "Down", copy: "Copy", remove: "Delete", add: "Add" }[id] || id])]);
     kids.push(h("div", { class: "tools" }, [
       tool("up", "up", "Move it up", () => act({ op: "move", dir: "up" })), tool("down", "down", "Move it down", () => act({ op: "move", dir: "down" })),
       tool("copy", "copy", "Make a copy of it", () => act({ op: "duplicate" })), tool("bin", "remove", "Remove it (Delete key)", () => act({ op: "delete" })),
@@ -1821,18 +1964,20 @@ export function attach(o) {
     if (n.kind === "text") kids.push(section("content", "Content", rows(field("value", { type: "string", required: true }, n.value, ((at, page) => (/** @type {any} */ x) => act({ op: "set", at, route: page, path: "value", value: x }))(ed.sel, route())))));
     else if (n.kind === "component" && reg[n.name]) {
       const all = Object.entries(reg[n.name].props || {}), box = n.name === "Box", key = ed.sel + " " + n.name;
-      if (box) for (const [k, sec] of Object.entries(BOX)) { const spec = reg.Box.props[k]; if (spec) (/** @type {any} */ (look)[sec] ||= []).push(...field(k, { ...spec, color: ["color", "background", "borderColor"].includes(k) }, n.props?.[k])); }
-      const specs = all.filter(([k]) => !box || !BOX[k]);
+      if (box) for (const [k, sec] of Object.entries(BOX)) { const spec = reg.Box.props[k]; if (spec) (/** @type {any} */ (look)[sec] ||= []).push(...field(k, { ...spec, box: true, color: isColour(k, spec) }, n.props?.[k])); }
+      const specs = all.filter(([k]) => !box || !BOX[k]).sort(([x], [y]) => box ? 0 : readFirst(x, y));
       if (ed.first?.key !== key) ed.first = { key, names: new Set(specs.filter(([k, s]) => n.props?.[k] !== undefined || s.required || (!box && ["label", "title", "text", "variant", "size"].includes(k))).map(([k]) => k)) };
       const names = ed.first.names, top = specs.filter(([k]) => names.has(k)), rest = specs.filter((x) => !top.includes(x));
-      const show = (/** @type {typeof specs} */ list) => list.flatMap(([k, spec]) => field(k, spec, n.props?.[k]));
-      (box ? last : kids).push(section("content", box ? "Other" : "Content", specs.length ? [...rows([...show(top), ...(ed.more ? show(rest) : [])]), rest.length ? h("button", { class: "more", "data-act": "more", "aria-expanded": ed.more ? "true" : "false", onclick: () => { commit(); ed.more = !ed.more; draw(); } }, [ed.more ? "Less" : `More (${rest.length})`]) : null] : []));
+      // (the dark/light button of a top bar does its work only when its event is connected too)
+      const toggle = !reg[n.name].events?.theme ? null : ((at, page) => (/** @type {any} */ v) => v === true && !n.on?.theme ? act({ op: "replace", at, route: page, node: async (/** @type {string} */ to) => { const a = await call({ op: "node", route: page, at: to }); if (!a.ok) throw new Error(a.error); return { ...a.node, props: { ...a.node.props, themeToggle: true }, on: { theme: [{ action: "theme.toggle" }], ...a.node.on } }; } }) : act({ op: "set", at, route: page, path: "props/themeToggle", value: v }))(ed.sel, route());
+      const show = (/** @type {typeof specs} */ list) => list.flatMap(([k, spec]) => field(k, { ...spec, box, color: box && isColour(k, spec) }, n.props?.[k], k === "themeToggle" ? toggle : null));
+      (box ? last : kids).push(section("content", box ? "More for this box" : "Content", specs.length ? [...rows([...show(top), ...(ed.more ? show(rest) : [])]), rest.length ? h("button", { class: "more", "data-act": "more", "aria-expanded": ed.more ? "true" : "false", onclick: () => { commit(); ed.more = !ed.more; draw(); } }, [ed.more ? "Fewer options" : `More options (${rest.length})`]) : null] : []));
     } else if (n.kind === "element") {
       const attrs = Object.entries(n.props || {}).filter(([k]) => k !== "style" && k !== "class");
       kids.push(section("content", "Content", rows(attrs.flatMap(([k, v]) => field(k, { type: typeof v === "number" ? "number" : "string" }, v)))));
     }
     if (look.why) kids.push(h("div", { class: "sec" }, [h("div", { class: "muted", style: "padding:12px 0;font-size:12px" }, [look.why])]));
-    kids.push(section("text", "Text", rows(look.text)), section("layout", "Layout", rows(look.layout)), section("fill", "Fill", rows(look.fill)), section("border", "Border and effects", rows(look.border)), ...last);
+    kids.push(section("text", "Text", rows(look.text)), section("layout", "Size and space", rows(look.layout)), section("fill", "Background", rows(look.fill)), section("border", "Corners, border, shadow", rows(look.border)), ...last);
     // its classes, and the node as JSON, for what the form does not cover (events, visible, children)
     /** @type {(Node | null)[]} */ const more = [...rows(look.advanced), h("button", { class: "more", "data-act": "json", "aria-expanded": ed.json ? "true" : "false", onclick: () => { ed.json = !ed.json; draw(); if (ed.json) reveal(".jsn"); } }, [ed.json ? "Hide JSON" : "Edit as JSON"])];
     if (ed.json) {
@@ -1841,7 +1986,7 @@ export function attach(o) {
       ta.addEventListener("input", () => { ed.draft = ta.value; });
       more.push(h("div", { class: "jsn" }, [ta, h("button", { class: "btn pri wide", "data-act": "save-json", disabled: !can, onclick: () => { try { act({ op: "replace", node: JSON.parse(ta.value) }); } catch (e) { ed.msg = "This is not valid JSON: " + (e instanceof Error ? e.message : String(e)); ed.kind = "bad"; draw(); } } }, ["Save JSON"])]));
     }
-    kids.push(section("advanced", "Advanced", more));
+    kids.push(section("advanced", "For developers", more));
     return kids;
   }
   /** ask AI: for the selected part, or the whole page @returns {Node[]} */
@@ -1869,18 +2014,21 @@ export function attach(o) {
     win.className = "win side" + (ui.big ? " big" : "");
     win.replaceChildren(
       h("div", { class: "head" }, [
-        h("div", { class: "tabs", role: "tablist", "aria-label": "Edit" }, TABS.map(([id, name, ic]) => h("button", { role: "tab", "data-tab": id, title: name, "aria-label": name, "aria-selected": ed.tab === id ? "true" : "false", onclick: () => setTab(id) }, [icon(ic), ed.tab === id ? name : null]))),
-        h("span", { class: "grow" }),
+        h("b", { class: "ttl" }, ["Edit"]), h("span", { class: "grow" }),
         iconBtn("undo", "Undo the last change (Cmd/Ctrl+Z)", { "data-act": "undo", disabled: !!ed.busy, onclick: undo }),
         o.editOnly ? iconBtn("out", "Log out", { "data-act": "logout", onclick: logout }) : null,
         iconBtn("max", (innerWidth > 700 ? wide : ui.big) ? "Smaller" : "Bigger", { onclick: () => { if (innerWidth > 700) ui.side = wide ? SIDE : 480; else ui.big = !ui.big; save(); draw(); } }),
         iconBtn("close", "Close", { onclick: () => { ui.open = null; save(); draw(); } })]),
+      h("div", { class: "tabs", role: "tablist", "aria-label": "Edit" }, TABS.map(([id, name, ic]) => h("button", { role: "tab", "data-tab": id, "aria-selected": ed.tab === id ? "true" : "false", onclick: () => { helpText = ""; setTab(id); } }, [icon(ic), name]))),
       h("div", { class: `ed t-${ed.tab}` + (foot.length && !bad && !ed.report ? " room" : ""), role: "tabpanel" }, kids),
+      helpNow() ? h("div", { class: "help" }, [helpNow()]) : "",
       ...(foot.length ? [h("div", { class: "foot" + (bad || ed.report ? " in" : "") }, foot)] : []));
     placeSel();
   }
 
   const TOOLS = /** @type {[keyof typeof ICONS, string][]} */ (o.editOnly ? [["edit", "Edit the page"]] : [...(TOKEN ? [["edit", "Edit the page"]] : []), ["errors", "Errors"], ["server", "Server calls"], ["graph", "Reactivity graph"], ["tree", "Components"], ["events", "Events"]]);
+  /** pressed with the keyboard, and what was pressed is gone now: the focus stays in the panel, at its open tab */
+  const byKeys = (/** @type {MouseEvent} */ e) => { if (e.detail === 0) /** @type {HTMLElement | null} */ (win.querySelector('.tabs [aria-selected="true"]'))?.focus({ preventScroll: true }); };
   /** the control that had the focus and cannot have it now */
   let lost = "";
   function draw() {
@@ -1916,7 +2064,7 @@ export function attach(o) {
       return;
     }
     bar.replaceChildren(
-      ...TOOLS.map(([id, title]) => h("button", { class: "ic" + (ui.open === id ? " on" : ""), title, onclick: () => { ui.open = ui.open === id ? null : id; filter = ""; editing = false; save(); draw(); } }, [icon(id), badge(id)])),
+      ...TOOLS.map(([id, title]) => h("button", { class: "ic" + (ui.open === id ? " on" : ""), title, onclick: (/** @type {MouseEvent} */ e) => { ui.open = ui.open === id ? null : id; filter = ""; editing = false; save(); draw(); if (id === "edit" && editing_page()) byKeys(e); } }, [icon(id), badge(id)])),
       h("span", { class: "sep" }), h("span", { class: "ver", title: "AGUI" + (version ? " " + version : "") }, [logo(), version ? h("span", { class: "v" }, ["v" + version]) : null]),
       h("button", { class: "ic x", title: "Hide the toolbar", onclick: () => { ui.hidden = true; ui.open = null; save(); draw(); } }, [icon("close")]));
     win.hidden = !ui.open;
@@ -1934,6 +2082,8 @@ export function attach(o) {
   bind();
   draw();
   return {
+    /** (agui dev) the page was made again from the files */
+    changed() { readTheme(); },
     /** the compiler's report when a save has errors, or null when it is good again @param {string | null} text */
     errors(text) {
       const had = errorText;

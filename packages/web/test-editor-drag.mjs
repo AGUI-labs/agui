@@ -59,7 +59,7 @@ try {
 
   let w = await drag(await at("#a"), await at("#b", 0.5, 0.8));
   ok(parts() === start.replace("a b", "b a") && /div: below div/.test(w), `dragged below the next part: ${w} / ${parts()}`);
-  ok(await name() === "<div>" && await p.evaluate(() => { const s = /** @type {any} */ (document.querySelector("agui-devtools")).shadowRoot.querySelector(".sl").getBoundingClientRect(), r = /** @type {Element} */ (document.querySelector("#a")).getBoundingClientRect(); return Math.abs(s.top - r.top) < 4; }), "it is selected in its new place");
+  ok(await name() === "Group" && await p.evaluate(() => { const s = /** @type {any} */ (document.querySelector("agui-devtools")).shadowRoot.querySelector(".sl").getBoundingClientRect(), r = /** @type {Element} */ (document.querySelector("#a")).getBoundingClientRect(); return Math.abs(s.top - r.top) < 4; }), "it is selected in its new place");
   await undo(); ok(fs.readFileSync(file, "utf8") === text, "undo: the file is as it was, to the letter");
   w = await drag(await at("#c"), await at("#a", 0.5, 0.2));
   ok(parts() === "c " + start.replace("(c)", ""), `out of a part, to the top of the page: ${w} / ${parts()}`);
@@ -103,7 +103,7 @@ try {
   await pull(await at("#a"), await at("#b", 0.5, 0.8)); await p.keyboard.press("Escape"); await sleep(400); await p.mouse.up(); await sleep(1200);
   ok(await outline() === chosen, "and what was selected before is selected again");
   w = await drag(await at("#b"), await at("#a", 0.5, 0.8)); ok(parts() === start && /no line/.test(String(w)), "let go next to where it was: nothing changes");
-  const [bx, by] = await at("#b"); await p.mouse.click(bx, by); await sleep(900); ok(parts() === start && await name() === "<div>", "a click still selects");
+  const [bx, by] = await at("#b"); await p.mouse.click(bx, by); await sleep(900); ok(parts() === start && await name() === "Group", "a click still selects");
   // the handle and the bin on the page itself
   w = await drag(/** @type {number[]} */ (await spot(".sl .grip")), await at("#a", 0.5, 0.2)); ok(parts().startsWith("b a"), `dragged by the handle on the page: ${w} / ${parts()}`);
   await undo(); await p.mouse.click(bx, by); await sleep(900);

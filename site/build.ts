@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { highlight } from "./src/hl.js";
-import { HERO, HERO_TYPO, FEATURES, COMMANDS, AGENTS, BENCH, COMPARE } from "./data/home.ts";
+import { HERO, HERO_TYPO, FEATURES, COMMANDS, AGENTS, APP, BENCH, COMPARE, EDITING } from "./data/home.ts";
 
 // ---- what the build reads: the registry manifests, the galleries and solidUI's component catalog ----
 type PropSpec = { type?: string; enum?: unknown[]; required?: boolean; default?: unknown; description?: string };
@@ -214,7 +214,7 @@ const home = `<section class="page home" data-page="overview" data-title="AGUI: 
 <div class="hero"><div class="hero-l">
 <a class="eyebrow" href="#/updates"><b>v${VERSION} pre-alpha</b> See what is new ${ARROW}</a>
 <h1>AI writes the screen.<br>AGUI <em>checks</em> it.<br>Your app shows it.</h1>
-<p class="lead">AGUI is a small JSON language for user interfaces. An AI agent writes a screen as JSON. The AGUI compiler checks it and says exactly what to fix. Then your app draws it with your own components, and no code from the AI ever runs.</p>
+<p class="lead">AGUI is a small JSON language for user interfaces. An AI agent writes a screen as JSON. The AGUI compiler checks it and says exactly what to fix. Then your app draws it with your own components, and no code from the AI ever runs. You can change every page on the screen, too.</p>
 ${installBox("hero")}
 <div class="cta"><a class="btn-p" href="#/getting-started">Quickstart ${ARROW}</a><a class="btn-s" href="#/introduction">Read the docs</a></div>
 </div>
@@ -224,13 +224,19 @@ ${installBox("hero")}
 <div class="demo-pane" data-step="run" hidden><p class="demo-cap">The checked screen runs in the page with real components. Press the button.</p><div class="demo-run"></div></div>
 <div class="demo-foot">This is the real AGUI compiler and runtime, running in your browser.</div></div></div>
 </div>
-<div class="band"><div class="band-h"><h2>One tool for the whole job.</h2><p>The <code>agui</code> command makes a project, shows it while you work, finds mistakes, tests, builds and ships it. There is nothing else to set up.</p></div>
+<div class="band"><div class="band-h"><h2>One tool for the whole job.</h2><p>The <code>agui</code> command makes a project, shows it while you work, finds mistakes, tests, builds, runs and updates it. There is nothing else to set up.</p></div>
 <div class="cmdx" id="cmdx"><div class="cmdx-list" role="tablist" aria-label="agui commands">${COMMANDS.map((c, i) => `<button type="button" class="cmdx-tab${i ? "" : " on"}" role="tab" id="cmdx-t${i}" aria-controls="cmdx-p${i}" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${esc(c.cmd)}</button>`).join("")}</div>
 <div class="cmdx-panes">${COMMANDS.map((c, i) => `<div class="cmdx-pane" role="tabpanel" id="cmdx-p${i}" aria-labelledby="cmdx-t${i}"${i ? " hidden" : ""}><div class="cmdx-head"><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p><a href="${c.href}">Learn more ${ARROW}</a></div><div class="cmdx-term"><div class="cmdx-bar"><i></i><i></i><i></i><span>Terminal</span></div><pre>${esc(c.out).replace(/^(\$ .*)$/gm, '<span class="pr">$1</span>').replace(/(error\[UI\d+\])/g, '<span class="err">$1</span>').replace(/^(ok\b.*)$/gm, '<span class="okl">$1</span>')}</pre></div></div>`).join("")}</div></div>
 <a class="more" href="#/reference-cli">Every command and option ${ARROW}</a></div>
+<div class="band"><div class="band-h"><h2>Change it on the screen.</h2><p>Run <code>agui dev</code>, press Edit and click any part of the page. No code, and no design tool to keep in step.</p></div>
+<img class="home-shot" src="images/home-edit.webp" width="1500" height="940" loading="lazy" alt="The editor of agui dev: the top part of a landing page is selected, and the panel beside the page shows its title, buttons, text size and colour">
+<div class="pts">${EDITING.map((e) => `<div><h3>${esc(e.title)}</h3><p>${esc(e.text)}</p></div>`).join("")}</div>
+<a class="more" href="#/tutorial-edit">How to edit on the screen ${ARROW}</a></div>
 <div class="band"><div class="band-h"><h2>A screen is data, not code.</h2><p>Still, it can remember values, react to clicks, show lists, load data and check forms. Pick one to see the whole screen.</p></div>
 <div class="show" id="show"><div class="show-list" role="tablist" aria-label="What a screen can do">${FEATURES.map((f, i) => `<button type="button" class="show-tab${i ? "" : " on"}" role="tab" id="show-t${i}" aria-controls="show-p${i}" aria-selected="${!i}" tabindex="${i ? -1 : 0}"><span class="show-n">${String(i + 1).padStart(2, "0")}</span><span class="show-h">${esc(f.title)}</span><span class="show-p">${esc(f.text)}</span><span class="show-bar" aria-hidden="true"></span></button>`).join("")}</div>
 <div class="show-code">${FEATURES.map((f, i) => `<div class="show-pane" role="tabpanel" id="show-p${i}" aria-labelledby="show-t${i}"${i ? " hidden" : ""}><div class="fname"><span class="show-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="show-file">${esc(f.file)}</span><a href="${f.href}">Learn how ${ARROW}</a></div><pre><code>${highlight(f.code, "json")}</code></pre></div>`).join("")}</div></div></div>
+<div class="band"><div class="band-h"><h2>Whole apps, not only screens.</h2><p>Pages, data, themes and tools come with the same command.</p></div>
+<div class="agents">${APP.map((a) => `<a class="agent" href="${a.href}"><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p><span class="agent-cta">${esc(a.cta)} ${ARROW}</span></a>`).join("")}</div></div>
 <div class="band"><div class="band-h"><h2>Works with the AI you already use.</h2><p>Any model that can write JSON can write AGUI. The agent reads one skill file, and the compiler tells it how to fix its mistakes.</p></div>
 <div class="agents">${AGENTS.map((a, i) => `<a class="agent" href="${a.href}"><span class="agent-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${AGENT_ICONS[i % AGENT_ICONS.length]}</svg></span><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p><span class="agent-cta">${esc(a.cta)} ${ARROW}</span></a>`).join("")}</div></div>
 <div class="band"><div class="band-h"><h2>Less to write. Less to wait for.</h2><p>The same UI tasks, written by the same model as AGUI, as React JSX and as HTML. Every number comes from a script in this repository.</p></div>
@@ -240,7 +246,7 @@ ${BENCH.map((b, i) => { const max = Math.max(...b.rows.map((r) => r.value)); ret
 <div class="band"><div class="band-h"><h2>What changes when the AI writes AGUI.</h2><p>Instead of asking the AI for React or HTML code.</p></div>
 <div class="tw cmp"><table><thead><tr><th></th><th>AI writes HTML or React</th><th>AI writes AGUI</th></tr></thead><tbody>${COMPARE.map(([a, b, c]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join("")}</tbody></table></div>
 <a class="more" href="#/when-to-use">When AGUI is a good fit, and when it is not ${ARROW}</a></div>
-<div class="band end"><div class="band-h"><h2>Make your first screen in five minutes.</h2><p>Install Rust and the <code>agui</code> command, then run <code>agui init my-app</code>.</p></div>
+<div class="band end"><div class="band-h"><h2>Make your first screen in five minutes.</h2><p>Install the <code>agui</code> command, then run <code>agui init my-app</code>.</p></div>
 ${installBox("end")}
 <div class="cta"><a class="btn-p" href="#/getting-started">Quickstart ${ARROW}</a><a class="btn-s" href="#/playground">Try it in the browser</a></div></div>
 </section>`;

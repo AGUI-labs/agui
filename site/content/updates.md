@@ -80,11 +80,35 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 **17 December 2026.** The first version. It could check one screen and draw it. It had no files to download: you built it from its code.
 
-- **The language:** a screen as JSON, with state, bindings, events and actions, show and hide, lists, and data from an API.
-- **The compiler,** written in Rust. Every mistake comes back with an error code, the place in the JSON and a way to fix it.
-- **The runtime,** about 112 KB gzipped, that runs a checked screen in the browser.
-- **The command:** `check`, `build`, `registry check` and `ssr` (the first screen as HTML).
-- **Two component sets:** solidUI and Native (plain DOM), and registries for your own components, pinned by a hash.
-- **Safety rules:** no code from the AI runs, no passwords in addresses, and a list of the servers a screen may talk to.
-- **For AI agents:** the skill, an MCP server (it needed Node) and a script that sends mistakes back to the model until the screen is right.
-- **This site:** the docs, the Playground and the AI Playground.
+### The language
+
+- A screen as JSON, with state, bindings, events and actions, show and hide, lists, and data from an API.
+
+### The compiler
+
+- Written in Rust. Every mistake comes back with an error code, the place in the JSON and a way to fix it.
+
+### The runtime
+
+- About 112 KB gzipped. It runs a checked screen in the browser.
+
+### The command
+
+- `check`, `build`, `registry check` and `ssr` (the first screen as HTML).
+
+### Components
+
+- Two sets: solidUI (42 components) and Native (29, plain DOM).
+- Registries for your own components, pinned by a hash.
+
+### Safety rules
+
+- No code from the AI runs, no passwords in addresses, and a list of the servers a screen may talk to.
+
+### For AI agents
+
+- The skill, an MCP server (it needed Node) and a script that sends mistakes back to the model until the screen is right.
+
+### The site
+
+- The docs, the Playground and the AI Playground.

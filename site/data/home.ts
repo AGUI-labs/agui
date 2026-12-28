@@ -171,6 +171,17 @@ ok   src/pages/users.json (/users) runs: the runtime built the first screen
     out: `$ agui build
 ok: built dist/ (4 page(s): /, /about, /todos, /users; 3046 KB): an index.html per page, routes.json, pages/ and agui/ (the runtime).
     Host the folder on any static server, for example: npx serve dist` },
+  { cmd: "agui start", title: "Run it for real", href: "#/reference-cli", text: "Serve the built site and its data API with one command: compressed, cached, with no Node and no other server. Add --edit and people with the password can change the pages in the browser.",
+    out: `$ agui start
+  App server
+  Local:    http://localhost:4400/   (the site in dist/)
+
+  Ctrl-C to stop` },
+  { cmd: "agui update", title: "Get the newest AGUI", href: "#/updates", text: "Download the newest version, check it and put it in place of the old one. No Rust needed on macOS, Linux (x64) and Windows (x64).",
+    out: `$ agui update
+Downloading agui 0.2.0...
+agui 0.1.0 -> 0.2.0. Start agui dev again if it is running.
+What is new: https://github.com/AGUI-labs/agui/releases/tag/v0.2.0` },
   { cmd: "agui ssr", title: "First screen as HTML", href: "#/reference-cli", text: "Run a built document once and write its first screen as HTML, so the page shows something before any script loads. For now it works with the Native components (registry minimal-ui), not yet with solidUI.",
     out: `$ agui ssr native.artifact.json -o first.html
 ok: 458 bytes of HTML -> first.html` },
@@ -179,10 +190,26 @@ ok: 458 bytes of HTML -> first.html` },
 solidui@0.7.0: 86 component(s), 0 example(s) checked, 0 error(s), 0 warning(s)` },
 ];
 
+/** Editing on the screen: the points under the picture. */
+export const EDITING: { title: string; text: string }[] = [
+  { title: "Click and change", text: "Text, pictures, colours, sizes. The change is saved in your own JSON file, not in a copy." },
+  { title: "Drag, add, remove", text: "Move a part to another place, or add one from the list, also inside a Card, an Accordion or a Modal." },
+  { title: "Ask AI for one part", text: "Select a part and say what you want, with your own Gemini key. Only that part is given to change." },
+  { title: "Nothing breaks", text: "The compiler checks every change to a page first. A wrong one is refused, and Undo takes back the others." },
+];
+
+/** What a whole app gets, next to its screens. */
+export const APP: { title: string; text: string; href: string; cta: string }[] = [
+  { title: "Many pages", text: "Each file in src/pages/ is a page at its own address, with a shared layout, components and state.", href: "#/tutorial-pages", cta: "Pages and layout" },
+  { title: "A data API with no code", text: "data/orders.json becomes /api/orders: list, add, change, delete, search, filter and sort.", href: "#/reference-cli", cta: "How it works" },
+  { title: "Themes and Tailwind", text: "Eight themes in dark and light, your own brand colour, and Tailwind classes built in, with no npm.", href: "#/tutorial-pages", cta: "Style your app" },
+  { title: "Developer tools", text: "See errors, server calls, what depends on what, components and events, right on the page.", href: "#/tutorial-devtools", cta: "Take the tour" },
+];
+
 /** Where AGUI meets the AI the reader already uses. */
 export const AGENTS: { title: string; text: string; href: string; cta: string }[] = [
   { title: "Claude Code, Codex and other agents with a shell", text: "Give the agent the AGUI skill. It writes the JSON, runs agui check and fixes its own mistakes.", href: "#/ai-agents", cta: "Set it up" },
-  { title: "Claude Desktop, Cursor and other MCP apps", text: "Add the AGUI MCP server. The agent can see your components and check its work with tools.", href: "#/ai-agents", cta: "Set it up" },
+  { title: "Claude Desktop, Cursor and other MCP apps", text: "Add the AGUI MCP server: it is inside the agui command, and agui init sets it up. The agent can see your components and check its work with tools.", href: "#/ai-agents", cta: "Set it up" },
   { title: "ChatGPT, Gemini and other hosted models", text: "Try it in the AI Playground with your own API key. The key stays in your browser tab.", href: "#/ai", cta: "Open the AI Playground" },
   { title: "Local models", text: "Ollama, LM Studio and llama.cpp work too, with the same check-and-fix loop.", href: "#/ai-agents", cta: "Set it up" },
 ];

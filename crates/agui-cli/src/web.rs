@@ -151,6 +151,7 @@ const root = document.getElementById("app");
 let app;
 const css = (href) => document.querySelector(`link[href="${{href}}"]`) ? Promise.resolve() : new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.onload = l.onerror = ok; document.head.append(l); }});
 const MULTI = {multi}, DEV = {dev_js};
+let fresh = DEV; // the CSS is loaded again each time the page is shown (agui dev, and an editor in agui start --edit)
 if (MULTI) root.classList.add("site");
 // the project's own CSS (src/styles.css, served at /styles.css), first in the head: the components' CSS is in Tailwind layers, so
 // plain CSS (not in a layer, like .panel) still wins over it, while Tailwind utilities from the project never undo the components'
@@ -158,15 +159,20 @@ if (MULTI) root.classList.add("site");
 // the Tailwind classes of the pages (/tailwind.css, written by agui), last: after the kit's CSS, in its layer (see tailwind.rs)
 function twCss() {{
   const old = document.querySelectorAll("link[data-tw-css]");
-  if (old.length && !DEV) return Promise.resolve();
-  return new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.dataset.twCss = ""; l.href = (MULTI ? "/" : "") + "tailwind.css" + (DEV ? "?v=" + Date.now() : ""); l.onload = l.onerror = () => {{ old.forEach((o) => o.remove()); ok(); }}; document.head.append(l); }});
+  if (old.length && !fresh) return Promise.resolve();
+  return new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.dataset.twCss = ""; l.href = (MULTI ? "/" : "") + "tailwind.css" + (fresh ? "?v=" + Date.now() : ""); l.onload = () => {{ old.forEach((o) => o.remove()); ok(); }}; l.onerror = () => {{ if (old.length) l.remove(); ok(); }}; // (not there: the last good one stays)
+    document.head.append(l); }});
 }}
 function userCss() {{
   if (!MULTI) return Promise.resolve();
   const old = document.querySelectorAll("link[data-user-css]");
-  if (old.length && !DEV) return Promise.resolve();
-  return new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.dataset.userCss = ""; l.href = "/styles.css" + (DEV ? "?v=" + Date.now() : ""); l.onload = l.onerror = () => {{ old.forEach((o) => o.remove()); ok(); }}; document.head.prepend(l); }});
+  if (old.length && !fresh) return Promise.resolve();
+  return new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.dataset.userCss = ""; l.href = "/styles.css" + (fresh ? "?v=" + Date.now() : ""); l.onload = () => {{ old.forEach((o) => o.remove()); ok(); }}; l.onerror = () => {{ if (old.length) l.remove(); ok(); }}; // (not there: the last good one stays)
+    document.head.prepend(l); }});
 }}
+// one load at a time: a second one would take out a link that still loads, and that one would never say it is done
+let cssTurn = Promise.resolve();
+const styles = () => (cssTurn = cssTurn.then(() => Promise.all([userCss(), twCss()])));
 // the page for an address: "/about/" and "/about/index.html" are "/about"
 const routeOf = (p) => {{ p = p.replace(/\/index\.html$/, "/"); return p.length > 1 ? p.replace(/\/+$/, "") : p; }};
 let routes = {{}}, SHARED = [], kept = {{}}, base = {{}};
@@ -214,7 +220,7 @@ async function show() {{
   const reg = Object.keys(artifact.pins?.registry ?? {{}})[0];
   // solidui: the real solidUI components and their CSS; minimal-ui: the plain-DOM Native kit
   const kit = reg === "solidui" ? (await css("{ab}kit/agui-kit.css"), (await import("{ab}kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("{ab}native.css"), minimalUi) : null;
-  await Promise.all([userCss(), twCss()]);
+  await styles();
   app?.dispose(); app = undefined; root.replaceChildren();
   if (!kit) {{ root.textContent = `This page has components for the registries solidui and minimal-ui; the document uses "${{reg}}". Mount the artifact in your own app with that registry's components (see packages/web in the AGUI repository).`; return true; }}
   app = await mount(root, artifact, kit, {{ onNavigate: go, queryCache }});
@@ -240,7 +246,7 @@ events.onmessage = async (e) => {
   if (down) { down = false; tools.errors(null); }
   if (s.version === seen) return;
   const first = seen === -1; seen = s.version;
-  if (s.ok) { tools.errors(null); if (!first) { await show(); console.info("[agui] updated"); } }
+  if (s.ok) { tools.errors(null); if (!first) { await show(); tools.changed?.(); console.info("[agui] updated"); } }
   else tools.errors("agui: the document has errors, so the page shows the last good version.\n\n" + s.report);
 };
 events.onerror = () => {
@@ -279,7 +285,7 @@ fn editor_info() -> serde_json::Value {
                     all.insert(k, c);
                 }
             }
-            serde_json::json!({"ok": true, "registry": {"id": m.get("id"), "components": m.get("components")}, "theme": crate::pages::config(std::path::Path::new(".")).get("theme"), "themes": crate::theme::choices(), "ai": crate::ai::available()})
+            serde_json::json!({"ok": true, "registry": {"id": m.get("id"), "components": m.get("components")}, "theme": crate::pages::config(std::path::Path::new(".")).get("theme"), "themes": crate::theme::choices(), "own": crate::theme::own_colors(std::path::Path::new(".")), "ai": crate::ai::available()})
         }
         Err(e) => serde_json::json!({"ok": false, "error": e}),
     }
@@ -504,7 +510,7 @@ pub fn set_edit_artifacts(arts: Vec<(String, String)>) {
 /// The script `agui start --edit` adds to its pages: an editor (who logged in) gets the editor; nobody else loads anything.
 const EDIT_SCRIPT: &str = r#"// agui start --edit: a person who logged in at /__agui/login changes the site here
 if (document.cookie.split("; ").includes("agui_editing=1")) {
-  (await import("/__agui/devtools.js")).attach({ getApp: () => app, editOnly: true, token: "session", reload: show });
+  (await import("/__agui/devtools.js")).attach({ getApp: () => app, editOnly: true, token: "session", reload: () => { fresh = true; return show(); } });
 }"#;
 
 /// A page of the site as `agui start --edit` serves it: the built page, with the editor's loader.
