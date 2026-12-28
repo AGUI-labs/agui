@@ -736,6 +736,11 @@ fn every_template_inits_tests_and_builds() {
         assert!(std::fs::read_to_string(app.join("README.md")).unwrap().starts_with("# My Shop\n"), "{t}");
         assert!(app.join(".gitignore").is_file() && app.join("src/components").is_dir() && app.join("src/api").is_dir());
         assert!(!app.join("package.json").is_file(), "{t}: no template needs Node");
+        // the skill for AI agents, whole, and the notes that point to its parts
+        let notes = std::fs::read_to_string(app.join("AGENTS.md")).unwrap();
+        for f in ["SKILL.md", "LAYOUT.md", "IMAGES.md", "SEO.md"] {
+            assert!(app.join(".claude/skills/agui").join(f).is_file() && notes.contains(f), "{t}: {f}");
+        }
         assert_eq!(app.join("data/users.json").is_file(), t == "server", "{t}");
         // Tailwind is built in: the classes the pages use that the kit does not have are in dist/tailwind.css
         let tw = std::fs::read_to_string(app.join("dist/tailwind.css")).unwrap();

@@ -244,10 +244,11 @@ fn agents(tpl: &Template) -> String {
 // The AGUI skill, so the AI agent working in the project knows the language from the first prompt. Taken from skills/agui
 // in this repository when agui is built, so it always matches this version of the compiler. Claude Code finds it in
 // .claude/skills; AGENTS.md (read by Codex, Cursor, Gemini CLI, Copilot and others) points every other agent to it.
-const SKILL: [(&str, &str); 3] = [
+const SKILL: [(&str, &str); 4] = [
     (".claude/skills/agui/SKILL.md", include_str!("../../../skills/agui/SKILL.md")),
     (".claude/skills/agui/LAYOUT.md", include_str!("../../../skills/agui/LAYOUT.md")),
     (".claude/skills/agui/IMAGES.md", include_str!("../../../skills/agui/IMAGES.md")),
+    (".claude/skills/agui/SEO.md", include_str!("../../../skills/agui/SEO.md")),
 ];
 
 const AGENTS: &str = "# AGUI project: notes for AI agents
@@ -285,7 +286,7 @@ This site is written in AGUI: a JSON UI language that a compiler checks. It is n
 
 ## How to work
 
-1. Before you write or change a page, read the AGUI guide: `.claude/skills/agui/SKILL.md` (layout: `LAYOUT.md`; pictures and designs: `IMAGES.md`, in the same folder).
+1. Before you write or change a page, read the AGUI guide: `.claude/skills/agui/SKILL.md` (layout: `LAYOUT.md`; pictures and designs: `IMAGES.md`; a public site that people should find in search: `SEO.md`, in the same folder).
 2. Use only the components in `registry/manifest.json` (the registry named in `agui.json`), with the props it lists.
 3. After every change run `agui check src/pages/<page>.json` and fix every error with its hint (`did you mean`, `allowed`). The path in the error (like `/root/children/0/children/3/name`) says where the mistake is. The layout and the classes in `src/styles.css` are taken into account by themselves.
 4. When the user is happy, `agui test` must pass: every page compiles with no errors and no warnings and runs, and every link reaches a page.
