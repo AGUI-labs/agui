@@ -510,6 +510,7 @@ for (const p of pages) fs.writeFileSync(path.join(dist, "docs", `${p.slug}.md`),
 fs.copyFileSync(path.join(root, "skills/agui/SKILL.md"), path.join(dist, "SKILL.md"));
 fs.copyFileSync(path.join(root, "skills/agui/IMAGES.md"), path.join(dist, "IMAGES.md"));
 fs.copyFileSync(path.join(root, "skills/agui/LAYOUT.md"), path.join(dist, "LAYOUT.md"));
+fs.copyFileSync(path.join(root, "skills/agui/SEO.md"), path.join(dist, "SEO.md"));
 fs.copyFileSync(path.join(root, "registry/core/components.json"), path.join(dist, "core.json"));
 const abs = (u: string) => SITE_URL + u;
 const llms = `# AGUI

@@ -39,7 +39,7 @@ To use AGUI in any other folder, copy the skill so Claude Code finds it everywhe
 
 ```sh
 mkdir -p ~/.claude/skills/agui
-cp skills/agui/SKILL.md ~/.claude/skills/agui/SKILL.md
+cp skills/agui/*.md ~/.claude/skills/agui/
 ```
 
 Put the `agui` binary on your `PATH`. Then in Claude Code: *"Build a settings page as AGUI JSON for the solidui registry and check it with agui."* It writes the document, runs `agui check doc.json --registry ...`, reads the diagnostics and repairs them without your help.
