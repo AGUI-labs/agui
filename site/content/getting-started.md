@@ -36,7 +36,7 @@ irm https://raw.githubusercontent.com/AGUI-labs/agui/main/install.ps1 | iex
 The script installs Rust first if it is missing (with [rustup](https://rustup.rs), or winget on Windows), then builds the `agui` command (a few minutes the first time) and puts it in `~/.cargo/bin`. When it is done it shows the AGUI banner, where `agui` went and what to run next:
 
 ```
-  agui v0.2.0 pre-alpha was installed successfully to ~/.cargo/bin/agui
+  agui v0.2.1 pre-alpha was installed successfully to ~/.cargo/bin/agui
 
   To get started, run:
 

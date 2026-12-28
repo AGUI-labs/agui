@@ -11,6 +11,28 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
+## v0.2.1 pre-alpha
+
+**28 December 2026.** The editor is easier to read and use, and a theme can take the place of an app's own colours.
+
+### An easier sidebar
+
+- The four tabs have names: Design, Add, Theme and Ask AI. The buttons say what they do: Up, Down, Copy, Delete, Add.
+- Options have plain names (Main button, Boldness, Space inside), the title comes first, and a line at the bottom says what each option does.
+- Text shows only the options that change something in the part you selected.
+- The colours of a Box are chosen by name.
+- The dark/light button of a Navbar works as soon as it is switched on.
+
+### Themes
+
+- When an app's own CSS covers the theme, the Theme tab says so. **Use the theme's colours** takes out only those lines, and Undo puts them back. See [Edit on the screen](tutorial-edit.md).
+- A theme picked in the editor keeps what you changed by hand in `agui.json`.
+
+### Fixes
+
+- `agui start --edit`: the editor's own page shows new CSS at once.
+- The outline of a selected part follows a picture that loads late.
+
 ## v0.2.0 pre-alpha
 
 **28 December 2026.** The first version with ready files to download, for macOS, Linux and Windows. It has everything built since v0.1.0. In short: AGUI went from checking single screens to building whole apps, and those apps can now be edited on the screen.
