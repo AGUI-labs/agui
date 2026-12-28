@@ -477,7 +477,7 @@ const page = `<!DOCTYPE html>
 ${BOOT}
 <header class="topbar"><button class="ibtn" id="menu" aria-label="Menu">${ic("menu")}</button><a class="brand" href="#/"><img class="logo logo-dark" width="28" height="28" src="${ICON}" alt="" aria-hidden="true"><img class="logo logo-light" width="28" height="28" src="${ICON_LIGHT}" alt="" aria-hidden="true">AGUI</a>
 <nav class="tnav" aria-label="Main"><a href="#/introduction" data-top="docs">Docs</a><a href="#/components" data-top="components">Components</a><a href="#/playground" data-top="playground">Playground</a><a href="#/ai" data-top="ai">AI Playground</a></nav>
-<div class="tsearch"><label class="search">${ic("search", 15)}<input id="q" placeholder="Search docs and components…" aria-label="Search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qres"><kbd>/</kbd></label><div class="qres" id="qres" role="listbox" hidden></div></div>
+<div class="tsearch"><label class="search">${ic("search", 15)}<input id="q" placeholder="Search" aria-label="Search docs and components" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qres"><kbd>/</kbd></label><div class="qres" id="qres" role="listbox" hidden></div></div>
 <div class="tr"><a class="ibtn" href="${GITHUB}" target="_blank" rel="noopener" aria-label="AGUI on GitHub">${GH_ICON}</a><button class="ibtn" id="theme" type="button" aria-label="Switch between dark and light">${ic("sun")}</button><a class="top-cta" href="#/getting-started">Get started</a></div></header>
 <nav class="tabrow" id="tabrow" aria-label="Sections">${tabrow}</nav>
 <div class="app" id="app">

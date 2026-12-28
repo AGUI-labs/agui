@@ -875,3 +875,8 @@ $$("details.acc>summary").forEach((sm) => sm.addEventListener("click", (e) => { 
 
 // the bar on the home page floats over #scroll: its middle is the middle of the page without the scrollbar
 { const sc = /** @type {HTMLElement} */ (document.querySelector("#scroll")); new ResizeObserver(() => document.body.style.setProperty("--sbw", sc.offsetWidth - sc.clientWidth + "px")).observe(sc); }
+
+// the bar is dark while a dark section of the home page is under it, and takes the colours of the theme over the rest
+{ const sc = /** @type {HTMLElement} */ (document.querySelector("#scroll")), dark = [...document.querySelectorAll(".home .dk")];
+  const under = () => { const y = 44; document.body.classList.toggle("bar-page", document.body.classList.contains("home-on") && !dark.some((d) => { const r = d.getBoundingClientRect(); return r.top <= y && r.bottom > y; })); };
+  sc.addEventListener("scroll", under, { passive: true }); new ResizeObserver(under).observe(sc); addEventListener("hashchange", () => requestAnimationFrame(under)); requestAnimationFrame(under); }
