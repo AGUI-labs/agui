@@ -30,6 +30,7 @@ const steps: Step[] = [
   // the docs site's browser code stays JS too: site/tsconfig.json checks its JSDoc (with the tools' tsc)
   ["site: browser code type check (strict tsc, JSDoc)", "tools/node_modules/.bin/tsc", ["-p", "site"]],
   ["web: server render", ...node("packages/web/test-ssr.mjs")],
+  ["web: the words of a page in its HTML, against the real components; JavaScript off; 404 and sitemap (browser)", ...node("packages/web/test-words.mjs")],
   ["web: component mapping", ...node("packages/web/test-mapping.mjs")],
   ["web: host and runtime", ...node("packages/web/test.mjs")],
   ["web: component sets on null props and late placeholders (browser)", ...node("packages/web/test-impl-edges.ts")],
@@ -92,7 +93,7 @@ for (const [name, cmd, args, cwd] of steps) {
   if (!fs.existsSync(dir)) { rows.push({ name, status: "skipped", ms: 0, note: `${dir} not found` }); console.log(`skip  ${name}`); continue; }
   const t0 = Date.now();
   // a step that opens a real browser can time out when the machine is busy (card b1): it gets one more try, and the table says so
-  const usesBrowser = /test-(ssr|layout|layout-components|layout-document|form-checks|mutations|layout-textscale|button-contrast|component-contrast|landing-buttons|preview-send|ai|previews)\.mjs|packages\/web\/test\.mjs/.test(args.join(" "));
+  const usesBrowser = /test-(ssr|words|layout|layout-components|layout-document|form-checks|mutations|layout-textscale|button-contrast|component-contrast|landing-buttons|preview-send|ai|previews)\.mjs|packages\/web\/test\.mjs/.test(args.join(" "));
   const attempt = () => {
     const r = spawnSync(cmd, args, { cwd: dir, encoding: "utf8", maxBuffer: 256 << 20, timeout: 15 * 60 * 1000 });
     const out = `${r.stdout || ""}${r.stderr || ""}`;

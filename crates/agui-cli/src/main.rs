@@ -419,7 +419,7 @@ fn ssr(args: &[String]) -> Result<ExitCode, String> {
     } else {
         std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?
     };
-    let out = agui_runtime::ssr::render_html(&src)?;
+    let out = agui_runtime::ssr::render_words(&src)?;
     if args.iter().any(|a| a == "--json") {
         let pending: Vec<_> = out.pending.iter().map(|(r, u)| serde_json::json!({"resource": r, "url": u})).collect();
         println!("{}", serde_json::to_string_pretty(&serde_json::json!({"html": out.html, "pending": pending})).unwrap());

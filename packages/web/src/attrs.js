@@ -45,6 +45,18 @@ export function styleProblem(style) {
 }
 
 /**
+ * May an element's href or src be this address? The web, mail, phone, or a place on the site; a picture may be a data: image.
+ * The compiler refuses the others when they are written in the document; one that comes from state is checked here.
+ * @param {string} name
+ * @param {unknown} value
+ */
+export function urlAllowed(name, value) {
+  // a browser ignores spaces and line breaks in a scheme, so they are ignored here too
+  const s = String(value ?? "").replace(/[\u0000-\u0020]/g, "").toLowerCase(), scheme = /^([^/?#:]*):/.exec(s)?.[1];
+  return scheme === undefined || ["https", "http", "mailto", "tel"].includes(scheme) || (name === "src" && s.startsWith("data:image/"));
+}
+
+/**
  * May this attribute with this value be set on an element?
  * @param {string} name
  * @param {unknown} value
@@ -54,5 +66,6 @@ export function attrAllowed(name, value) {
   if (lower.startsWith("on")) return false;
   if (!(ELEMENT_ATTRS.includes(name) || isDataOrAria(lower))) return false;
   if (name === "style") return typeof value === "string" && styleProblem(value) === null;
+  if (name === "href" || name === "src") return urlAllowed(name, value);
   return true;
 }

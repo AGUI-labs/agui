@@ -4,6 +4,8 @@
 //! written out with the Native kit (registry `minimal-ui`), producing the same DOM that `packages/web/src/impl-minimal.js`
 //! builds. `tests/ssr_parity` in `packages/web` checks that on every example.
 //!
+//! `render_words` does the same for solidUI, with words.rs in place of the kit: what the page says, not how it looks.
+//!
 //! What it does not do: it never fetches. A resource that starts on mount is reported in `Ssr::pending`, and the HTML shows
 //! its loading state, exactly like the first frame in the browser. It does not attach events; the browser mounts after load.
 use crate::{fmt_num, op, Effect, Runtime};
@@ -28,6 +30,12 @@ struct Node {
     parent: Option<u32>,
 }
 
+#[path = "words.rs"]
+mod words;
+
+/// How a component is written: (name, props, its children).
+type Draw = fn(&str, &Props, &dyn Fn() -> String) -> String;
+
 /// Renders a compiled artifact (JSON text) to HTML with the Native kit.
 pub fn render_html(artifact_json: &str) -> Result<Ssr, String> {
     let doc: Value = serde_json::from_str(artifact_json).map_err(|e| format!("invalid artifact: {e}"))?;
@@ -38,6 +46,23 @@ pub fn render_html(artifact_json: &str) -> Result<Ssr, String> {
             if regs.is_empty() { "no registry".to_string() } else { regs.join(", ") }
         ));
     }
+    render(artifact_json, |name, props, kids| dress(component(name, props, kids), props))
+}
+
+/// What the first screen says, as plain HTML, for a reader with no script: with the Native kit the same as `render_html`, with
+/// solidUI the words, links and pictures of its components (see words.rs).
+pub fn render_words(artifact_json: &str) -> Result<Ssr, String> {
+    let doc: Value = serde_json::from_str(artifact_json).map_err(|e| format!("invalid artifact: {e}"))?;
+    if doc.pointer("/pins/registry/minimal-ui").is_some() {
+        // a closed dialog is in the kit's HTML, hidden by its CSS, which a reader with no script does not have
+        return render(artifact_json, |name, props, kids| {
+            if name == "Modal" && !p(props, "open").is_some_and(truthy) { String::new() } else { dress(component(name, props, kids), props) }
+        });
+    }
+    render(artifact_json, words::component)
+}
+
+fn render(artifact_json: &str, draw: Draw) -> Result<Ssr, String> {
     let mut rt = Runtime::from_json(artifact_json)?;
     rt.mount_all();
     let ops = rt.take_ops();
@@ -133,7 +158,7 @@ pub fn render_html(artifact_json: &str) -> Result<Ssr, String> {
             other => return Err(format!("bad op {other}")),
         }
     }
-    let html = roots.iter().map(|r| render_node(&nodes, *r)).collect::<String>();
+    let html = roots.iter().map(|r| render_node(&nodes, *r, draw)).collect::<String>();
     Ok(Ssr { html, pending })
 }
 
@@ -215,14 +240,14 @@ fn flag(name: &str, v: Option<&Value>) -> String {
     }
 }
 
-fn render_node(nodes: &HashMap<u32, Node>, id: u32) -> String {
+fn render_node(nodes: &HashMap<u32, Node>, id: u32, draw: Draw) -> String {
     let Some(n) = nodes.get(&id) else { return String::new() };
-    let kids = || n.kids.iter().map(|k| render_node(nodes, *k)).collect::<String>();
+    let kids = || n.kids.iter().map(|k| render_node(nodes, *k, draw)).collect::<String>();
     match n.kind {
         2 => esc(&n.text),
         1 => {
-            let tag: String = n.name.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
-            if tag.is_empty() || ["script", "style", "iframe", "object", "embed", "link", "meta"].contains(&tag.as_str()) {
+            let tag: String = n.name.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_ascii_lowercase();
+            if tag.is_empty() || ["script", "style", "iframe", "object", "embed", "link", "meta", "base", "form"].contains(&tag.as_str()) {
                 return String::new();
             }
             let mut a = String::new();
@@ -235,6 +260,9 @@ fn render_node(nodes: &HashMap<u32, Node>, id: u32) -> String {
                 if k == "style" && !v.as_str().is_some_and(|css| agui_types::attrs::style_problem(css).is_none()) {
                     continue;
                 }
+                if (k == "href" || k == "src") && !agui_types::attrs::url_allowed(k, &to_str(v)) {
+                    continue;
+                }
                 a.push_str(&format!(" {k}=\"{}\"", esc(&to_str(v))));
             }
             if ["br", "hr", "img"].contains(&tag.as_str()) {
@@ -243,7 +271,7 @@ fn render_node(nodes: &HashMap<u32, Node>, id: u32) -> String {
                 format!("<{tag}{a}>{}</{tag}>", kids())
             }
         }
-        _ => dress(component(&n.name, &n.props, &kids), &n.props),
+        _ => draw(&n.name, &n.props, &kids),
     }
 }
 
@@ -600,6 +628,24 @@ mod tests {
         let a = compile(&doc, &reg).artifact.expect("compiles");
         let err = render_html(&serde_json::to_string(&a).unwrap()).unwrap_err();
         assert!(err.contains("minimal-ui") && err.contains("solidui"), "{err}");
+    }
+
+    #[test]
+    fn an_address_from_state_never_runs_script() {
+        let doc = |u: &str| format!(r#"{{"specVersion":"1","meta":{{"registry":"minimal-ui"}},"state":{{"u":{{"type":"string","initial":"{u}"}}}},"root":{{"kind":"element","tag":"a","attrs":{{}},"props":{{"href":{{"bind":"state.u"}}}},"children":[{{"kind":"text","value":"Go"}}]}}}}"#).replace("\"attrs\":{},", "");
+        for bad in ["javascript:alert(1)", " JavaScript:alert(1)", "java\\nscript:alert(1)", "data:text/html,x", "vbscript:x"] {
+            assert_eq!(html(&doc(bad)).html, "<a>Go</a>", "{bad}");
+        }
+        for good in ["https://a.com/x", "/a:b", "#top", "mailto:a@b.c", "tel:+911", "page?x=a:b"] {
+            assert!(html(&doc(good)).html.starts_with("<a href="), "{good}");
+        }
+    }
+
+    #[test]
+    fn a_closed_dialog_is_not_in_the_words() {
+        let doc = |open: bool| artifact(&format!(r#"{{"specVersion":"1","meta":{{"registry":"minimal-ui"}},"root":{{"kind":"component","name":"Modal","props":{{"title":"Sure?","open":{open}}},"children":[{{"kind":"text","value":"Body"}}]}}}}"#));
+        assert_eq!(render_words(&doc(false)).unwrap().html, "");
+        assert!(render_words(&doc(true)).unwrap().html.contains("Sure?"));
     }
 
     #[test]

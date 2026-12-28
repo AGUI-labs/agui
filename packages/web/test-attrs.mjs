@@ -8,6 +8,9 @@ for (const [n, want] of cases.attrs) ok(attrAllowed(n, n === "style" ? "color: r
 for (const [s, want] of cases.styles) ok((styleProblem(s) === null) === want, `style ${s}: want ${want}`);
 ok(!attrAllowed("style", { bind: "x" }) && !attrAllowed("style", 5), "a style that is not a string is refused");
 ok(attrAllowed("style", "color: red") && !attrAllowed("style", "position: fixed"), "style goes through the style rule");
+for (const u of ["javascript:alert(1)", " JavaScript:x", "java\nscript:x", "data:text/html,x", "vbscript:x"]) ok(!attrAllowed("href", u) && !attrAllowed("src", u), `address ${u} is refused`);
+for (const u of ["https://a.com/x", "/a:b", "#top", "mailto:a@b.c", "tel:+911", "page?x=a:b", ""]) ok(attrAllowed("href", u), `address ${u} is allowed`);
+ok(attrAllowed("src", "data:image/png;base64,x") && !attrAllowed("href", "data:image/svg+xml,x"), "a data: picture is a src, never a link");
 ok(isDataOrAria("data-x") && !isDataOrAria("data-"), "data-/aria- names");
 // the copy inside host.js (a classic script cannot import) must be the same text
 const host = fs.readFileSync(new URL("./src/host.js", import.meta.url), "utf8");

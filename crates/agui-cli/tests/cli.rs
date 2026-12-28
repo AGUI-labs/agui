@@ -339,10 +339,10 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
     assert!(page.contains(&format!("\"/agui/{v}/index.mjs\"")) && page.contains("/routes.json") && !page.contains("__agui/"), "the built page has no dev part");
     // every route has the same page, but for what it asks for at once: its own artifact and the components it draws
     let about = std::fs::read_to_string(d.join("dist/about/index.html")).unwrap();
-    let no_preload = |p: &str| p.lines().filter(|l| !l.starts_with("<link rel=\"preload\"") && !l.starts_with("<link rel=\"modulepreload\"")).collect::<Vec<_>>().join("\n");
+    let no_preload = |p: &str| p.lines().filter(|l| !l.starts_with("<link rel=\"preload\"") && !l.starts_with("<link rel=\"modulepreload\"") && !l.starts_with("<div id=\"app\">")).collect::<Vec<_>>().join("\n");
     let body = |p: &str| p.split_once("<link rel=\"icon\"").map(|(_, b)| no_preload(b)).unwrap();
     assert_eq!(body(&about), body(&page), "every route has the same page");
-    // but for its own title and description
+    // but for its own title, description and words
     assert!(page.contains("<title>App</title>") && about.contains("<title>About | App</title>") && about.contains("<meta name=\"description\" content=\"How this site is made"), "{about}");
     assert!(!page.contains("<link rel=\"canonical\"") && !page.contains("<meta property=\"og:url\""), "no address without agui.json's url");
     assert!(page.contains("<link rel=\"preload\" href=\"/pages/index.artifact.json\" as=\"fetch\" crossorigin>") && about.contains("href=\"/pages/about.artifact.json\""), "{about}");
@@ -535,6 +535,41 @@ fn a_quote_in_the_folder_s_name_does_not_break_the_new_project() {
     assert_eq!(code, 0, "{err}");
     let (code, out, err) = agui_in(&d.join("my-\"best\"-app"), &["test"]);
     assert_eq!(code, 0, "{out}{err}");
+}
+
+#[test]
+fn a_built_page_says_its_words_and_the_site_has_a_map() {
+    let d = project("words");
+    let (code, _, err) = agui_in(&d, &["build"]);
+    assert_eq!(code, 0, "{err}");
+    let page = |f: &str| std::fs::read_to_string(d.join("dist").join(f)).unwrap();
+    let about = page("about/index.html");
+    assert!(about.contains("<h1>About</h1>") && about.contains("<a href=\"/todos\">Todos</a>") && about.contains("dataset.wait"), "{about}");
+    // no address, no map; an address that is no page has its own file, left out of search results
+    assert!(!d.join("dist/sitemap.xml").exists() && !d.join("dist/robots.txt").exists());
+    let none = page("404.html");
+    assert!(none.contains("<meta name=\"robots\" content=\"noindex\">") && none.contains("<div id=\"app\"></div>") && !about.contains("<meta name=\"robots\""), "{none}");
+    // the project's own files win
+    let cfg = std::fs::read_to_string(d.join("agui.json")).unwrap();
+    std::fs::write(d.join("agui.json"), cfg.replacen('{', r#"{ "url": "https://a.example/shop","#, 1)).unwrap();
+    std::fs::write(d.join("public/robots.txt"), "mine").unwrap();
+    std::fs::write(d.join("public/404.html"), "my 404").unwrap();
+    assert_eq!(agui_in(&d, &["build"]).0, 0);
+    assert!(page("sitemap.xml").contains("<loc>https://a.example/shop/about</loc>") && page("robots.txt") == "mine" && page("404.html") == "my 404");
+    // with the site in public/ itself, the files a build wrote before are not taken for the project's own
+    std::fs::remove_file(d.join("public/robots.txt")).unwrap();
+    std::fs::write(d.join("agui.json"), cfg.replacen('{', r#"{ "out": "public", "url": "https://one.example","#, 1).replacen(r#""out": "dist""#, r#""x": 1"#, 1)).unwrap();
+    assert_eq!(agui_in(&d, &["build"]).0, 0);
+    let now = std::fs::read_to_string(d.join("agui.json")).unwrap();
+    std::fs::write(d.join("agui.json"), now.replace("one.example", "two.example")).unwrap();
+    assert_eq!(agui_in(&d, &["build"]).0, 0);
+    let of = |f: &str| std::fs::read_to_string(d.join("public").join(f)).unwrap();
+    assert!(of("robots.txt").contains("two.example") && of("sitemap.xml").contains("two.example/about") && of("404.html") == "my 404");
+    // a copy of AGUI's file that the person changed is theirs, also with letters that are not UTF-8
+    std::fs::write(d.join("public/robots.txt"), of("robots.txt").replace("Allow: /", "Disallow: /cart")).unwrap();
+    std::fs::write(d.join("public/404.html"), b"caf\xe9").unwrap();
+    assert_eq!(agui_in(&d, &["build"]).0, 0);
+    assert!(of("robots.txt").contains("Disallow: /cart") && std::fs::read(d.join("public/404.html")).unwrap() == b"caf\xe9");
 }
 
 /// GET on the dev server: (status line, body).
@@ -778,7 +813,7 @@ fn a_page_calls_its_own_server_and_dev_passes_it_on() {
         assert!(out.starts_with("HTTP/1.1 201"), "{out}");
         assert!(out.contains("POST /ext/users?x=1 HTTP/1.1") && out.contains(r#"{\"name\":\"Ada\"}"#), "{out}");
         // /extx is not under /ext: a page address, not the server
-        assert!(get(port, "/extx").0.contains("200") && !get(port, "/extx").1.contains("\"line\""));
+        assert!(get(port, "/extx").0.contains("404") && !get(port, "/extx").1.contains("\"line\""));
         // the data API answers /api/users itself
         assert!(get(port, "/api/users").1.contains("Grace Hopper"));
         // live reload: one open stream that sends the build state at once

@@ -135,6 +135,7 @@ html[data-theme=dark],html[data-theme=dark] body{{background:#0e0a0c}}
 :where(:root){{--font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}}
 /* every screen gets the whole window: a landing page, a dashboard, an app */
 #app{{min-height:100vh}}
+[data-wait] #app{{display:none!important}}
 #app .figure figcaption:empty{{display:none}}
 /* the AGUI logo of the starter page: no picture frame, logo-sized */
 #app figure:has(img[src$="/logo.png"])>div{{border:0;background:none}}
@@ -202,19 +203,36 @@ function head() {{
     const at = routeOf(location.pathname);
     if (routes[at]) {{ canon.href = ogUrl.content = SITE + at; document.head.append(canon, ogUrl); }} else {{ canon.remove(); ogUrl.remove(); }}
   }}
+  if (routes[routeOf(location.pathname)]) document.querySelector('meta[name="robots"][content="noindex"]')?.remove();
   let d = document.querySelector('meta[name="description"]');
   if (!m.description) return d?.remove();
   if (!d) {{ d = document.createElement("meta"); d.name = "description"; document.head.append(d); }}
   d.content = m.description;
 }}
+// the part of the page the address names (/about#team), again when parts that load late move it, until the person scrolls
+let shown;
+function toPart() {{
+  if (!location.hash) return;
+  const find = () => {{ try {{ return document.getElementById(decodeURIComponent(location.hash.slice(1))); }} catch {{ return null; }} }};
+  const at = location.href, stop = new AbortController();
+  for (const e of ["wheel", "touchstart", "keydown", "mousedown"]) addEventListener(e, () => stop.abort(), {{ once: true, passive: true, signal: stop.signal }});
+  // under a bar that stays at the top (a sticky menu) the part would be hidden: leave room for it
+  const bar = () => Math.max(0, ...document.elementsFromPoint(innerWidth / 2, 1).map((e) => {{ for (; e && e !== root; e = e.parentElement) if (/sticky|fixed/.test(getComputedStyle(e).position)) {{ const r = e.getBoundingClientRect(); return r.height < innerHeight / 3 ? r.bottom : 0; }} return 0; }}));
+  const step = () => {{ const el = !stop.signal.aborted && location.href === at && find(); if (!el) return; el.scrollIntoView(); const h = bar() - el.getBoundingClientRect().top; if (h > 0) scrollBy(0, -h); }};
+  step(); for (const ms of [100, 400, 1000]) setTimeout(step, ms); setTimeout(() => stop.abort(), 1100);
+}}
+// another part of the page that is shown: only a scroll, the page keeps its state
+const samePage = (u) => app && shown === routeOf(u.pathname) + u.search;
 // moving to another page of the site: no reload, the address and the back button follow
 function go(to) {{
   if (MULTI && to.startsWith("/") && !to.startsWith("//") && routes[routeOf(to.split(/[?#]/)[0])]) {{
-    history.pushState(null, "", to); show().then(() => {{ if (!location.hash) scrollTo(0, 0); }});
+    const u = new URL(to, location.href);
+    if (u.href !== location.href) history.pushState(null, "", to); // the same address again is no new step back
+    if (u.hash && samePage(u)) toPart(); else show().then(() => {{ if (location.hash) toPart(); else scrollTo(0, 0); }});
   }} else if (to.startsWith('#')) location.hash = to; else location.assign(to);
 }}
 if (MULTI) {{
-  addEventListener("popstate", () => show());
+  addEventListener("popstate", () => {{ if (samePage(location)) toPart(); /* without a part the browser puts the scroll back */ else show().then(toPart); }});
   document.addEventListener("click", (e) => {{
     const a = e.target.closest?.("a[href]");
     if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (a.target && a.target !== "_self")) return;
@@ -223,11 +241,13 @@ if (MULTI) {{
     e.preventDefault(); go(u.pathname + u.search + u.hash);
   }});
 }}
+// takes away what is shown now: the page before, or the words the page was served with
+function clear() {{ app?.dispose(); app = undefined; root.replaceChildren(); delete document.documentElement.dataset.wait; }}
 // shows the artifact; the components follow the registry it was built for
 async function show() {{
   const url = await artifactUrl();
   head();
-  if (!url) {{ app?.dispose(); app = undefined; root.replaceChildren(); root.textContent = `No page for ${{location.pathname}}. The pages are: ${{Object.keys(routes).join(", ")}}`; return true; }}
+  if (!url) {{ clear(); root.textContent = `No page for ${{location.pathname}}. The pages are: ${{Object.keys(routes).join(", ")}}`; return true; }}
   const r = await fetch(url, {{ cache: DEV ? "no-store" : "no-cache" }});
   if (!r.ok) return false;
   const artifact = await r.json();
@@ -244,12 +264,15 @@ async function show() {{
   // solidui: the real solidUI components and their CSS; minimal-ui: the plain-DOM Native kit
   const kit = reg === "solidui" ? (await css("{ab}kit/agui-kit.css"), (await import("{ab}kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("{ab}native.css"), minimalUi) : null;
   await styles();
-  app?.dispose(); app = undefined; root.replaceChildren();
+  clear();
   if (!kit) {{ root.textContent = `This page has components for the registries solidui and minimal-ui; the document uses "${{reg}}". Mount the artifact in your own app with that registry's components (see packages/web in the AGUI repository).`; return true; }}
+  const page = routeOf(location.pathname) + location.search;
   app = await mount(root, artifact, kit, {{ onNavigate: go, queryCache }});
+  shown = page;
   return true;
 }}
 await show();
+toPart();
 {dev_part}
 </script>
 </body>
@@ -302,12 +325,38 @@ fn head_at(routes_json: &str, path: &str) -> (crate::pages::Head, Option<String>
     (crate::pages::Head::from_json(meta.unwrap_or(&serde_json::Value::Null)), meta.map(|_| route.to_string()))
 }
 
-/// A built page without its own title, description, picture and address: for an address that is no page.
-fn without_head(html: &str) -> String {
-    match (html.find("<title>"), html.find("<link rel=\"icon\"")) {
-        (Some(a), Some(b)) if a < b => format!("{}{NO_HEAD}\n{}", &html[..a], &html[b..]),
-        _ => html.to_string(),
+/// The page with what its first screen says inside `#app`, for a reader with no script: a search engine, an AI crawler, a person
+/// with JavaScript off. With a script it stays out of sight and the real components take its place; if they have not come after
+/// five seconds (a slow or broken connection) the words are shown.
+fn with_words(html: &str, artifact: Option<&str>) -> String {
+    let words = artifact.and_then(|a| agui_runtime::ssr::render_words(a).ok()).map(|s| s.html).unwrap_or_default();
+    if words.is_empty() {
+        return html.to_string();
     }
+    html.replacen(APP, &format!("<script>document.documentElement.dataset.wait=\"\";setTimeout(()=>delete document.documentElement.dataset.wait,5000)</script>\n<div id=\"app\">{words}</div>"), 1)
+}
+const APP: &str = "<div id=\"app\"></div>";
+
+/// In the files a build adds by itself (404.html, sitemap.xml, robots.txt), so the next build knows them from the project's own.
+const WRITTEN: &str = "written by agui build";
+
+/// The text with a short hash of itself next to WRITTEN: a copy that a person changed is theirs, not a build's.
+fn stamped(text: &str) -> String {
+    text.replacen(WRITTEN, &format!("{WRITTEN} {}", short_hash(text)), 1)
+}
+fn short_hash(text: &str) -> String {
+    use sha2::Digest;
+    sha2::Sha256::digest(text.as_bytes()).iter().take(6).map(|b| format!("{b:02x}")).collect()
+}
+fn written_before(bytes: &[u8]) -> bool {
+    let Ok(text) = std::str::from_utf8(bytes) else { return false };
+    let Some(i) = text.find(WRITTEN).map(|i| i + WRITTEN.len()) else { return false };
+    text.get(i + 1..i + 13).is_some_and(|h| short_hash(&format!("{}{}", &text[..i], &text[i + 13..])) == h)
+}
+
+/// The page for an address that is no page. Search engines leave it out.
+fn missing_page() -> String {
+    page(ROUTES, false).replacen(NO_HEAD, &format!("{NO_HEAD}\n<meta name=\"robots\" content=\"noindex\">\n<!-- {WRITTEN} -->"), 1)
 }
 
 const DEV_SCRIPT: &str = r#"// agui dev: the developer tools (state, components, network, events, errors: the AGUI button at the bottom left), and live
@@ -540,7 +589,8 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, artifact_name: &str) -> std::
     }
     // any other address without a file extension is a page of the site: the page script picks it from the routes
     if artifact_name == ROUTES && !path.rsplit('/').next().unwrap_or("").contains('.') && !path.starts_with("/__agui/") {
-        return send(&mut s, "200 OK", "text/html; charset=utf-8", dev_page(state, artifact_name, path).as_bytes());
+        let known = head_at(state.lock().unwrap().routes.as_deref().unwrap_or("{}"), path).1.is_some();
+        return send(&mut s, if known { "200 OK" } else { "404 Not Found" }, "text/html; charset=utf-8", dev_page(state, artifact_name, path).as_bytes());
     }
     send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"not found")
 }
@@ -600,9 +650,13 @@ if (document.cookie.split("; ").includes("agui_editing=1")) {
 
 /// A page of the site as `agui start --edit` serves it: the built page, with the editor's loader.
 fn page_edit(out: &std::path::Path, path: &str) -> String {
-    let (head, route) = head_at(&std::fs::read_to_string(out.join("routes.json")).unwrap_or_default(), path);
+    let routes = std::fs::read_to_string(out.join("routes.json")).unwrap_or_default();
+    let (head, route) = head_at(&routes, path);
     let url = crate::pages::site_url(std::path::Path::new(".")).ok().flatten();
     let html = with_head(&page(ROUTES, false), &head, url.as_deref().zip(route.as_deref()));
+    let table: serde_json::Value = serde_json::from_str(&routes).unwrap_or_default();
+    let artifact = route.and_then(|r| table["routes"][r.as_str()].as_str().and_then(|a| std::fs::read_to_string(out.join(a)).ok()));
+    let html = with_words(&html, artifact.as_deref());
     match html.rfind("</script>\n</body>") {
         Some(i) => format!("{}{EDIT_SCRIPT}\n{}", &html[..i], &html[i..]),
         None => html,
@@ -848,8 +902,13 @@ fn answer_one(mut s: TcpStream, project: &std::path::Path, out: &std::path::Path
     }
     let route = path.trim_end_matches('/');
     let page = if route.is_empty() { None } else { public_file(out, &format!("{route}/index.html")) };
-    let home = || std::fs::read(out.join("index.html")).ok();
-    match page.or_else(|| if route.is_empty() { home() } else { home().map(|h| without_head(&String::from_utf8_lossy(&h)).into_bytes()) }) {
+    if page.is_none() && !route.is_empty() {
+        // no such page: the site's own 404.html (from public/, else the one agui build writes)
+        let html = std::fs::read(out.join("404.html")).ok();
+        let ctype = if html.is_some() { "text/html; charset=utf-8" } else { "text/plain; charset=utf-8" };
+        return send(&mut s, "404 Not Found", ctype, html.as_deref().unwrap_or(b"not found"), "no-store");
+    }
+    match page.or_else(|| std::fs::read(out.join("index.html")).ok()) {
         Some(_) if edit => send(&mut s, "200 OK", "text/html; charset=utf-8", page_edit(out, &path).as_bytes(), "no-store"),
         Some(html) => send(&mut s, "200 OK", "text/html; charset=utf-8", &html, "no-cache"),
         None => send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"no site built: run agui build", "no-store"),
@@ -970,7 +1029,8 @@ pub fn write_site(dir: &std::path::Path, artifact_name: &str, artifact: &str, he
     let url = crate::pages::site_url(here)?;
     // public/ first, so the files AGUI writes win over one with the same name
     let mut total = add_public(here, dir)?;
-    total += w("index.html", with_head(&page(artifact_name, false), head, url.as_deref().map(|u| (u, "/"))).as_bytes())?;
+    let html = with_head(&page(artifact_name, false), head, url.as_deref().map(|u| (u, "/")));
+    total += w("index.html", with_words(&html, Some(artifact)).as_bytes())?;
     total += w(artifact_name, artifact.as_bytes())?;
     total += w("tailwind.css", crate::tailwind::css(here).as_bytes())?;
     total += write_assets(dir)?;
@@ -1112,15 +1172,35 @@ pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &
     for r in routes {
         let rel = if r == "/" { "index.html".to_string() } else { format!("{}/index.html", r.trim_start_matches('/')) };
         let art_rel = table["routes"][r.as_str()].as_str();
-        let art = art_rel.and_then(|a| artifacts.iter().find(|(n, _)| n == a)).and_then(|(_, t)| serde_json::from_str::<serde_json::Value>(t).ok());
+        let text = art_rel.and_then(|a| artifacts.iter().find(|(n, _)| n == a)).map(|(_, t)| t.as_str());
+        let art = text.and_then(|t| serde_json::from_str::<serde_json::Value>(t).ok());
         let own = with_head(&html, &crate::pages::Head::from_json(&table["meta"][r.as_str()]), url.as_deref().map(|u| (u, r.as_str())));
-        let page_html = crate::preload::with_links(&own, &crate::preload::links(art_rel, art.as_ref()));
+        let page_html = crate::preload::with_links(&with_words(&own, text), &crate::preload::links(art_rel, art.as_ref()));
         total += w(&rel, page_html.as_bytes())?;
     }
     if !routes.iter().any(|r| r == "/") {
         total += w("index.html", html.as_bytes())?;
     }
     total += w("routes.json", routes_json.as_bytes())?;
+    let same = std::fs::canonicalize(crate::pages::public_dir(here)).ok().zip(std::fs::canonicalize(dir).ok()).is_some_and(|(a, b)| a == b);
+    // what a static host shows for an address that is no page, and what search engines ask for; the project's own win
+    let own = |f: &str| {
+        let Ok(mine) = std::fs::read(crate::pages::public_dir(here).join(f)) else { return false };
+        // copied into the site as it is; when the site's folder is public/ itself, any file but the one a build wrote before
+        std::fs::read(dir.join(f)).is_ok_and(|there| there == mine) && !(same && written_before(&mine))
+    };
+    if !own("404.html") {
+        total += w("404.html", stamped(&missing_page()).as_bytes())?;
+    }
+    if let Some(url) = &url {
+        if !own("sitemap.xml") {
+            let urls: String = routes.iter().map(|r| format!("<url><loc>{}</loc></url>\n", esc(&format!("{url}{r}")))).collect();
+            total += w("sitemap.xml", stamped(&format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- {WRITTEN} -->\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{urls}</urlset>\n")).as_bytes())?;
+        }
+        if !own("robots.txt") {
+            total += w("robots.txt", stamped(&format!("# {WRITTEN}\nUser-agent: *\nAllow: /\nSitemap: {url}/sitemap.xml\n")).as_bytes())?;
+        }
+    }
     total += w("styles.css", &std::fs::read(crate::pages::styles_file(here)).unwrap_or_default())?;
     total += w("tailwind.css", crate::tailwind::css(here).as_bytes())?;
     for (rel, text) in artifacts {
