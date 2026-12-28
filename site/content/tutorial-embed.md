@@ -105,7 +105,7 @@ From Node, call the CLI (`agui ssr -`, artifact on stdin, HTML on stdout) while 
 - It matches the browser. A test mounts 29 Native components in Chrome and compares the DOM with the server HTML.
 - It never fetches. A resource that starts on mount shows its loading state in the HTML, and the browser fetches after mounting. The CLI lists those on stderr.
 - Text and attributes are escaped, and unsafe image sources are dropped, even from a hand-edited artifact.
-- It supports the Native kit only. The solidUI kit needs its own renderer.
+- That match is for the Native kit. With solidUI the HTML is what the components say (headings, texts, links, pictures), for search engines and readers with no script; it does not look like the components, so keep it out of sight until they are there, as `agui build` does.
 - Hydration swaps the DOM instead of reusing the server's elements. State, focus and early input are carried over, but a pointer that is half-way through a click, a text selection and CSS animations on the server elements restart.
 
 ### CSR: the browser gets everything

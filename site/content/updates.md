@@ -14,6 +14,10 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 ## Next version
 
 - Every page has its own title, description and picture for a shared link: `meta` in the page's file, written in the HTML by `agui build`. See [Pages](tutorial-pages.md).
+- Search engines and readers without JavaScript get the page's words: `agui build` writes the headings, texts, links and pictures of every page in its HTML.
+- `agui build` writes a `404.html`, and with `"url"` in `agui.json` a `sitemap.xml` and a `robots.txt`. `agui start` answers 404 for an address that is no page.
+- A link to a part of a page (`/#pricing`, `/about#team`) scrolls there, also when the address is opened directly.
+- An element's link or picture address that comes from state can no longer run script: only the web, mail, phone and places on the site.
 
 ## v0.2.1 pre-alpha
 

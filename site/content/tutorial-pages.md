@@ -369,13 +369,15 @@ ok   src/pages/users.json (/users) runs: the runtime built the first screen
 9 passed, 0 failed
 ```
 
-`agui build` writes the same small page at every route, so `/about` works on any static host (Vercel, Netlify, GitHub Pages, `npx serve`) without rewrite rules:
+`agui build` writes an HTML file for every route, so `/about` works on any static host (Vercel, Netlify, GitHub Pages, `npx serve`) without rewrite rules:
 
 ```
 dist/
 ├── index.html               /
 ├── about/index.html         /about
 ├── docs/start/index.html    /docs/start
+├── 404.html                 an address that is no page
+├── sitemap.xml, robots.txt  for search engines, when agui.json has "url"
 ├── routes.json              {"routes": {"/": "pages/index.artifact.json", ...}, "sharedState": ["todos"]}
 ├── styles.css               src/styles.css
 ├── logo.png                 everything in public/
@@ -384,6 +386,16 @@ dist/
 ```
 
 The page reads `routes.json`, finds the page for the address and shows it. Each page is compiled on its own, so a broken page does not stop the others in `agui dev` (it keeps its last good version on screen), but `agui build` writes nothing until every page is clean.
+
+## Search engines and readers without JavaScript
+
+`agui build` runs the first screen of every page once and writes what it says in the page's HTML: headings, texts, links, pictures and tables. Search engines, AI crawlers and people with JavaScript off read that. Everybody else sees only the real components, which take its place when the page starts; when they cannot load, the words are shown after five seconds.
+
+What comes from an API is not in it, because the build fetches nothing. A closed Modal or Drawer is left out too.
+
+With `"url"` in `agui.json` the build also writes `sitemap.xml` with every page and a `robots.txt` that names it. An address that is no page gets `404.html`, and `agui start` answers 404. Your own `404.html`, `sitemap.xml` or `robots.txt` in `public/` is used instead.
+
+To see what a search engine gets, open `dist/about/index.html` in an editor, or run `curl http://localhost:4400/about` while `agui start` runs.
 
 ## With an AI agent
 

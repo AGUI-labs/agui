@@ -54,6 +54,18 @@
   }
 
   /**
+   * May an element's href or src be this address? The web, mail, phone, or a place on the site; a picture may be a data: image.
+   * The compiler refuses the others when they are written in the document; one that comes from state is checked here.
+   * @param {string} name
+   * @param {unknown} value
+   */
+  function urlAllowed(name, value) {
+    // a browser ignores spaces and line breaks in a scheme, so they are ignored here too
+    const s = String(value ?? "").replace(/[\u0000-\u0020]/g, "").toLowerCase(), scheme = /^([^/?#:]*):/.exec(s)?.[1];
+    return scheme === undefined || ["https", "http", "mailto", "tel"].includes(scheme) || (name === "src" && s.startsWith("data:image/"));
+  }
+
+  /**
    * May this attribute with this value be set on an element?
    * @param {string} name
    * @param {unknown} value
@@ -63,6 +75,7 @@
     if (lower.startsWith("on")) return false;
     if (!(ELEMENT_ATTRS.includes(name) || isDataOrAria(lower))) return false;
     if (name === "style") return typeof value === "string" && styleProblem(value) === null;
+    if (name === "href" || name === "src") return urlAllowed(name, value);
     return true;
   }
 
@@ -258,7 +271,7 @@
         const el = document.createElement(n.name);
         n.el = el;
         // the compiler's rule again (attrs.js): a hand-written artifact never met the compiler
-        const put = (/** @type {string} */ k, /** @type {unknown} */ v) => { if (attrAllowed(k, v)) el.setAttribute(k, v == null ? "" : String(v)); };
+        const put = (/** @type {string} */ k, /** @type {unknown} */ v) => { if (attrAllowed(k, v)) el.setAttribute(k, v == null ? "" : String(v)); else if (k === "href" || k === "src") el.removeAttribute(k); /* a refused address does not leave the one before it */ };
         for (const [k, v] of Object.entries(n.props)) put(k, v);
         n.set = put;
         n.mount = n.el;

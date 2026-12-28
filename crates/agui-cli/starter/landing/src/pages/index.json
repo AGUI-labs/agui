@@ -22,14 +22,14 @@
         }
       },
       {
-        "kind": "component",
-        "name": "Section",
-        "props": { "title": "Features", "subtitle": "Three reasons to pick us." },
+        "kind": "element",
+        "tag": "div",
+        "props": { "id": "features" },
         "children": [
           {
-            "kind": "element",
-            "tag": "div",
-            "props": { "id": "features" },
+            "kind": "component",
+            "name": "Section",
+            "props": { "title": "Features", "subtitle": "Three reasons to pick us." },
             "children": [
               {
                 "kind": "component",
@@ -62,14 +62,14 @@
         ]
       },
       {
-        "kind": "component",
-        "name": "Section",
-        "props": { "title": "Pricing", "subtitle": "Start free, pay when you grow." },
+        "kind": "element",
+        "tag": "div",
+        "props": { "id": "pricing" },
         "children": [
           {
-            "kind": "element",
-            "tag": "div",
-            "props": { "id": "pricing" },
+            "kind": "component",
+            "name": "Section",
+            "props": { "title": "Pricing", "subtitle": "Start free, pay when you grow." },
             "children": [
               {
                 "kind": "component",

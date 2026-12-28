@@ -11,6 +11,16 @@ pub const ELEMENT_ATTRS: &[&str] = &[
 pub fn is_data_or_aria(name: &str) -> bool {
     ["data-", "aria-"].iter().any(|p| name.strip_prefix(p).is_some_and(|r| !r.is_empty() && r.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')))
 }
+/// May an element's `href` or `src` be this address? The web, mail, phone, or a place on the site; a picture may be a data: image.
+/// The compiler refuses the others when they are written in the document; one that comes from state meets this rule.
+pub fn url_allowed(name: &str, value: &str) -> bool {
+    // a browser ignores spaces and line breaks in a scheme, so they are ignored here too
+    let s: String = value.chars().filter(|c| *c > ' ').flat_map(char::to_lowercase).collect();
+    match s.find(['/', '?', '#', ':']).filter(|i| s[*i..].starts_with(':')) {
+        Some(i) => ["https", "http", "mailto", "tel"].contains(&&s[..i]) || (name == "src" && s.starts_with("data:image/")),
+        None => true,
+    }
+}
 const STYLE_FNS: &[&str] = &[
     "var", "calc", "rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "color-mix", "min", "max", "clamp", "repeat", "minmax", "fit-content", "translate",
     "translatex", "translatey", "scale", "rotate", "skew", "skewx", "skewy", "blur", "polygon", "linear-gradient", "radial-gradient", "conic-gradient", "cubic-bezier", "steps",

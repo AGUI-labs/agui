@@ -34,7 +34,7 @@ const server = http.createServer((req, res) => {
     for (const [name, art] of Object.entries(arts)) { const d = document.createElement("div"); d.dataset.comp = name; d.style.cssText = "padding:6px;border-bottom:1px solid #8884"; document.getElementById("root").append(d); try { await mount(d, art, solidKit, { fetch: mock }); } catch (e) { d.dataset.error = String(e); } }
     window.ready = true;</script>`); }
   const p = u.startsWith("/kit/") ? path.join(root, "site", u) : path.join(here, u);
-  if (!fs.existsSync(p)) return res.writeHead(404).end(); res.writeHead(200, { "content-type": types[path.extname(p)] || "text/plain" }).end(fs.readFileSync(p));
+  if (!fs.statSync(p, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end(); res.writeHead(200, { "content-type": types[path.extname(p)] || "text/plain" }).end(fs.readFileSync(p));
 }).listen(0);
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 const found = {}; // component -> Set of findings
