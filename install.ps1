@@ -1,9 +1,9 @@
 # Installs the agui command (Windows, PowerShell):
-#   irm https://raw.githubusercontent.com/AGUI-labs/agui/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/Frame-Square/agui/main/install.ps1 | iex
 # It needs Rust's cargo. When cargo is missing it installs Rust first with winget (Rustlang.Rustup).
 # Set $env:AGUI_NO_RUSTUP = "1" to stop instead of installing Rust. Set $env:NO_COLOR = "1" for plain output.
 $ErrorActionPreference = "Stop"
-$Repo = "https://github.com/AGUI-labs/agui"
+$Repo = "https://github.com/Frame-Square/agui"
 $Color = -not $env:NO_COLOR -and $Host.UI.SupportsVirtualTerminal
 $E = [char]27
 function Paint([string]$Text, [string]$Code) { if ($Color) { "$E[$Code" + "m$Text$E[0m" } else { $Text } }
@@ -62,5 +62,5 @@ Write-Host ("    " + (Paint "agui init my-app" "1;38;2;179;166;255"))
 Write-Host ("    " + (Paint "cd my-app" "1;38;2;179;166;255"))
 Write-Host ("    " + (Paint "agui dev" "1;38;2;179;166;255"))
 Write-Host ""
-Info "  Docs: https://github.com/AGUI-labs/agui#readme"
+Info "  Docs: https://github.com/Frame-Square/agui#readme"
 Write-Host ""

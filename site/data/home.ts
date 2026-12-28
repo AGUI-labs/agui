@@ -181,7 +181,7 @@ ok: built dist/ (4 page(s): /, /about, /todos, /users; 3046 KB): an index.html p
     out: `$ agui update
 Downloading agui 0.2.1...
 agui 0.2.0 -> 0.2.1. Start agui dev again if it is running.
-What is new: https://github.com/AGUI-labs/agui/releases/tag/v0.2.1` },
+What is new: https://github.com/Frame-Square/agui/releases/tag/v0.2.1` },
   { cmd: "agui ssr", title: "First screen as HTML", href: "#/reference-cli", text: "Run a built document once and write its first screen as HTML, so the page shows something before any script loads. For now it works with the Native components (registry minimal-ui), not yet with solidUI.",
     out: `$ agui ssr native.artifact.json -o first.html
 ok: 458 bytes of HTML -> first.html` },

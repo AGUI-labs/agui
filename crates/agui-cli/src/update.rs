@@ -6,8 +6,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::time::Duration;
 
-const REPO: &str = "https://github.com/AGUI-labs/agui";
-const NEWEST: &str = "https://api.github.com/repos/AGUI-labs/agui/commits/main";
+const REPO: &str = "https://github.com/Frame-Square/agui";
+const NEWEST: &str = "https://api.github.com/repos/Frame-Square/agui/commits/main";
+/// (the repository's name before: an agui built then has it in cargo's list)
+const OLD_REPO: &str = "https://github.com/AGUI-labs/agui";
 const NOW: &str = env!("CARGO_PKG_VERSION");
 
 /// the name of this computer's file in a release (.github/workflows/release.yml), if there is one
@@ -37,13 +39,20 @@ fn parts(v: &str) -> Option<[u64; 3]> {
 
 /// The tag of the newest release: `<repo>/releases/latest` leads to it. None: there is no release.
 fn latest(repo: &str) -> Result<Option<String>, String> {
-    let url = format!("{repo}/releases/latest");
-    let r = match http(0).get(&url).call() {
-        Ok(r) => r,
-        Err(ureq::Error::Status(404, _)) => return Ok(None),
-        Err(e) => return Err(format!("cannot reach {url}: {e}")),
-    };
-    Ok(r.header("location").and_then(|l| l.rsplit_once("/releases/tag/")).map(|(_, t)| t.to_string()).filter(|t| parts(t).is_some()))
+    let mut url = format!("{repo}/releases/latest");
+    // (a repository with a new name: its old address leads to the new one first)
+    for _ in 0..4 {
+        let r = match http(0).get(&url).call() {
+            Ok(r) => r,
+            Err(ureq::Error::Status(404, _)) => return Ok(None),
+            Err(e) => return Err(format!("cannot reach {url}: {e}")),
+        };
+        match r.header("location") {
+            Some(l) if l.ends_with("/releases/latest") => url = l.to_string(),
+            l => return Ok(l.and_then(|l| l.rsplit_once("/releases/tag/")).map(|(_, t)| t.to_string()).filter(|t| parts(t).is_some())),
+        }
+    }
+    Ok(None)
 }
 
 fn download(url: &str) -> Result<Option<Vec<u8>>, String> {
@@ -119,7 +128,7 @@ fn cargo_home() -> Option<PathBuf> {
 
 /// the commit cargo built the installed agui from, out of its list (.crates.toml)
 fn built_from(list: &str) -> Option<String> {
-    let line = list.lines().find(|l| l.trim_start().starts_with("\"agui-cli ") && l.contains("git+https://github.com/AGUI-labs/agui"))?;
+    let line = list.lines().find(|l| l.trim_start().starts_with("\"agui-cli ") && [REPO, OLD_REPO].iter().any(|r| l.contains(&format!("git+{r}"))))?;
     let sha: String = line.split_once('#')?.1.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
     (sha.len() == 40).then_some(sha)
 }
@@ -247,13 +256,23 @@ mod tests {
     fn finds_the_newest_release() {
         assert_eq!(latest(&site(Some("v0.2.0"), vec![])).unwrap().as_deref(), Some("v0.2.0"));
         assert_eq!(latest(&site(None, vec![])).unwrap(), None);
+        // the repository has a new name: the old address leads to the new one
+        let (new, l) = (site(Some("v0.3.0"), vec![]), std::net::TcpListener::bind("127.0.0.1:0").unwrap());
+        let old = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let mut s = l.accept().unwrap().0;
+            let _ = s.read(&mut [0; 4096]);
+            let _ = write!(s, "HTTP/1.1 301 Moved Permanently\r\nlocation: {new}/releases/latest\r\ncontent-length: 0\r\nconnection: close\r\n\r\n");
+        });
+        assert_eq!(latest(&old).unwrap().as_deref(), Some("v0.3.0"));
         assert!(latest("http://127.0.0.1:1").is_err());
     }
 
     #[test]
     fn reads_the_commit_cargo_built() {
         let sha = "875b55c16a171eef9a3436002f4094620f2f0da0";
-        assert_eq!(built_from(&format!("[v1]\n\"agui-cli 0.1.0 (git+https://github.com/AGUI-labs/agui#{sha})\" = [\"agui\"]\n")).as_deref(), Some(sha));
+        assert_eq!(built_from(&format!("[v1]\n\"agui-cli 0.1.0 (git+https://github.com/Frame-Square/agui#{sha})\" = [\"agui\"]\n")).as_deref(), Some(sha));
+        assert_eq!(built_from(&format!("[v1]\n\"agui-cli 0.1.0 (git+{OLD_REPO}#{sha})\" = [\"agui\"]\n")).as_deref(), Some(sha));
         assert_eq!(built_from("[v1]\n\"agui-cli 0.1.0 (path+file:///x/agui)\" = [\"agui\"]\n"), None);
     }
 

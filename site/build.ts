@@ -207,7 +207,7 @@ const AGENT_ICONS = [
   '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/>',
   '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
 ];
-const installBox = (id: string) => `<div class="inst" data-inst="${id}"><div class="inst-code"><pre data-os="unix"><span class="pr">$</span> curl -fsSL https://raw.githubusercontent.com/AGUI-labs/agui/main/install.sh | bash</pre><pre data-os="win" hidden><span class="pr">&gt;</span> irm https://raw.githubusercontent.com/AGUI-labs/agui/main/install.ps1 | iex</pre><button class="inst-copy" type="button" aria-label="Copy the install command">${COPY_ICON}</button></div>
+const installBox = (id: string) => `<div class="inst" data-inst="${id}"><div class="inst-code"><pre data-os="unix"><span class="pr">$</span> curl -fsSL https://raw.githubusercontent.com/Frame-Square/agui/main/install.sh | bash</pre><pre data-os="win" hidden><span class="pr">&gt;</span> irm https://raw.githubusercontent.com/Frame-Square/agui/main/install.ps1 | iex</pre><button class="inst-copy" type="button" aria-label="Copy the install command">${COPY_ICON}</button></div>
 <div class="inst-foot"><div class="inst-tabs" role="tablist"><button type="button" class="on" data-os="unix" role="tab" aria-selected="true">macOS &amp; Linux</button><button type="button" data-os="win" role="tab" aria-selected="false">Windows</button></div><span>Installs Rust if needed, then the <code>agui</code> command</span></div></div>`;
 const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const home = `<section class="page home" data-page="overview" data-title="AGUI: let AI build screens, safely">
@@ -414,7 +414,7 @@ const samples = [
   ...REGS.native.gallery.items.map((i) => ({ reg: "native", name: `${i.name} (component)`, code: i.code })),
 ];
 
-const GITHUB = "https://github.com/AGUI-labs/agui";
+const GITHUB = "https://github.com/Frame-Square/agui";
 const GH_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4.4 18.3 4.7 18.3 4.7c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>';
 const FOOT_COLS: [string, [string, string][]][] = [
   ["Docs", [["Introduction", "#/introduction"], ["Get started", "#/getting-started"], ["Tutorials", "#/tutorial-first-ui"], ["Reference", "#/reference-document"], ["Error codes", "#/reference-diagnostics"]]],

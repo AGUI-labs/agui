@@ -10,7 +10,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"/>
   <img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20WebAssembly-orange" alt="Built with Rust and WebAssembly"/>
-  <a href="https://github.com/AGUI-labs/agui/releases/latest"><img src="https://img.shields.io/github/v/release/AGUI-labs/agui?label=version&color=8b6cf0" alt="The newest version"/></a>
+  <a href="https://github.com/Frame-Square/agui/releases/latest"><img src="https://img.shields.io/github/v/release/Frame-Square/agui?label=version&color=8b6cf0" alt="The newest version"/></a>
   <img src="https://img.shields.io/badge/status-pre--alpha-yellow" alt="Status: pre-alpha"/>
 </p>
 
@@ -21,7 +21,7 @@
   &nbsp;•&nbsp;
   <a href="#quick-links">Quick links</a>
   &nbsp;•&nbsp;
-  <a href="https://github.com/AGUI-labs/agui/issues">Issues</a>
+  <a href="https://github.com/Frame-Square/agui/issues">Issues</a>
   &nbsp;•&nbsp;
   <a href="site/content/roadmap.md">Roadmap</a>
 </div>
@@ -86,21 +86,21 @@ AGUI works on macOS, Linux and Windows. One line installs it (and Rust first, if
 
 ```sh
 # macOS and Linux
-curl -fsSL https://raw.githubusercontent.com/AGUI-labs/agui/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Frame-Square/agui/main/install.sh | bash
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/AGUI-labs/agui/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Frame-Square/agui/main/install.ps1 | iex
 ```
 
 Already have Rust? Install it with cargo:
 
 ```sh
-cargo install --git https://github.com/AGUI-labs/agui agui-cli
+cargo install --git https://github.com/Frame-Square/agui agui-cli
 
 # or, from a copy of this repository
-git clone https://github.com/AGUI-labs/agui.git
+git clone https://github.com/Frame-Square/agui.git
 cd agui
 cargo install --path crates/agui-cli
 ```
@@ -108,7 +108,7 @@ cargo install --path crates/agui-cli
 Then run `agui`. It shows the AGUI banner and the first commands to run.
 
 > [!NOTE]
-> The repository is private for now: you need access to `AGUI-labs/agui` on GitHub. Nothing is on npm or crates.io yet.
+> Nothing is on npm or crates.io yet: AGUI comes from its repository on GitHub, `Frame-Square/agui`.
 
 > [!TIP]
 > `agui: command not found`? Open a new terminal. The Rust installer adds `~/.cargo/bin` (where `agui` lives) to your `PATH`.

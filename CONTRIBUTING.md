@@ -7,7 +7,7 @@ Thanks for helping. This page is for changing AGUI itself. To **use** AGUI, star
 You need Rust (stable), Node.js 22.18+ and Google Chrome (for the browser tests). Then:
 
 ```sh
-git clone https://github.com/AGUI-labs/agui.git
+git clone https://github.com/Frame-Square/agui.git
 cd agui
 cargo build --release
 cd tools && npm install && cd ..             # the helper tools (ajv, puppeteer-core), once

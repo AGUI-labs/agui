@@ -7,7 +7,7 @@ order: 30
 
 # What is new
 
-To get the newest version run `agui update`; `agui update --check` only says if there is one. The files to download are on [GitHub Releases](https://github.com/AGUI-labs/agui/releases).
+To get the newest version run `agui update`; `agui update --check` only says if there is one. The files to download are on [GitHub Releases](https://github.com/Frame-Square/agui/releases).
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
@@ -32,6 +32,7 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 - `agui start --edit`: the editor's own page shows new CSS at once.
 - The outline of a selected part follows a picture that loads late.
+- AGUI is now at `Frame-Square/agui` on GitHub. `agui update` finds the ready files there, also from the old address.
 
 ## v0.2.0 pre-alpha
 

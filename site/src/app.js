@@ -681,7 +681,7 @@ function route() {
   // edit on GitHub / read as Markdown
   const pf = $("#pfoot"); pf.replaceChildren();
   if (page.dataset.src) {
-    const a = el("a", "", "Edit this page on GitHub"); a.href = "https://github.com/AGUI-labs/agui/edit/main/" + page.dataset.src; a.target = "_blank"; a.rel = "noopener";
+    const a = el("a", "", "Edit this page on GitHub"); a.href = "https://github.com/Frame-Square/agui/edit/main/" + page.dataset.src; a.target = "_blank"; a.rel = "noopener";
     const m = el("a", "", "View as Markdown"); m.href = "docs/" + v + ".md"; m.target = "_blank";
     pf.append(a, m);
   }

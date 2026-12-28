@@ -15,7 +15,6 @@ In ten minutes you will install AGUI, make a small project, see it in your brows
 
 - **Rust**, which builds the `agui` command. The first step below installs it.
 - **A terminal.** On macOS and Linux use the Terminal app; on Windows use PowerShell.
-- **Access to the `AGUI-labs/agui` repository on GitHub.** It is private for now, and nothing is on npm or crates.io yet.
 
 You do **not** need Node, Chrome or an AI model to make and check screens.
 
@@ -24,13 +23,13 @@ You do **not** need Node, Chrome or an AI model to make and check screens.
 On macOS and Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/AGUI-labs/agui/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Frame-Square/agui/main/install.sh | bash
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/AGUI-labs/agui/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Frame-Square/agui/main/install.ps1 | iex
 ```
 
 The script installs Rust first if it is missing (with [rustup](https://rustup.rs), or winget on Windows), then builds the `agui` command (a few minutes the first time) and puts it in `~/.cargo/bin`. When it is done it shows the AGUI banner, where `agui` went and what to run next:
@@ -58,7 +57,7 @@ agui        # the banner and the first commands to run
 If you already have Rust (a recent stable version; AGUI is developed on 1.97):
 
 ```sh
-cargo install --git https://github.com/AGUI-labs/agui agui-cli
+cargo install --git https://github.com/Frame-Square/agui agui-cli
 ```
 
 To get a newer version later, run `agui update` (`agui update --check` only says if there is one).
@@ -68,7 +67,7 @@ To get a newer version later, run `agui update` (`agui update --check` only says
 Use this way if you want the examples, these docs and the tests too:
 
 ```sh
-git clone https://github.com/AGUI-labs/agui.git
+git clone https://github.com/Frame-Square/agui.git
 cd agui
 cargo build --release
 export PATH="$PWD/target/release:$PATH"   # this terminal only

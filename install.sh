@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Installs the agui command (macOS and Linux):
-#   curl -fsSL https://raw.githubusercontent.com/AGUI-labs/agui/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Frame-Square/agui/main/install.sh | bash
 # It needs Rust's cargo. When cargo is missing it installs Rust first with rustup (the official installer, https://rustup.rs).
 # Set AGUI_NO_RUSTUP=1 to stop instead of installing Rust. Set NO_COLOR=1 for plain output.
 set -euo pipefail
 
-REPO="https://github.com/AGUI-labs/agui"
+REPO="https://github.com/Frame-Square/agui"
 
 if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
   PURPLE=$'\033[1;38;2;179;166;255m'; DIM=$'\033[2m'; RED=$'\033[1;31m'; RESET=$'\033[0m'
@@ -73,5 +73,5 @@ printf '  To get started, run:\n\n'
 printf '    %sagui init my-app%s\n' "$PURPLE" "$RESET"
 printf '    %scd my-app%s\n' "$PURPLE" "$RESET"
 printf '    %sagui dev%s\n\n' "$PURPLE" "$RESET"
-info "  Docs: https://github.com/AGUI-labs/agui#readme"
+info "  Docs: https://github.com/Frame-Square/agui#readme"
 printf '\n'
