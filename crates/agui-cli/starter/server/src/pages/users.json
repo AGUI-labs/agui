@@ -1,5 +1,9 @@
 {
   "specVersion": "1",
+  "meta": {
+    "title": "Users | My AGUI app",
+    "description": "People from this site's own API: add, change and remove them."
+  },
   "root": {
     "kind": "component",
     "name": "Layout",

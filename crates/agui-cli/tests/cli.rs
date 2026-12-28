@@ -340,11 +340,16 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
     // every route has the same page, but for what it asks for at once: its own artifact and the components it draws
     let about = std::fs::read_to_string(d.join("dist/about/index.html")).unwrap();
     let no_preload = |p: &str| p.lines().filter(|l| !l.starts_with("<link rel=\"preload\"") && !l.starts_with("<link rel=\"modulepreload\"")).collect::<Vec<_>>().join("\n");
-    assert_eq!(no_preload(&about), no_preload(&page), "every route has the same page");
+    let body = |p: &str| p.split_once("<link rel=\"icon\"").map(|(_, b)| no_preload(b)).unwrap();
+    assert_eq!(body(&about), body(&page), "every route has the same page");
+    // but for its own title and description
+    assert!(page.contains("<title>App</title>") && about.contains("<title>About | App</title>") && about.contains("<meta name=\"description\" content=\"How this site is made"), "{about}");
+    assert!(!page.contains("<link rel=\"canonical\"") && !page.contains("<meta property=\"og:url\""), "no address without agui.json's url");
     assert!(page.contains("<link rel=\"preload\" href=\"/pages/index.artifact.json\" as=\"fetch\" crossorigin>") && about.contains("href=\"/pages/about.artifact.json\""), "{about}");
     assert!(page.contains(&format!("<link rel=\"modulepreload\" href=\"/agui/{v}/index.mjs\">")) && page.contains(&format!("<link rel=\"stylesheet\" href=\"/agui/{v}/kit/agui-kit.css\">")));
     let routes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("dist/routes.json")).unwrap()).unwrap();
-    assert_eq!(routes, serde_json::json!({"routes": {"/": "pages/index.artifact.json", "/about": "pages/about.artifact.json", "/todos": "pages/todos.artifact.json", "/users": "pages/users.artifact.json"}, "sharedState": ["todos"]}));
+    assert_eq!(routes, serde_json::json!({"routes": {"/": "pages/index.artifact.json", "/about": "pages/about.artifact.json", "/todos": "pages/todos.artifact.json", "/users": "pages/users.artifact.json"}, "sharedState": ["todos"], "meta": routes["meta"]}));
+    assert_eq!(routes["meta"]["/todos"]["title"], "Todos | App");
     assert!(std::fs::read_to_string(d.join("dist/styles.css")).unwrap().contains(".panel"), "the project's CSS is in the site");
     assert_eq!(std::fs::read(d.join("dist/logo.png")).unwrap(), std::fs::read(d.join("public/logo.png")).unwrap(), "public/ is copied as it is");
     let art: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("dist/pages/index.artifact.json")).unwrap()).unwrap();
@@ -366,6 +371,170 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
     let (code, _, err) = agui_in(&tmp("no-project"), &["build"]);
     assert_eq!(code, 2);
     assert!(err.contains("missing document path"), "{err}");
+}
+
+#[test]
+fn a_page_has_its_own_title_description_and_picture() {
+    let d = project("head");
+    let about = std::fs::read_to_string(d.join("src/pages/about.json")).unwrap();
+    let with_meta = |m: &str| {
+        let mut v: serde_json::Value = serde_json::from_str(&about).unwrap();
+        v["meta"] = serde_json::from_str(m).unwrap();
+        std::fs::write(d.join("src/pages/about.json"), v.to_string()).unwrap();
+    };
+    let layout = d.join("src/pages/layout.json");
+    let mut l: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&layout).unwrap()).unwrap();
+    l["meta"] = serde_json::json!({"title": "My site", "description": "From the layout", "image": "/logo.png"});
+    std::fs::write(&layout, l.to_string()).unwrap();
+    // the page's own title wins and is escaped; what it leaves out comes from the layout
+    with_meta(r#"{"title": "Tea & <b>\"cake\"</b></title><script>alert(1)</script>"}"#);
+    let (code, out, err) = agui_in(&d, &["build"]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(err.contains("agui.json says where the site is"), "{err}");
+    let html = std::fs::read_to_string(d.join("dist/about/index.html")).unwrap();
+    assert!(html.contains("<title>Tea &amp; &lt;b&gt;&quot;cake&quot;&lt;/b&gt;&lt;/title&gt;&lt;script&gt;") && !html.contains("<script>alert(1)"), "{html}");
+    assert!(html.contains(r#"<meta name="description" content="From the layout">"#) && html.contains(r#"<meta property="og:image" content="/logo.png">"#), "{html}");
+    // with the site's address, a shared link gets whole addresses
+    let cfg = std::fs::read_to_string(d.join("agui.json")).unwrap();
+    std::fs::write(d.join("agui.json"), cfg.replacen('{', r#"{ "url": "https://shop.example.com/","#, 1)).unwrap();
+    let (code, _, err) = agui_in(&d, &["build"]);
+    assert!(code == 0 && !err.contains("note:"), "{err}");
+    let html = std::fs::read_to_string(d.join("dist/about/index.html")).unwrap();
+    assert!(html.contains(r#"content="https://shop.example.com/logo.png""#) && html.contains(r#"<link rel="canonical" href="https://shop.example.com/about">"#), "{html}");
+    // an address that is not one is refused
+    std::fs::write(d.join("agui.json"), cfg.replacen('{', r#"{ "url": "shop.example.com","#, 1)).unwrap();
+    let (code, _, err) = agui_in(&d, &["build"]);
+    assert!(code == 2 && err.contains("\"url\" must be the site's address"), "{code} {err}");
+    std::fs::write(d.join("agui.json"), &cfg).unwrap();
+    // mistakes: a typing mistake, a binding, a picture that is not there
+    std::fs::write(d.join("public/two words.png"), "x").unwrap();
+    std::fs::write(d.join("public/.hidden.png"), "x").unwrap();
+    for (m, ptr) in [("[]", "/meta"), (r#""About""#, "/meta"), (r#"{"image": "/Logo.png"}"#, "/meta/image"), (r#"{"image": "/../public/logo.png"}"#, "/meta/image"), (r#"{"image": "/.hidden.png"}"#, "/meta/image"), (r#"{"image": "/two words.png"}"#, "/meta/image"), (r#"{"image": "https://"}"#, "/meta/image"), (r#"{"image": "https://a b/c.png"}"#, "/meta/image"), (r#"{"title": {"bind": "state.x"}}"#, "/meta/title"), (r#"{"title": " "}"#, "/meta/title"), (r#"{"image": "/none.png"}"#, "/meta/image"), (r#"{"image": "logo.png"}"#, "/meta/image")] {
+        with_meta(m);
+        let (code, out, _) = agui_in(&d, &["check", "src/pages/about.json", "--json"]);
+        let rep: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert!(code == 1 && rep["diagnostics"][0]["code"] == "UI4011" && rep["diagnostics"][0]["pointer"] == ptr, "{m}: {out}");
+        assert_eq!(agui_in(&d, &["build"]).0, 1, "{m}");
+    }
+    // a key that looks misspelled is a warning: the site still builds
+    for k in ["titel", "Title", "imege", "desciption", "tittle", "titl", "imge"] {
+        with_meta(&format!(r#"{{"{k}": "x"}}"#));
+        let (code, out, _) = agui_in(&d, &["check", "src/pages/about.json", "--json"]);
+        let rep: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert!(code == 0 && rep["diagnostics"][0]["code"] == "UI4011" && rep["diagnostics"][0]["severity"] == "warning", "{k}: {out}");
+        assert_eq!(agui_in(&d, &["build"]).0, 0, "{k}");
+    }
+    // other keys of meta stay free
+    with_meta(r#"{"title": "About", "image": "/logo.png?v=2", "author": "Me", "registry": "registry/manifest.json", "time": 1, "site": 1, "file": 1, "table": 1, "page": 1, "age": 1, "tile": 1, "titles": [], "images": []}"#);
+    let (code, out, _) = agui_in(&d, &["test"]);
+    assert_eq!(code, 0, "{out}");
+}
+
+#[test]
+fn the_site_address_is_a_real_one_and_check_says_so() {
+    let d = project("site-url");
+    let cfg = std::fs::read_to_string(d.join("agui.json")).unwrap();
+    for (url, ok) in [("https://shop.example.com", true), ("http://localhost:4400", true), ("https://example.com/shop/", true), ("https://", false), ("https:///x", false), ("https://me:pw@example.com", false), (r"https://a\\b", false), ("https://.x", false), ("https://a.com?x=1", false), ("http://[::1]:8080", true), ("https://[/a", false), ("https://a..b", false), ("https://a,b", false), ("https://a:b", false), ("https://a.com:99999", false), ("https://a.com/..", false)] {
+        std::fs::write(d.join("agui.json"), cfg.replacen('{', &format!(r#"{{ "url": "{url}","#), 1)).unwrap();
+        let (code, out, err) = agui_in(&d, &["check", "src/pages/index.json"]);
+        assert_eq!(code, if ok { 0 } else { 2 }, "{url}: {out}{err}");
+        assert!(ok || err.contains("\"url\" must be the site's address"), "{url}: {err}");
+    }
+}
+
+#[test]
+fn a_project_with_one_document_has_a_head_and_a_public_folder() {
+    let d = tmp("one-document");
+    std::fs::create_dir_all(d.join("public")).unwrap();
+    std::fs::write(d.join("public/share.png"), "png").unwrap();
+    std::fs::write(d.join("public/index.html"), "not this one").unwrap();
+    let reg = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor/solidui/manifest.json");
+    std::fs::write(d.join("agui.json"), serde_json::json!({"document": "app.json", "registry": reg, "out": "dist/app.artifact.json"}).to_string()).unwrap();
+    let doc = |image: &str| std::fs::write(d.join("app.json"), serde_json::json!({"specVersion": "1", "meta": {"title": "One", "image": image}, "root": {"kind": "component", "name": "Text", "props": {"text": "hi"}}}).to_string()).unwrap();
+    doc("/none.png");
+    let (code, out, err) = agui_in(&d, &["check", "app.json", "--registry", reg]);
+    assert!(code == 1 && out.contains("UI4011"), "{out}{err}");
+    doc("/share.png");
+    let (code, out, err) = agui_in(&d, &["build"]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(err.contains("agui.json says where the site is"), "{err}");
+    assert!(std::fs::read_to_string(d.join("dist/index.html")).unwrap().contains("<title>One</title>"));
+    assert_eq!(std::fs::read_to_string(d.join("dist/share.png")).unwrap(), "png");
+}
+
+#[test]
+fn build_never_harms_the_project_s_own_files() {
+    let d = tmp("public-safe");
+    let outside = tmp("public-safe-outside");
+    std::fs::create_dir_all(d.join("public")).unwrap();
+    std::fs::write(outside.join("secret.txt"), "secret").unwrap();
+    std::fs::write(d.join("public/photo.png"), "photo").unwrap();
+    std::fs::write(d.join("public/README.md"), "public").unwrap();
+    std::fs::write(d.join("README.md"), "mine").unwrap();
+    std::fs::write(d.join("ui.json"), GOOD.replace("content", "text")).unwrap();
+    let reg = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor/solidui/manifest.json");
+    let build = |out: &str, public: &str| {
+        std::fs::write(d.join("agui.json"), serde_json::json!({"document": "ui.json", "registry": reg, "out": out, "public": public}).to_string()).unwrap();
+        let (code, o, err) = agui_in(&d, &["build"]);
+        assert_eq!(code, 0, "{out} {public}: {o}{err}");
+        assert_eq!(std::fs::read_to_string(d.join("public/photo.png")).unwrap(), "photo", "{out} {public}");
+        assert_eq!(std::fs::read_to_string(d.join("README.md")).unwrap(), "mine", "{out} {public}");
+        err
+    };
+    build("public/ui.artifact.json", "public");
+    for (out, public) in [("./ui.artifact.json", "public"), ("public/site/ui.artifact.json", "public"), ("dist/ui.artifact.json", ".")] {
+        assert!(build(out, public).contains("were not copied"), "{out} {public}");
+    }
+    assert!(!d.join("dist/dist").exists());
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(outside.join("secret.txt"), d.join("public/link.txt")).unwrap();
+        std::os::unix::fs::symlink(outside.join("secret.txt"), d.join("dist/photo.png")).unwrap();
+        assert!(build("dist/ui.artifact.json", "public").contains("link.txt"));
+        assert!(!d.join("dist/link.txt").exists() && std::fs::read_to_string(d.join("dist/photo.png")).unwrap() == "photo");
+        assert_eq!(std::fs::read_to_string(outside.join("secret.txt")).unwrap(), "secret");
+        // AGUI's own files are not written through a link either, and a second name of a public file does not empty it
+        std::fs::remove_file(d.join("dist/index.html")).unwrap();
+        std::os::unix::fs::symlink(outside.join("secret.txt"), d.join("dist/index.html")).unwrap();
+        std::fs::remove_file(d.join("dist/photo.png")).unwrap();
+        std::fs::hard_link(d.join("public/photo.png"), d.join("dist/photo.png")).unwrap();
+        // folders that link to each other end
+        for (a, b) in [("a", "b"), ("b", "a")] {
+            std::fs::create_dir_all(d.join("public").join(a)).unwrap();
+            for n in ["x", "y"] {
+                std::os::unix::fs::symlink(d.join("public").join(b), d.join("public").join(a).join(n)).unwrap();
+            }
+        }
+        build("dist/ui.artifact.json", "public");
+        assert_eq!(std::fs::read_to_string(outside.join("secret.txt")).unwrap(), "secret");
+        assert!(std::fs::read_to_string(d.join("dist/index.html")).unwrap().contains("<title>"));
+    }
+    // the project's own folders are not a place for public/
+    std::fs::create_dir_all(d.join("src")).unwrap();
+    std::fs::write(d.join("src/README.md"), "source").unwrap();
+    assert!(build("src/ui.artifact.json", "public").contains("were not copied"));
+    assert_eq!(std::fs::read_to_string(d.join("src/README.md")).unwrap(), "source");
+    // the result never takes the place of what the project is made of
+    std::fs::write(d.join("reg.json"), std::fs::read(reg).unwrap()).unwrap();
+    for (out, what) in [("./ui.json", "the document"), ("./agui.json", "agui.json"), ("./reg.json", "the registry")] {
+        std::fs::write(d.join("agui.json"), serde_json::json!({"document": "ui.json", "registry": "reg.json", "out": out}).to_string()).unwrap();
+        let before = std::fs::read(d.join(out)).unwrap();
+        for cmd in [&["build"][..], &["dev", "--once"]] {
+            let (code, _, err) = agui_in(&d, cmd);
+            assert!(code != 0 && err.contains(&format!("\"out\" is {what} itself")), "{out}: {code} {err}");
+            assert_eq!(std::fs::read(d.join(out)).unwrap(), before, "{out}");
+        }
+    }
+}
+
+#[test]
+fn a_quote_in_the_folder_s_name_does_not_break_the_new_project() {
+    let d = tmp("quote-name");
+    std::fs::create_dir_all(&d).unwrap();
+    let (code, _, err) = agui_in(&d, &["init", "my-\"best\"-app", "--yes"]);
+    assert_eq!(code, 0, "{err}");
+    let (code, out, err) = agui_in(&d.join("my-\"best\"-app"), &["test"]);
+    assert_eq!(code, 0, "{out}{err}");
 }
 
 /// GET on the dev server: (status line, body).
@@ -690,6 +859,10 @@ fn the_data_api_saves_to_its_file_in_dev_and_start_serves_the_site_with_it() {
     wait(port);
     let result = std::panic::catch_unwind(|| {
         assert!(get(port, "/").1.contains("<div id=\"app\""));
+        // an address that is no page has not the home page's title
+        let none = get(port, "/no-such-page").1;
+        assert!(none.contains("<title>AGUI app</title>") && !none.contains("<meta name=\"description\"") && none.contains("<div id=\"app\"") && none.contains("rel=\"icon\""), "{none}");
+        assert!(!get(port, "/users").1.contains("<title>AGUI app</title>"));
         let v = asset_version(&app.join("dist"));
         assert!(get(port, "/users").0.contains("200") && get(port, &format!("/agui/{v}/kit/agui-kit.js")).0.contains("200"));
         // the runtime: brotli (else gzip) when the browser takes it, as application/wasm, kept by the browser for good
@@ -864,11 +1037,15 @@ fn the_screen_editor_changes_the_files_only_from_its_page_and_only_when_the_comp
         (o.status.code().unwrap(), String::new(), String::from_utf8_lossy(&o.stderr).to_string())
     };
     assert!(code != 0 && err.contains("AGUI_EDIT_PASSWORD"), "{err}");
+    let cfg = std::fs::read_to_string(app.join("agui.json")).unwrap();
+    std::fs::write(app.join("agui.json"), cfg.replacen('{', r#"{ "url": "https://shop.example.com","#, 1)).unwrap();
     let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args(["start", "--edit", "--port", &port.to_string()]).env("AGUI_EDIT_PASSWORD", "a-test-password").current_dir(&app).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
     wait(port);
     let result = std::panic::catch_unwind(|| {
         assert!(get(port, "/about").1.contains("agui_editing=1"), "the page loads the editor for an editor only");
+        assert!(get(port, "/about").1.contains(r#"<link rel="canonical" href="https://shop.example.com/about">"#), "the same head as the built page");
+        assert!(!get(port, "/no-such-page").1.contains("<link rel=\"canonical\""));
         assert!(get(port, "/__agui/login").1.contains("password"));
         let change = r#"{"op":"set","route":"/about","at":"/root/children/0/children/2","path":"props/label","value":"Shop"}"#;
         assert!(req(port, "POST", "/__agui/edit", &[("x-agui-edit", "1")], change).0.contains("403"), "no login, no change");

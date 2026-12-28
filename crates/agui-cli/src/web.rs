@@ -79,6 +79,7 @@ fn write_assets(dir: &std::path::Path) -> Result<usize, String> {
         if let Some(parent) = p.parent() {
             std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
         }
+        unlink(&p)?;
         std::fs::write(&p, bytes).map_err(|e| format!("cannot write {}: {e}", p.display()))?;
         Ok(bytes.len())
     };
@@ -115,6 +116,7 @@ pub fn page(artifact: &str, dev: bool) -> String {
     let theme = crate::theme::of(std::path::Path::new("."));
     let (preset, mode, html_class) = (&theme.preset, if theme.light { "light" } else { "dark" }, if theme.light { "" } else { " class=\"dark\"" });
     let theme_css = theme.css();
+    let (title, no_title) = (NO_HEAD, crate::pages::NO_TITLE);
     let edit_meta = if dev { format!(r#"<meta name="agui-edit" content="{}">"#, crate::edit::token()) } else { String::new() };
     format!(
         r#"<!doctype html>
@@ -122,7 +124,7 @@ pub fn page(artifact: &str, dev: bool) -> String {
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>/* the mode is agui.json's (dark when it says none); theme.toggle keeps the person's choice for the next visit */try{{const t=localStorage.getItem("agui-theme");if(t==="light"||t==="dark"){{const r=document.documentElement;r.dataset.theme=t;r.classList.toggle("dark",t==="dark")}}}}catch{{}}</script>
-<title>AGUI app</title>{edit_meta}
+{title}{edit_meta}
 <link rel="icon" href="{ab}icon.png">
 <style>
 :root[data-theme=dark]{{--n-bg:#0e0a0c;--n-fill:#1b1519;--n-line:#2e262b}}
@@ -175,15 +177,35 @@ let cssTurn = Promise.resolve();
 const styles = () => (cssTurn = cssTurn.then(() => Promise.all([userCss(), twCss()])));
 // the page for an address: "/about/" and "/about/index.html" are "/about"
 const routeOf = (p) => {{ p = p.replace(/\/index\.html$/, "/"); return p.length > 1 ? p.replace(/\/+$/, "") : p; }};
-let routes = {{}}, SHARED = [], kept = {{}}, base = {{}};
+let routes = {{}}, META = {{}}, SITE, SHARED = [], kept = {{}}, base = {{}};
 // resource answers by URL for the whole visit: a page opened again shows its data at once (and fetches again behind it)
 const queryCache = createQueryCache();
 async function artifactUrl() {{
-  if (!MULTI) return "./{artifact}";
+  if (!MULTI) {{
+    // agui dev: the document's title may have changed since the page was opened
+    if (DEV) {{ const d = new DOMParser().parseFromString(await (await fetch("/", {{ cache: "no-store" }})).text(), "text/html"); META[routeOf(location.pathname)] = {{ title: d.title, description: d.querySelector('meta[name="description"]')?.content }}; }}
+    return "./{artifact}";
+  }}
   const site = await (await fetch("/routes.json", {{ cache: DEV ? "no-store" : "no-cache" }})).json();
-  routes = site.routes || {{}}; SHARED = site.sharedState || [];
+  routes = site.routes || {{}}; SHARED = site.sharedState || []; META = site.meta || {{}}; SITE = site.url;
   const a = routes[routeOf(location.pathname)];
   return a ? "/" + a : null;
+}}
+// the page's whole address, when agui.json says where the site is ("url")
+const canon = document.querySelector('link[rel="canonical"]'), ogUrl = document.querySelector('meta[property="og:url"]');
+// the tab's title, the description and the page's address follow the page
+function head() {{
+  if (!MULTI && !DEV) return;
+  const m = META[routeOf(location.pathname)] ?? {{}};
+  document.title = m.title || "{no_title}";
+  if (canon && ogUrl && SITE) {{
+    const at = routeOf(location.pathname);
+    if (routes[at]) {{ canon.href = ogUrl.content = SITE + at; document.head.append(canon, ogUrl); }} else {{ canon.remove(); ogUrl.remove(); }}
+  }}
+  let d = document.querySelector('meta[name="description"]');
+  if (!m.description) return d?.remove();
+  if (!d) {{ d = document.createElement("meta"); d.name = "description"; document.head.append(d); }}
+  d.content = m.description;
 }}
 // moving to another page of the site: no reload, the address and the back button follow
 function go(to) {{
@@ -204,6 +226,7 @@ if (MULTI) {{
 // shows the artifact; the components follow the registry it was built for
 async function show() {{
   const url = await artifactUrl();
+  head();
   if (!url) {{ app?.dispose(); app = undefined; root.replaceChildren(); root.textContent = `No page for ${{location.pathname}}. The pages are: ${{Object.keys(routes).join(", ")}}`; return true; }}
   const r = await fetch(url, {{ cache: DEV ? "no-store" : "no-cache" }});
   if (!r.ok) return false;
@@ -233,6 +256,58 @@ await show();
 </html>
 "#
     )
+}
+
+/// What `page` writes for the head; `with_head` puts a page's own there.
+const NO_HEAD: &str = "<title>AGUI app</title>";
+
+fn esc(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+/// The page with its own title, its description and what a shared link shows (Open Graph, read by WhatsApp, Slack, X and
+/// others). `at` is the address of the site and the page's route: a shared link needs whole addresses.
+pub fn with_head(html: &str, h: &crate::pages::Head, at: Option<(&str, &str)>) -> String {
+    let mut out = format!("<title>{}</title>", esc(&h.title));
+    let mut tag = |kind: &str, name: &str, v: &str| {
+        if !v.is_empty() {
+            out.push_str(&format!("\n<meta {kind}=\"{name}\" content=\"{}\">", esc(v)));
+        }
+    };
+    tag("name", "description", &h.description);
+    tag("property", "og:type", "website");
+    tag("property", "og:title", &h.title);
+    tag("property", "og:description", &h.description);
+    let image = match at {
+        Some((url, _)) if h.image.starts_with('/') => format!("{url}{}", h.image),
+        _ => h.image.clone(),
+    };
+    tag("property", "og:image", &image);
+    tag("name", "twitter:card", if image.is_empty() { "summary" } else { "summary_large_image" });
+    if let Some((url, route)) = at {
+        let here = format!("{url}{route}");
+        tag("property", "og:url", &here);
+        out.push_str(&format!("\n<link rel=\"canonical\" href=\"{}\">", esc(&here)));
+    }
+    html.replacen(NO_HEAD, &out, 1)
+}
+
+/// The head of the page at an address, from the text of routes.json, and its route. An address that is no page has the plain
+/// title and no route.
+fn head_at(routes_json: &str, path: &str) -> (crate::pages::Head, Option<String>) {
+    let path = path.strip_suffix("/index.html").unwrap_or(path).trim_end_matches('/');
+    let route = if path.is_empty() { "/" } else { path };
+    let table: serde_json::Value = serde_json::from_str(routes_json).unwrap_or_default();
+    let meta = table["meta"].get(route);
+    (crate::pages::Head::from_json(meta.unwrap_or(&serde_json::Value::Null)), meta.map(|_| route.to_string()))
+}
+
+/// A built page without its own title, description, picture and address: for an address that is no page.
+fn without_head(html: &str) -> String {
+    match (html.find("<title>"), html.find("<link rel=\"icon\"")) {
+        (Some(a), Some(b)) if a < b => format!("{}{NO_HEAD}\n{}", &html[..a], &html[b..]),
+        _ => html.to_string(),
+    }
 }
 
 const DEV_SCRIPT: &str = r#"// agui dev: the developer tools (state, components, network, events, errors: the AGUI button at the bottom left), and live
@@ -413,7 +488,7 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, artifact_name: &str) -> std::
     }
     if path == "/" || path == "/index.html" {
         // made for each request: the theme in agui.json may have changed
-        return send(&mut s, "200 OK", "text/html; charset=utf-8", page(artifact_name, true).as_bytes());
+        return send(&mut s, "200 OK", "text/html; charset=utf-8", dev_page(state, artifact_name, path).as_bytes());
     }
     if artifact_name == ROUTES {
         if path == "/routes.json" {
@@ -459,15 +534,25 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, artifact_name: &str) -> std::
             let css = std::fs::read(crate::pages::styles_file(here)).unwrap_or_default();
             return send(&mut s, "200 OK", "text/css; charset=utf-8", &css);
         }
-        if let Some(bytes) = public_file(&crate::pages::public_dir(here), path) {
-            return send(&mut s, "200 OK", content_type(path), &bytes);
-        }
+    }
+    if let Some(bytes) = public_file(&crate::pages::public_dir(here), path) {
+        return send(&mut s, "200 OK", content_type(path), &bytes);
     }
     // any other address without a file extension is a page of the site: the page script picks it from the routes
     if artifact_name == ROUTES && !path.rsplit('/').next().unwrap_or("").contains('.') && !path.starts_with("/__agui/") {
-        return send(&mut s, "200 OK", "text/html; charset=utf-8", page(artifact_name, true).as_bytes());
+        return send(&mut s, "200 OK", "text/html; charset=utf-8", dev_page(state, artifact_name, path).as_bytes());
     }
     send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"not found")
+}
+
+/// The page `agui dev` serves at an address, with that page's title.
+fn dev_page(state: &Mutex<Status>, artifact_name: &str, path: &str) -> String {
+    let head = if artifact_name == ROUTES {
+        head_at(state.lock().unwrap().routes.as_deref().unwrap_or("{}"), path).0
+    } else {
+        crate::scaffold::config().map(|p| crate::pages::head_of_document(std::path::Path::new(&p.doc))).unwrap_or_else(|_| crate::pages::Head::from_json(&serde_json::Value::Null))
+    };
+    with_head(&page(artifact_name, true), &head, None)
 }
 
 /// `agui start`: the built site (the out folder) and the data API, for running the app for real. One thread per connection.
@@ -514,8 +599,10 @@ if (document.cookie.split("; ").includes("agui_editing=1")) {
 }"#;
 
 /// A page of the site as `agui start --edit` serves it: the built page, with the editor's loader.
-fn page_edit() -> String {
-    let html = page(ROUTES, false);
+fn page_edit(out: &std::path::Path, path: &str) -> String {
+    let (head, route) = head_at(&std::fs::read_to_string(out.join("routes.json")).unwrap_or_default(), path);
+    let url = crate::pages::site_url(std::path::Path::new(".")).ok().flatten();
+    let html = with_head(&page(ROUTES, false), &head, url.as_deref().zip(route.as_deref()));
     match html.rfind("</script>\n</body>") {
         Some(i) => format!("{}{EDIT_SCRIPT}\n{}", &html[..i], &html[i..]),
         None => html,
@@ -761,8 +848,9 @@ fn answer_one(mut s: TcpStream, project: &std::path::Path, out: &std::path::Path
     }
     let route = path.trim_end_matches('/');
     let page = if route.is_empty() { None } else { public_file(out, &format!("{route}/index.html")) };
-    match page.or_else(|| std::fs::read(out.join("index.html")).ok()) {
-        Some(_) if edit => send(&mut s, "200 OK", "text/html; charset=utf-8", page_edit().as_bytes(), "no-store"),
+    let home = || std::fs::read(out.join("index.html")).ok();
+    match page.or_else(|| if route.is_empty() { home() } else { home().map(|h| without_head(&String::from_utf8_lossy(&h)).into_bytes()) }) {
+        Some(_) if edit => send(&mut s, "200 OK", "text/html; charset=utf-8", page_edit(out, &path).as_bytes(), "no-store"),
         Some(html) => send(&mut s, "200 OK", "text/html; charset=utf-8", &html, "no-cache"),
         None => send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"no site built: run agui build", "no-store"),
     }
@@ -868,18 +956,23 @@ fn forward(method: &str, url: &str, head: &str, body: &[u8]) -> (String, String,
 }
 
 /// `agui build` in a project: the page, the artifact and the runtime in one folder that any static server can host.
-pub fn write_site(dir: &std::path::Path, artifact_name: &str, artifact: &str) -> Result<usize, String> {
+pub fn write_site(dir: &std::path::Path, artifact_name: &str, artifact: &str, head: &crate::pages::Head) -> Result<usize, String> {
     let w = |rel: &str, bytes: &[u8]| -> Result<usize, String> {
         let p = dir.join(rel);
         if let Some(parent) = p.parent() {
             std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
         }
+        unlink(&p)?;
         std::fs::write(&p, bytes).map_err(|e| format!("cannot write {}: {e}", p.display()))?;
         Ok(bytes.len())
     };
-    let mut total = w("index.html", page(artifact_name, false).as_bytes())?;
+    let here = std::path::Path::new(".");
+    let url = crate::pages::site_url(here)?;
+    // public/ first, so the files AGUI writes win over one with the same name
+    let mut total = add_public(here, dir)?;
+    total += w("index.html", with_head(&page(artifact_name, false), head, url.as_deref().map(|u| (u, "/"))).as_bytes())?;
     total += w(artifact_name, artifact.as_bytes())?;
-    total += w("tailwind.css", crate::tailwind::css(std::path::Path::new(".")).as_bytes())?;
+    total += w("tailwind.css", crate::tailwind::css(here).as_bytes())?;
     total += write_assets(dir)?;
     Ok(total)
 }
@@ -925,8 +1018,47 @@ fn content_type(path: &str) -> &'static str {
     }
 }
 
-/// Copies public/ into the site folder as it is. Returns the bytes copied.
-fn copy_public(from: &std::path::Path, to: &std::path::Path) -> Result<usize, String> {
+/// Puts the files of public/ in the site folder. Not when one folder is in the other, or the site folder is the project: a
+/// copy would empty the person's files or write over them. Returns the bytes copied.
+fn add_public(project: &std::path::Path, dir: &std::path::Path) -> Result<usize, String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    let public = crate::pages::public_dir(project);
+    let real = |p: &std::path::Path| std::fs::canonicalize(p).map_err(|e| format!("cannot read {}: {e}", p.display()));
+    if !public.is_dir() {
+        return Ok(0);
+    }
+    let (from, to, home) = (real(&public)?, real(dir)?, real(project)?);
+    if from == to {
+        return Ok(0); // they are there already
+    }
+    // the folders the project is written in: its pages, shared files, data and registry
+    let registry = crate::pages::config(project).get("registry").and_then(|r| r.as_str()).and_then(|r| std::path::Path::new(r).parent().map(|d| project.join(d)));
+    let sources = [Some(project.join("src")), Some(crate::pages::dir(project)), Some(crate::data::dir(project)), registry];
+    let in_sources = sources.into_iter().flatten().filter_map(|d| std::fs::canonicalize(d).ok()).any(|d| d != home && to.starts_with(d));
+    if from.starts_with(&to) || to.starts_with(&from) || home.starts_with(&to) || in_sources {
+        eprintln!("note: the files of {} were not copied: the site's folder ({}) is not apart from the project's files. Give the site its own folder in agui.json, like \"out\": \"dist/ui.artifact.json\"", public.display(), dir.display());
+        return Ok(0);
+    }
+    copy_public(&from, &from, &to, &mut vec![from.clone()])
+}
+
+/// Takes a link (or a second name of a file) out of the site folder before something is written there: writing through it would
+/// change a file somewhere else.
+fn unlink(dest: &std::path::Path) -> Result<(), String> {
+    let Ok(m) = std::fs::symlink_metadata(dest) else { return Ok(()) };
+    #[cfg(unix)]
+    let shared = m.is_file() && std::os::unix::fs::MetadataExt::nlink(&m) > 1;
+    #[cfg(not(unix))]
+    let shared = false;
+    if m.is_symlink() || shared {
+        std::fs::remove_file(dest).map_err(|e| format!("cannot replace {}: {e}", dest.display()))?;
+    }
+    Ok(())
+}
+
+/// Copies a folder of public/ as it is, without hidden files and links that leave public/ (agui dev does not serve them either).
+/// `open` is the real path of each folder being copied now: a link back to one of them would never end.
+fn copy_public(base: &std::path::Path, from: &std::path::Path, to: &std::path::Path, open: &mut Vec<std::path::PathBuf>) -> Result<usize, String> {
     let mut total = 0;
     let Ok(rd) = std::fs::read_dir(from) else { return Ok(0) };
     for e in rd.flatten() {
@@ -935,10 +1067,21 @@ fn copy_public(from: &std::path::Path, to: &std::path::Path) -> Result<usize, St
         if name.to_string_lossy().starts_with('.') {
             continue;
         }
+        let real = std::fs::canonicalize(&p).ok();
+        let Some(real) = real.filter(|r| r.starts_with(base)) else {
+            eprintln!("note: {} is a link to a place outside {}: not copied", p.display(), base.display());
+            continue;
+        };
         let dest = to.join(&name);
+        unlink(&dest)?;
         if p.is_dir() {
+            if open.contains(&real) {
+                continue;
+            }
             std::fs::create_dir_all(&dest).map_err(|e| format!("cannot create {}: {e}", dest.display()))?;
-            total += copy_public(&p, &dest)?;
+            open.push(real);
+            total += copy_public(base, &p, &dest, open)?;
+            open.pop();
         } else if p.is_file() {
             total += std::fs::copy(&p, &dest).map_err(|e| format!("cannot copy {}: {e}", p.display()))? as usize;
         }
@@ -954,6 +1097,7 @@ pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &
         if let Some(parent) = p.parent() {
             std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
         }
+        unlink(&p)?;
         std::fs::write(&p, bytes).map_err(|e| format!("cannot write {}: {e}", p.display()))?;
         Ok(bytes.len())
     };
@@ -961,15 +1105,16 @@ pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &
     // public/ first, as it is, so the files AGUI writes win over one with the same name; the project's CSS at /styles.css
     // (empty when it has none, so the page's link is never a 404)
     let here = std::path::Path::new(".");
-    std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
-    let mut total = copy_public(&crate::pages::public_dir(here), dir)?;
+    let mut total = add_public(here, dir)?;
     // each route's page asks at once for what it needs (see preload.rs): its artifact, the runtime, the components it draws
     let table: serde_json::Value = serde_json::from_str(routes_json).unwrap_or_default();
+    let url = crate::pages::site_url(here)?;
     for r in routes {
         let rel = if r == "/" { "index.html".to_string() } else { format!("{}/index.html", r.trim_start_matches('/')) };
         let art_rel = table["routes"][r.as_str()].as_str();
         let art = art_rel.and_then(|a| artifacts.iter().find(|(n, _)| n == a)).and_then(|(_, t)| serde_json::from_str::<serde_json::Value>(t).ok());
-        let page_html = crate::preload::with_links(&html, &crate::preload::links(art_rel, art.as_ref()));
+        let own = with_head(&html, &crate::pages::Head::from_json(&table["meta"][r.as_str()]), url.as_deref().map(|u| (u, r.as_str())));
+        let page_html = crate::preload::with_links(&own, &crate::preload::links(art_rel, art.as_ref()));
         total += w(&rel, page_html.as_bytes())?;
     }
     if !routes.iter().any(|r| r == "/") {

@@ -268,6 +268,7 @@ This site is written in AGUI: a JSON UI language that a compiler checks. It is n
 ## Pages, links and the layout
 
 - Every file in `src/pages/` is a page, and its path is its address: `src/pages/index.json` is `/`, `src/pages/about.json` is `/about`, `src/pages/docs/index.json` is `/docs`, `src/pages/docs/start.json` is `/docs/start`. File and folder names: lower-case letters, digits and `-`.
+- A page names itself in `meta`: `\"meta\": { \"title\": \"Pricing | My shop\", \"description\": \"One sentence for search engines.\", \"image\": \"/share.png\" }` (the picture of a shared link, a file in `public/`). Every page has its own title and description; what a page leaves out comes from the `meta` of `src/pages/layout.json`. `\"url\": \"https://shop.example.com\"` in `agui.json` says where the site is: a shared link shows the picture only with it.
 - A new page = a new file in `src/pages/`. Then link to it from the top bar in `src/pages/layout.json` (the Navbar's `links`, and the Footer's `columns`) if it belongs there.
 - `src/pages/layout.json` defines a component named `Layout` under `components`, with `{\"kind\": \"slot\"}` where the page goes (inside a Box with `grow`, so the footer stays at the bottom). Its `components` and `state` are added to every page, so a page wraps its content in it: `\"root\": { \"kind\": \"component\", \"name\": \"Layout\", \"children\": [ ...the page... ] }`. Change the top bar or the footer once, in the layout, never copy it into pages.
 - Link to a page with its address: `href: \"/about\"` where a component takes it (Navbar `links`, Footer `columns`, Breadcrumb `items`, and props like `actionHref`, `primaryHref`, `buttonHref`, `ctaHref`), or, from a Button or anything with an event, the action `{ \"action\": \"nav.go\", \"to\": \"/about\" }`. `/about#team` opens a part of a page. Pages change without a reload. A link to an address that has no page is an error (UI4010) that names the pages that exist.
@@ -373,7 +374,10 @@ pub fn init(args: &[String]) -> Result<ExitCode, String> {
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
         }
-        let text = text.replace("My AGUI app", &name).replace("\"my-agui-app\"", &format!("\"{slug}\""));
+        // the folder's name may have a quote in it
+        let quoted = serde_json::Value::from(name.as_str()).to_string();
+        let shown = if path.ends_with(".json") { &quoted[1..quoted.len() - 1] } else { name.as_str() };
+        let text = text.replace("My AGUI app", shown).replace("\"my-agui-app\"", &format!("\"{slug}\""));
         std::fs::write(&target, text).map_err(|e| format!("cannot write {path}: {e}"))?;
     }
     if !ask {
@@ -448,6 +452,7 @@ pub fn config() -> Result<Project, String> {
     let text = std::fs::read_to_string("agui.json").map_err(|_| "no agui.json here: run agui init <folder> first, then cd into it".to_string())?;
     let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("agui.json is not valid JSON: {e}"))?;
     crate::theme::check(Path::new("."))?;
+    crate::pages::site_url(Path::new("."))?;
     let get = |k: &str, d: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or(d).to_string();
     let hosts = v.get("allowHosts").and_then(|h| h.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
     let pages = crate::pages::active(Path::new("."));
@@ -461,6 +466,11 @@ pub fn config() -> Result<Project, String> {
     if !pages && (name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))) {
         return Err(format!("agui.json: \"out\" must end in a file name made of letters, digits, '.', '-' and '_' (got {name:?})"));
     }
+    // a build never writes over what the project is made of
+    let real = |f: &str| std::fs::canonicalize(f).ok();
+    if let Some(what) = [(&*p.doc, "the document"), ("agui.json", "agui.json"), (&*p.registry, "the registry")].into_iter().find(|(f, _)| !pages && real(f).is_some() && real(f) == real(&p.out)).map(|(_, w)| w) {
+        return Err(format!("agui.json: \"out\" is {what} itself ({}): a build would write over it. Use another file, like \"dist/ui.artifact.json\"", p.out));
+    }
     Ok(p)
 }
 
@@ -468,7 +478,12 @@ pub fn config() -> Result<Project, String> {
 /// AGUI_DENY_EXTERNAL. Also returns `id@version` of the registry.
 fn compile_project(p: &Project) -> Result<(CompileResult, String), String> {
     let src = std::fs::read_to_string(&p.doc).map_err(|e| format!("cannot read {}: {e}", p.doc))?;
-    compile_src(p, &src)
+    let (mut result, label) = compile_src(p, &src)?;
+    result.diagnostics.extend(crate::pages::check_head(Path::new("."), &src));
+    if result.diagnostics.iter().any(|d| d.is_error()) {
+        result.artifact = None;
+    }
+    Ok((result, label))
 }
 
 fn compile_src(p: &Project, src: &str) -> Result<(CompileResult, String), String> {
@@ -510,6 +525,7 @@ fn compile_site(p: &Project) -> Result<(Vec<Compiled>, String, Vec<crate::pages:
         let (mut result, l) = compile_src(p, &merged.text)?;
         merged.explain(&mut result.diagnostics);
         result.diagnostics.extend(crate::pages::check_links(&src, &routes, &pdir));
+        result.diagnostics.extend(crate::pages::check_head(here, &src));
         label = l;
         out.push(Compiled { label: crate::pages::label(Path::new("."), &layout), page: None, result });
     }
@@ -519,6 +535,7 @@ fn compile_site(p: &Project) -> Result<(Vec<Compiled>, String, Vec<crate::pages:
         let (mut result, l) = compile_src(p, &merged.text)?;
         merged.explain(&mut result.diagnostics);
         result.diagnostics.extend(crate::pages::check_links(&src, &routes, &pdir));
+        result.diagnostics.extend(crate::pages::check_head(here, &src));
         if result.diagnostics.iter().any(|d| d.is_error()) {
             result.artifact = None;
         }
@@ -642,7 +659,7 @@ fn dev_build_site(p: &Project) -> (bool, String, Vec<(String, String)>, Option<S
     if ok {
         eprintln!("ok: {} page(s) -> {}/{}/ ({})", pages.len(), p.out_dir().display(), "pages", pages.iter().map(|pg| pg.route.as_str()).collect::<Vec<_>>().join(", "));
     }
-    (ok, text, arts, Some(crate::pages::routes_json(&pages, &crate::pages::shared_state_names(Path::new(".")))))
+    (ok, text, arts, Some(crate::pages::routes_json(Path::new("."), &pages, &crate::pages::shared_state_names(Path::new(".")))))
 }
 
 /// The files `agui dev` watches in a site: everything in pages/ (a new page shows at once) and a local registry file.
@@ -850,14 +867,15 @@ pub fn build_site() -> Result<ExitCode, String> {
     let text = serde_json::to_string(&artifact).unwrap();
     let dir = p.out_dir();
     let name = p.artifact_name();
-    let bytes = web::write_site(&dir, &name, &text)?;
+    let bytes = web::write_site(&dir, &name, &text, &crate::pages::head_of_document(Path::new(&p.doc)))?;
     eprintln!("ok: {} nodes -> {} ({})", artifact.nodes.len(), dir.join(&name).display(), artifact.content_hash);
     eprintln!(
-        "ok: built {d}/ ({files} files, {kb} KB): index.html, {name} and agui/ (the runtime).\n    Host the folder on any static server, for example: npx serve {d}",
+        "ok: built {d}/ ({files} files and those of public/, {kb} KB): index.html, {name} and agui/ (the runtime).\n    Host the folder on any static server, for example: npx serve {d}",
         d = dir.display(),
         files = web::assets().count() + 3,
         kb = bytes.div_ceil(1024)
     );
+    crate::pages::note_picture(Path::new("."), &[Path::new(&p.doc).to_path_buf()])?;
     Ok(ExitCode::SUCCESS)
 }
 
@@ -887,7 +905,7 @@ pub fn build_for_edit() -> Result<Vec<(String, String)>, String> {
         }
     }
     let routes: Vec<String> = pages.iter().map(|pg| pg.route.clone()).collect();
-    web::write_site_pages(&p.out_dir(), &routes, &crate::pages::routes_json(&pages, &crate::pages::shared_state_names(Path::new("."))), &arts)?;
+    web::write_site_pages(&p.out_dir(), &routes, &crate::pages::routes_json(Path::new("."), &pages, &crate::pages::shared_state_names(Path::new("."))), &arts)?;
     Ok(full)
 }
 
@@ -915,7 +933,7 @@ fn build_pages(p: &Project) -> Result<ExitCode, String> {
     }
     let dir = p.out_dir();
     let routes: Vec<String> = pages.iter().map(|pg| pg.route.clone()).collect();
-    let bytes = web::write_site_pages(&dir, &routes, &crate::pages::routes_json(&pages, &crate::pages::shared_state_names(Path::new("."))), &arts)?;
+    let bytes = web::write_site_pages(&dir, &routes, &crate::pages::routes_json(Path::new("."), &pages, &crate::pages::shared_state_names(Path::new("."))), &arts)?;
     eprintln!(
         "ok: built {d}/ ({n} page(s): {list}; {kb} KB): an index.html per page, routes.json, pages/ and agui/ (the runtime).\n    Host the folder on any static server, for example: npx serve {d}",
         d = dir.display(),
@@ -923,6 +941,9 @@ fn build_pages(p: &Project) -> Result<ExitCode, String> {
         list = routes.join(", "),
         kb = bytes.div_ceil(1024)
     );
+    let mut named: Vec<std::path::PathBuf> = pages.iter().map(|pg| pg.file.clone()).collect();
+    named.push(crate::pages::dir(Path::new(".")).join(crate::pages::LAYOUT));
+    crate::pages::note_picture(Path::new("."), &named)?;
     Ok(ExitCode::SUCCESS)
 }
 

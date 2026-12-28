@@ -11,6 +11,10 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
+## Next version
+
+- Every page has its own title, description and picture for a shared link: `meta` in the page's file, written in the HTML by `agui build`. See [Pages](tutorial-pages.md).
+
 ## v0.2.1 pre-alpha
 
 **28 December 2026.** The editor is easier to read and use, and a theme can take the place of an app's own colours.

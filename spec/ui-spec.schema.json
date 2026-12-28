@@ -14,7 +14,14 @@
       "const": "1"
     },
     "meta": {
-      "type": "object"
+      "type": "object",
+      "description": "About the document, not on the screen. title, description and image are the page's head in a site (the browser's tab, search engines, a shared link); a page that leaves one out takes the layout's. Other keys are free.",
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "image": { "type": "string", "pattern": "^(https://|/(?!/))", "description": "A file of public/ like /share.png, or an https address." },
+        "registry": { "type": "string" }
+      }
     },
     "state": {
       "type": "object",

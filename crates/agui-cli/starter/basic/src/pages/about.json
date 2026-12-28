@@ -1,5 +1,9 @@
 {
   "specVersion": "1",
+  "meta": {
+    "title": "About | My AGUI app",
+    "description": "How this site is made: pages, shared components, state and styles."
+  },
   "root": {
     "kind": "component",
     "name": "Layout",

@@ -20,7 +20,7 @@ order: 21
 | `root` | yes | One node |
 | `state` | no | Declared state: `{ "name": { "type", "initial", "items"?, "fields"? } }`. Types: `string`, `number`, `boolean`, `array`, `set`, `object` (named fields, read as `state.user.name`, changed with `"target": "user.name"`). A field (of an object or of a list's rows) can be a nested list `{type: array, items}` or object `{type: object, fields}`, up to 4 levels |
 | `resources` | no | API calls: `{ "name": { "url", "into" or "fields", ... } }` |
-| `meta` | no | Free information, such as `meta.registry` (which registry to check against) |
+| `meta` | no | About the document, not on the screen: `title`, `description` and `image` of the page (see [Pages](tutorial-pages.md)), `registry` (which registry to check against). Other keys are free |
 
 Any other field is an error (UI1014) with a "did you mean". A misspelled key is never ignored.
 

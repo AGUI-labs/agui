@@ -85,12 +85,14 @@ try {
   await dp.evaluate(() => { window.__still = 1; });
   await dp.evaluate(() => [...document.querySelectorAll("#app a")].find((a) => a.textContent.trim() === "About").click());
   await dp.waitForFunction(() => /^About$/.test(document.querySelector("#app h1")?.textContent ?? ""), { timeout: 10000 });
+  ok((await dp.title()) === "About | My Shop" && (await dp.evaluate(() => /How this site is made/.test(document.querySelector('meta[name="description"]')?.content || ""))), `the tab's title and the description follow the page (${await dp.title()})`);
   ok(new URL(dp.url()).pathname === "/about" && (await dp.evaluate(() => window.__still)) === 1 && /My Shop/.test(await text()), `the About link opens /about inside the same layout, without a reload (${new URL(dp.url()).pathname})`);
   const short = await dp.evaluate(() => { const f = [...document.querySelectorAll("#app *")].find((e) => /© My Shop/.test(e.textContent) && e.children.length > 1 && /Made with AGUI/.test(e.textContent)); return [Math.round(f.getBoundingClientRect().bottom), innerHeight, document.documentElement.scrollHeight]; });
   ok(short[0] === short[1] && short[2] === short[1], `on a short page (/about) the footer is at the bottom of the window, no scroll (${short.join(", ")})`);
   // nav.go from a button goes back to /
   await dp.evaluate(() => [...document.querySelectorAll("#app button")].find((b) => /Back home/.test(b.textContent)).click());
   await dp.waitForFunction(() => /Hello AGUI/.test(document.querySelector("#app h1")?.textContent ?? ""), { timeout: 10000 });
+  ok((await dp.title()) === "My Shop", `back home the title is the home page's (${await dp.title()})`);
   ok(new URL(dp.url()).pathname === "/" && (await dp.evaluate(() => window.__still)) === 1, "the Back home button (nav.go to /) opens / without a reload");
   // the browser's back button
   await dp.goBack();
@@ -103,6 +105,7 @@ try {
   await dp.goto(`http://localhost:${port}/nope`);
   await dp.waitForFunction(() => /No page for \/nope/.test(document.getElementById("app").innerText), { timeout: 10000 });
   ok(/\/about/.test(await text()), "an address with no page says so and lists the pages");
+  ok((await dp.title()) === "AGUI app" && !(await dp.$('meta[name="description"]')), `and has no page's title (${await dp.title()})`);
   // state: add a todo
   await dp.goto(`http://localhost:${port}/todos`);
   await dp.waitForFunction(() => /Todos/.test(document.querySelector("#app h1")?.textContent ?? ""), { timeout: 10000 });
@@ -128,6 +131,29 @@ try {
   } else console.log("skip the Users page: jsonplaceholder.typicode.com did not answer (no network?)");
   ok(errs.length === 0, "no page errors " + errs.join("; "));
 } finally { d.kill(); await browser.close(); }
+// agui start with the site's address: canonical and og:url follow the page, and an address with no page has none
+{
+  const cfg = read("agui.json");
+  fs.writeFileSync(P("agui.json"), JSON.stringify({ ...JSON.parse(cfg), url: "https://shop.example.com" }));
+  ok(run(["build"]).status === 0, "the site builds with its address in agui.json");
+  const b = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
+  const port2 = 4900 + Math.floor(Math.random() * 40), srv = spawn(agui, ["start", "--port", String(port2)], { cwd: proj, stdio: "ignore" });
+  try {
+    const pg = await b.newPage();
+    for (let i = 0; i < 40; i++) { try { await pg.goto(`http://localhost:${port2}/`); break; } catch { await new Promise((x) => setTimeout(x, 250)); } }
+    const at = () => pg.evaluate(() => [...document.querySelectorAll('link[rel="canonical"], meta[property="og:url"]')].map((e) => e.getAttribute("href") ?? e.content).join(" "));
+    const shows = (t) => pg.waitForFunction((x) => document.title === x, { timeout: 20000 }, t).catch(() => {});
+    await pg.waitForSelector("#app h1", { timeout: 20000 });
+    const seen = [await at()];
+    await pg.evaluate(() => [...document.querySelectorAll("#app a")].find((a) => a.textContent.trim() === "About").click());
+    await shows("About | My Shop"); seen.push(await at());
+    await pg.evaluate(() => { history.pushState(null, "", "/nope"); dispatchEvent(new PopStateEvent("popstate")); });
+    await shows("AGUI app"); seen.push(await at());
+    await pg.goBack(); await shows("About | My Shop"); seen.push(await at());
+    const u = "https://shop.example.com";
+    ok(JSON.stringify(seen) === JSON.stringify([`${u}/ ${u}/`, `${u}/about ${u}/about`, "", `${u}/about ${u}/about`]), `the page's own address follows it (${JSON.stringify(seen)})`);
+  } finally { srv.kill(); await b.close(); fs.writeFileSync(P("agui.json"), cfg); }
+}
 // a project from before pages/ (one ui.json) still checks, tests and builds as it did
 const old = path.join(tmp, "old");
 fs.mkdirSync(old);
@@ -135,4 +161,20 @@ fs.cpSync(P("registry"), path.join(old, "registry"), { recursive: true });
 fs.writeFileSync(path.join(old, "agui.json"), JSON.stringify({ document: "ui.json", registry: "registry/manifest.json", out: "dist/ui.artifact.json" }));
 fs.writeFileSync(path.join(old, "ui.json"), JSON.stringify({ specVersion: "1", root: { kind: "component", name: "Text", props: { text: "old" } } }));
 ok(run(["test"], old).status === 0 && run(["build"], old).status === 0 && fs.existsSync(path.join(old, "dist/ui.artifact.json")) && fs.readFileSync(path.join(old, "dist/index.html"), "utf8").includes("./ui.artifact.json"), "an old one-document project (ui.json) still tests and builds");
+// its title follows a save in agui dev, and public/ is served
+{
+  const one = (title) => fs.writeFileSync(path.join(old, "ui.json"), JSON.stringify({ specVersion: "1", meta: { title, description: `About ${title}`, image: "/share.png" }, root: { kind: "component", name: "Text", props: { text: title } } }));
+  fs.mkdirSync(path.join(old, "public")); fs.copyFileSync(P("public/logo.png"), path.join(old, "public/share.png")); one("First");
+  const b = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
+  const port1 = 4950 + Math.floor(Math.random() * 40), dev = spawn(agui, ["dev", "--port", String(port1)], { cwd: old, stdio: "ignore" });
+  try {
+    const pg = await b.newPage();
+    for (let i = 0; i < 40; i++) { try { await pg.goto(`http://localhost:${port1}/`); break; } catch { await new Promise((x) => setTimeout(x, 250)); } }
+    await pg.waitForFunction(() => /First/.test(document.getElementById("app").innerText), { timeout: 20000 });
+    const first = await pg.title(); one("Second");
+    await pg.waitForFunction(() => document.title === "Second" && /Second/.test(document.getElementById("app").innerText), { timeout: 10000 }).catch(() => {});
+    const now = await pg.evaluate(async () => [document.title, document.querySelector('meta[name="description"]')?.content, (await fetch("/share.png")).headers.get("content-type")]);
+    ok(first === "First" && now.join() === "Second,About Second,image/png", `a one-document project: the title and description follow a save, public/ is served (${first}, ${now.join(", ")})`);
+  } finally { dev.kill(); await b.close(); }
+}
 console.log(fails ? `${fails} failed` : "all passed"); process.exit(fails ? 1 : 0);
