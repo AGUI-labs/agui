@@ -228,6 +228,19 @@ try {
   ok(nLabels().length === 3 && nLabels()[1] === "Dos", "pressed Remove and dragged away: the field is saved, nothing is removed: " + labels());
   await typeLabel("Do"); await at(`act("add")`);
   for (let i = 0; i < 30 && !(await sh(`const b = root.querySelector('.pal [data-name="Card"] .plus'); return !!b && !b.disabled`)); i++) await sleep(100);
+  // the list drawn again (a save that ends, a part that is read) at the moment it was scrolled: every row stays where it was, at once
+  // (and after the panel was closed and opened again)
+  const rowsAt = /** @type {number[]} */ (await sh(`const l = () => root.querySelector(".pal .items"), y = () => Math.round(root.querySelector('.pal [data-name="Table"] .plus').getBoundingClientRect().top);
+    l().scrollTop = 300; const was = l(), y0 = y(); root.querySelector(".pal .seg .on").click(); const out = [y0, y(), l().scrollTop, was === l() ? 1 : 0]; const b = () => root.querySelector('.ic[title="Edit the page"]').click(); b(); b(); out.push(l().scrollTop); l().scrollTop = 0; return out`));
+  ok(rowsAt[3] === 0 && rowsAt[0] === rowsAt[1] && rowsAt[2] === 300 && rowsAt[4] === 300, "the list of components drawn again right after it was scrolled: no row moves: " + rowsAt);
+  await at(`root.querySelector(".pal input")`); await p.keyboard.type("crd"); await p.keyboard.press("ArrowLeft"); await p.keyboard.press("ArrowLeft"); await p.keyboard.type("a");
+  const caret = await sh(`const f = root.querySelector(".pal input"); return f.value + " " + f.selectionStart + " " + (root.activeElement === f)`);
+  await p.keyboard.press("End"); for (let i = 0; i < 4; i++) await p.keyboard.press("Backspace");
+  ok(caret === "card 2 true", "a letter typed in the middle of the search: the cursor stays after it: " + caret);
+  // a part with one place only (the page's own box: inside), then the button again: the row of places stays, so the list does not move
+  const placed = () => sh(`return [Math.round(root.querySelector(".pal .items").getBoundingClientRect().top), root.querySelector(".pal .to").textContent, root.querySelectorAll(".pal .seg button:not(:disabled)").length].join("|")`);
+  const two = await placed(); await tab("design"); await sh(`root.querySelector(".crumbs button").click()`); await sleep(1100); await tab("insert"); const one = await placed(); await pick("Do"); const back = await placed();
+  ok(/<div>.*\|1$/.test(one) && one.split("|")[0] === two.split("|")[0] && back === two, "a part with one place selected, then one with more while the components are open: the list does not move: " + [two, one, back].join(" / "));
   await at(`root.querySelector('.pal [data-name="Card"] .plus')`); await sleep(2500);
   ok(/^h2,Do,Card,/.test(labels()), "typed, then add and + on Card: the text is saved and the Card is added, once: " + labels() + " / " + await status());
   await click("remove"); await sleep(1800); await pick("Do"); await typeLabel("Dos"); await p.keyboard.press("Enter"); await sleep(1500);
