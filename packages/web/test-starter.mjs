@@ -13,9 +13,9 @@ const run = (args, cwd = proj) => spawnSync(agui, args, { cwd, encoding: "utf8" 
 let r = run(["init", proj], tmp);
 const P = (f) => path.join(proj, f), read = (f) => fs.readFileSync(P(f), "utf8");
 ok(r.status === 0 && ["src/pages/layout.json", "src/pages/index.json", "src/pages/todos.json", "src/pages/users.json", "src/pages/about.json", "src/components/page-header.json", "src/state/todos.json", "src/api/users.json", "src/styles.css", "public/logo.png", "agui.json", "README.md", "registry/manifest.json"].every((f) => fs.existsSync(P(f))) && !fs.existsSync(P("ui.json")) && !fs.existsSync(P("pages")), "init writes the site: src/pages/ (layout and four pages), src/styles.css, public/logo.png");
-ok(["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".claude/settings.json", ".mcp.json", ".cursor/mcp.json", ".gemini/settings.json", ".claude/skills/agui/LAYOUT.md", ".claude/skills/agui/IMAGES.md", ".claude/skills/agui/SEO.md"].every((f) => fs.existsSync(P(f)))
-  && read(".claude/skills/agui/SKILL.md") === fs.readFileSync(path.join(root, "skills/agui/SKILL.md"), "utf8")
-  && read(".claude/skills/agui/SEO.md") === fs.readFileSync(path.join(root, "skills/agui/SEO.md"), "utf8") && /`SEO\.md`/.test(read("AGENTS.md"))
+ok(["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".claude/settings.json", ".mcp.json", ".cursor/mcp.json", ".gemini/settings.json", ".codex/config.toml", ".claude/skills/agui/SKILL.md", ".agents/skills/agui/LAYOUT.md", ".agents/skills/agui/IMAGES.md", ".agents/skills/agui/SEO.md"].every((f) => fs.existsSync(P(f)))
+  && read(".agents/skills/agui/SKILL.md") === fs.readFileSync(path.join(root, "skills/agui/SKILL.md"), "utf8")
+  && read(".agents/skills/agui/SEO.md") === fs.readFileSync(path.join(root, "skills/agui/SEO.md"), "utf8") && /`SEO\.md`/.test(read("AGENTS.md"))
   && /src\/pages\/about\.json` is `\/about`/.test(read("AGENTS.md")) && /src\/styles\.css/.test(read("AGENTS.md")) && /allowHosts/.test(read("AGENTS.md")) && /kind\\": \\"slot|"kind": "slot"/.test(read("AGENTS.md"))
   && JSON.parse(read(".claude/settings.json")).permissions.allow.includes("Bash(agui check:*)")
   && JSON.parse(read(".mcp.json")).mcpServers.agui.args[0] === "mcp", "init adds the AGUI skill (same as skills/agui), the notes for AI agents (pages, links, layout) and the MCP config");

@@ -33,6 +33,11 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 - The five templates of `agui init` have a new, calmer look: one width for the top bar, the page and the footer, less text, and links that can be reached on a phone. The users page also shows when it loads, when it is empty and when it fails. See [Templates](tutorial-templates.md).
 
+### AI agents
+
+- `agui init` puts the AGUI skill in `.agents/skills/agui/`, one copy for every agent: Codex, Cursor and Gemini CLI find it there by themselves, and a short file in `.claude/skills/agui/` leads Claude Code to it. Codex also gets the AGUI MCP server, in `.codex/config.toml`. Projects you already have keep working as they are.
+- `agui init` in a folder that has files already, like your own `AGENTS.md`, keeps them and names them.
+
 ### Update
 
 - `agui update` now also notices when the files of a version were replaced without a new number. An agui 0.2.2 from before this change does not know it yet: run the [install line](getting-started.md#step-1-install) once, or download the file again.

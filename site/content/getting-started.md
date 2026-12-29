@@ -101,8 +101,9 @@ The basic template makes a small project that works at once:
 | `registry/manifest.json` | The list of components the screen may use: solidUI's design system (86 components). It has no code; `agui dev` and `agui build` draw them with the real solidUI components |
 | `README.md` | These steps, for later |
 | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Notes for AI agents: read the AGUI guide, use only these components, run `agui check` after every change |
-| `.claude/skills/agui/` | The AGUI skill (the guide to the language). Claude Code finds it by itself; `AGENTS.md` points other agents to it |
-| `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json` | Start the AGUI MCP server (`agui mcp`) in Claude Code, Cursor and Gemini CLI: tools to see the design system and check the screen |
+| `.agents/skills/agui/` | The AGUI skill (the guide to the language), one copy for every AI agent. Codex, Cursor and Gemini CLI look here by themselves; `AGENTS.md` points other agents to it |
+| `.claude/skills/agui/` | A short file that leads Claude Code to that copy, as it looks for skills only in `.claude/` |
+| `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, `.codex/config.toml` | Start the AGUI MCP server (`agui mcp`) in Claude Code, Cursor, Gemini CLI and Codex (Codex reads its file when you trust the project): tools to see the design system and check the screen |
 | `.claude/settings.json` | Lets Claude Code run `agui check`, `agui test` and `agui build`, and use the AGUI MCP tools, without asking each time |
 
 Open the folder in Claude Code, Codex, Cursor or Gemini CLI and ask for a change, like *"add a pricing page and link it from the top bar"*: the agent already knows AGUI and checks its own work.

@@ -35,7 +35,7 @@ USAGE:
              Also read from AGUI_ALLOW_HOSTS (comma separated). Without any, every https host is allowed (UI4006 otherwise).
 
 mcp     AGUI as an MCP server on stdio (tools agui_language, agui_components, agui_component, agui_check), for
-        Claude Code, Cursor, Gemini CLI and other MCP clients. It uses the registry of the nearest agui.json;
+        Claude Code, Codex, Cursor, Gemini CLI and other MCP clients. It uses the registry of the nearest agui.json;
         `agui init` writes the config that starts it.
 check   validate only; prints diagnostics (human readable, or JSON with --json)
         '-' as the path reads the document from stdin (for agents and scripts that hold the text, not a file).
