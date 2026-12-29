@@ -1,6 +1,6 @@
 ---
 title: Edit the page on the screen
-description: Change a text or a prop, add, move, copy and remove components, or ask AI for a change, right on the page. Every change is written to your JSON files after the compiler checks it. In agui dev for the developer, and with agui start --edit for the people who run the site.
+description: Change a text or a prop, add, drag, copy and remove components, right on the page. Every change is written to your JSON files after the compiler checks it. In agui dev for the developer, and with agui start --edit for the people who run the site.
 group: Tutorials
 order: 10.8
 ---
@@ -14,8 +14,7 @@ An AI writes your pages, but a small change should not need a new prompt or a JS
 - change the theme of the whole site;
 - add a component before, after or inside the selected one;
 - drag it to another place on the page, move it up or down, copy it, remove it;
-- edit its JSON;
-- ask AI for a change to the selected part (with a Gemini key).
+- edit its JSON.
 
 Every change is written to your files in `src/`, keeping their formatting, so `git diff` shows only what changed. The compiler checks it first: a change that would break the page is not written, and its report shows instead.
 
@@ -37,16 +36,15 @@ Run `agui dev`, open a page and click the pencil at the bottom left. The panel o
 - **Double-click** a text: a box opens on it. Type, then Enter to save or Esc to cancel.
 - **Esc** closes the text box, then clears the selection, then closes the tool. The page works as usual again.
 
-The panel has four tabs:
+The panel has three tabs:
 
 | Tab | For |
 |---|---|
 | **Design** | the selected part: its texts and props, its look, its JSON |
 | **Add** | every component there is, to read about and to add |
 | **Theme** | the look of the whole site |
-| **Ask AI** | a change in your own words |
 
-When you click a part while **Theme** is open, the panel goes to **Design**. **Add** and **Ask AI** stay open, so you can choose where to add, or which part to ask about. The line at the end of the panel says what the option under the pointer does. The result of each change (saved, or why not) shows at the bottom of the panel.
+When you click a part while **Theme** is open, the panel goes to **Design**. **Add** stays open, so you can choose where to add. The line at the end of the panel says what the option under the pointer does. The result of each change (saved, or why not) shows at the bottom of the panel.
 
 ### Change a prop
 
@@ -168,24 +166,6 @@ Click such a part and the panel changes **only the one you clicked**:
 - **This PageHeader** (a shared component used on this page): the props written on this use of it. The heading shows `{"bind": "props.title"}`: double-click it, and the change goes to this page's `title`, not to the component.
 
 The design, the same for every copy (add a part to every card, remove the badge from all of them), waits behind **Change every ProductCard** (**Change all 6** for a list of six that is not a shared component). The usual buttons are then there, with a reminder that the change shows on all of them, and **Done** to go back. The Delete key never removes a repeated part without that step.
-
-## Ask AI
-
-Start `agui dev` with a Gemini API key:
-
-```sh
-GEMINI_API_KEY=... agui dev
-```
-
-Select a part, open the **Ask AI** tab, describe the change ("make this a danger button that says Leave", "add a Contact button next to it") and press **Change it**. The AI gets the [skill](ai-agents.md), the registry and the page file, and answers with the new JSON of the selected part (and new state when it needs some). The compiler checks the answer; when it has errors, they go back to the AI, up to three tries. Only the selected part changes, and Undo takes it back like any change.
-
-The AI can take from a few seconds to a minute. You can go on changing other parts meanwhile: its answer lands on the part you asked about, even when that part has moved. When you changed or removed that part yourself, the answer is not used, and the panel says so.
-
-The key stays on the server: it is not written to the project and never reaches the page. The model is `gemini-3.5-flash` (when it is busy, `gemini-3.5-flash-lite`); to choose another, add it to `agui.json`:
-
-```json
-{ "ai": { "model": "gemini-3.5-flash-lite" } }
-```
 
 ## On the running site: agui start --edit
 

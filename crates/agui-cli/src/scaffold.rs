@@ -884,9 +884,6 @@ pub fn start(args: &[String]) -> Result<ExitCode, String> {
     }
     if edit {
         eprintln!("  Edit:     http://{shown}:{port}/__agui/login   (the password in AGUI_EDIT_PASSWORD; changes are written to src/ and the site is built again)");
-        if crate::ai::available() {
-            eprintln!("  AI:       on (GEMINI_API_KEY is set)");
-        }
     }
     eprintln!("\n  Ctrl-C to stop\n");
     web::start(listener, std::path::PathBuf::from("."), out, edit);

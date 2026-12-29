@@ -78,7 +78,7 @@ Why not let the AI write React or HTML directly?
 - **Safe by default.** A screen cannot run scripts, can only call the servers you allow, and cannot put a password in a link. See [Safety](site/content/safety.md).
 - **Fast.** Checking a screen takes milliseconds. The part in the browser is Rust compiled to WebAssembly.
 - **Tailwind built in.** Any Tailwind class works in a page (`bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`): `agui` writes its CSS. No npm, no Node. See [Styles](site/content/tutorial-pages.md#styles-srcstylescss-and-tailwind).
-- **Change it on the screen.** Click a part of the page to change its text or props, add, move or remove components, or ask AI for a change. It is written to your JSON files, checked by the compiler first. The people who run the site can do it too, after a login (`agui start --edit`). See [Edit the page on the screen](site/content/tutorial-edit.md).
+- **Change it on the screen.** Click a part of the page to change its text or props, drag parts to another place, add or remove components. It is written to your JSON files, checked by the compiler first. The people who run the site can do it too, after a login (`agui start --edit`). See [Edit the page on the screen](site/content/tutorial-edit.md).
 
 ## Install
 
@@ -219,7 +219,7 @@ Stuck? The [step-by-step guide](site/content/getting-started.md) has every step 
   - [Developer tools](site/content/tutorial-devtools.md)
 
 - Work with AI
-  - [Let Claude Code write screens](site/content/ai-agents.md#claude-code-or-any-agent-with-a-shell)
+  - [Let Claude Code, Codex, Cursor or Gemini CLI write screens](site/content/ai-agents.md#claude-code-codex-cursor-and-gemini-cli)
   - [Connect Claude Desktop, Cursor or any MCP client](site/content/ai-agents.md#claude-desktop-cursor-and-other-mcp-clients)
   - [Use ChatGPT or another hosted model](site/content/ai-agents.md#chatgpt-and-other-hosted-models)
   - [Use a local model (Ollama, LM Studio)](site/content/ai-agents.md#a-local-model-ollama-lm-studio-llamacpp)

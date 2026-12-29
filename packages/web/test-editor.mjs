@@ -1,6 +1,6 @@
 // The screen editor, in Chrome, on a new project from the basic template: in agui dev (select, change a prop, change a text
 // where it is, add, move, duplicate, delete, a change the compiler refuses, undo) and in agui start --edit (the login, a change
-// every visitor then sees, log out). With GEMINI_API_KEY set, "Ask AI" changes a part too (a live call to Gemini).
+// every visitor then sees, log out). With GEMINI_API_KEY set, the server's "ai" change is tried too (a live call to Gemini).
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import net from "node:net";
 import { fileURLToPath } from "node:url"; import { spawn, spawnSync } from "node:child_process";
 import puppeteer from "../../tools/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js";
@@ -135,29 +135,9 @@ try {
   ok(/refused/.test(await settled()) && /UI2001/.test(await sh(`return [...root.querySelectorAll(".win .tip.bad")].map((x) => x.textContent).join(" ")`)) && !fs.readFileSync(about, "utf8").includes("Bage"), "a change the compiler refuses is not written, and its report shows");
   ok(/Bage/.test(await sh(`return root.getElementById("ed-json")?.value || ""`)), "what was typed stays in the JSON box, to fix it");
 
-  if (ai) {
-    // Ask AI: a live call; only the selected part changes, and the compiler checks it
-    await (await p.evaluateHandle(() => [...document.querySelectorAll("#app button")].find((x) => /Go home/.test(x.textContent || ""))))?.asElement()?.click(); await sleep(900);
-    await tab("ai");
-    await sh(`const t = root.querySelector(".ed textarea"); t.value = "Make this a danger button that says Leave"; t.dispatchEvent(new Event("input"))`);
-    await click("ask"); const asked = Date.now();
-    // another part is changed while the AI is still working
-    await sleep(300); const thinking = () => sh(`return root.querySelector(".win .tip.think")?.textContent || ""`), during = await thinking();
-    const other = JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children.length;
-    const early = await p.evaluate(async () => { const t = document.querySelector('meta[name="agui-edit"]')?.getAttribute("content") || ""; const r = await fetch("/__agui/edit", { method: "POST", headers: { "content-type": "application/json", "x-agui-edit": t }, body: JSON.stringify({ op: "insert", route: "/about", at: "/root/children/0/children/0", where: "before", node: { kind: "text", value: "Added meanwhile" } }) }); return r.json(); });
-    const took = Date.now() - asked;
-    ok(early.ok && /You can go on/.test(during) && /AI is changing/.test(await thinking()), `another change is saved while the AI works (after ${took} ms)`);
-    // (Gemini takes 3 seconds or a minute; the server waits 120 s for it)
-    for (let i = 0; i < 430 && /AI is changing/.test(await thinking()); i++) await sleep(300);
-    await sleep(1200);
-    const b = JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children.find((/** @type {any} */ n) => n.name === "Button");
-    ok(b?.props?.label === "Leave" && b?.props?.variant === "danger" && b?.on?.press, "Ask AI changed the button and kept its action: " + JSON.stringify(b) + " / " + await status() + await thinking());
-    await tab("design");
-    ok(JSON.parse(fs.readFileSync(about, "utf8")).root.children[0].children.length === other + 1, "the change made meanwhile is still there, and the AI's landed on the part that had moved");
-  } else console.log("skip Ask AI (no GEMINI_API_KEY)");
 
   // undo, back to the file as it was
-  for (let i = 0; i < (ai ? 8 : 6); i++) { await p.keyboard.down("Meta"); await p.keyboard.press("z"); await p.keyboard.up("Meta"); await sleep(500); }
+  for (let i = 0; i < 6; i++) { await p.keyboard.down("Meta"); await p.keyboard.press("z"); await p.keyboard.up("Meta"); await sleep(500); }
   await sleep(1000);
   ok(fs.readFileSync(about, "utf8") === original, "Cmd/Ctrl+Z undoes every change: the file is as it was");
   await p.keyboard.press("Escape"); await sleep(100); await p.keyboard.press("Escape"); await sleep(200);
@@ -349,12 +329,12 @@ try {
   const looksFile = path.join(app, "src/pages/looks.json"), lone = () => JSON.parse(fs.readFileSync(looksFile, "utf8")).root.children[1].props;
   fs.writeFileSync(looksFile, JSON.stringify({ specVersion: "1", root: { kind: "element", tag: "div", children: [{ kind: "element", tag: "h2", children: [{ kind: "text", value: "Looks" }] }, { kind: "component", name: "Button", props: { label: "Lone", class: "block w-72", style: "padding: 2rem" } }, button("Other")] } }, null, 2)); await sleep(1500);
   await open("/looks", "#app h2");
-  const TABS = ["design", "insert", "theme", "ai"], seen = [];
+  const TABS = ["design", "insert", "theme"], seen = [];
   for (const t of [...TABS.slice(1), "design"]) { await at(`tabOf("${t}")`); await sleep(200); seen.push(await tabNow()); }
-  ok(await sh(`return [...root.querySelectorAll(".win button[data-tab]")].map((b) => b.dataset.tab).join(",")`) === TABS.join(",") && seen.join(" ") === "insert theme ai design", "four tabs, each opens with a click, one at a time: " + seen.join(" "));
+  ok(await sh(`return [...root.querySelectorAll(".win button[data-tab]")].map((b) => b.dataset.tab).join(",")`) === TABS.join(",") && seen.join(" ") === "insert theme design", "three tabs, each opens with a click, one at a time: " + seen.join(" "));
   /** @type {Record<string, unknown>} */ const stays = {};
-  for (const t of ["theme", "insert", "ai"]) { await tab(t); await pick(t === "insert" ? "Other" : "Lone"); stays[t] = await tabNow(); }
-  ok(stays.theme === "design" && stays.insert === "insert" && stays.ai === "ai", "a part clicked: Theme goes to Design, Insert and Ask AI stay: " + JSON.stringify(stays));
+  for (const t of ["theme", "insert"]) { await tab(t); await pick(t === "insert" ? "Other" : "Lone"); stays[t] = await tabNow(); }
+  ok(stays.theme === "design" && stays.insert === "insert", "a part clicked: Theme goes to Design, Insert stays: " + JSON.stringify(stays));
   await tab("design"); await pick("Lone"); await typeLabel("Lone 2"); await at(`tabOf("theme")`); await sleep(2000);
   ok(lone().label === "Lone 2" && await tabNow() === "theme", `typed, then a tab clicked: saved, and the tab is open: ${lone().label} / ${await tabNow()}`);
   // the app's own CSS covers the theme's colours: said, taken out with one click, back with undo

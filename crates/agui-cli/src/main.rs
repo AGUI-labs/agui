@@ -57,7 +57,7 @@ dev     agui dev [--port <n>] [--host <address>]: build the document, serve the 
         if that one is taken) and build and update the page again every time the document is saved. Errors show in the terminal
         and over the page. --port: this port or stop. --host 0.0.0.0: also open it to other devices on the network.
         --once: build once, no server. The page has the developer tools, and Edit: change the page on the screen (written
-        to src/, checked by the compiler first); Ask AI there with GEMINI_API_KEY set.
+        to src/, checked by the compiler first).
 build   agui build (no document path): dist/ with index.html, the artifact and the runtime, ready for any static host
 start   agui start [--port <n>] [--host <address>] [--edit]: serves the built site (dist/) and the data API, to run the app
         for real with nothing else installed. Port: --port, else the PORT variable (then on every address), else 4400.
