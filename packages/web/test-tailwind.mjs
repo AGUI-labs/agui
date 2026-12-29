@@ -34,10 +34,13 @@ try {
   /** @type {string[]} */ const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   // the template's home page: its cards are Tailwind classes
   await p.goto(`http://localhost:${port}/`, { waitUntil: "load" });
-  await p.waitForFunction(() => document.querySelector("#app .rounded-2xl"), { timeout: 15000 }); await sleep(500);
-  const card = await p.evaluate(() => { const s = getComputedStyle(/** @type {Element} */ (document.querySelector("#app .rounded-2xl"))); return { r: s.borderRadius, bg: s.backgroundImage }; });
-  // rounded-2xl is one of the kit's classes: the kit's value (its theme) stays
-  ok(card.r !== "0px" && /gradient/.test(card.bg), "the home page's cards have their Tailwind look: " + JSON.stringify(card));
+  await p.waitForFunction(() => document.querySelector('#app main a[href="/todos"]'), { timeout: 15000 }); await sleep(500);
+  const card = () => p.evaluate(() => { const e = /** @type {Element} */ (document.querySelector('#app main a[href="/todos"]')), s = getComputedStyle(e); return { r: s.borderRadius, pad: s.padding, bg: s.backgroundColor, cols: getComputedStyle(/** @type {Element} */ (e.closest(".grid"))).gridTemplateColumns.split(" ").length }; });
+  // rounded-lg is one of the kit's classes: the kit's value (its theme) stays
+  const rest = await card(); await p.hover('#app main a[href="/todos"]'); await sleep(400); const over = await card();
+  ok(rest.r === "5px" && rest.pad === "20px" && rest.cols === 3 && over.bg !== rest.bg, "the home page's cards have their Tailwind look, three in a row, another colour on hover: " + JSON.stringify([rest, over]));
+  await p.setViewport({ width: 390, height: 820 }); await sleep(300);
+  ok((await card()).cols === 1, "one under the other on a phone"); await p.setViewport({ width: 1300, height: 820 });
   const box = () => p.evaluate(() => { const s = getComputedStyle(/** @type {Element} */ (document.querySelector(".tw-a"))); return { pad: s.padding, bg: s.backgroundColor, w: s.width, color: s.color, t: s.transform, r: s.borderRadius }; });
   await p.goto(`http://localhost:${port}/tw`, { waitUntil: "load" });
   await p.waitForFunction(() => document.querySelector(".tw-a"), { timeout: 15000 }); await sleep(500);

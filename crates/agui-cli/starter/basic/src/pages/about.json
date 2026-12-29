@@ -11,30 +11,18 @@
       {
         "kind": "component",
         "name": "Box",
-        "props": {
-          "direction": "column",
-          "align": "center",
-          "textAlign": "center",
-          "gap": "md",
-          "padding": "xl",
-          "maxWidth": "lg",
-          "marginX": "auto",
-          "width": "full"
-        },
+        "props": { "align": "start", "gap": "lg" },
         "children": [
           {
             "kind": "component",
             "name": "PageHeader",
-            "props": {
-              "title": "About",
-              "subtitle": "This page is src/pages/about.json, so its address is /about. Add src/pages/pricing.json and /pricing exists; src/pages/docs/start.json is /docs/start."
-            }
+            "props": { "title": "About", "subtitle": "This page is src/pages/about.json, so its address is /about." }
           },
           {
             "kind": "component",
             "name": "Text",
             "props": {
-              "text": "Shared parts live next to the pages: src/components/ (PageHeader), src/state/ (global state), src/api/ (servers). Files in public/ are served as they are: public/logo.png is /logo.png. Your CSS is src/styles.css."
+              "text": "A new file in src/pages/ is a new page. What pages share is next to them: src/components/, src/state/ and src/api/. Your CSS is src/styles.css."
             }
           },
           {

@@ -70,25 +70,30 @@ try {
   ok(/Clicks: 2/.test(await text()), "the button counts");
   const look = await dp.evaluate(() => {
     const img = document.querySelector("#app img"), h = document.querySelector("#app h1"), r = h.getBoundingClientRect(), ir = img.getBoundingClientRect();
-    return { theme: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, logo: img.naturalWidth, logoW: ir.width, logoMid: Math.abs(ir.left + ir.width / 2 - innerWidth / 2), h1: h.textContent, mid: Math.abs(r.left + r.width / 2 - innerWidth / 2), wide: document.getElementById("app").getBoundingClientRect().width };
+    return { theme: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, logo: img.naturalWidth, logoW: ir.width, logoLeft: ir.left, h1: h.textContent, left: r.left, bar: document.querySelector("#app header a").getBoundingClientRect().left, foot: (() => { const g = document.createRange(); g.selectNodeContents(document.querySelector("#app footer")); return g.getBoundingClientRect().left; })(), column: innerWidth / 2 - 24 * 16 + 24, wide: document.getElementById("app").getBoundingClientRect().width };
   });
   ok(look.theme === "dark" && look.bg === "rgb(14, 10, 12)", `the dev page is dark on #0E0A0C (${look.theme}, ${look.bg})`);
-  ok(look.logo > 0 && look.logoW > 40 && look.logoW < 140 && look.logoMid < 4, `the AGUI logo loads from /agui/logo.png, logo-sized and centred (${look.logoW}px, ${look.logoMid}px off)`);
-  ok(look.h1 === "Hello AGUI" && look.mid < 4, `"Hello AGUI" is centred (${look.h1}, ${look.mid}px off)`);
+  ok(look.logo > 0 && look.logoW > 40 && look.logoW < 140 && Math.abs(look.logoLeft - look.column) < 2, `the AGUI logo loads from /logo.png, logo-sized, at the left of the page's column (${look.logoW}px, at ${look.logoLeft} of ${look.column})`);
+  ok(look.h1 === "Hello AGUI" && [look.left, look.bar, look.foot].every((x) => Math.abs(x - look.column) < 2), `the top bar, "Hello AGUI" and the footer start at the same line (${look.bar}, ${look.left}, ${look.foot} of ${look.column})`);
   ok(look.wide === 1200, `the site fills the window (${look.wide}px of 1200)`);
-  // the footer sits at the bottom of the window on a short page; src/styles.css and the solidUI Tailwind classes style the cards
-  const extra = await dp.evaluate(() => { const f = [...document.querySelectorAll("#app *")].find((e) => /© My Shop/.test(e.textContent) && e.children.length > 1 && /Made with AGUI/.test(e.textContent));
-    const p = document.querySelector("#app .panel"), g = document.querySelector("#app .gradient-text"), t = document.querySelector("#app .flex.items-center");
-    return { footBottom: Math.round(f.getBoundingClientRect().bottom), win: Math.max(innerHeight, document.documentElement.scrollHeight), radius: getComputedStyle(p).borderRadius, clip: getComputedStyle(g).backgroundClip, flex: getComputedStyle(t).display, firstCss: document.head.querySelector("link[rel=stylesheet]")?.getAttribute("href") ?? "" }; });
+  // the footer sits at the bottom of the window on a short page; src/styles.css and the solidUI Tailwind classes style the page
+  const extra = await dp.evaluate(() => { const f = document.querySelector("#app footer");
+    const p = document.querySelector("#app .panel"), g = p.querySelector("h2"), t = document.querySelector("#app footer.flex.items-center");
+    return { footBottom: Math.round(f.getBoundingClientRect().bottom), win: Math.max(innerHeight, document.documentElement.scrollHeight), line: getComputedStyle(p).borderTopWidth, display: getComputedStyle(p).display, size: getComputedStyle(g).fontSize, flex: getComputedStyle(t).display, firstCss: document.head.querySelector("link[rel=stylesheet]")?.getAttribute("href") ?? "" }; });
   ok(extra.footBottom === extra.win, `the footer is at the bottom of the page (${extra.footBottom} of ${extra.win})`);
-  ok(extra.radius === "14px" && extra.clip === "text" && extra.flex === "flex" && extra.firstCss.startsWith("/styles.css"), `src/styles.css (panel, gradient-text) and Tailwind classes (flex) style the page, the project's CSS first (${extra.radius}, ${extra.clip}, ${extra.flex})`);
+  ok(extra.line === "1px" && extra.display === "grid" && extra.size === "16px" && extra.flex === "flex" && extra.firstCss.startsWith("/styles.css"), `src/styles.css (panel) and Tailwind classes (flex) style the page, the project's CSS first and stronger than the kit's (${extra.line}, ${extra.display}, ${extra.size}, ${extra.flex})`);
+  // a phone: every page can be reached from the top bar, and nothing sticks out sideways
+  await dp.setViewport({ width: 390, height: 844 }); await new Promise((x) => setTimeout(x, 300));
+  const phone = await dp.evaluate(() => ({ links: [...document.querySelectorAll("#app header nav a")].filter((a) => { const r = a.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; }).map((a) => a.textContent), wide: document.documentElement.scrollWidth }));
+  ok(phone.links.join() === "Home,Todos,Users,About" && phone.wide <= 390, `on a phone the top bar shows every page (${phone.links}, ${phone.wide}px wide)`);
+  await dp.setViewport({ width: 1200, height: 800 });
   // a top-bar link: no reload (a marker on window survives), the address changes, the About page shows
   await dp.evaluate(() => { window.__still = 1; });
   await dp.evaluate(() => [...document.querySelectorAll("#app a")].find((a) => a.textContent.trim() === "About").click());
   await dp.waitForFunction(() => /^About$/.test(document.querySelector("#app h1")?.textContent ?? ""), { timeout: 10000 });
   ok((await dp.title()) === "About | My Shop" && (await dp.evaluate(() => /How this site is made/.test(document.querySelector('meta[name="description"]')?.content || ""))), `the tab's title and the description follow the page (${await dp.title()})`);
   ok(new URL(dp.url()).pathname === "/about" && (await dp.evaluate(() => window.__still)) === 1 && /My Shop/.test(await text()), `the About link opens /about inside the same layout, without a reload (${new URL(dp.url()).pathname})`);
-  const short = await dp.evaluate(() => { const f = [...document.querySelectorAll("#app *")].find((e) => /© My Shop/.test(e.textContent) && e.children.length > 1 && /Made with AGUI/.test(e.textContent)); return [Math.round(f.getBoundingClientRect().bottom), innerHeight, document.documentElement.scrollHeight]; });
+  const short = await dp.evaluate(() => { const f = document.querySelector("#app footer"); return [Math.round(f.getBoundingClientRect().bottom), innerHeight, document.documentElement.scrollHeight]; });
   ok(short[0] === short[1] && short[2] === short[1], `on a short page (/about) the footer is at the bottom of the window, no scroll (${short.join(", ")})`);
   // nav.go from a button goes back to /
   await dp.evaluate(() => [...document.querySelectorAll("#app button")].find((b) => /Back home/.test(b.textContent)).click());

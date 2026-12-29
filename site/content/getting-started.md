@@ -81,13 +81,13 @@ agui init my-app
 cd my-app
 ```
 
-In a terminal, `agui init` asks which template to start from, like `create-vite`: press Enter for **basic**, the one this guide uses. `agui init` with no folder asks for the name too. The other templates are `base` (the least), `tailwind` (all of Tailwind), `landing` (a product page) and `server` (a Node backend of your own); see [Templates and a server of your own](tutorial-templates.md). `agui init my-app --template basic --yes` never asks.
+In a terminal, `agui init` asks which template to start from, like `create-vite`: press Enter for **basic**, the one this guide uses. `agui init` with no folder asks for the name too. The other templates are `base` (the least), `tailwind` (a home page in Tailwind classes), `landing` (a product page) and `server` (a backend with no code); see [Templates and a server of your own](tutorial-templates.md). `agui init my-app --template basic --yes` never asks.
 
 The basic template makes a small project that works at once:
 
 | File | What it is |
 |---|---|
-| `src/pages/index.json` | The home page, at `/`: the AGUI logo, "Hello AGUI", a button that counts, and three cards (state, API calls, styles) |
+| `src/pages/index.json` | The home page, at `/`: the AGUI logo, "Hello AGUI", a button that counts, and three links (state, API calls, pages) |
 | `src/pages/todos.json` | `/todos`: a todo list you can add to, tick and clear (state) |
 | `src/pages/users.json` | `/users`: users read from a server, and a form that sends a new one (API calls) |
 | `src/pages/about.json` | `/about`, with a button back home |
@@ -95,7 +95,7 @@ The basic template makes a small project that works at once:
 | `src/components/page-header.json` | `PageHeader`, a component every page may use (a title and a line under it) |
 | `src/state/todos.json` | The todo list as global state: `/` and `/todos` share it, and it stays while you move between pages |
 | `src/api/users.json` | The users server: a GET that fills the list, a POST that adds one |
-| `src/styles.css` | Your CSS: its classes (`panel`, `gradient-text`) may be used in the pages. How to add Tailwind is at its top |
+| `src/styles.css` | Your CSS: its classes (`topbar`, `panel`) may be used in the pages, and so may every Tailwind class |
 | `public/logo.png` | Files in `public/` are served as they are: this one is `/logo.png` |
 | `agui.json` | The settings: which components, where the folders are, which servers the pages may call (`allowHosts`) |
 | `registry/manifest.json` | The list of components the screen may use: solidUI's design system (86 components). It has no code; `agui dev` and `agui build` draw them with the real solidUI components |
@@ -260,7 +260,7 @@ agui build counter.json --registry vendor/solidui/manifest.json --strip -o count
 ```
 
 ```
-ok: 3 nodes -> counter.artifact.json (sha256:af89bf45...)
+ok: 3 nodes -> counter.artifact.json (sha256:e3246810...)
 ```
 
 The hash is a fingerprint: if anyone changes the artifact, the fingerprint changes.

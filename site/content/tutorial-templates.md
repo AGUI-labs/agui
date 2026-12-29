@@ -18,7 +18,7 @@ $ agui init
   │  ● basic     pages, a shared component, global state, API calls and styles (recommended)
   │  ○ base      the least: a layout and one page, empty folders for the rest
   │  ○ tailwind  basic, with a home page styled with Tailwind classes (built into agui: no npm)
-  │  ○ landing   a product landing page: hero, features, quotes, pricing, call to action
+  │  ○ landing   a product landing page: hero, features, a quote, pricing, call to action
   │  ○ server    basic with a backend: data/users.json is an API at /api/users, saved by agui itself (no Node)
 ```
 
@@ -41,10 +41,10 @@ agui init my-shop --template server --yes  # --yes (or -y): never ask, even in a
 | `basic` | Home, Todos (state), Users (API calls), About; `PageHeader` in `src/components/`, the todo list in `src/state/`, the users API in `src/api/`, classes in `src/styles.css` | `agui dev` |
 | `base` | A layout and one page with a counter; `src/components/`, `src/state/` and `src/api/` are empty | `agui dev` |
 | `tailwind` | `basic`, with the home page styled by Tailwind classes. No npm: agui writes the CSS | `agui dev` |
-| `landing` | A product page: Navbar, Hero, Features, Testimonials, Pricing, a call to action, Footer, and an About page | `agui dev` |
+| `landing` | A product page: Navbar, Hero, Features, a Testimonial, Pricing, a call to action, a footer, and an About page. The quote and the prices are placeholders to replace | `agui dev` |
 | `server` | `basic`, with the users from the data API: `data/users.json` is `/api/users` (read, add, change, remove, saved in the file), called by `src/api/users.json`. No Node | `agui dev` |
 
-Every template has `public/logo.png`, the notes and the AGUI skill for AI agents, and a `.gitignore`. Each one passes `agui test` as soon as it is made.
+Every template has `public/logo.png`, the notes and the AGUI skill for AI agents, and a `.gitignore`. Each one passes `agui test` as soon as it is made. They share one look: one width for the top bar, the page and the footer, in the dark and the light theme, and in every [theme](tutorial-pages.md#theme).
 
 ## tailwind: Tailwind, built in
 

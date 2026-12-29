@@ -5,6 +5,33 @@
     "description": "The first page of My AGUI app."
   },
   "state": { "count": { "type": "number", "initial": 0 } },
+  "components": {
+    "Example": {
+      "props": { "title": { "type": "string" }, "text": { "type": "string" }, "href": { "type": "string" } },
+      "template": {
+        "kind": "element",
+        "tag": "a",
+        "props": {
+          "class": "rounded-lg border border-border p-5 no-underline transition-colors hover:bg-black/5 dark:hover:bg-white/5",
+          "href": { "bind": "props.href" }
+        },
+        "children": [
+          {
+            "kind": "element",
+            "tag": "h2",
+            "props": { "class": "text-base text-text-primary" },
+            "children": [{ "kind": "text", "value": { "bind": "props.title" } }]
+          },
+          {
+            "kind": "element",
+            "tag": "p",
+            "props": { "class": "mt-1 text-sm text-pretty text-text-secondary" },
+            "children": [{ "kind": "text", "value": { "bind": "props.text" } }]
+          }
+        ]
+      }
+    }
+  },
   "root": {
     "kind": "component",
     "name": "Layout",
@@ -12,16 +39,22 @@
       {
         "kind": "component",
         "name": "Box",
-        "props": { "direction": "column", "align": "center", "textAlign": "center", "gap": "md", "padding": "xl" },
+        "props": { "align": "start", "gap": "lg" },
         "children": [
-          { "kind": "component", "name": "Image", "props": { "src": "/logo.png", "alt": "AGUI logo" } },
-          { "kind": "component", "name": "Heading", "props": { "text": "Hello AGUI", "level": 1 } },
+          {
+            "kind": "component",
+            "name": "Image",
+            "props": { "src": "/logo.png", "alt": "AGUI logo", "class": "w-14" }
+          },
+          {
+            "kind": "component",
+            "name": "Heading",
+            "props": { "text": "Hello AGUI", "level": 1, "class": "text-4xl" }
+          },
           {
             "kind": "component",
             "name": "Text",
-            "props": {
-              "text": "This page is src/pages/index.json, checked by the AGUI compiler and drawn with solidUI. Change it and save: the page updates by itself."
-            }
+            "props": { "text": "This page is src/pages/index.json. Change it and save.", "class": "text-lg" }
           },
           {
             "kind": "component",
@@ -37,128 +70,35 @@
         ]
       },
       {
-        "kind": "component",
-        "name": "Box",
-        "props": { "padding": "xl", "maxWidth": "xl", "marginX": "auto", "width": "full" },
+        "kind": "element",
+        "tag": "div",
+        "props": { "class": "mt-16 grid gap-3 md:grid-cols-3" },
         "children": [
           {
             "kind": "component",
-            "name": "Grid",
-            "props": { "columns": 3, "gap": "md" },
-            "children": [
-              {
-                "kind": "element",
-                "tag": "div",
-                "props": {
-                  "class": "rounded-2xl border border-white/10 bg-linear-to-b from-violet-500/15 to-transparent p-5"
-                },
-                "children": [
-                  {
-                    "kind": "element",
-                    "tag": "h3",
-                    "children": [{ "kind": "text", "value": "State" }],
-                    "props": { "class": "mb-1.5 text-[15px] font-semibold" }
-                  },
-                  {
-                    "kind": "element",
-                    "tag": "p",
-                    "children": [
-                      {
-                        "kind": "text",
-                        "value": "todos is global state in src/state/todos.json, shared by every page."
-                      }
-                    ],
-                    "props": { "class": "mb-3.5 text-sm leading-relaxed text-zinc-400" }
-                  },
-                  {
-                    "kind": "element",
-                    "tag": "p",
-                    "children": [
-                      {
-                        "kind": "text",
-                        "value": {
-                          "fn": "concat",
-                          "args": ["You have ", { "fn": "length", "args": [{ "bind": "state.todos" }] }, " todos."]
-                        }
-                      }
-                    ],
-                    "props": { "class": "mb-3.5 text-sm leading-relaxed text-zinc-400" }
-                  },
-                  {
-                    "kind": "component",
-                    "name": "Button",
-                    "props": { "label": "Open Todos", "variant": "secondary", "size": "sm" },
-                    "on": { "press": [{ "action": "nav.go", "to": "/todos" }] }
-                  }
+            "name": "Example",
+            "props": {
+              "title": "State",
+              "text": {
+                "fn": "concat",
+                "args": [
+                  "You have ",
+                  { "fn": "length", "args": [{ "bind": "state.todos" }] },
+                  " todos. Every page shares them."
                 ]
               },
-              {
-                "kind": "element",
-                "tag": "div",
-                "props": {
-                  "class": "rounded-2xl border border-white/10 bg-linear-to-b from-violet-500/15 to-transparent p-5"
-                },
-                "children": [
-                  {
-                    "kind": "element",
-                    "tag": "h3",
-                    "children": [{ "kind": "text", "value": "API calls" }],
-                    "props": { "class": "mb-1.5 text-[15px] font-semibold" }
-                  },
-                  {
-                    "kind": "element",
-                    "tag": "p",
-                    "children": [
-                      {
-                        "kind": "text",
-                        "value": "src/api/users.json reads users from a server and sends new ones with POST."
-                      }
-                    ],
-                    "props": { "class": "mb-3.5 text-sm leading-relaxed text-zinc-400" }
-                  },
-                  {
-                    "kind": "component",
-                    "name": "Button",
-                    "props": { "label": "Open Users", "variant": "secondary", "size": "sm" },
-                    "on": { "press": [{ "action": "nav.go", "to": "/users" }] }
-                  }
-                ]
-              },
-              {
-                "kind": "element",
-                "tag": "div",
-                "props": {
-                  "class": "rounded-2xl border border-white/10 bg-linear-to-b from-violet-500/15 to-transparent p-5"
-                },
-                "children": [
-                  {
-                    "kind": "element",
-                    "tag": "h3",
-                    "props": {
-                      "class": "bg-linear-to-r from-violet-400 to-sky-400 bg-clip-text text-transparent mb-1.5 text-[15px] font-semibold"
-                    },
-                    "children": [{ "kind": "text", "value": "Styles" }]
-                  },
-                  {
-                    "kind": "element",
-                    "tag": "p",
-                    "children": [
-                      {
-                        "kind": "text",
-                        "value": "These cards are styled with Tailwind classes only. Write your CSS in src/app.css; npm run dev turns it into src/styles.css."
-                      }
-                    ],
-                    "props": { "class": "mb-3.5 text-sm leading-relaxed text-zinc-400" }
-                  },
-                  {
-                    "kind": "element",
-                    "tag": "div",
-                    "props": { "class": "flex items-center gap-2 text-sm text-text-tertiary" },
-                    "children": [{ "kind": "text", "value": "flex items-center gap-2 text-sm" }]
-                  }
-                ]
-              }
-            ]
+              "href": "/todos"
+            }
+          },
+          {
+            "kind": "component",
+            "name": "Example",
+            "props": { "title": "API calls", "text": "Read users from a server and add one.", "href": "/users" }
+          },
+          {
+            "kind": "component",
+            "name": "Example",
+            "props": { "title": "Styles", "text": "These cards are Tailwind classes, with no npm.", "href": "/about" }
           }
         ]
       }

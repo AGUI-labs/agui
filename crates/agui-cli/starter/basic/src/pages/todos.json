@@ -12,23 +12,14 @@
       {
         "kind": "component",
         "name": "Box",
-        "props": {
-          "direction": "column",
-          "align": "center",
-          "textAlign": "center",
-          "gap": "md",
-          "padding": "xl",
-          "maxWidth": "lg",
-          "marginX": "auto",
-          "width": "full"
-        },
+        "props": { "gap": "lg" },
         "children": [
           {
             "kind": "component",
             "name": "PageHeader",
             "props": {
               "title": "Todos",
-              "subtitle": "todos is global state (src/state/todos.json): open another page and come back, the list is still here. draft is this page's own state."
+              "subtitle": "The list is global state: open another page, come back, it is still here."
             }
           },
           {
@@ -38,18 +29,27 @@
             "children": [
               {
                 "kind": "component",
-                "name": "Input",
-                "props": { "label": "New todo", "placeholder": "What needs doing?", "value": { "bind": "state.draft" } },
-                "on": { "change": [{ "action": "state.set", "target": "draft", "value": { "bind": "event.value" } }] }
+                "name": "Box",
+                "props": { "grow": 1 },
+                "children": [
+                  {
+                    "kind": "component",
+                    "name": "Input",
+                    "props": {
+                      "label": "New todo",
+                      "placeholder": "What needs doing?",
+                      "value": { "bind": "state.draft" }
+                    },
+                    "on": {
+                      "change": [{ "action": "state.set", "target": "draft", "value": { "bind": "event.value" } }]
+                    }
+                  }
+                ]
               },
               {
                 "kind": "component",
                 "name": "Button",
-                "props": {
-                  "label": "Add",
-                  "variant": "primary",
-                  "disabled": { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.draft" }] }, 0] }
-                },
+                "props": { "label": "Add", "disabled": { "fn": "eq", "args": [{ "bind": "state.draft" }, ""] } },
                 "on": {
                   "press": [
                     {
@@ -71,7 +71,7 @@
               {
                 "kind": "component",
                 "name": "Box",
-                "props": { "direction": "row", "align": "center", "gap": "sm" },
+                "props": { "direction": "row", "align": "center", "justify": "between", "gap": "sm" },
                 "children": [
                   {
                     "kind": "component",
@@ -92,7 +92,7 @@
                   {
                     "kind": "component",
                     "name": "Button",
-                    "props": { "label": "Remove", "variant": "ghost", "size": "sm" },
+                    "props": { "label": "Remove", "variant": "ghost" },
                     "on": { "press": [{ "action": "list.remove", "target": "todos", "index": { "bind": "index" } }] }
                   }
                 ]
@@ -101,14 +101,14 @@
           },
           {
             "kind": "component",
-            "name": "Text",
-            "props": { "text": "Nothing to do." },
+            "name": "EmptyState",
+            "props": { "title": "Nothing to do", "message": "Add the first todo above." },
             "visible": { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.todos" }] }, 0] }
           },
           {
             "kind": "component",
             "name": "Box",
-            "props": { "direction": "row", "align": "center", "gap": "sm" },
+            "props": { "direction": "row", "align": "center", "justify": "between" },
             "children": [
               {
                 "kind": "component",
@@ -126,7 +126,6 @@
                 "props": {
                   "label": "Clear all",
                   "variant": "ghost",
-                  "size": "sm",
                   "disabled": { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.todos" }] }, 0] }
                 },
                 "on": { "press": [{ "action": "list.clear", "target": "todos" }] }
