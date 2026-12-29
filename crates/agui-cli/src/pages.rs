@@ -631,6 +631,15 @@ fn web_address(u: &str, http: bool) -> bool {
     named && port.is_none_or(|p| p.parse::<u16>().is_ok_and(|n| n > 0)) && !u.contains(|c: char| c.is_whitespace() || c.is_control() || matches!(c, '"' | '<' | '>' | '\\'))
 }
 
+/// `allowHosts` must be a list of host names: anything else would be read as an empty list, and that allows every server.
+pub fn check_allow_hosts(project: &Path) -> Result<(), String> {
+    match config(project).get("allowHosts") {
+        None => Ok(()),
+        Some(Value::Array(a)) if a.iter().all(|h| h.as_str().is_some_and(|h| !h.trim().is_empty())) => Ok(()),
+        Some(v) => Err(format!("agui.json: \"allowHosts\" must be a list of servers, like [\"api.example.com\"] (got {v})")),
+    }
+}
+
 /// Where the site will be (agui.json "url": "https://shop.example.com"), with no slash at the end: a shared link needs the whole
 /// address of its picture.
 pub fn site_url(project: &Path) -> Result<Option<String>, String> {

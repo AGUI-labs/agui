@@ -1529,7 +1529,7 @@ export function attach(o) {
     for (const [k, s] of all) {
       if (some ? !s.required : k !== first) continue;
       if (k === "id" || k === "key") { let n = list.length + 1; while (list.some((x) => x?.[k] === `item${n}`)) n++; out[k] = `item${n}`; }
-      else out[k] = s.enum ? s.enum[0] : s.type === "number" ? 0 : s.type === "boolean" ? false : s.type === "array" ? [] : s.type === "object" ? {} : /^(href|to)$/.test(k) ? "/" : k === "url" ? "https://example.com" : "New " + words(k).toLowerCase();
+      else out[k] = s.enum ? s.enum[0] : s.type === "number" ? 0 : s.type === "boolean" ? false : s.type === "array" ? [] : s.type === "object" ? {} : /^(href|to|url)$/.test(k) ? "/" : "New " + words(k).toLowerCase();
     }
     return out;
   }

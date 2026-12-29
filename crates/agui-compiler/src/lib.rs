@@ -92,6 +92,9 @@ fn element_events() -> Vec<(String, Vec<String>)> {
     vec![("press".into(), vec![]), ("change".into(), vec!["value".into()]), ("submit".into(), vec![])]
 }
 const URL_PROPS: &[&str] = &["href", "src"];
+/// Parts of the names that props, item fields and state fields use for an address (`primaryHref`, `image`, `avatar`, `sources[].url`).
+/// Only the host policy reads them, and only for a value that is an address on another server, so a text in a prop named `icon` is never refused.
+const ADDRESS_NAMES: &[&str] = &["href", "src", "url", "uri", "link", "image", "img", "picture", "photo", "avatar", "poster", "logo", "icon", "video", "audio"];
 
 /// The components every registry gets from the language itself, as manifest JSON (`{"components": {...}}`). A prompt for an AI lists them
 /// next to the registry's own.
@@ -356,10 +359,10 @@ impl CompileResult {
 /// What the host decides, not the document (the document is the untrusted part).
 #[derive(Debug, Clone, Default)]
 pub struct CompileOptions {
-    /// When not empty, every absolute https URL in the document (resources, `nav.go`, link props) must point at one of these hosts.
+    /// When not empty, every address on another server written in the document (resources, `nav.go`, links, pictures, state) must point at one of these hosts.
     /// An entry is a host (`api.example.com`) or all subdomains of one (`*.example.com`, not `example.com` itself). Empty: any host, as before.
     pub allowed_hosts: Vec<String>,
-    /// No absolute https URL at all: the document may only use relative links, `#anchors`, `mailto:` and `tel:`. Wins over `allowed_hosts`.
+    /// No address on another server at all: the document may only use relative links, `#anchors`, `mailto:` and `tel:`. Wins over `allowed_hosts`.
     pub deny_external: bool,
 }
 
@@ -378,7 +381,9 @@ pub fn compile_with(src: &str, registry: &dyn RegistryProvider, options: &Compil
     };
     let mut cx = Ctx::new(merged.as_ref().unwrap_or_else(|| registry.manifest()));
     cx.deny_external = options.deny_external;
-    cx.allowed_hosts = options.allowed_hosts.iter().map(|h| h.trim().to_ascii_lowercase()).filter(|h| !h.is_empty()).collect();
+    cx.allowed_hosts = options.allowed_hosts.iter().map(|h| host_entry(h)).filter(|h| !h.is_empty()).collect();
+    // a list whose entries are all unreadable is still a list: it must not turn into "any host"
+    cx.deny_external |= cx.allowed_hosts.is_empty() && !options.allowed_hosts.is_empty();
     for (code, msg, ptr) in local_problems {
         cx.err(&code, msg, ptr);
     }
@@ -440,6 +445,10 @@ pub fn compile_with(src: &str, registry: &dyn RegistryProvider, options: &Compil
         None => cx.err("UI1004", "Document is missing 'root'", ""),
     }
     cx.check_secret_urls();
+    if let Some(image) = obj.get("meta").and_then(|m| m.get("image")).and_then(|i| i.as_str()).filter(|i| outside_host(i).is_some_and(|h| !h.is_empty())) {
+        cx.check_host("meta.image", image, "/meta/image");
+    }
+    cx.check_state_hosts(&doc);
     cx.warn_unread_state();
     cx.warn_unwritten_state();
     cx.finish()
@@ -484,6 +493,10 @@ struct Ctx<'a> {
     value_ty: Ty,
     allowed_hosts: Vec<String>,
     deny_external: bool,
+    /// some link or picture takes its address from state: with a host policy, the addresses written in state count too
+    dynamic_address: bool,
+    /// the values its actions put in state, as they are where a component is used: (parameter, value, pointer)
+    action_values: Vec<(String, Value, String)>,
     /// states bound to a password field: what the user types there must never end up in a url
     secret_states: HashSet<String>,
     /// (resource, state, pointer) for every `{state}` placeholder in a resource url
@@ -519,6 +532,8 @@ impl<'a> Ctx<'a> {
             value_ty: Ty::Any,
             allowed_hosts: vec![],
             deny_external: false,
+            dynamic_address: false,
+            action_values: vec![],
             secret_states: HashSet::new(),
             url_uses: vec![],
             slots: vec![],
@@ -990,6 +1005,8 @@ impl<'a> Ctx<'a> {
                         self.err_hint("UI2004", format!("Prop '{pname}' is not defined on {name}"), pp, hint);
                     }
                     Some(schema) => {
+                        self.check_address_prop(pname, val, schema.items.as_ref(), &pp);
+                        self.check_script_address(pname, val, &pp);
                         // an array prop may take a whole array state: {"bind": "state.users"} (its items are checked against the prop's `items`)
                         if schema.ty.as_deref() == Some("set") {
                             self.check_set_prop(name, pname, schema, val, &pp);
@@ -1285,6 +1302,9 @@ impl<'a> Ctx<'a> {
     /// Returns the static type when the value is a binding or an expression (None for plain literals).
     fn check_prop_value(&mut self, name: &str, val: &Value, pp: &str) -> Option<Ty> {
         if is_binding(val) || is_expr(val) {
+            if URL_PROPS.contains(&name) {
+                self.check_address_prop(name, val, None, pp);
+            }
             return Some(self.check_operand(val, pp, Ev::None, 0));
         }
         if URL_PROPS.contains(&name) {
@@ -1702,27 +1722,94 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    /// UI4006: with a host policy, an absolute https URL must point at an allowed host. Relative, `#`, `mailto:`, `tel:` and URLs with a
-    /// placeholder in the host (already UI3019) are not checked here.
+    fn has_host_policy(&self) -> bool {
+        self.deny_external || !self.allowed_hosts.is_empty()
+    }
+
+    /// UI4006: with a host policy, an address on another server must point at an allowed host. Addresses of this site, `#`, `mailto:` and
+    /// `tel:` have no host. A resource with a placeholder in the host is already UI3019.
     fn check_host(&mut self, what: &str, url: &str, ptr: &str) {
-        if self.allowed_hosts.is_empty() && !self.deny_external {
+        if !self.has_host_policy() {
             return;
         }
-        let Some(rest) = url.strip_prefix("https://") else { return };
-        let authority = &rest[..rest.find(['/', '?', '#']).unwrap_or(rest.len())];
-        if authority.contains(['{', '}']) {
-            return;
-        }
-        // user:pass@host:port, the host is what is after the last '@' and before the port
-        let host_port = authority.rsplit('@').next().unwrap_or(authority);
-        let host = host_port.split(':').next().unwrap_or(host_port).to_ascii_lowercase();
+        let Some(host) = outside_host(url) else { return };
         let allowed = !self.deny_external && self.allowed_hosts.iter().any(|a| match a.strip_prefix("*.") {
-            Some(suffix) => host.len() > suffix.len() + 1 && host.ends_with(&format!(".{suffix}")),
+            Some(suffix) => host.len() > suffix.len() + 1 && host.ends_with(&format!(".{suffix}")) && host.chars().all(|c| c.is_alphanumeric() || "-._".contains(c)),
             None => *a == host,
         });
-        if !allowed {
+        // the same address can be reached twice (a template used twice, a prop and its item): one message for each place
+        if !allowed && !self.diags.iter().any(|d| d.code == "UI4006" && d.pointer == ptr) {
             let list = self.allowed_hosts.clone();
-            self.err_hint("UI4006", format!("{what}: host '{host}' is not allowed here"), ptr, json!({"allowedHosts": list}));
+            let fix = if self.deny_external { "use an address of this site, like /photo.jpg or /about".to_string() } else { format!("use an address of this site or an allowed host. If the page's owner wants '{host}', it goes in allowHosts in agui.json (or --allow-host {host})") };
+            self.err_hint("UI4006", format!("{what}: host '{host}' is not allowed here"), ptr, json!({"allowedHosts": list, "fix": fix}));
+        }
+    }
+
+    /// The host policy for a component's own props, whatever they are called: `primaryHref`, `image`, `links[].href`, `sources[].url`.
+    /// An address that comes from state is remembered, and the addresses written in state are then checked by `check_state_hosts`.
+    fn check_address_prop(&mut self, name: &str, val: &Value, items: Option<&Value>, ptr: &str) {
+        if !self.has_host_policy() {
+            return;
+        }
+        if is_binding(val) || is_expr(val) {
+            // a whole list from state: its items may have an address (Breadcrumb items[].href, AISources sources[].url)
+            if is_address_name(name) || items.is_some_and(has_address_field) {
+                self.dynamic_address = true;
+                self.check_addresses(name, val, ptr, true);
+            }
+            return;
+        }
+        self.check_addresses(name, val, ptr, false);
+    }
+
+    /// Every text inside `v` that sits under an address name (or every text, with `all`).
+    fn check_addresses(&mut self, name: &str, v: &Value, ptr: &str, all: bool) {
+        match v {
+            Value::String(s) if all || is_address_name(name) => self.check_host(name, s, ptr),
+            Value::Array(a) => a.iter().enumerate().for_each(|(i, x)| self.check_addresses(name, x, &format!("{ptr}/{i}"), all)),
+            Value::Object(m) => m.iter().for_each(|(k, x)| self.check_addresses(k, x, &format!("{ptr}/{}", esc(k)), all)),
+            _ => {}
+        }
+    }
+
+    /// UI4004: an address that is a script is refused in every prop and list item that takes an address, with or without a host policy.
+    fn check_script_address(&mut self, name: &str, v: &Value, ptr: &str) {
+        match v {
+            // href and src have their own, stricter check
+            Value::String(s) if is_address_name(name) && !URL_PROPS.contains(&name) && is_script(s) => {
+                self.err_hint("UI4004", format!("URL in '{name}' is not allowed"), ptr, json!({"allowedSchemes": ["https:", "mailto:", "tel:", "/relative", "#anchor"]}));
+            }
+            Value::Array(a) => a.iter().enumerate().for_each(|(i, x)| match x {
+                // a field called href inside a list item has no other check
+                Value::Object(m) => m.iter().for_each(|(k, f)| {
+                    let fp = format!("{ptr}/{i}/{}", esc(k));
+                    match f {
+                        Value::String(s) if is_address_name(k) && is_script(s) => {
+                            self.err_hint("UI4004", format!("URL in '{k}' is not allowed"), fp, json!({"allowedSchemes": ["https:", "mailto:", "tel:", "/relative", "#anchor"]}));
+                        }
+                        Value::Array(_) => self.check_script_address(k, f, &fp),
+                        _ => {}
+                    }
+                }),
+                _ => self.check_script_address(name, x, &format!("{ptr}/{i}")),
+            }),
+            _ => {}
+        }
+    }
+
+    /// The host policy for what the document itself puts in state, when a link or a picture reads its address from state: the first values,
+    /// and the values its actions set. What arrives while the page runs (a server's answer, what a person types) is not known here.
+    fn check_state_hosts(&mut self, doc: &Value) {
+        if !self.has_host_policy() || !self.dynamic_address {
+            return;
+        }
+        for (name, decl) in doc.get("state").and_then(|s| s.as_object()).into_iter().flatten() {
+            if let Some(v) = decl.get("initial") {
+                self.check_addresses(name, v, &format!("/state/{}/initial", esc(name)), true);
+            }
+        }
+        for (name, v, ptr) in std::mem::take(&mut self.action_values) {
+            self.check_addresses(&name, &v, &ptr, true);
         }
     }
 
@@ -2589,6 +2676,11 @@ impl<'a> Ctx<'a> {
             self.err_hint("UI3002", "Each handler needs a string 'action'", ap, json!({"allowed": ACTIONS}));
             return;
         };
+        if self.has_host_policy() {
+            for (k, v) in obj.iter().filter(|(k, _)| !["action", "target", "to"].contains(&k.as_str())) {
+                self.action_values.push((k.clone(), v.clone(), format!("{ap}/{}", esc(k))));
+            }
+        }
         if LIST_ACTIONS.iter().any(|a| a.0 == name) {
             self.check_list_action(name, obj, ap, payload);
             return;
@@ -2898,8 +2990,63 @@ fn keep_ok(s: &str) -> bool {
     !n.is_empty() && n.len() <= 6 && n.bytes().all(|b| b.is_ascii_digit()) && n.parse::<u64>().is_ok_and(|v| v * secs <= 86_400)
 }
 
+/// `//host` and `/\host` are another server written without https, and a browser drops tabs and line breaks from an address: none of them pass.
 fn url_ok(s: &str) -> bool {
-    s.starts_with("https://") || s.starts_with("mailto:") || s.starts_with("tel:") || s.starts_with('/') || s.starts_with('#')
+    let site = s.starts_with('/') && !s[1..].starts_with(['/', '\\']);
+    (s.starts_with("https://") || s.starts_with("mailto:") || s.starts_with("tel:") || site || s.starts_with('#')) && !s.chars().any(|c| c.is_ascii_control())
+}
+
+fn is_address_name(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    !n.ends_with("alt") && ADDRESS_NAMES.iter().any(|a| n.contains(a))
+}
+
+/// The server an address leads to, read the way a browser reads it, or None for an address of this site, `#x`, `mailto:` and other schemes
+/// without a server. A browser ignores tabs and line breaks, takes `\` for `/`, and does not mind how many slashes follow `https:`.
+fn outside_host(url: &str) -> Option<String> {
+    let clean: String = url.trim_matches(|c: char| c <= ' ').chars().filter(|c| !matches!(c, '\t' | '\n' | '\r')).map(|c| if c == '\\' { '/' } else { c }).collect();
+    let rest = match clean.split_once(':') {
+        Some((scheme, rest)) if ["https", "http", "wss", "ws", "ftp"].iter().any(|s| scheme.eq_ignore_ascii_case(s)) => rest,
+        _ if clean.starts_with("//") => &clean[..],
+        _ => return None,
+    };
+    let rest = rest.trim_start_matches('/');
+    let authority = &rest[..rest.find(['/', '?', '#']).unwrap_or(rest.len())];
+    // user:pass@host:port, the host is what is after the last '@' and before the port
+    let host_port = authority.rsplit('@').next().unwrap_or(authority);
+    let host = without_port(host_port).to_ascii_lowercase();
+    // good.example. is the same server as good.example
+    let host = host.strip_suffix('.').map(String::from).unwrap_or(host);
+    // no browser opens a host with a space in it: this is a sentence ("HTTP: the basics", "// TODO: fix")
+    (!host.contains(' ')).then_some(host)
+}
+
+/// An address a browser would run as a script. It drops spaces and control characters at the start, and tabs and line breaks anywhere.
+fn is_script(s: &str) -> bool {
+    let clean: String = s.trim_start_matches(|c: char| c <= ' ').chars().filter(|c| !matches!(c, '\t' | '\n' | '\r')).collect();
+    clean.split_once(':').is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("javascript") || scheme.eq_ignore_ascii_case("vbscript"))
+}
+
+/// Do the items of an array prop (or a list inside them) have a field for an address?
+fn has_address_field(items: &Value) -> bool {
+    let fields = items.get("fields").and_then(|f| f.as_object());
+    fields.is_some_and(|f| f.iter().any(|(k, d)| is_address_name(k) || d.get("items").is_some_and(has_address_field)))
+}
+
+/// An entry of the allow list as people write it (`https://Example.com:8080/`): only its host counts.
+fn host_entry(entry: &str) -> String {
+    let e = entry.trim();
+    let e = e.split_once("://").map_or(e, |(_, rest)| rest);
+    let e = &e[..e.find('/').unwrap_or(e.len())];
+    without_port(e).trim_end_matches('.').to_ascii_lowercase()
+}
+
+/// `host:8080` -> `host`, `[2001:db8::1]:8443` -> `[2001:db8::1]`: the colons inside the brackets are part of the host.
+fn without_port(host_port: &str) -> &str {
+    match host_port.find(']').filter(|_| host_port.starts_with('[')) {
+        Some(end) => &host_port[..=end],
+        None => host_port.split(':').next().unwrap_or(host_port),
+    }
 }
 
 fn json_type_ok(ty: &str, v: &Value) -> bool {

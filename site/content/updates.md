@@ -19,6 +19,9 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 - A link to a part of a page (`/#pricing`, `/about#team`) scrolls there, also when the address is opened directly.
 - The skill for coding agents has a guide for public sites, `SEO.md`: titles, headings, real links, text that is in the HTML, and a list to check at the end. `agui init` puts it in every new project.
 - A picture from `public/` (`/photo.jpg`) shows in a Hero, a Testimonial and a Carousel, and a phone number can be a link: `tel:+441130000000`.
+- `allowHosts`, `--allow-host` and `--deny-external` now check every link and picture: `primaryHref`, `image`, the links of a Navbar or Footer, and addresses kept in state. `//other-site.com` is refused. **If your `allowHosts` is not empty**, add the sites your pages link to.
+- A `javascript:` address is an error in every prop and list item, and a source in AISources with such an address is no link.
+- `agui build` and `agui test` in a project follow `--allow-host` and `--deny-external`; before, they ignored them.
 - An element's link or picture address that comes from state can no longer run script: only the web, mail, phone and places on the site.
 
 ## v0.2.1 pre-alpha

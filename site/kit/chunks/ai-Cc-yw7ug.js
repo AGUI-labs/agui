@@ -3,9 +3,10 @@ import { t as g } from "./clipboard-IRCbO667.js";
 import { t as _ } from "./cn-BcNrc0lC.js";
 import { l as v } from "./motion-hyq8DZYY.js";
 import { t as y } from "./chevronDown-H8LGisbi.js";
+import { t as b } from "./addresses-BIkPMgoE.js";
 // src/components/_common/ai/elements.tsx
-var b = /* @__PURE__ */ h("<div><button type=button class=\"flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-bg-surface-2/60 cursor-pointer\"><span class=\"flex items-center gap-2 font-medium text-text-secondary\"><span>Used <!> <!>"), x = /* @__PURE__ */ h("<div class=\"grid gap-2 border-t border-border-subtle p-3 sm:grid-cols-2\">"), S = /* @__PURE__ */ h("<a target=_blank rel=\"noopener noreferrer\"class=\"flex flex-col gap-1 rounded-md border border-border-subtle bg-bg-surface-2/60 p-2.5 no-underline transition-colors hover:border-border-strong hover:bg-bg-surface-2 hover:no-underline\"><span class=\"truncate font-medium text-text-primary\"></span><span class=\"truncate font-mono text-[10px] text-primary-700 dark:text-primary-400\">"), C = /* @__PURE__ */ h("<span class=\"line-clamp-2 text-[11px] leading-snug text-text-tertiary\">"), w = /* @__PURE__ */ h("<div><button type=button class=\"flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-bg-surface-2/60 cursor-pointer\"><div class=\"flex min-w-0 items-center gap-2\"><span class=\"truncate font-semibold text-text-primary\"></span><span class=\"rounded-full border border-border-subtle bg-bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-text-secondary\">/<!></span></div></button><div class=\"h-1 w-full bg-bg-surface-2\"><div class=\"h-full bg-primary-500 transition-[width] duration-[250ms] ease-[var(--ease-out)]\">"), T = /* @__PURE__ */ h("<ul class=\"divide-y divide-border-subtle\">"), E = /* @__PURE__ */ h("<li class=\"flex items-start gap-2.5 px-3.5 py-2.5\"><span aria-hidden=true></span><div class=\"min-w-0 flex-1\"><div>"), D = /* @__PURE__ */ h("<div class=\"mt-0.5 text-[11px] text-text-tertiary\">"), O = /* @__PURE__ */ h("<div><div class=\"flex flex-wrap items-start justify-between gap-2\"><div class=space-y-1><div class=\"font-semibold text-text-primary\"></div><p class=\"text-[11px] text-text-secondary\"></p></div></div><!><!>"), k = /* @__PURE__ */ h("<span>"), ee = /* @__PURE__ */ h("<pre class=\"mt-2.5 overflow-x-auto rounded border border-border-subtle bg-bg-base px-2.5 py-2 font-mono text-[11px] text-text-primary\">"), te = /* @__PURE__ */ h("<div class=\"mt-3 flex items-center justify-end gap-2\"><button type=button class=\"rounded-md border border-border bg-bg-surface px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:border-border-strong hover:text-text-primary cursor-pointer\">Deny</button><button type=button class=\"rounded-md bg-primary-500 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-primary-600 cursor-pointer\">Approve"), A = /* @__PURE__ */ h("<div><div class=\"mb-2 flex items-center justify-between gap-2\"><div class=\"flex items-center gap-2\"><span class=\"font-semibold text-text-primary\">Context Window</span></div><span class=\"font-mono text-[11px] font-semibold text-text-primary\">%</span></div><div class=\"h-1.5 w-full overflow-hidden rounded-full bg-bg-surface-2\"><div></div></div><div class=\"mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-text-tertiary\"><span> / <!> tokens</span><div class=\"flex flex-wrap items-center gap-2\"><!><!><!>"), j = /* @__PURE__ */ h("<span class=\"font-mono text-[10px] text-text-tertiary\">"), M = /* @__PURE__ */ h("<span>in: "), N = /* @__PURE__ */ h("<span>out: "), P = /* @__PURE__ */ h("<span class=text-success-subtle-text>cached: "), F = /* @__PURE__ */ h("<div><div class=\"flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface-2/60 px-3.5 py-2\"><div class=min-w-0><div class=\"truncate font-semibold text-text-primary\"></div></div><div class=\"flex items-center gap-1.5\"><button type=button class=\"rounded border border-border bg-bg-surface px-2 py-1 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer\">"), I = /* @__PURE__ */ h("<div class=\"truncate font-mono text-[10px] text-text-tertiary\">"), L = /* @__PURE__ */ h("<div class=\"inline-flex rounded-md border border-border bg-bg-surface p-0.5 text-[10px]\"><button type=button>Preview</button><button type=button>Code"), R = /* @__PURE__ */ h("<div class=p-4>"), z = /* @__PURE__ */ h("<pre class=\"overflow-x-auto bg-bg-base p-3.5 font-mono text-[11px] leading-relaxed text-text-primary\"><code>");
-function B(e) {
+var x = /* @__PURE__ */ h("<div><button type=button class=\"flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-bg-surface-2/60 cursor-pointer\"><span class=\"flex items-center gap-2 font-medium text-text-secondary\"><span>Used <!> <!>"), S = /* @__PURE__ */ h("<div class=\"grid gap-2 border-t border-border-subtle p-3 sm:grid-cols-2\">"), C = /* @__PURE__ */ h("<a target=_blank rel=\"noopener noreferrer\"class=\"flex flex-col gap-1 rounded-md border border-border-subtle bg-bg-surface-2/60 p-2.5 no-underline transition-colors hover:border-border-strong hover:bg-bg-surface-2 hover:no-underline\"><span class=\"truncate font-medium text-text-primary\"></span><span class=\"truncate font-mono text-[10px] text-primary-700 dark:text-primary-400\">"), w = /* @__PURE__ */ h("<span class=\"line-clamp-2 text-[11px] leading-snug text-text-tertiary\">"), T = /* @__PURE__ */ h("<div><button type=button class=\"flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-bg-surface-2/60 cursor-pointer\"><div class=\"flex min-w-0 items-center gap-2\"><span class=\"truncate font-semibold text-text-primary\"></span><span class=\"rounded-full border border-border-subtle bg-bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-text-secondary\">/<!></span></div></button><div class=\"h-1 w-full bg-bg-surface-2\"><div class=\"h-full bg-primary-500 transition-[width] duration-[250ms] ease-[var(--ease-out)]\">"), E = /* @__PURE__ */ h("<ul class=\"divide-y divide-border-subtle\">"), D = /* @__PURE__ */ h("<li class=\"flex items-start gap-2.5 px-3.5 py-2.5\"><span aria-hidden=true></span><div class=\"min-w-0 flex-1\"><div>"), O = /* @__PURE__ */ h("<div class=\"mt-0.5 text-[11px] text-text-tertiary\">"), k = /* @__PURE__ */ h("<div><div class=\"flex flex-wrap items-start justify-between gap-2\"><div class=space-y-1><div class=\"font-semibold text-text-primary\"></div><p class=\"text-[11px] text-text-secondary\"></p></div></div><!><!>"), ee = /* @__PURE__ */ h("<span>"), te = /* @__PURE__ */ h("<pre class=\"mt-2.5 overflow-x-auto rounded border border-border-subtle bg-bg-base px-2.5 py-2 font-mono text-[11px] text-text-primary\">"), A = /* @__PURE__ */ h("<div class=\"mt-3 flex items-center justify-end gap-2\"><button type=button class=\"rounded-md border border-border bg-bg-surface px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:border-border-strong hover:text-text-primary cursor-pointer\">Deny</button><button type=button class=\"rounded-md bg-primary-500 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-primary-600 cursor-pointer\">Approve"), j = /* @__PURE__ */ h("<div><div class=\"mb-2 flex items-center justify-between gap-2\"><div class=\"flex items-center gap-2\"><span class=\"font-semibold text-text-primary\">Context Window</span></div><span class=\"font-mono text-[11px] font-semibold text-text-primary\">%</span></div><div class=\"h-1.5 w-full overflow-hidden rounded-full bg-bg-surface-2\"><div></div></div><div class=\"mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-text-tertiary\"><span> / <!> tokens</span><div class=\"flex flex-wrap items-center gap-2\"><!><!><!>"), M = /* @__PURE__ */ h("<span class=\"font-mono text-[10px] text-text-tertiary\">"), N = /* @__PURE__ */ h("<span>in: "), P = /* @__PURE__ */ h("<span>out: "), F = /* @__PURE__ */ h("<span class=text-success-subtle-text>cached: "), I = /* @__PURE__ */ h("<div><div class=\"flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-bg-surface-2/60 px-3.5 py-2\"><div class=min-w-0><div class=\"truncate font-semibold text-text-primary\"></div></div><div class=\"flex items-center gap-1.5\"><button type=button class=\"rounded border border-border bg-bg-surface px-2 py-1 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer\">"), L = /* @__PURE__ */ h("<div class=\"truncate font-mono text-[10px] text-text-tertiary\">"), R = /* @__PURE__ */ h("<div class=\"inline-flex rounded-md border border-border bg-bg-surface p-0.5 text-[10px]\"><button type=button>Preview</button><button type=button>Code"), z = /* @__PURE__ */ h("<div class=p-4>"), B = /* @__PURE__ */ h("<pre class=\"overflow-x-auto bg-bg-base p-3.5 font-mono text-[11px] leading-relaxed text-text-primary\"><code>");
+function V(e) {
 	let [c, l] = r(e.defaultOpen ?? !1), p = (e) => {
 		if (e.domain) return e.domain;
 		try {
@@ -14,8 +15,8 @@ function B(e) {
 			return e.url;
 		}
 	};
-	var h = b(), g = h.firstChild, v = g.firstChild.firstChild, w = v.firstChild.nextSibling, T = w.nextSibling.nextSibling;
-	return g._$$click = () => l((e) => !e), u(v, () => e.sources.length, w), u(v, () => e.sources.length === 1 ? "source" : "sources", T), u(g, t(y, {
+	var h = x(), g = h.firstChild, v = g.firstChild.firstChild, T = v.firstChild.nextSibling, E = T.nextSibling.nextSibling;
+	return g._$$click = () => l((e) => !e), u(v, () => e.sources.length, T), u(v, () => e.sources.length === 1 ? "source" : "sources", E), u(g, t(y, {
 		size: 14,
 		get class() {
 			return _("text-text-tertiary transition-transform duration-[200ms]", c() ? "rotate-180" : "");
@@ -23,20 +24,20 @@ function B(e) {
 	}), null), u(h, (() => {
 		var r = m(() => !!c());
 		return () => r() ? (() => {
-			var r = x();
+			var r = S();
 			return u(r, t(i, {
 				get each() {
 					return e.sources;
 				},
 				children: (e) => (() => {
-					var t = S(), r = t.firstChild, i = r.nextSibling, s = n();
+					var t = C(), r = t.firstChild, i = r.nextSibling, s = n();
 					return u(r, () => e.title), u(i, () => p(e)), u(t, (() => {
 						var t = m(() => !!e.snippet);
 						return () => t() ? (() => {
-							var t = C();
+							var t = w();
 							return u(t, () => e.snippet), t;
 						})() : void 0;
-					})(), null), o(() => e.url, (e) => {
+					})(), null), o(() => b(e.url), (e) => {
 						d(t, "href", e), a(t, s);
 					}), t;
 				})()
@@ -49,10 +50,10 @@ function B(e) {
 		f(h, e, n?.e), t !== n?.t && d(g, "aria-expanded", t);
 	}), h;
 }
-function V(n) {
+function H(n) {
 	let [a, c] = r(n.defaultOpen ?? !0), p = e(() => n.steps.filter((e) => e.status === "done").length), h = e(() => n.steps.length > 0 ? Math.round(p() / n.steps.length * 100) : 0), g = (e) => e === "done" ? "bg-success-500" : e === "in_progress" ? "animate-pulse bg-primary-500" : e === "error" ? "bg-danger-500" : "bg-text-disabled";
-	var v = w(), b = v.firstChild, x = b.firstChild.firstChild, S = x.nextSibling, C = S.firstChild, O = C.nextSibling, k = b.nextSibling.firstChild;
-	return b._$$click = () => c((e) => !e), u(x, () => n.title ?? "Execution Plan"), u(S, p, C), u(S, () => n.steps.length, O), u(b, t(y, {
+	var v = T(), b = v.firstChild, x = b.firstChild.firstChild, S = x.nextSibling, C = S.firstChild, w = C.nextSibling, k = b.nextSibling.firstChild;
+	return b._$$click = () => c((e) => !e), u(x, () => n.title ?? "Execution Plan"), u(S, p, C), u(S, () => n.steps.length, w), u(b, t(y, {
 		size: 14,
 		get class() {
 			return _("shrink-0 text-text-tertiary transition-transform duration-[200ms]", a() ? "rotate-180" : "");
@@ -60,17 +61,17 @@ function V(n) {
 	}), null), u(v, (() => {
 		var e = m(() => !!a());
 		return () => e() ? (() => {
-			var e = T();
+			var e = E();
 			return u(e, t(i, {
 				get each() {
 					return n.steps;
 				},
 				children: (e) => (() => {
-					var t = E(), n = t.firstChild, r = n.nextSibling, i = r.firstChild;
+					var t = D(), n = t.firstChild, r = n.nextSibling, i = r.firstChild;
 					return u(i, () => e.title), u(r, (() => {
 						var t = m(() => !!e.description);
 						return () => t() ? (() => {
-							var t = D();
+							var t = O();
 							return u(t, () => e.description), t;
 						})() : void 0;
 					})(), null), o(() => ({
@@ -90,13 +91,13 @@ function V(n) {
 		f(v, e, r?.e), t !== r?.t && d(b, "aria-expanded", t), n !== r?.a && l(k, "width", n);
 	}), v;
 }
-function H(e) {
+function U(e) {
 	let t = () => e.state ?? "pending";
-	var n = O(), r = n.firstChild, i = r.firstChild.firstChild, a = i.nextSibling, l = r.nextSibling, d = l.nextSibling;
+	var n = k(), r = n.firstChild, i = r.firstChild.firstChild, a = i.nextSibling, l = r.nextSibling, d = l.nextSibling;
 	return u(i, () => e.title), u(a, () => e.description), u(r, (() => {
 		var e = m(() => t() !== "pending");
 		return () => e() ? (() => {
-			var e = k();
+			var e = ee();
 			return u(e, () => t() === "approved" ? "Approved" : "Denied"), o(() => s(_("rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium", t() === "approved" ? "border-success-subtle-border bg-success-subtle-bg text-success-subtle-text" : "border-danger-subtle-border bg-danger-subtle-bg text-danger-subtle-text")), (t, n) => {
 				f(e, t, n);
 			}), e;
@@ -104,13 +105,13 @@ function H(e) {
 	})(), null), u(n, (() => {
 		var t = m(() => !!e.command);
 		return () => t() ? (() => {
-			var t = ee();
+			var t = te();
 			return u(t, () => e.command), t;
 		})() : void 0;
 	})(), l), u(n, (() => {
 		var n = m(() => t() === "pending");
 		return () => n() ? (() => {
-			var t = te(), n = t.firstChild, r = n.nextSibling;
+			var t = A(), n = t.firstChild, r = n.nextSibling;
 			n._$$click = () => e.onDeny?.();
 			var i = v();
 			(typeof i == "function" || Array.isArray(i)) && c(() => i, n), r._$$click = () => e.onApprove?.();
@@ -121,31 +122,31 @@ function H(e) {
 		f(n, e, t);
 	}), n;
 }
-function U(t) {
+function W(t) {
 	let n = e(() => t.maxTokens <= 0 ? 0 : Math.min(100, Math.round(t.usedTokens / t.maxTokens * 1e3) / 10)), r = e(() => n() >= 85 ? "bg-danger-500" : n() >= 65 ? "bg-warning-500" : "bg-primary-500");
-	var i = A(), a = i.firstChild, c = a.firstChild, d = c.nextSibling, p = d.firstChild, h = a.nextSibling, g = h.firstChild, v = h.nextSibling.firstChild, y = v.firstChild, b = y.nextSibling, x = v.nextSibling, S = x.firstChild, C = S.nextSibling, w = C.nextSibling;
+	var i = j(), a = i.firstChild, c = a.firstChild, d = c.nextSibling, p = d.firstChild, h = a.nextSibling, g = h.firstChild, v = h.nextSibling.firstChild, y = v.firstChild, b = y.nextSibling, x = v.nextSibling, S = x.firstChild, C = S.nextSibling, w = C.nextSibling;
 	return u(c, (() => {
 		var e = m(() => !!t.modelName);
 		return () => e() ? (() => {
-			var e = j();
+			var e = M();
 			return u(e, () => t.modelName), e;
 		})() : void 0;
 	})(), null), u(d, n, p), u(v, () => t.usedTokens.toLocaleString(), y), u(v, () => t.maxTokens.toLocaleString(), b), u(x, (() => {
 		var e = m(() => t.inputTokens !== void 0);
 		return () => e() ? (() => {
-			var e = M();
+			var e = N();
 			return u(e, () => t.inputTokens.toLocaleString(), null), e;
 		})() : void 0;
 	})(), S), u(x, (() => {
 		var e = m(() => t.outputTokens !== void 0);
 		return () => e() ? (() => {
-			var e = N();
+			var e = P();
 			return u(e, () => t.outputTokens.toLocaleString(), null), e;
 		})() : void 0;
 	})(), C), u(x, (() => {
 		var e = m(() => t.cachedTokens !== void 0);
 		return () => e() ? (() => {
-			var e = P();
+			var e = F();
 			return u(e, () => t.cachedTokens.toLocaleString(), null), e;
 		})() : void 0;
 	})(), w), o(() => ({
@@ -156,23 +157,23 @@ function U(t) {
 		f(i, e, r?.e), f(g, t, r?.t), n !== r?.a && l(g, "width", n);
 	}), i;
 }
-function W(e) {
+function G(e) {
 	let [t, n] = r(() => e.preview ? "preview" : "code"), [i, a] = r(!1), l = () => {
 		g(e.code).then((e) => {
 			e && (a(!0), setTimeout(() => a(!1), 1500));
 		});
 	};
-	var d = F(), p = d.firstChild.firstChild, h = p.firstChild, y = p.nextSibling, b = y.firstChild;
+	var d = I(), p = d.firstChild.firstChild, h = p.firstChild, y = p.nextSibling, b = y.firstChild;
 	u(h, () => e.title), u(p, (() => {
 		var t = m(() => !!e.subtitle);
 		return () => t() ? (() => {
-			var t = I();
+			var t = L();
 			return u(t, () => e.subtitle), t;
 		})() : void 0;
 	})(), null), u(y, (() => {
 		var r = m(() => !!e.preview);
 		return () => r() ? (() => {
-			var e = L(), r = e.firstChild, i = r.nextSibling;
+			var e = R(), r = e.firstChild, i = r.nextSibling;
 			return r._$$click = () => n("preview"), i._$$click = () => n("code"), o(() => ({
 				e: s(["rounded px-2 py-0.5 font-medium cursor-pointer", t() === "preview" ? "bg-primary-subtle-bg text-primary-600 dark:text-primary-300" : "text-text-secondary hover:text-text-primary"]),
 				t: s(["rounded px-2 py-0.5 font-medium cursor-pointer", t() === "code" ? "bg-primary-subtle-bg text-primary-600 dark:text-primary-300" : "text-text-secondary hover:text-text-primary"])
@@ -185,10 +186,10 @@ function W(e) {
 	return (typeof x == "function" || Array.isArray(x)) && c(() => x, b), u(b, () => i() ? "Copied" : "Copy"), u(d, (() => {
 		var n = m(() => !!(t() === "preview" && e.preview));
 		return () => n() ? (() => {
-			var t = R();
+			var t = z();
 			return u(t, () => e.preview), t;
 		})() : (() => {
-			var t = z(), n = t.firstChild;
+			var t = B(), n = t.firstChild;
 			return u(n, () => e.code), t;
 		})();
 	})(), null), o(() => s(_("overflow-hidden rounded-lg border border-border bg-bg-surface text-xs", e.style)), (e, t) => {
@@ -197,27 +198,27 @@ function W(e) {
 }
 p(["click"]);
 // src/components/_common/ai/index.tsx
-var G = /* @__PURE__ */ h("<div><div class=\"flex items-center justify-between gap-2\"><div class=\"flex items-center gap-2\"><span></span><!><!></div><div class=\"flex items-center gap-1\"><!><!></div></div><div class=\"whitespace-pre-wrap leading-relaxed text-text-primary\"><!><!>"), K = /* @__PURE__ */ h("<span class=\"font-mono text-[10px] text-text-tertiary\">"), q = /* @__PURE__ */ h("<span class=\"inline-flex items-center gap-1 font-mono text-[10px] text-primary-700 dark:text-primary-400\"><span class=\"h-1.5 w-1.5 animate-pulse rounded-full bg-primary-500\"></span>Streaming"), J = /* @__PURE__ */ h("<button type=button class=\"rounded border border-border bg-bg-surface-2 px-2 py-0.5 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer\">"), Y = /* @__PURE__ */ h("<button type=button class=\"rounded border border-border bg-bg-surface-2 px-2 py-0.5 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer\">Regenerate"), ne = /* @__PURE__ */ h("<span class=\"ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-primary-500 align-middle\">"), X = /* @__PURE__ */ h("<div class=pt-1>"), Z = /* @__PURE__ */ h("<div><button type=button class=\"flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition-colors hover:bg-bg-surface-2 cursor-pointer\"><span class=\"flex items-center gap-2 font-medium text-text-secondary\"><span></span><span>"), re = /* @__PURE__ */ h("<span class=\"font-mono text-[10px] text-text-tertiary\">(<!>)"), ie = /* @__PURE__ */ h("<div class=\"border-t border-border-subtle px-3 py-2.5 text-[11px] leading-relaxed text-text-secondary\"><!><!>"), ae = /* @__PURE__ */ h("<ol class=\"space-y-1.5 pl-4 list-decimal\">"), oe = /* @__PURE__ */ h("<li>"), se = /* @__PURE__ */ h("<div><button type=button class=\"flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-bg-surface-2/60 cursor-pointer\"><div class=\"flex min-w-0 items-center gap-2\"><span class=\"truncate font-mono text-[11px] font-semibold text-text-primary\"></span><span>"), ce = /* @__PURE__ */ h("<span class=\"font-mono text-[10px] text-text-tertiary\">ms"), le = /* @__PURE__ */ h("<div class=\"space-y-2 border-t border-border-subtle bg-bg-surface-2/50 p-3 font-mono text-[11px]\"><!><!>"), ue = /* @__PURE__ */ h("<div><div class=\"mb-1 text-[10px] uppercase tracking-wider text-text-tertiary\">Arguments</div><pre class=\"overflow-x-auto rounded border border-border-subtle bg-bg-base p-2 text-text-secondary\">"), de = /* @__PURE__ */ h("<div><div class=\"mb-1 text-[10px] uppercase tracking-wider text-text-tertiary\">Result</div><pre class=\"overflow-x-auto rounded border border-border-subtle bg-bg-base p-2 text-text-primary\">"), Q = /* @__PURE__ */ h("<div>"), fe = /* @__PURE__ */ h("<button type=button><div class=\"flex w-full items-center justify-between gap-2\"><span class=\"text-xs font-semibold text-text-primary\"></span></div><div class=\"flex items-center gap-2 font-mono text-[10px] text-text-tertiary\"><span></span><span>·</span><span> ctx"), pe = /* @__PURE__ */ h("<span class=\"rounded-full border border-border-subtle bg-bg-surface-2 px-1.5 py-0.5 font-mono text-[9px] font-medium text-text-secondary\">"), $ = /* @__PURE__ */ h("<button type=button class=\"rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs text-text-secondary transition-colors hover:border-primary-subtle-border hover:bg-primary-subtle-bg hover:text-primary-600 dark:hover:text-primary-300 cursor-pointer\">");
-function me(e) {
+var K = /* @__PURE__ */ h("<div><div class=\"flex items-center justify-between gap-2\"><div class=\"flex items-center gap-2\"><span></span><!><!></div><div class=\"flex items-center gap-1\"><!><!></div></div><div class=\"whitespace-pre-wrap leading-relaxed text-text-primary\"><!><!>"), q = /* @__PURE__ */ h("<span class=\"font-mono text-[10px] text-text-tertiary\">"), J = /* @__PURE__ */ h("<span class=\"inline-flex items-center gap-1 font-mono text-[10px] text-primary-700 dark:text-primary-400\"><span class=\"h-1.5 w-1.5 animate-pulse rounded-full bg-primary-500\"></span>Streaming"), Y = /* @__PURE__ */ h("<button type=button class=\"rounded border border-border bg-bg-surface-2 px-2 py-0.5 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer\">"), ne = /* @__PURE__ */ h("<button type=button class=\"rounded border border-border bg-bg-surface-2 px-2 py-0.5 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer\">Regenerate"), X = /* @__PURE__ */ h("<span class=\"ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-primary-500 align-middle\">"), Z = /* @__PURE__ */ h("<div class=pt-1>"), re = /* @__PURE__ */ h("<div><button type=button class=\"flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition-colors hover:bg-bg-surface-2 cursor-pointer\"><span class=\"flex items-center gap-2 font-medium text-text-secondary\"><span></span><span>"), ie = /* @__PURE__ */ h("<span class=\"font-mono text-[10px] text-text-tertiary\">(<!>)"), ae = /* @__PURE__ */ h("<div class=\"border-t border-border-subtle px-3 py-2.5 text-[11px] leading-relaxed text-text-secondary\"><!><!>"), oe = /* @__PURE__ */ h("<ol class=\"space-y-1.5 pl-4 list-decimal\">"), se = /* @__PURE__ */ h("<li>"), ce = /* @__PURE__ */ h("<div><button type=button class=\"flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-bg-surface-2/60 cursor-pointer\"><div class=\"flex min-w-0 items-center gap-2\"><span class=\"truncate font-mono text-[11px] font-semibold text-text-primary\"></span><span>"), le = /* @__PURE__ */ h("<span class=\"font-mono text-[10px] text-text-tertiary\">ms"), ue = /* @__PURE__ */ h("<div class=\"space-y-2 border-t border-border-subtle bg-bg-surface-2/50 p-3 font-mono text-[11px]\"><!><!>"), de = /* @__PURE__ */ h("<div><div class=\"mb-1 text-[10px] uppercase tracking-wider text-text-tertiary\">Arguments</div><pre class=\"overflow-x-auto rounded border border-border-subtle bg-bg-base p-2 text-text-secondary\">"), fe = /* @__PURE__ */ h("<div><div class=\"mb-1 text-[10px] uppercase tracking-wider text-text-tertiary\">Result</div><pre class=\"overflow-x-auto rounded border border-border-subtle bg-bg-base p-2 text-text-primary\">"), Q = /* @__PURE__ */ h("<div>"), pe = /* @__PURE__ */ h("<button type=button><div class=\"flex w-full items-center justify-between gap-2\"><span class=\"text-xs font-semibold text-text-primary\"></span></div><div class=\"flex items-center gap-2 font-mono text-[10px] text-text-tertiary\"><span></span><span>·</span><span> ctx"), $ = /* @__PURE__ */ h("<span class=\"rounded-full border border-border-subtle bg-bg-surface-2 px-1.5 py-0.5 font-mono text-[9px] font-medium text-text-secondary\">"), me = /* @__PURE__ */ h("<button type=button class=\"rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs text-text-secondary transition-colors hover:border-primary-subtle-border hover:bg-primary-subtle-bg hover:text-primary-600 dark:hover:text-primary-300 cursor-pointer\">");
+function he(e) {
 	let [t, n] = r(!1), i = () => e.role === "user", a = () => e.role === "system", l = () => e.author ? e.author : i() ? "You" : a() ? "System" : "Assistant", d = () => {
 		g(e.content).then((e) => {
 			e && (n(!0), setTimeout(() => n(!1), 1500));
 		});
 	};
-	var p = G(), h = p.firstChild, y = h.firstChild, b = y.firstChild, x = b.nextSibling, S = x.nextSibling, C = y.nextSibling, w = C.firstChild, T = w.nextSibling, E = h.nextSibling, D = E.firstChild, O = D.nextSibling;
+	var p = K(), h = p.firstChild, y = h.firstChild, b = y.firstChild, x = b.nextSibling, S = x.nextSibling, C = y.nextSibling, w = C.firstChild, T = w.nextSibling, E = h.nextSibling, D = E.firstChild, O = D.nextSibling;
 	return u(b, l), u(y, (() => {
 		var t = m(() => !!e.timestamp);
 		return () => t() ? (() => {
-			var t = K();
+			var t = q();
 			return u(t, () => e.timestamp), t;
 		})() : void 0;
 	})(), x), u(y, (() => {
 		var t = m(() => !!e.streaming);
-		return () => t() ? q() : void 0;
+		return () => t() ? J() : void 0;
 	})(), S), u(C, (() => {
 		var n = m(() => !!(e.showCopy ?? !i()));
 		return () => n() ? (() => {
-			var e = J();
+			var e = Y();
 			e._$$click = d;
 			var n = v();
 			return (typeof n == "function" || Array.isArray(n)) && c(() => n, e), u(e, () => t() ? "Copied" : "Copy"), e;
@@ -225,18 +226,18 @@ function me(e) {
 	})(), w), u(C, (() => {
 		var t = m(() => !!e.onRegenerate);
 		return () => t() ? (() => {
-			var t = Y();
+			var t = ne();
 			t._$$click = () => e.onRegenerate?.();
 			var n = v();
 			return (typeof n == "function" || Array.isArray(n)) && c(() => n, t), t;
 		})() : void 0;
 	})(), T), u(E, () => e.content, D), u(E, (() => {
 		var t = m(() => !!e.streaming);
-		return () => t() ? ne() : void 0;
+		return () => t() ? X() : void 0;
 	})(), O), u(p, (() => {
 		var t = m(() => !!e.footer);
 		return () => t() ? (() => {
-			var t = X();
+			var t = Z();
 			return u(t, () => e.footer), t;
 		})() : void 0;
 	})(), null), o(() => ({
@@ -246,13 +247,13 @@ function me(e) {
 		f(p, e, n?.e), f(b, t, n?.t);
 	}), p;
 }
-function he(e) {
+function ge(e) {
 	let [n, a] = r(e.defaultOpen ?? !1);
-	var c = Z(), l = c.firstChild, p = l.firstChild, h = p.firstChild, g = h.nextSibling;
+	var c = re(), l = c.firstChild, p = l.firstChild, h = p.firstChild, g = h.nextSibling;
 	return l._$$click = () => a((e) => !e), u(g, () => e.title ?? (e.streaming ? "Thinking..." : "Thought process")), u(p, (() => {
 		var t = m(() => !!e.durationLabel);
 		return () => t() ? (() => {
-			var t = re(), n = t.firstChild.nextSibling;
+			var t = ie(), n = t.firstChild.nextSibling;
 			return u(t, () => e.durationLabel, n), t;
 		})() : void 0;
 	})(), null), u(l, t(y, {
@@ -263,17 +264,17 @@ function he(e) {
 	}), null), u(c, (() => {
 		var r = m(() => !!n());
 		return () => r() ? (() => {
-			var n = ie(), r = n.firstChild, a = r.nextSibling;
+			var n = ae(), r = n.firstChild, a = r.nextSibling;
 			return u(n, (() => {
 				var n = m(() => !!(e.steps && e.steps.length > 0));
 				return () => n() ? (() => {
-					var n = ae();
+					var n = oe();
 					return u(n, t(i, {
 						get each() {
 							return e.steps;
 						},
 						children: (e) => (() => {
-							var t = oe();
+							var t = se();
 							return u(t, e), t;
 						})()
 					})), n;
@@ -288,7 +289,7 @@ function he(e) {
 		f(c, e, r?.e), t !== r?.t && d(l, "aria-expanded", t), f(h, n, r?.a);
 	}), c;
 }
-function ge(n) {
+function _e(n) {
 	let [i, a] = r(n.defaultOpen ?? !1), c = e(() => n.status === "running" ? {
 		label: "Running",
 		cls: "border-warning-subtle-border bg-warning-subtle-bg text-warning-subtle-text"
@@ -299,11 +300,11 @@ function ge(n) {
 		label: "Completed",
 		cls: "border-success-subtle-border bg-success-subtle-bg text-success-subtle-text"
 	}), l = (e) => typeof e == "string" ? e : JSON.stringify(e, null, 2);
-	var p = se(), h = p.firstChild, g = h.firstChild, v = g.firstChild, b = v.nextSibling;
+	var p = ce(), h = p.firstChild, g = h.firstChild, v = g.firstChild, b = v.nextSibling;
 	return h._$$click = () => a((e) => !e), u(v, () => n.toolName), u(b, () => c().label), u(g, (() => {
 		var e = m(() => n.durationMs !== void 0);
 		return () => e() ? (() => {
-			var e = ce(), t = e.firstChild;
+			var e = le(), t = e.firstChild;
 			return u(e, () => n.durationMs, t), e;
 		})() : void 0;
 	})(), null), u(h, t(y, {
@@ -314,17 +315,17 @@ function ge(n) {
 	}), null), u(p, (() => {
 		var e = m(() => !!i());
 		return () => e() ? (() => {
-			var e = le(), t = e.firstChild, r = t.nextSibling;
+			var e = ue(), t = e.firstChild, r = t.nextSibling;
 			return u(e, (() => {
 				var e = m(() => n.args !== void 0);
 				return () => e() ? (() => {
-					var e = ue(), t = e.firstChild.nextSibling;
+					var e = de(), t = e.firstChild.nextSibling;
 					return u(t, () => l(n.args)), e;
 				})() : void 0;
 			})(), t), u(e, (() => {
 				var e = m(() => n.result !== void 0);
 				return () => e() ? (() => {
-					var e = de(), t = e.firstChild.nextSibling;
+					var e = fe(), t = e.firstChild.nextSibling;
 					return u(t, () => l(n.result)), e;
 				})() : void 0;
 			})(), r), e;
@@ -337,7 +338,7 @@ function ge(n) {
 		f(p, e, r?.e), t !== r?.t && d(h, "aria-expanded", t), f(b, n, r?.a);
 	}), p;
 }
-function _e(e) {
+function ve(e) {
 	var n = Q();
 	return u(n, t(i, {
 		get each() {
@@ -345,13 +346,13 @@ function _e(e) {
 		},
 		children: (t) => {
 			let n = () => e.value === t.id;
-			var r = fe(), i = r.firstChild, a = i.firstChild, l = i.nextSibling.firstChild, p = l.nextSibling.nextSibling, h = p.firstChild;
+			var r = pe(), i = r.firstChild, a = i.firstChild, l = i.nextSibling.firstChild, p = l.nextSibling.nextSibling, h = p.firstChild;
 			r._$$click = () => e.onChange(t.id);
 			var g = v();
 			return (typeof g == "function" || Array.isArray(g)) && c(() => g, r), u(a, () => t.name), u(i, (() => {
 				var e = m(() => !!t.badge);
 				return () => e() ? (() => {
-					var e = pe();
+					var e = $();
 					return u(e, () => t.badge), e;
 				})() : void 0;
 			})(), null), u(l, () => t.provider), u(p, () => t.contextWindow, h), o(() => ({
@@ -365,14 +366,14 @@ function _e(e) {
 		f(n, e, t);
 	}), n;
 }
-function ve(e) {
+function ye(e) {
 	var n = Q();
 	return u(n, t(i, {
 		get each() {
 			return e.items;
 		},
 		children: (t) => (() => {
-			var n = $();
+			var n = me();
 			n._$$click = () => e.onSelect(t);
 			var r = v();
 			return (typeof r == "function" || Array.isArray(r)) && c(() => r, n), u(n, () => t.label), n;
@@ -382,4 +383,4 @@ function ve(e) {
 	}), n;
 }
 p(["click"]);
-export { W as AIArtifact, H as AIConfirmation, U as AIContext, me as AIMessage, _e as AIModelSelector, V as AIPlan, B as AISources, ve as AISuggestions, he as AIThinking, ge as AIToolCall };
+export { G as AIArtifact, U as AIConfirmation, W as AIContext, he as AIMessage, ve as AIModelSelector, H as AIPlan, V as AISources, ye as AISuggestions, ge as AIThinking, _e as AIToolCall };
