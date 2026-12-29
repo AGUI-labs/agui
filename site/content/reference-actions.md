@@ -30,7 +30,7 @@ An event handler is a list of actions, run in order. Each sees the writes of the
 | `list.replace` | `target` (an array state of `"string"` or `"number"` items), `value` (an event's list, or a literal list) | The whole list at once, in order, repeats kept, each value converted to the item type: `{ "action": "list.replace", "target": "files", "value": { "bind": "event.files" } }`. A list of objects is changed with `list.append`, `list.set` and `list.remove`. |
 | `set.add`, `set.remove`, `set.toggle` | `target` (a set state), `value` (one string or number, like the set's items) |
 | `set.clear` | `target` |
-| `nav.go` | `to`: an `https:` URL, `mailto:`, a `/relative` path or an `#anchor` |
+| `nav.go` | `to`: an `https:` URL, `mailto:`, `tel:`, a `/relative` path or an `#anchor` |
 | `resource.refetch` | `resource` (declared in `resources`): starts a new request; an older one still in flight is ignored |
 | `theme.toggle` | nothing: switches the page between the dark theme (the default) and the light one. The choice is kept for the next visit (`localStorage` `agui-theme`). Put it on a button, like a Navbar's `action` |
 

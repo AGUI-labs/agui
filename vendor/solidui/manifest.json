@@ -1734,7 +1734,7 @@
         },
         "src": {
           "type": "string",
-          "description": "Optional image URL (https only)."
+          "description": "Optional picture: an https address or a file of the site (/photo.jpg)."
         },
         "shape": {
           "type": "string",
@@ -1761,7 +1761,7 @@
       "props": {
         "src": {
           "type": "string",
-          "description": "Image URL (https only).",
+          "description": "The picture: an https address or a file of the site (/photo.jpg).",
           "required": true
         },
         "alt": {
@@ -2786,7 +2786,7 @@
       "props": {
         "items": {
           "type": "array",
-          "description": "The path, first to last. Each is {label}; href is optional and only https, mailto, relative or # links work.",
+          "description": "The path, first to last. Each is {label}; href is optional and only https, mailto, tel, /path or #section links work.",
           "items": {
             "type": "object",
             "fields": {
@@ -3327,7 +3327,7 @@
         "slides": {
           "type": "array",
           "required": true,
-          "description": "The slides. Each is {title, text, image, alt}: all optional. image is an https address and needs alt text describing it.",
+          "description": "The slides. Each is {title, text, image, alt}: all optional. image is an https address or a file of the site (/photo.jpg) and needs alt text describing it.",
           "items": {
             "type": "object",
             "fields": {
@@ -4414,7 +4414,7 @@
         },
         "actionHref": {
           "type": "string",
-          "description": "Where the button goes (https, mailto, /path or #section). Leave empty to get the action event instead."
+          "description": "Where the button goes (https, mailto, tel, /path or #section). Leave empty to get the action event instead."
         },
         "sticky": {
           "type": "boolean",
@@ -4469,7 +4469,7 @@
         },
         "primaryHref": {
           "type": "string",
-          "description": "Where the main button goes (https, mailto, /path or #section). Empty gives the primary event."
+          "description": "Where the main button goes (https, mailto, tel, /path or #section). Empty gives the primary event."
         },
         "secondaryLabel": {
           "type": "string",
@@ -4481,7 +4481,7 @@
         },
         "image": {
           "type": "string",
-          "description": "An https picture shown under the buttons."
+          "description": "A picture shown under the buttons: an https address or a file of the site (/photo.jpg)."
         },
         "imageAlt": {
           "type": "string",
@@ -4667,7 +4667,7 @@
         },
         "avatar": {
           "type": "string",
-          "description": "An https picture of the person. Without it their initials are shown."
+          "description": "A picture of the person: an https address or a file of the site (/photo.jpg). Without it their initials are shown."
         }
       },
       "children": {

@@ -359,7 +359,7 @@ pub struct CompileOptions {
     /// When not empty, every absolute https URL in the document (resources, `nav.go`, link props) must point at one of these hosts.
     /// An entry is a host (`api.example.com`) or all subdomains of one (`*.example.com`, not `example.com` itself). Empty: any host, as before.
     pub allowed_hosts: Vec<String>,
-    /// No absolute https URL at all: the document may only use relative links, `#anchors` and `mailto:`. Wins over `allowed_hosts`.
+    /// No absolute https URL at all: the document may only use relative links, `#anchors`, `mailto:` and `tel:`. Wins over `allowed_hosts`.
     pub deny_external: bool,
 }
 
@@ -1290,7 +1290,7 @@ impl<'a> Ctx<'a> {
         if URL_PROPS.contains(&name) {
             if let Some(s) = val.as_str() {
                 if !url_ok(s) {
-                    self.err_hint("UI4004", format!("URL in '{name}' is not allowed"), pp, json!({"allowedSchemes": ["https:", "mailto:", "/relative", "#anchor"]}));
+                    self.err_hint("UI4004", format!("URL in '{name}' is not allowed"), pp, json!({"allowedSchemes": ["https:", "mailto:", "tel:", "/relative", "#anchor"]}));
                 } else {
                     self.check_host(name, s, pp);
                 }
@@ -1702,7 +1702,7 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    /// UI4006: with a host policy, an absolute https URL must point at an allowed host. Relative, `#`, `mailto:` and URLs with a
+    /// UI4006: with a host policy, an absolute https URL must point at an allowed host. Relative, `#`, `mailto:`, `tel:` and URLs with a
     /// placeholder in the host (already UI3019) are not checked here.
     fn check_host(&mut self, what: &str, url: &str, ptr: &str) {
         if self.allowed_hosts.is_empty() && !self.deny_external {
@@ -2765,7 +2765,7 @@ impl<'a> Ctx<'a> {
             }
             P::Url => match v.as_str() {
                 Some(s) if url_ok(s) => self.check_host(pname, s, pp),
-                Some(_) => self.err_hint("UI4004", format!("URL in '{pname}' is not allowed"), pp, json!({"allowedSchemes": ["https:", "mailto:", "/relative", "#anchor"]})),
+                Some(_) => self.err_hint("UI4004", format!("URL in '{pname}' is not allowed"), pp, json!({"allowedSchemes": ["https:", "mailto:", "tel:", "/relative", "#anchor"]})),
                 None => self.err("UI3006", format!("'{pname}' must be a URL string"), pp),
             },
             P::Mutation => match v.as_str() {
@@ -2899,7 +2899,7 @@ fn keep_ok(s: &str) -> bool {
 }
 
 fn url_ok(s: &str) -> bool {
-    s.starts_with("https://") || s.starts_with("mailto:") || s.starts_with('/') || s.starts_with('#')
+    s.starts_with("https://") || s.starts_with("mailto:") || s.starts_with("tel:") || s.starts_with('/') || s.starts_with('#')
 }
 
 fn json_type_ok(ty: &str, v: &Value) -> bool {

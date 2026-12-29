@@ -18,6 +18,7 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 - `agui build` writes a `404.html`, and with `"url"` in `agui.json` a `sitemap.xml` and a `robots.txt`. `agui start` answers 404 for an address that is no page.
 - A link to a part of a page (`/#pricing`, `/about#team`) scrolls there, also when the address is opened directly.
 - The skill for coding agents has a guide for public sites, `SEO.md`: titles, headings, real links, text that is in the HTML, and a list to check at the end. `agui init` puts it in every new project.
+- A picture from `public/` (`/photo.jpg`) shows in a Hero, a Testimonial and a Carousel, and a phone number can be a link: `tel:+441130000000`.
 - An element's link or picture address that comes from state can no longer run script: only the web, mail, phone and places on the site.
 
 ## v0.2.1 pre-alpha

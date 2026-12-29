@@ -104,7 +104,7 @@ Actions are allowlisted and their parameters are part of the spec.
 | `list.replace` | `target` (array state of plain items), `value` (an event's list, or a literal list of plain values) |
 | `set.add` / `set.remove` / `set.toggle` | `target` (set state), `value` (one scalar of the set's item type) |
 | `set.clear` | `target` |
-| `nav.go` | `to` (`https:`, `mailto:`, `/relative` or `#anchor`) |
+| `nav.go` | `to` (`https:`, `mailto:`, `tel:`, `/relative` or `#anchor`) |
 | `resource.refetch` | `resource` (declared in the document's `resources`): starts a new request, an older one still in flight is ignored |
 | `theme.toggle` | no fields: the host switches the page between the dark theme (default) and the light one and keeps the choice |
 

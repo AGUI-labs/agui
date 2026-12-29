@@ -30,7 +30,7 @@ USAGE:
 --registry   a file path or a direct link to a manifest. Add #sha256=<hex> to a link to pin it.
              Without --registry, the document's meta.registry is used.
 --offline    use the cached copy of a linked registry, never the network.
---deny-external   no absolute https URL at all (also AGUI_DENY_EXTERNAL=1): only relative links, #anchors and mailto:.
+--deny-external   no absolute https URL at all (also AGUI_DENY_EXTERNAL=1): only relative links, #anchors, mailto: and tel:.
 --allow-host a server the document may talk to (resources, nav.go, links). Repeat it, or use *.example.com for subdomains.
              Also read from AGUI_ALLOW_HOSTS (comma separated). Without any, every https host is allowed (UI4006 otherwise).
 

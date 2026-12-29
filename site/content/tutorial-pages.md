@@ -331,7 +331,7 @@ A link to a page is its route, written as an address that starts with `/`:
 | A Button, or anything with an event | `"on": { "press": [{ "action": "nav.go", "to": "/pricing" }] }` |
 | A part of a page | `"/about#team"` |
 
-The page changes **without a reload**: the address bar follows and the browser's back and forward buttons work. Links to other sites (`https://...`), `mailto:` and `#anchors` work as usual.
+The page changes **without a reload**: the address bar follows and the browser's back and forward buttons work. Links to other sites (`https://...`), `mailto:`, `tel:` and `#anchors` work as usual.
 
 **A link to a page that does not exist is an error.** Every link that starts with `/` and has no file extension must name a page (in pages and in shared files):
 

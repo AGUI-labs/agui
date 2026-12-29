@@ -40,7 +40,7 @@ fn nav_and_resources_must_match_the_policy() {
 #[test]
 fn relative_anchor_and_mailto_are_not_hosts() {
     let o = opts(&["api.example.com"]);
-    for to in ["/local", "#top", "mailto:a@b.co"] {
+    for to in ["/local", "#top", "mailto:a@b.co", "tel:+441130000000"] {
         assert!(codes(&nav(to), &o).is_empty(), "{to}");
     }
 }
@@ -83,7 +83,7 @@ fn deny_external_allows_only_relative_anchor_and_mailto() {
     let o = CompileOptions { deny_external: true, ..Default::default() };
     assert_eq!(codes(&nav("https://api.example.com/x"), &o), ["UI4006"]);
     assert_eq!(codes(&resource("https://api.example.com/x"), &o), ["UI4006"]);
-    for to in ["/local", "#top", "mailto:a@b.co"] {
+    for to in ["/local", "#top", "mailto:a@b.co", "tel:+441130000000"] {
         assert!(codes(&nav(to), &o).is_empty(), "{to}");
     }
     // it wins over an allow list

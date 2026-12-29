@@ -325,7 +325,7 @@ Any node can say `"visible": <true | false | binding | expression>`. A node that
 |---|---|
 | `state.set` | Put a value into a state |
 | `state.update` | `inc`, `dec` or `toggle` a state (with optional `by`) |
-| `nav.go` | Go to a URL (`#anchor`, relative link, `mailto:` or allowed https) |
+| `nav.go` | Go to a URL (`#anchor`, relative link, `mailto:`, `tel:` or allowed https) |
 | `resource.refetch` | Run a declared resource request again |
 | `theme.toggle` | Switch the page between the dark and the light theme (the host keeps the choice) |
 | `list.append` | Add an item to the end of an array state |
@@ -484,7 +484,7 @@ The document is untrusted. The things that limit it are chosen by the host, neve
 | Option | Effect |
 |---|---|
 | `--allow-host api.example.com` (repeatable, also `AGUI_ALLOW_HOSTS`) | Every absolute https URL in the document (resources, `nav.go`, `href`/`src`) must point at an allowed host (UI4006). `*.example.com` means subdomains only |
-| `--deny-external` (also `AGUI_DENY_EXTERNAL=1`) | No absolute https URL at all; only relative links, `#anchors` and `mailto:` |
+| `--deny-external` (also `AGUI_DENY_EXTERNAL=1`) | No absolute https URL at all; only relative links, `#anchors`, `mailto:` and `tel:` |
 | `--registry` | Which manifest to check against |
 | `--offline` | Use the cached copy of a linked registry |
 
