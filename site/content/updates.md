@@ -33,6 +33,10 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 - The five templates of `agui init` have a new, calmer look: one width for the top bar, the page and the footer, less text, and links that can be reached on a phone. The users page also shows when it loads, when it is empty and when it fails. See [Templates](tutorial-templates.md).
 
+### Update
+
+- `agui update` now also notices when the files of a version were replaced without a new number. An agui 0.2.2 from before this change does not know it yet: run the [install line](getting-started.md#step-1-install) once, or download the file again.
+
 ### Pages
 
 - A picture from `public/` (`/photo.jpg`) shows in a Hero, a Testimonial and a Carousel, and a phone number can be a link: `tel:+441130000000`.

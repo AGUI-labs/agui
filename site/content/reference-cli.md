@@ -78,7 +78,7 @@ The dev server answers only the page, the artifact, the runtime files and `/__ag
 
 ## Update agui
 
-`agui update` puts the newest agui in place of the one you run. When there is a release on GitHub, its ready binary for your computer is downloaded, checked against its checksum, run once, and only then put in place: no Rust needed. When there is no release for your computer, the newest code is built with cargo, which takes a few minutes. If something goes wrong the old one stays, and the exit code is 1.
+`agui update` puts the newest agui in place of the one you run. When there is a release on GitHub, its ready binary for your computer is downloaded, checked against its checksum, run once, and only then put in place: no Rust needed. It also replaces your file when the files of a version were replaced without a new number. When there is no release for your computer, or the install script built the version you have, the newest code is built with cargo, which takes a few minutes. If something goes wrong the old one stays, and the exit code is 1.
 
 `agui update --check` only says whether there is a newer one. An `agui dev` that is running goes on with the old one until you start it again.
 
