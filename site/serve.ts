@@ -12,7 +12,7 @@ http.createServer((req, res) => {
   let f = path.join(dist, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname));
   if (!f.startsWith(dist)) return res.writeHead(403).end();
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
-  if (!fs.existsSync(f)) return res.writeHead(404).end("not found");
+  if (!fs.existsSync(f)) return res.writeHead(404, { "content-type": mime[".html"] }).end(fs.readFileSync(path.join(dist, "404.html")));
   res.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" });
   fs.createReadStream(f).pipe(res);
 }).listen(port, () => console.log(`AGUI docs: http://localhost:${port}`));

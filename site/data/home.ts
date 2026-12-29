@@ -28,7 +28,7 @@ export const FEATURES: { title: string; text: string; file: string; code: string
     title: "Remember values",
     text: "State is a value the screen remembers. A click changes it, and everything that shows it updates by itself.",
     file: "counter.json",
-    href: "#/tutorial-state",
+    href: "/tutorial-state",
     code: `{
   "specVersion": "1",
   "state": { "count": { "type": "number", "initial": 0 } },
@@ -43,7 +43,7 @@ export const FEATURES: { title: string; text: string; file: string; code: string
     title: "Show lists",
     text: "Repeat a part of the screen for every item in a list. Add, change and remove items with ready actions.",
     file: "fruits.json",
-    href: "#/tutorial-lists",
+    href: "/tutorial-lists",
     code: `{
   "specVersion": "1",
   "state": { "fruits": { "type": "array", "items": "string", "initial": ["Apple", "Mango"] } },
@@ -63,7 +63,7 @@ export const FEATURES: { title: string; text: string; file: string; code: string
     title: "Show and hide",
     text: "Show a part of the screen only when a condition is true, like a button that appears after you tick a box.",
     file: "terms.json",
-    href: "#/tutorial-visibility",
+    href: "/tutorial-visibility",
     code: `{
   "specVersion": "1",
   "state": { "agree": { "type": "boolean", "initial": false } },
@@ -83,7 +83,7 @@ export const FEATURES: { title: string; text: string; file: string; code: string
     title: "Load data from an API",
     text: "Read JSON from a server into state. The screen can show a loading message and an error by itself.",
     file: "weather.json",
-    href: "#/tutorial-api",
+    href: "/tutorial-api",
     code: `{
   "specVersion": "1",
   "state": {
@@ -103,7 +103,7 @@ export const FEATURES: { title: string; text: string; file: string; code: string
     title: "Check forms",
     text: "Write the rules for a field, and the message for each rule. The field shows the message while it is wrong.",
     file: "password.json",
-    href: "#/tutorial-forms",
+    href: "/tutorial-forms",
     code: `{
   "specVersion": "1",
   "state": { "password": { "type": "string", "initial": "" } },
@@ -126,7 +126,7 @@ export const FEATURES: { title: string; text: string; file: string; code: string
  * starter project; the long hashes are cut).
  */
 export const COMMANDS: { cmd: string; title: string; text: string; href: string; out: string }[] = [
-  { cmd: "agui init", title: "Start a project", href: "#/getting-started", text: "Make a new site that compiles at once: src/pages/ (each file is a page at its own address), a shared layout, components, global state, an API file, your CSS and public/. Pick a template: basic, base, tailwind, landing or server.",
+  { cmd: "agui init", title: "Start a project", href: "/getting-started", text: "Make a new site that compiles at once: src/pages/ (each file is a page at its own address), a shared layout, components, global state, an API file, your CSS and public/. Pick a template: basic, base, tailwind, landing or server.",
     out: `$ agui init my-app
 
   Created my-app/ (basic template)
@@ -141,7 +141,7 @@ export const COMMANDS: { cmd: string; title: string; text: string; href: string;
   Next:
     cd my-app
     agui dev      then open the address it prints` },
-  { cmd: "agui dev", title: "See it while you work", href: "#/getting-started", text: "Open the site at localhost:4400. The pages build again every time you save, a mistake shows on the page and in the terminal, and Edit changes a part right on the page.",
+  { cmd: "agui dev", title: "See it while you work", href: "/getting-started", text: "Open the site at localhost:4400. The pages build again every time you save, a mistake shows on the page and in the terminal, and Edit changes a part right on the page.",
     out: `$ agui dev
 ok: 4 page(s) -> dist/pages/ (/, /about, /todos, /users)
 
@@ -150,14 +150,14 @@ ok: 4 page(s) -> dist/pages/ (/, /about, /todos, /users)
   Network:  use --host 0.0.0.0 to open it to other devices
 
   watching src/ and registry/manifest.json: the page updates on every save` },
-  { cmd: "agui check", title: "Find the mistake", href: "#/reference-diagnostics", text: "Check one document. Every error says where it is in the JSON and how to fix it, so an AI agent can correct itself.",
+  { cmd: "agui check", title: "Find the mistake", href: "/reference-diagnostics", text: "Check one document. Every error says where it is in the JSON and how to fix it, so an AI agent can correct itself.",
     out: `$ agui check src/pages/index.json
 error[UI2001]: Component 'Buton' is not in registry 'solidui'
   --> /root/children/0/children/3/name
   = did you mean "Button"?
 
 1 error(s). Nothing written.` },
-  { cmd: "agui test", title: "Test it in CI", href: "#/reference-cli", text: "Every page must compile with no errors and no warnings and run, and every link must reach a page. Exit code 1 if not.",
+  { cmd: "agui test", title: "Test it in CI", href: "/reference-cli", text: "Every page must compile with no errors and no warnings and run, and every link must reach a page. Exit code 1 if not.",
     out: `$ agui test
 ok   src/pages/layout.json compiles against solidui@0.7.0: no errors, no warnings
 ok   src/pages/index.json (/) compiles against solidui@0.7.0: no errors, no warnings
@@ -170,25 +170,25 @@ ok   src/pages/users.json (/users) compiles against solidui@0.7.0: no errors, no
 ok   src/pages/users.json (/users) runs: the runtime built the first screen
 
 9 passed, 0 failed` },
-  { cmd: "agui build", title: "Ship it", href: "#/reference-cli", text: "Write a dist/ folder with an index.html per page, the checked pages and the runtime. Put it on any static web host.",
+  { cmd: "agui build", title: "Ship it", href: "/reference-cli", text: "Write a dist/ folder with an index.html per page, the checked pages and the runtime. Put it on any static web host.",
     out: `$ agui build
 ok: built dist/ (4 page(s): /, /about, /todos, /users; 3046 KB): an index.html per page, routes.json, pages/ and agui/ (the runtime).
     Host the folder on any static server, for example: npx serve dist` },
-  { cmd: "agui start", title: "Run it for real", href: "#/reference-cli", text: "Serve the built site and its data API with one command: compressed, cached, with no Node and no other server. Add --edit and people with the password can change the pages in the browser.",
+  { cmd: "agui start", title: "Run it for real", href: "/reference-cli", text: "Serve the built site and its data API with one command: compressed, cached, with no Node and no other server. Add --edit and people with the password can change the pages in the browser.",
     out: `$ agui start
   App server
   Local:    http://localhost:4400/   (the site in dist/)
 
   Ctrl-C to stop` },
-  { cmd: "agui update", title: "Get the newest AGUI", href: "#/updates", text: "Download the newest version, check it and put it in place of the old one. No Rust needed on macOS, Linux (x64) and Windows (x64).",
+  { cmd: "agui update", title: "Get the newest AGUI", href: "/updates", text: "Download the newest version, check it and put it in place of the old one. No Rust needed on macOS, Linux (x64) and Windows (x64).",
     out: `$ agui update
 Downloading agui 0.2.1...
 agui 0.2.0 -> 0.2.1. Start agui dev again if it is running.
 What is new: https://github.com/Frame-Square/agui/releases/tag/v0.2.1` },
-  { cmd: "agui ssr", title: "First screen as HTML", href: "#/reference-cli", text: "Run a built document once and write its first screen as HTML, so the page shows something before any script loads. For now it works with the Native components (registry minimal-ui), not yet with solidUI.",
+  { cmd: "agui ssr", title: "First screen as HTML", href: "/reference-cli", text: "Run a built document once and write its first screen as HTML, so the page shows something before any script loads. For now it works with the Native components (registry minimal-ui), not yet with solidUI.",
     out: `$ agui ssr native.artifact.json -o first.html
 ok: 458 bytes of HTML -> first.html` },
-  { cmd: "agui registry check", title: "Check your components", href: "#/registries", text: "Is your list of components something an AI can rely on? Wrong types, bad defaults and missing descriptions are reported.",
+  { cmd: "agui registry check", title: "Check your components", href: "/registries", text: "Is your list of components something an AI can rely on? Wrong types, bad defaults and missing descriptions are reported.",
     out: `$ agui registry check registry/manifest.json
 solidui@0.7.0: 86 component(s), 0 example(s) checked, 0 error(s), 0 warning(s)` },
 ];
@@ -203,10 +203,10 @@ export const EDITING: { title: string; text: string }[] = [
 
 /** What a whole app gets, next to its screens. */
 export const APP: { title: string; text: string; href: string; cta: string }[] = [
-  { title: "Many pages", text: "Each file in src/pages/ is a page at its own address, with a shared layout, components and state.", href: "#/tutorial-pages", cta: "Pages and layout" },
-  { title: "A data API with no code", text: "data/orders.json becomes /api/orders: list, add, change, delete, search, filter and sort.", href: "#/reference-cli", cta: "How it works" },
-  { title: "Themes and Tailwind", text: "Eight themes in dark and light, your own brand colour, and Tailwind classes built in, with no npm.", href: "#/tutorial-pages", cta: "Style your app" },
-  { title: "Developer tools", text: "See errors, server calls, what depends on what, components and events, right on the page.", href: "#/tutorial-devtools", cta: "Take the tour" },
+  { title: "Many pages", text: "Each file in src/pages/ is a page at its own address, with a shared layout, components and state.", href: "/tutorial-pages", cta: "Pages and layout" },
+  { title: "A data API with no code", text: "data/orders.json becomes /api/orders: list, add, change, delete, search, filter and sort.", href: "/reference-cli", cta: "How it works" },
+  { title: "Themes and Tailwind", text: "Eight themes in dark and light, your own brand colour, and Tailwind classes built in, with no npm.", href: "/tutorial-pages", cta: "Style your app" },
+  { title: "Developer tools", text: "See errors, server calls, what depends on what, components and events, right on the page.", href: "/tutorial-devtools", cta: "Take the tour" },
 ];
 
 /** The row of names under the hero: the tools and models the cards of AGENTS speak of. */
@@ -214,10 +214,10 @@ export const TOOLS = ["Claude Code", "Codex", "Cursor", "ChatGPT", "Gemini", "Ol
 
 /** Where AGUI meets the AI the reader already uses. */
 export const AGENTS: { title: string; text: string; href: string; cta: string }[] = [
-  { title: "Claude Code, Codex and other agents with a shell", text: "Give the agent the AGUI skill. It writes the JSON, runs agui check and fixes its own mistakes.", href: "#/ai-agents", cta: "Set it up" },
-  { title: "Claude Desktop, Cursor and other MCP apps", text: "Add the AGUI MCP server: it is inside the agui command, and agui init sets it up. The agent can see your components and check its work with tools.", href: "#/ai-agents", cta: "Set it up" },
-  { title: "ChatGPT, Gemini and other hosted models", text: "Try it in the AI Playground with your own API key. The key stays in your browser tab.", href: "#/ai", cta: "Open the AI Playground" },
-  { title: "Local models", text: "Ollama, LM Studio and llama.cpp work too, with the same check-and-fix loop.", href: "#/ai-agents", cta: "Set it up" },
+  { title: "Claude Code, Codex and other agents with a shell", text: "Give the agent the AGUI skill. It writes the JSON, runs agui check and fixes its own mistakes.", href: "/ai-agents", cta: "Set it up" },
+  { title: "Claude Desktop, Cursor and other MCP apps", text: "Add the AGUI MCP server: it is inside the agui command, and agui init sets it up. The agent can see your components and check its work with tools.", href: "/ai-agents", cta: "Set it up" },
+  { title: "ChatGPT, Gemini and other hosted models", text: "Try it in the AI Playground with your own API key. The key stays in your browser tab.", href: "/ai", cta: "Open the AI Playground" },
+  { title: "Local models", text: "Ollama, LM Studio and llama.cpp work too, with the same check-and-fix loop.", href: "/ai-agents", cta: "Set it up" },
 ];
 
 /** Headline numbers from the benchmarks page (eval/README.md and eval/results). */

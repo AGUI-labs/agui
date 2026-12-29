@@ -303,7 +303,7 @@ try {
     }
     r.continue();
   });
-  await page.goto(`http://localhost:${server.address().port}/#/ai`, { waitUntil: "networkidle0" });
+  await page.goto(`http://localhost:${server.address().port}/ai`, { waitUntil: "networkidle0" });
   await page.waitForSelector("#ai-host .ai-comp textarea");
   const vis = (sel) => page.$eval(sel, (e) => !e.closest("[hidden]") && !e.hidden && e.offsetParent !== null).catch(() => false);
   const tabsNow = () => page.$$eval(".ai-tabs button", (b) => b.map((x) => x.textContent + (x.classList.contains("on") ? "*" : "")));

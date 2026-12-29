@@ -29,7 +29,7 @@ try {
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   const bad = [];
   for (const n of names) {
-    await page.goto(`${base}#/components/solidui/${PAGE[n] || n.toLowerCase()}`); await page.reload();
+    await page.goto(`${base}components/solidui/${PAGE[n] || n.toLowerCase()}`);
     await page.waitForSelector(".tabs button", { timeout: 10000 }).catch(() => {});
     await page.evaluate(() => [...document.querySelectorAll(".tabs button")].find((x) => /Preview Catalog/.test(x.textContent))?.click());
     await page.waitForFunction(() => { const f = [...document.querySelectorAll("iframe")].find((x) => x.offsetParent !== null); return f && f.contentDocument && f.contentDocument.body && f.contentDocument.body.children.length > 0; }, { timeout: 8000 }).catch(() => {});
