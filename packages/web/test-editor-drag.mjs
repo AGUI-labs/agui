@@ -22,7 +22,7 @@ fs.writeFileSync(file, JSON.stringify({
     block("tall", 900), block("z"),
   ] }] },
 }, null, 2));
-fs.appendFileSync(path.join(app, "src/styles.css"), "\n.tile { border: 1px solid #444; }\n");
+fs.appendFileSync(path.join(app, "src/styles.css"), "\n.tile { border: 1px solid #444; }\n.twin { color: #222; }\n");
 const port = await new Promise((res) => { const s = net.createServer(); s.listen(0, () => { const { port } = /** @type {net.AddressInfo} */ (s.address()); s.close(() => res(port)); }); });
 const server = spawn(agui, ["dev", "--port", String(port)], { cwd: app, stdio: "ignore" });
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
@@ -57,6 +57,65 @@ try {
   const undo = async () => { await p.keyboard.down("Meta"); await p.keyboard.press("z"); await p.keyboard.up("Meta"); await sleep(1300); };
   const top = async () => { await p.evaluate(() => scrollTo(0, 0)); await sleep(100); };
 
+  // smooth: a picture of the part goes with the mouse, the parts beside the line stand aside, and all glide to the new place
+  const lifted = () => p.evaluate(() => { const g = document.querySelector("[data-agui-lift]"), r = g?.getBoundingClientRect(); return r ? [r.left, r.top, r.right, r.bottom] : null; });
+  const tops = (/** @type {string[]} */ ...ids) => p.evaluate((ids) => ids.map((i) => Math.round(document.querySelector("#app " + i)?.getBoundingClientRect().top ?? -1)), ids);
+  {
+    const before = await tops("#a", "#b", ".tile"), to = await at("#b", 0.5, 0.8), inPage = () => p.evaluate(() => document.getElementById("app")?.querySelectorAll("*").length), many = await inPage();
+    await pull(await at("#a"), to); await sleep(500);
+    const g = await lifted(), room = await tops("#a", "#b", ".tile");
+    ok(g && to[0] > g[0] && to[0] < g[2] && to[1] > g[1] && to[1] < g[3] && await inPage() === many, "the part is seen under the mouse while it is dragged, and nothing is added to the page itself: " + JSON.stringify(g?.map(Math.round)));
+    ok(room[1] === before[1] - 10 && room[2] === before[2] + 10, `the parts beside the line make room: ${before} -> ${room}`);
+    const [x, y] = await at("#b", 0.5, 0.99); await p.mouse.move(x, y + 6); await sleep(250); ok(/below div/.test(String(await words())), "in the room that was made the place stays the same: " + await words());
+    await p.evaluate(() => { const w = /** @type {any} */ (window); w.seen = []; w.lands = []; const f = () => { const g = document.querySelector("[data-agui-lift]"), l = (g || document.querySelector("#app #a"))?.getBoundingClientRect(); w.lands.push([g ? 1 : 0, l?.left ?? 0, l?.top ?? 0]); const e = document.querySelector("#app #b"); w.seen.push(e ? Math.round(e.getBoundingClientRect().top) : -1); if (w.seen.length < 120) requestAnimationFrame(f); }; f(); });
+    await p.mouse.up(); await sleep(2300);
+    const seen = /** @type {number[]} */ (await p.evaluate(() => /** @type {any} */ (window).seen)), end = seen[seen.length - 1], steps = new Set(seen.filter((v) => v > end + 1 && v < room[1] - 1)).size;
+    ok(end === before[0] && steps >= 4, `let go: the others glide to their new places: ${[...new Set(seen)].join(" ")}`);
+    const lands = /** @type {number[][]} */ (await p.evaluate(() => /** @type {any} */ (window).lands)), n1 = lands.findLastIndex((v) => v[0] === 1), [g1, l1] = [lands[n1], lands[n1 + 1]];
+    ok(n1 > 0 && Math.abs(g1[1] - l1[1]) < 12 && Math.abs(g1[2] - l1[2]) < 25, `it lands from where the picture was, a wide part too: ${[g1, l1].map((v) => v.map(Math.round))}`);
+    ok(!(await lifted()) && await p.evaluate(() => document.getAnimations().every((a) => a.playState !== "running")) && parts() === start.replace("a b", "b a"), "and the picture is gone");
+    await undo(); ok(fs.readFileSync(file, "utf8") === text, "undone");
+    // let go of nothing: it goes back, and all is as it was
+    await pull(await at("#a"), await at("#b", 0.5, 0.8)); await p.keyboard.press("Escape"); await sleep(900); await p.mouse.up(); await sleep(300);
+    ok(!(await lifted()) && String(await tops("#a", "#b", ".tile")) === String(before) && await p.evaluate(() => getComputedStyle(/** @type {Element} */ (document.querySelector("#a"))).opacity) === "1", "Esc: the part goes back, everything is where it was");
+    // the mouse moves a lot over the same place: the work for one frame stays small
+    await pull(await at("#a"), await at("#b", 0.5, 0.8)); await sleep(500);
+    await p.evaluate(() => { const w = /** @type {any} */ (window), real = w.requestAnimationFrame.bind(w); w.asked = 0; w.frames = 0; w.realFrame = real; w.requestAnimationFrame = (/** @type {any} */ f) => { w.asked++; return real(f); }; const f = () => { w.frames++; if (w.requestAnimationFrame !== real) real(f); }; real(f); });
+    const over = await at("#b", 0.5, 0.8); for (let i = 0; i < 60; i++) await p.mouse.move(over[0] + i % 7, over[1] + i % 3);
+    const [asked, frames] = await p.evaluate(() => { const w = /** @type {any} */ (window); w.requestAnimationFrame = w.realFrame; return [w.asked, w.frames]; });
+    ok(asked < 6 * frames + 20, `the mouse moves a lot: the work for one frame stays small: ${asked} in ${frames} frames`);
+    await p.keyboard.press("Escape"); await p.mouse.up(); await sleep(700);
+    // in a grid (a component whose wrapper has no box of its own) they glide too
+    const cards = JSON.parse(text); cards.root.children[0].children = [{ kind: "component", name: "Grid", props: {}, children: ["G1", "G2", "G3"].map((title) => ({ kind: "component", name: "Card", props: { title } })) }];
+    fs.writeFileSync(file, JSON.stringify(cards, null, 2)); await sleep(1500);
+    const title = (/** @type {string} */ t) => p.evaluate((t) => { const e = [...document.querySelectorAll("#page *")].find((x) => !x.children.length && x.textContent === t), r = /** @type {Element} */ (e).getBoundingClientRect(); return [r.left, r.top]; }, t);
+    const g0 = await title("G1"), g2 = await title("G2"); await p.mouse.click(g0[0] + 3, g0[1] + 30); await sleep(900);
+    await p.evaluate(() => { const w = /** @type {any} */ (window); w.way = []; let n = 0; const f = () => { const e = [...document.querySelectorAll("#page *")].find((x) => !x.children.length && x.textContent === "G1"), r = e?.getBoundingClientRect(); if (r) w.way.push(Math.round(r.left) + "," + Math.round(r.top)); if (++n < 150) requestAnimationFrame(f); }; f(); });
+    await sh(`root.querySelector('.win [data-act="down"]')?.click()`); await sleep(2700);
+    const way = new Set(/** @type {string[]} */ (await p.evaluate(() => /** @type {any} */ (window).way))), g1b = await title("G1");
+    ok(Math.abs(g1b[0] - g2[0]) + Math.abs(g1b[1] - g2[1]) < 2 && way.size >= 6, `Down on a card of a grid: it glides to the next place: ${way.size} steps, ${await name()}`);
+    // parts that look the same, one of them copied: none comes from the place of another one
+    const twins = JSON.parse(text), page = twins.root.children[0], one = () => ({ kind: "element", tag: "div", props: { class: "twin", style: "height: 60px; background: #ccc" }, children: [{ kind: "element", tag: "p", children: [{ kind: "text", value: "Buy" }] }] });
+    page.children = [one(), one(), one(), one(), one()]; fs.writeFileSync(file, JSON.stringify(twins, null, 2)); await sleep(1500);
+    const [px, py] = await at(".twin:last-child p", 0.02); await p.mouse.click(px, py); await sleep(900);
+    await p.evaluate(() => { const w = /** @type {any} */ (window); w.far = 0; let n = 0; const f = () => { for (const t of document.getElementById("app")?.querySelectorAll(".twin p") || []) { const a = t.getBoundingClientRect().top - /** @type {Element} */ (t.parentElement).getBoundingClientRect().top; w.far = Math.max(w.far, Math.abs(a)); } if (++n < 150) requestAnimationFrame(f); }; f(); });
+    await sh(`root.querySelector('.win [data-act="copy"]')?.click()`); await sleep(2700);
+    const far = Number(await p.evaluate(() => /** @type {any} */ (window).far)), copies = await p.evaluate(() => document.getElementById("app")?.querySelectorAll(".twin p").length);
+    ok(copies === 6 && far < 60, `a part of the last of five that look the same is copied: nothing flies in from another one: ${copies}, ${Math.round(far)} px`);
+    fs.writeFileSync(file, text); await sleep(1500);
+    // a part that is added comes in softly, and the ones below glide down
+    const [ax, ay] = await at("#a"); await p.mouse.click(ax, ay); await sleep(900);
+    await p.evaluate(() => { const w = /** @type {any} */ (window), app = /** @type {any} */ (document.getElementById("app")); w.soft = []; w.down = []; let n = 0; const f = () => { const e = document.querySelector("#app #b"), a = document.querySelector("#app #a")?.nextElementSibling; w.down.push(e ? Math.round(e.getBoundingClientRect().top) : -1); if (a && a !== e) w.soft.push(+getComputedStyle(a.id || getComputedStyle(a).display !== "contents" ? a : a.firstElementChild || a).opacity); if (++n < 150) requestAnimationFrame(f); }; f(); });
+    await sh(`root.querySelector('.win [data-act="copy"]')?.click() ?? root.querySelector('.win [data-act="duplicate"]')?.click()`); await sleep(2700);
+    const [soft, down] = /** @type {number[][]} */ (await p.evaluate(() => [/** @type {any} */ (window).soft, /** @type {any} */ (window).down])), low = down[down.length - 1];
+    ok(low > before[1] + 50 && new Set(down.filter((v) => v > before[1] + 1 && v < low - 1)).size >= 4 && soft.some((v) => v < .9) && soft[soft.length - 1] === 1, `a part that is added comes in softly, and the ones below glide down: ${[...new Set(down)].join(" ")} / ${[...new Set(soft)].slice(0, 6).join(" ")}`);
+    await undo(); ok(fs.readFileSync(file, "utf8") === text, "and undone");
+    // with "reduce motion" nothing glides
+    await p.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    await pull(await at("#a"), await at("#b", 0.5, 0.8)); const still = await tops("#b"); await p.mouse.up(); await sleep(1500);
+    ok(still[0] === before[1] && !(await lifted()) && parts() === start.replace("a b", "b a"), "with reduced motion the parts stay still, and it is moved all the same");
+    await undo(); await p.emulateMediaFeatures([]);
+  }
   let w = await drag(await at("#a"), await at("#b", 0.5, 0.8));
   ok(parts() === start.replace("a b", "b a") && /div: below div/.test(w), `dragged below the next part: ${w} / ${parts()}`);
   ok(await name() === "Group" && await p.evaluate(() => { const s = /** @type {any} */ (document.querySelector("agui-devtools")).shadowRoot.querySelector(".sl").getBoundingClientRect(), r = /** @type {Element} */ (document.querySelector("#a")).getBoundingClientRect(); return Math.abs(s.top - r.top) < 4; }), "it is selected in its new place");
@@ -101,7 +160,7 @@ try {
   ok(gone === "" && parts() === start && await sh(`return !!root.querySelector(".ed")`), "Esc while dragging changes nothing");
   const zero = await at("#c"); await p.mouse.click(zero[0], zero[1]); await sleep(900); const outline = () => sh(`const r = root.querySelector(".sl").getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round).join()`), chosen = await outline();
   await pull(await at("#a"), await at("#b", 0.5, 0.8)); await p.keyboard.press("Escape"); await sleep(400); await p.mouse.up(); await sleep(1200);
-  ok(await outline() === chosen, "and what was selected before is selected again");
+  const again = await outline(); ok(again === chosen, "and what was selected before is selected again: " + chosen + " / " + again);
   w = await drag(await at("#b"), await at("#a", 0.5, 0.8)); ok(parts() === start && /no line/.test(String(w)), "let go next to where it was: nothing changes");
   const [bx, by] = await at("#b"); await p.mouse.click(bx, by); await sleep(900); ok(parts() === start && await name() === "Group", "a click still selects");
   // the handle and the bin on the page itself
@@ -119,6 +178,8 @@ try {
   // far down: the page scrolls while the part is held at the bottom
   await pull(await at("#a"), [350, 815]);
   for (let i = 0; i < 60 && (await at("#z"))[1] > 700; i++) await sleep(100);
+  // (away from the edge first: the page stops, and the place that is measured stays)
+  await p.mouse.move(350, 450); await sleep(200);
   const z = await at("#z", 0.5, 0.8); await p.mouse.move(z[0], z[1]); await sleep(200); w = await words(); await p.mouse.up(); await sleep(1500);
   ok(parts().endsWith("tall z a"), `the page scrolls while dragging, to the very end: ${w} / ${parts()}`);
   await undo(); ok(fs.readFileSync(file, "utf8") === text, "undo: as it was");

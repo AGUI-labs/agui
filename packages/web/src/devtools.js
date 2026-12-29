@@ -6,7 +6,7 @@
 //   Components          the tree the page drew; hover a row to find it on the page, click it for its props
 //   Events              what the person did: component, event, payload
 //   Edit                change the page on the screen: select a part, change its props or text, add, move, duplicate or
-//                       delete parts, or ask AI; every change is written to the project's JSON files (src/), checked by
+//                       delete parts; every change is written to the project's JSON files (src/), checked by
 //                       the compiler first (the server side is crates/agui-cli/src/edit.rs)
 // It reads the page through `app.debug` (packages/web/src/host.js). Everything it shows is set as text, never as HTML.
 //
@@ -101,9 +101,11 @@ textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; bord
 .sl .bin:hover, .sl .bin:focus-visible { background: #dc2626; color: #fff; outline: none; }
 /* while a part is dragged: the tools step back, a line shows where it goes, and a label at the pointer says it in words */
 :host([dragging]) .bar { opacity: .12; pointer-events: none; }
-:host([dragging]) .sl { background: rgba(155,130,255,.18); border-style: dashed; }
+/* (under the picture that goes with the mouse) */
+:host([dragging]) .sl { background: rgba(155,130,255,.18); border-style: dashed; z-index: 2147483639; }
 :host([dragging]) .sl .tag { display: none; }
-.dl { position: fixed; z-index: 2147483646; pointer-events: none; border-radius: 3px; background: #9b82ff; box-shadow: 0 0 0 1px #fff; }
+.dl { position: fixed; z-index: 2147483646; pointer-events: none; border-radius: 3px; background: #9b82ff; box-shadow: 0 0 0 1px #fff; transition: left .16s ease-out, top .16s ease-out, width .16s ease-out, height .16s ease-out; }
+@media (prefers-reduced-motion: reduce) { .dl { transition: none; } }
 .dl.into { background: rgba(155,130,255,.16); box-shadow: none; outline: 2px dashed #9b82ff; outline-offset: -2px; }
 .dt { position: fixed; z-index: 2147483647; pointer-events: none; max-width: 300px; padding: 5px 8px; border-radius: 4px; background: #1f2125; border: 1px solid #9b82ff; color: #f3f4f6; font: 600 11px/1.35 ui-sans-serif, system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .dt.bad { border-color: #ef4444; color: #fca5a5; }
@@ -211,10 +213,6 @@ textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; bord
 .foot .tip.st.bad { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .foot .tip.st.bad .ib { width: 20px; height: 20px; color: inherit; flex: none; }
 .foot .rep { white-space: pre-wrap; font: 11px/1.45 ui-monospace, Menlo, monospace; }
-.tip.think { display: flex; align-items: center; gap: 8px; }
-.tip.think svg { width: 14px; height: 14px; color: #c4b5fd; animation: think 1.4s ease-in-out infinite; }
-@keyframes think { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .tip.think svg { animation: none; } }
 .th { display: grid; gap: 8px; }
 .th h5 { margin: 12px 0 0; font: 600 13px/1.3 ui-sans-serif, system-ui, sans-serif; }
 .hd { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 1px 8px; margin-top: 14px; }
@@ -397,8 +395,8 @@ export function attach(o) {
   // while the part is selected); looks: the style values being saved, shown before the file has them
   // sel: the source pointer of the selected part; occ: which of the parts with that pointer (the 3rd card of a list), so the
   // outline stays on the one clicked; design: changes to a part that repeats (a component's template, a list's item) are on
-  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, ref: string, palTop: number, tab: "design" | "insert" | "theme" | "ai", open: Record<string, boolean>, more: boolean, first: { key: string, names: Set<string> } | null, looks: { at: string, page: string, k: string, v: string, done: boolean }[], wrong: { at: string, k: string, v: string, msg: string } | null, json: boolean, item: Record<string, number>, draft: string | null, ai: string, saved: number, moving: boolean, thinking: string }} */
-  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", ref: "", palTop: 0, tab: "design", open: { inside: true, content: true, text: true, layout: true, fill: true, border: true, advanced: false }, more: false, first: null, looks: [], wrong: null, json: false, item: {}, draft: null, ai: "", saved: 0, moving: false, thinking: "" };
+  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, ref: string, palTop: number, tab: "design" | "insert" | "theme", open: Record<string, boolean>, more: boolean, first: { key: string, names: Set<string> } | null, looks: { at: string, page: string, k: string, v: string, done: boolean }[], wrong: { at: string, k: string, v: string, msg: string } | null, json: boolean, item: Record<string, number>, draft: string | null, saved: number, moving: boolean }} */
+  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", ref: "", palTop: 0, tab: "design", open: { inside: true, content: true, text: true, layout: true, fill: true, border: true, advanced: false }, more: false, first: null, looks: [], wrong: null, json: false, item: {}, draft: null, saved: 0, moving: false };
   const DISABLED = ':disabled, [aria-disabled="true"]';
   const editing_page = () => ui.open === "edit" && !ui.hidden && !!TOKEN;
 
@@ -885,7 +883,7 @@ export function attach(o) {
 
   async function call(/** @type {Record<string, any>} */ body, path = "/__agui/edit") {
     try {
-      const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", "x-agui-edit": TOKEN }, body: JSON.stringify(body), signal: body.op === "ai" ? null : AbortSignal.timeout(30000) });
+      const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", "x-agui-edit": TOKEN }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
       return await r.json();
     } catch (e) { return { ok: false, error: "the dev server did not answer: " + String(e) }; }
   }
@@ -1002,7 +1000,7 @@ export function attach(o) {
   const selNow = () => ({ route: route(), at: ed.sel, occ: ed.occ, design: ed.design });
   /** a change: sent, checked by the compiler, written; the page comes back with it (live reload). A value that depends on the
    *  ones before it is a function, called when it is its turn @returns {Promise<boolean>} saved or not */
-  async function act(/** @type {Record<string, any>} */ body, /** @type {string} */ doing = "Saving…") {
+  async function act(/** @type {Record<string, any>} */ body, /** @type {string} */ doing = "Saving…", /** @type {Parameters<typeof glide>[0]} */ held = null) {
     const value = body.op === "set" || body.op === "item", from = ed.sel, sel = selNow();
     // a value of a page that was left is saved there (body.route); anything else is about a part that is not here any more
     const on = body.route || route();
@@ -1018,8 +1016,10 @@ export function attach(o) {
     // (a second press while parts are being moved meant the same one)
     if (moves) return false;
     moves++;
-    return inTurn(() => send(body, doing, false, from, sel, on, since)).finally(() => { moves--; });
+    return inTurn(() => { land = glide(held); return send(body, doing, false, from, sel, on, since); }).finally(() => { moves--; land = null; });
   }
+  /** says to the parts that wait to move (see glide) how the change went @type {ReturnType<typeof glide> | null} */
+  let land = null;
   async function send(/** @type {Record<string, any>} */ body, /** @type {string} */ doing, /** @type {boolean} */ value, /** @type {string | null} */ from, /** @type {any} */ sel, /** @type {string} */ on, /** @type {number} */ since, /** @type {{ at: string, done: boolean } | null} */ x = null) {
     const ok = await sent(body, doing, value, from, sel, on, since, x);
     if (!ok && x) { given = given.filter((y) => y !== x); draw(); }
@@ -1047,6 +1047,7 @@ export function attach(o) {
       if (typeof body.node === "function") body = { ...body, node: await body.node(body.at) };
       a = await call({ route: on, at: from, ...(value ? {} : { sel }), ...body });
     } catch (e) { a = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+    if (!value) land?.(!!a.ok, a.at, body.op === "insert" || body.op === "duplicate");
     if (a.ok) more = await showPage();
     // (together with the part selected below: what is drawn before this still has the old places)
     if (a.ok && !value) {
@@ -1080,30 +1081,6 @@ export function attach(o) {
     draw();
     return !!a.ok;
   }
-  /** the AI changes the selected part. It takes a while, and the page can be changed meanwhile (the server finds the part again) */
-  async function askAI() {
-    if (pageChanged()) { draw(); return; }
-    if (!ed.ai.trim() || ed.thinking) return;
-    if (!ed.sel) ed.sel = "/root";
-    const from = ed.sel, asked = { text: ed.ai, route: route() }, name = ed.node?.node?.name || ed.node?.node?.tag || "this part";
-    ed.thinking = `The AI is changing ${name}… (the compiler checks every try). You can go on with other changes.`; ed.msg = ""; ed.report = ""; draw();
-    const a = await call({ op: "ai", route: route(), at: from, prompt: asked.text, sel: selNow() });
-    await inTurn(async () => {
-      ed.thinking = "";
-      if (a.ok) {
-        const more = await showPage();
-        shift({ from: null, to: null, only: a.at });
-        ed.saved++; if (ed.ai === asked.text) ed.ai = "";
-        ed.json = false; ed.draft = null; ed.kind = "good";
-        ed.msg = `Saved in ${a.file}` + (a.tries > 1 ? ` (the AI needed ${a.tries} tries)` : "") + "." + more;
-        // the part, or a part that was inside it and may be gone
-        if (pageChanged() || route() !== asked.route) { /* another page is open now */ }
-        else if (ed.sel && (ed.sel === a.at || ed.sel.startsWith(a.at + "/"))) { ed.sel = a.at; loadNode(a.at, true); }
-        else if (ed.sel) loadNode(ed.sel, true);
-      } else failed(a);
-      draw();
-    });
-  }
   /** a change that was refused: the first reason in the message itself: it stays in view, the whole report may not */
   function failed(/** @type {any} */ a) {
     const why = /error\[\w+\]: (.*)/.exec(a.report || ""), hint = /did you mean [^\n]*/i.exec(a.report || "")?.[0];
@@ -1114,7 +1091,8 @@ export function attach(o) {
   const undo = () => inTurn(async () => {
     pageChanged();
     noteDone = 0; ed.busy = "Undoing…"; ed.moving = true; draw();
-    const a = await call({ op: "undo" });
+    const back = glide(), a = await call({ op: "undo" });
+    back(!!a.ok);
     const more = a.ok ? await showPage() : "";
     if (a.ok && a.sel) shift({ from: null, to: null });
     if (a.ok && a.page) showTheme(a);
@@ -1157,6 +1135,181 @@ export function attach(o) {
     highlight({ ...n, name: label(n) });
   }, true);
 
+  // ---- moving smoothly: the page is drawn again after a change, and each part goes from its old place to the new one ----
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, EASE = "cubic-bezier(.2, .8, .2, 1)";
+  /** the element whose box is seen (a wrapper with "display: contents" has none; its one element has) @returns {HTMLElement | null} */
+  const boxOf = (/** @type {any} */ el) => { if (el instanceof Text && el.parentNode?.childNodes.length === 1) el = el.parentNode; while (el instanceof Element && getComputedStyle(el).display === "contents") el = el.childNodes.length === 1 ? el.firstElementChild : null; return el instanceof HTMLElement ? el : null; };
+  /** the same part looks the same before and after (the ids a component gives itself are new each time) */
+  const lookOf = (/** @type {Element} */ el) => el.outerHTML.replace(/ (id|for|name|aria-[a-z]+)="[^"]*"/g, "");
+  /** the parts of the page near the window, the outer ones first; `go` says whether to look inside one */
+  function eachPart(/** @type {(el: HTMLElement, box: HTMLElement | null, r: DOMRect | null) => boolean} */ go) {
+    let left = 3000;
+    const walk = (/** @type {Element} */ up) => { for (const el of up.children) {
+      if (!(el instanceof HTMLElement) || --left < 0) continue;
+      const box = boxOf(el), r = box && box.getBoundingClientRect();
+      if (r && (r.bottom < -innerHeight || r.top > innerHeight * 2)) continue;
+      if (go(el, box, r)) walk(el);
+    } };
+    // (a dialog that is open is beside the page, not in it)
+    const app = document.getElementById("app"); if (app) walk(app);
+    for (const el of document.body.children) if (el !== app && !el.matches("script, style, [data-agui-lift]")) walk(el);
+  }
+  let gliding = 0;
+  /** where every part is now. The answer is called with what happened (saved or not, the part that is new or was moved): when the
+   *  page is there again, all go to their places. `from` is the picture of a dragged part: it lands from there */
+  function glide(/** @type {{ el: Element | null, rect: () => { left: number, top: number, s: number }, done: () => void } | null} */ from = null) {
+    if (!from && (calm() || !editing_page())) return () => {};
+    const app0 = o.getApp(), scroll = scrollY, turn = ++gliding, on = route();
+    /** @type {Map<string, { el: Element, r: DOMRect }[]>} */ const was = new Map();
+    const held = from && boxOf(from.el);
+    eachPart((el, box, r) => {
+      if (r && (r.width || r.height) && box !== held) { const k = lookOf(el), all = was.get(k); if (all) all.push({ el, r }); else was.set(k, [{ el, r }]); }
+      // (a wrapper with no box: what is in it)
+      return !held || box !== held;
+    });
+    /** @type {{ ok: boolean, at: string | null, fresh: boolean } | null} */ let said = null;
+    const until = performance.now() + 35000; // (as long as a change may take, see call)
+    const look = () => {
+      if (turn !== gliding || (said && !said.ok) || performance.now() > until || route() !== on || !editing_page()) { if (!said || said.ok) from?.done(); return; }
+      const now = o.getApp();
+      if (!now || now === app0) { requestAnimationFrame(look); return; }
+      bind();
+      // the parts found again: what was inside one of them is not taken for a part of another that looks the same
+      /** @type {Set<Element>} */ const found = new Set();
+      const free = (/** @type {Element | null} */ el) => { for (; el; el = el.parentElement) if (found.has(el)) return false; return true; };
+      const own = said?.at ? boxOf(findLive(said.at)?.el) : null, dy = scrollY - scroll;
+      /** @type {[HTMLElement, Keyframe[], CompositeOperation][]} */ const moves = [];
+      if (!calm()) eachPart((el, box, r) => {
+        if (!box || !r || !(r.width || r.height)) return true;
+        if (box === own && (from || said?.fresh)) {
+          if (from) { const g = from.rect(); moves.push([box, [{ translate: `${g.left - r.left - r.width * (1 - g.s) / 2}px ${g.top - r.top - r.height * (1 - g.s) / 2}px`, scale: g.s }, { translate: "0px 0px", scale: 1 }], "add"]); }
+          else moves.push([box, [{ scale: .96 }, { scale: 1 }], "add"], [box, [{ opacity: 0, offset: 0 }], "replace"]);
+          return false;
+        }
+        const like = was.get(lookOf(el)), i = like ? like.findIndex((w) => free(w.el)) : -1;
+        if (!like || i < 0) return true;
+        const [old] = like.splice(i, 1); found.add(old.el);
+        const x = old.r.left - r.left, y = old.r.top - dy - r.top;
+        if (Math.abs(x) > .5 || Math.abs(y) > .5) moves.push([box, [{ translate: `${x}px ${y}px` }, { translate: "0px 0px" }], "add"]);
+        return false;
+      });
+      // (measured first, all of them, then moved. Added to a move the part has of its own)
+      for (const [box, frames, composite] of moves) box.animate(frames, { duration: 260, easing: EASE, composite });
+      from?.done(); follow_sel(600);
+    };
+    requestAnimationFrame(look);
+    return (/** @type {boolean} */ ok, /** @type {string | null} */ at = null, fresh = false) => { said = { ok, at, fresh }; };
+  }
+  /** the outline goes along while things move */
+  function follow_sel(/** @type {number} */ ms) {
+    const end = performance.now() + ms, step = () => { if (editing_page()) placeSel(); if (performance.now() < end) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
+  /** the picture of the part under the mouse @type {{ rect: () => { left: number, top: number, s: number }, to: (x: number, y: number, s?: number) => void, home: () => void, remove: () => void, point: (x: number, y: number) => void } | null} */
+  let ghost = null;
+  /** what is lifted: it stays in its place, faint @type {Animation | null} */
+  let faint = null;
+  /** a picture of the part that goes with the mouse. It is a copy with the same elements around it (they have no box), so the
+   *  page's CSS draws it as it is; it is no part of the page: it takes no clicks, and no reader sees it */
+  function lift(/** @type {Element} */ el, /** @type {number} */ px, /** @type {number} */ py) {
+    ghost?.remove(); ghost = null;
+    const box = boxOf(el), r = box?.getBoundingClientRect();
+    if (!box || !r || !r.width || !r.height) return;
+    const small = box.getElementsByTagName("*").length < 3000, copy = /** @type {HTMLElement} */ (box.cloneNode(small));
+    const had = [box, ...box.querySelectorAll("*")];
+    if (small) [copy, ...copy.querySelectorAll("*")].forEach((c, i) => {
+      const was = had[i];
+      // (a second radio button of the same name would take the choice from the first)
+      for (const a of ["name", "autofocus", "id"]) if (a !== "id" || c !== copy) c.removeAttribute(a);
+      if (c instanceof HTMLCanvasElement && c.width && c.height) { try { c.getContext("2d")?.drawImage(/** @type {HTMLCanvasElement} */ (was), 0, 0); } catch { /* stays empty */ } }
+      if (c instanceof HTMLSelectElement) c.selectedIndex = /** @type {HTMLSelectElement} */ (was).selectedIndex;
+    });
+    // what would load or start again is an empty box of its size
+    [...copy.querySelectorAll("iframe, video, audio, object, embed, script")].forEach((c) => { const d = h("div", { class: c.getAttribute("class") || null, style: c.getAttribute("style") || null }); c.replaceWith(d); });
+    const cs = getComputedStyle(box);
+    for (const [k, v] of Object.entries({ margin: "0", width: r.width + "px", height: r.height + "px", "min-width": "0", "max-width": "none", "min-height": "0", "max-height": "none", position: "relative", inset: "auto", transform: "none", translate: "none", "box-sizing": "border-box", opacity: "1" })) copy.style.setProperty(k, v, "important");
+    /** @type {HTMLElement} */ let inner = copy, paper = cs.backgroundColor;
+    for (let up = box.parentElement; up && up !== document.documentElement; up = up.parentElement) {
+      if (/^(transparent|rgba\(.*, 0\))$/.test(paper)) paper = getComputedStyle(up).backgroundColor;
+      if (up === document.body) continue;
+      const shell = /** @type {HTMLElement} */ (up.cloneNode(false)); shell.style.setProperty("display", "contents", "important"); shell.append(inner); inner = shell;
+    }
+    const s = Math.max(.15, Math.min(1, 520 / r.width, 280 / r.height));
+    const g = h("div", { "data-agui-lift": "", "aria-hidden": "true", inert: "" }, [h("style", {}, ["[data-agui-lift], [data-agui-lift] * { pointer-events: none !important; animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }"]), inner]);
+    Object.assign(g.style, { position: "fixed", left: "0", top: "0", width: r.width + "px", height: r.height + "px", zIndex: "2147483640", transformOrigin: "0 0", background: paper, borderRadius: cs.borderRadius, opacity: ".94", outline: `${1.5 / s}px solid #9b82ff`, boxShadow: "0 14px 34px rgba(0,0,0,.4)", willChange: "transform" });
+    document.body.append(g);
+    faint?.cancel(); faint = box.animate([{ opacity: .3 }], { duration: 140, fill: "forwards", easing: "ease-out" });
+    // held where it was taken
+    const fx = Math.max(0, Math.min(1, (px - r.left) / r.width)), fy = Math.max(0, Math.min(1, (py - r.top) / r.height));
+    const at = { left: r.left, top: r.top, s: 1 }, to = { ...at };
+    let last = performance.now(), going = 0, homing = false;
+    const show = () => { g.style.transform = `translate(${at.left}px, ${at.top}px) scale(${at.s})`; };
+    const mine = {
+      rect: () => ({ ...at }),
+      to: (/** @type {number} */ x, /** @type {number} */ y, z = to.s) => { to.left = x; to.top = y; to.s = z; },
+      point: (/** @type {number} */ x, /** @type {number} */ y) => mine.to(x - fx * r.width * s, y - fy * r.height * s, s),
+      home: () => { homing = true; if (!box.isConnected || calm()) mine.remove(); },
+      remove: () => { cancelAnimationFrame(going); g.remove(); if (ghost === mine) { ghost = null; faint?.cancel(); faint = null; } },
+    };
+    const step = (/** @type {number} */ now) => {
+      const k = calm() ? 1 : 1 - Math.exp(-(now - last) / 50); last = now;
+      if (homing) { if (!box.isConnected) { mine.remove(); return; } const q = box.getBoundingClientRect(); mine.to(q.left, q.top, 1); }
+      for (const n of /** @type {("left" | "top" | "s")[]} */ (["left", "top", "s"])) at[n] += (to[n] - at[n]) * k;
+      show();
+      if (homing && Math.abs(to.left - at.left) + Math.abs(to.top - at.top) < 2 && Math.abs(1 - at.s) < .02) { mine.remove(); return; }
+      going = requestAnimationFrame(step);
+    };
+    show(); going = requestAnimationFrame(step);
+    ghost = mine;
+  }
+  /** the parts beside the line make room for what is dropped there: how far each one stands aside @type {Map<HTMLElement, { d: number[], move: Animation }>} */
+  const aside = new Map();
+  const ROOM = 10;
+  let gap = { across: false, line: 0 };
+  function makeRoom(/** @type {any} */ over, across = false, line = 0) {
+    /** @type {Map<HTMLElement, number[]>} */ const want = new Map();
+    let el = over && boxOf(over.n.el);
+    while (el?.parentElement && el.parentElement.childElementCount === 1 && getComputedStyle(el.parentElement).display === "contents") el = el.parentElement;
+    const up = el?.parentElement;
+    if (up && !calm()) for (const k of [...up.children].slice(0, 200)) {
+      const b = boxOf(k), c = b && getComputedStyle(b);
+      if (!b || !c || /fixed|absolute|sticky/.test(c.position) || (!aside.has(b) && c.translate !== "none")) continue;
+      const q = still(b); if (!q) continue;
+      const side = (across ? q.left + q.width / 2 : q.top + q.height / 2) < line ? -ROOM : ROOM;
+      // (of a grid with more lines, the ones on this line)
+      if (across && (q.bottom < over.r.top + 1 || q.top > over.r.bottom - 1)) continue;
+      want.set(b, across ? [side, 0] : [0, side]);
+    }
+    gap = { across, line };
+    /** from where it is now, also in the middle of a move */
+    const go = (/** @type {HTMLElement} */ b, /** @type {number[]} */ d, stays = true) => {
+      const now = getComputedStyle(b).translate; aside.get(b)?.move.cancel();
+      return b.animate([{ translate: now === "none" ? "0px 0px" : now }, { translate: `${d[0]}px ${d[1]}px` }], { duration: 170, easing: "ease-out", fill: stays ? "forwards" : "none" });
+    };
+    let moved = false;
+    for (const b of [...aside.keys()]) if (!want.has(b)) { if (b.isConnected) go(b, [0, 0], false); aside.delete(b); moved = true; }
+    for (const [b, d] of want) { const had = aside.get(b)?.d; if (!had || had[0] !== d[0] || had[1] !== d[1]) { aside.set(b, { d, move: go(b, d) }); moved = true; } }
+    // (one run of it, and only when something moves: this is called at every move of the mouse)
+    if (moved) follow_sel(450);
+  }
+  /** the place of a part as if nothing stood aside: what the mouse is over must not change by the room that was made */
+  function still(/** @type {any} */ el) {
+    const r = rectOf(el);
+    if (!r || !aside.size) return r;
+    let x = 0, y = 0;
+    for (let e = /** @type {Element | null} */ (boxOf(el) || (el instanceof Element ? el : el.parentElement)); e; e = e.parentElement) if (aside.has(/** @type {HTMLElement} */ (e))) { const t = getComputedStyle(e).translate.split(" ").map(parseFloat); x += t[0] || 0; y += t[1] || 0; }
+    return new DOMRect(r.left - x, r.top - y, r.width, r.height);
+  }
+  /** what is at a place of the page, as if nothing stood aside, and the place on the screen it has now */
+  function hitAt(/** @type {number} */ x, /** @type {number} */ y) {
+    if (aside.size && document.elementFromPoint(x, y) !== hostEl) {
+      const by = ((gap.across ? x : y) < gap.line ? -1 : 1) * ROOM, x2 = gap.across ? x + by : x, y2 = gap.across ? y : y + by, hit = document.elementFromPoint(x2, y2);
+      if (hit && [...aside.keys()].some((b) => b.contains(hit))) return { hit, x: x2, y: y2 };
+    }
+    return { hit: document.elementFromPoint(x, y), x, y };
+  }
+
   // ---- drag a part to another place ----
   /** the mouse is down on a part: it is dragged when the mouse moves @type {{ x: number, y: number, src: string, occ: number } | null} */
   let press = null;
@@ -1185,15 +1338,17 @@ export function attach(o) {
   addEventListener("pointercancel", () => stopDrag(), true);
   addEventListener("blur", () => stopDrag());
 
-  function stopDrag() {
+  /** `stay`: the picture and the room stay till the part is in its new place */
+  function stopDrag(stay = false) {
     press = null;
     if (!drag) return;
     drag = before = null; cancelAnimationFrame(scrolling);
+    if (!stay) { ghost?.home(); makeRoom(null); }
     hostEl.removeAttribute("dragging"); grabbing.remove(); dropLine.hidden = dropText.hidden = true;
     if (ed.sel && !ed.node) loadNode(ed.sel, true);
     placeSel(); later();
   }
-  async function startDrag(/** @type {{ src: string, occ: number }} */ p) {
+  async function startDrag(/** @type {{ x: number, y: number, src: string, occ: number }} */ p) {
     // what was typed is saved first
     commit(); hl.hidden = true; if (ed.tab === "theme") ed.tab = "design";
     const design = ed.design && p.src === ed.sel;
@@ -1212,6 +1367,7 @@ export function attach(o) {
     d.at = a.at; d.version = a.version; d.el = n?.el || null; d.name = a.name || "part";
     d.to = new Map(a.to.map((/** @type {any} */ t) => [t.at, t]));
     if (ed.sel !== a.at) { ed.sel = a.at; ed.occ = n ? occOf(n) : 0; ed.design = design; ed.node = null; ed.adding = null; ed.json = false; ed.draft = null; }
+    if (d.el) lift(d.el, p.x, p.y);
     ed.msg = ed.report = ""; placeSel(); showDrop();
   }
   /** the target a live node is (a component is found by the root of its template too) */
@@ -1239,20 +1395,20 @@ export function attach(o) {
   function dropAt(/** @type {number} */ x, /** @type {number} */ y) {
     const d = drag;
     if (!d?.to) return null;
-    const hit = document.elementFromPoint(x, y);
+    const { hit, x: hx, y: hy } = hitAt(x, y);
     if (!hit || hit === hostEl || d.el?.contains(hit)) return null;
-    let n = nodeAt(under(/** @type {any} */ ({ target: hit, clientX: x, clientY: y })));
+    let n = nodeAt(under(/** @type {any} */ ({ target: hit, clientX: hx, clientY: hy })));
     while (n && !targetAt(n)) n = n.parent;
     if (!n) return null;
-    let t = targetAt(n), r = rectOf(n.el);
+    let t = targetAt(n), r = still(n.el);
     if (!r) return null;
-    const side = (/** @type {any} */ n, /** @type {string} */ where) => ({ n, t: targetAt(n), where, r: /** @type {DOMRect} */ (rectOf(n.el)) });
+    const side = (/** @type {any} */ n, /** @type {string} */ where) => ({ n, t: targetAt(n), where, r: /** @type {DOMRect} */ (still(n.el)) });
     const first = (/** @type {boolean} */ start, /** @type {boolean} */ back) => (start !== back ? "before" : "after");
     // at the very edge of parts that end together (a section and its last part): the outer one, so everything can be reached
     if (n.el instanceof Element) {
       let best = null;
       for (let o = n; o; o = o.parent) {
-        const u = targetAt(o), q = u?.list && o.el instanceof Element && rectOf(o.el);
+        const u = targetAt(o), q = u?.list && o.el instanceof Element && still(o.el);
         if (!q || q.height < 24) continue;
         const f = flow(o.el);
         if (!f.across && (y > q.bottom - 7 || y < q.top + 7)) best = side(o, first(y < q.top + 7, f.back));
@@ -1263,7 +1419,7 @@ export function attach(o) {
     const outer = () => {
       let far = n;
       for (let o = n.parent; o; o = o.parent) {
-        const u = targetAt(o), q = u && o.el instanceof Element && rectOf(o.el);
+        const u = targetAt(o), q = u && o.el instanceof Element && still(o.el);
         if (!q || u === targetAt(far)) continue;
         if (q.height > r.height * 1.25 || Math.abs(q.top - r.top) > 40) break;
         // (not the track of a carousel, nor one of its slides: what is around them)
@@ -1278,12 +1434,12 @@ export function attach(o) {
         if (!k.el || !(k.el instanceof Element) || k.el === d.el || !targetAt(k)?.list || targetAt(k) === t) continue;
         const at = targetAt(k).at;
         if (!at.startsWith(t.at + "/children/") || at.slice(t.at.length + 10).includes("/") || !(n.el instanceof Element ? n.el.contains(k.el) : true)) continue;
-        const q = rectOf(k.el); if (!q) continue;
+        const q = still(k.el); if (!q) continue;
         const dist = Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom));
         if (dist < far) { far = dist; near = k; }
       }
       if (!near) return side(n, "inside");
-      const q = /** @type {DOMRect} */ (rectOf(near.el)), f = flow(near.el);
+      const q = /** @type {DOMRect} */ (still(near.el)), f = flow(near.el);
       return side(near, first(f.across ? x < q.left + q.width / 2 : y < q.top + q.height / 2, f.back));
     };
     // (a component that shows no children would swallow the part)
@@ -1312,10 +1468,15 @@ export function attach(o) {
     let o = d.why ? null : dropAt(d.x, d.y);
     if (o && same(o)) o = null;
     d.over = o;
+    ghost?.point(d.x, d.y);
+    if (!o) makeRoom(null);
     if (o) {
       const r = o.r, f = o.where === "before" || o.where === "after" ? flow(o.n.el) : null;
       const start = o.where === "left" || (f && (o.where === "before") !== f.back), across = o.where === "left" || o.where === "right" || f?.across;
       const box = o.where === "inside" ? [r.left, r.top, r.width, r.height] : across ? [(start ? r.left : r.right) - 2, r.top, 4, r.height] : [r.left, (start ? r.top : r.bottom) - 2, r.width, 4];
+      if (f) makeRoom(o, !!f.across, f.across ? (start ? r.left : r.right) : (start ? r.top : r.bottom)); else makeRoom(null);
+      // (a line that was not there comes where it is, it does not fly in)
+      dropLine.style.transition = dropLine.hidden ? "none" : "";
       Object.assign(dropLine.style, { left: box[0] + "px", top: box[1] + "px", width: box[2] + "px", height: box[3] + "px" });
       dropLine.className = "dl" + (o.where === "inside" ? " into" : "");
       const words = o.where === "inside" ? "inside" : across ? (start ? "left of" : "right of") : start ? "above" : "below";
@@ -1339,15 +1500,17 @@ export function attach(o) {
     scrolling = requestAnimationFrame(scrollNear);
   }
   function drop() {
-    const d = /** @type {NonNullable<typeof drag>} */ (drag), o = d.over;
-    stopDrag();
+    const d = /** @type {NonNullable<typeof drag>} */ (drag), o = d.over, goes = !d.why && !!o && d.route === route() && !moves, held = goes ? ghost : null, line = dropLine.getBoundingClientRect();
+    // it waits at the line, and lands from there
+    if (held) held.to(line.left, line.top);
+    stopDrag(goes);
     if (d.why) {
       // one item of a list: the list is what can be moved, so it is selected, with its handle
       if (d.around) select(d.around);
       ed.msg = d.why + (d.around ? ". The part around the whole list is selected now: drag it by its handle (the six dots)." : ""); ed.kind = "warn"; draw(); return;
     }
-    if (!o || d.route !== route()) return;
-    act({ op: "place", at: d.at, version: d.version, to: o.t.at, where: o.where, small: Math.max(o.r.width, d.el?.getBoundingClientRect().width || 0) < 240 }, "Moving…");
+    if (!goes) return;
+    act({ op: "place", at: d.at, version: d.version, to: o.t.at, where: o.where, small: Math.max(o.r.width, d.el?.getBoundingClientRect().width || 0) < 240 }, "Moving…", held && { el: d.el, rect: held.rect, done: () => { held.remove(); makeRoom(null); } }).then((ok) => { if (!ok) { held?.home(); makeRoom(null); } });
   }
 
   // double-click a text: change it where it is
@@ -1898,8 +2061,8 @@ export function attach(o) {
     return /** @type {Record<string, keyof typeof ICONS>} */ ({ "Text and media": "text", Inputs: "field", Feedback: "bell", Data: "table", AI: "ai" })[group] || "box";
   }
 
-  const TABS = /** @type {["design" | "insert" | "theme" | "ai", string, keyof typeof ICONS][]} */ ([["design", "Design", "design"], ["insert", "Add", "insert"], ["theme", "Theme", "theme"], ["ai", "Ask AI", "ai"]]);
-  function setTab(/** @type {"design" | "insert" | "theme" | "ai"} */ t) {
+  const TABS = /** @type {["design" | "insert" | "theme", string, keyof typeof ICONS][]} */ ([["design", "Design", "design"], ["insert", "Add", "insert"], ["theme", "Theme", "theme"]]);
+  function setTab(/** @type {"design" | "insert" | "theme"} */ t) {
     // what was typed is saved first
     commit(); typing_in = false;
     if (ed.tab !== t) { ed.tab = t; const b = win.querySelector(".ed"); if (b) b.scrollTop = 0; if (t === "theme") readTheme(); noteDone = 0; }
@@ -1988,27 +2151,18 @@ export function attach(o) {
     kids.push(section("advanced", "For developers", more));
     return kids;
   }
-  /** ask AI: for the selected part, or the whole page @returns {Node[]} */
-  function aiTab() {
-    if (ed.info && !ed.info.ai) return [h("div", { class: "hint", title: o.editOnly ? "" : "The key stays on your computer: it is never written to the project or sent to the page." }, [icon("ai"), h("b", {}, ["AI is off"]), h("span", {}, [o.editOnly ? "Set GEMINI_API_KEY on the server to use it." : "Start agui dev with GEMINI_API_KEY set to use it."])])];
-    const n = ed.node?.node, ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { rows: 5, "data-ask": "", "aria-label": "What to change", placeholder: ed.sel ? "Show the price and the discount" : "What to change on the page" }, [ed.ai]));
-    ta.addEventListener("input", () => { ed.ai = ta.value; });
-    return [h("div", { style: "margin-bottom:8px;font-weight:600" }, [ed.sel && n ? `Change this ${n.name || n.tag || n.kind}` : "Change the page"]), ta,
-      h("button", { class: "btn pri wide", "data-act": "ask", disabled: !!ed.busy || !!ed.thinking || !ed.info, onclick: askAI }, ["Change it"])];
-  }
   /** since when the message is there: a good one fades after a while */
   const said = { msg: "", at: 0 };
   function editWin() {
     if (!ed.info) loadInfo();
     if (!ed.msg) said.at = 0; else if (!said.at || said.msg !== ed.msg) { said.at = Date.now(); said.msg = ed.msg; }
     const bad = ed.kind === "bad" && !!ed.msg && !ed.busy, foot = [
-      ed.thinking ? h("div", { class: "tip think", role: "status" }, [icon("ai"), h("span", {}, [ed.thinking])]) : null,
       ed.busy ? h("div", { class: "tip st", role: "status" }, [ed.busy]) : ed.msg ? h("div", { class: "tip st " + ed.kind, role: "status", style: ed.kind === "good" ? `animation-delay:${4000 - (Date.now() - said.at)}ms` : null }, [h("span", {}, [ed.msg]), bad ? iconBtn("close", "Dismiss", { onclick: () => { ed.msg = ed.report = ""; draw(); } }) : null]) : null,
       ed.report ? h("details", { class: "tip bad rep" }, [h("summary", {}, ["Details"]), ed.report.replace(/^(\s*= allowed: .{0,160}).*$/gm, "$1 …")]) : null,
     ].filter((x) => x);
     const logout = async () => { await fetch("/__agui/logout", { method: "POST", headers: { "x-agui-edit": "1" } }); location.reload(); };
     const locked = repeats(ed.node) && !ed.design;
-    const kids = ed.tab === "insert" ? [ed.info?.ok ? palette(ed.node, locked) : h("div", { class: "muted" }, [ed.info?.error || "Reading…"])] : ed.tab === "theme" ? themeTab() : ed.tab === "ai" ? aiTab() : designTab();
+    const kids = ed.tab === "insert" ? [ed.info?.ok ? palette(ed.node, locked) : h("div", { class: "muted" }, [ed.info?.error || "Reading…"])] : ed.tab === "theme" ? themeTab() : designTab();
     const wide = sideNow() >= Math.min(480, sideMax());
     win.className = "win side" + (ui.big ? " big" : "");
     win.replaceChildren(

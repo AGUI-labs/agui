@@ -379,7 +379,7 @@ events.onerror = () => {
 "#;
 
 /// What the screen editor needs to know: the components it can add and their props (the registry, with the built-in Box),
-/// and whether "Ask AI" works (a key is set).
+/// and whether the "ai" change works (a key is set).
 fn editor_info() -> serde_json::Value {
     let registry = crate::scaffold::config().and_then(|p| crate::source::load(&p.registry, false)).map(|l| l.json);
     match registry {

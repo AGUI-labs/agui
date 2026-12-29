@@ -38,6 +38,11 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 - `agui init` puts the AGUI skill in `.agents/skills/agui/`, one copy for every agent: Codex, Cursor and Gemini CLI find it there by themselves, and a short file in `.claude/skills/agui/` leads Claude Code to it. Codex also gets the AGUI MCP server, in `.codex/config.toml`. Projects you already have keep working as they are.
 - `agui init` in a folder that has files already, like your own `AGENTS.md`, keeps them and names them.
 
+### Edit on the screen
+
+- A part you drag goes with the mouse, the parts around the line make room, and everything glides to its new place. Adding, copying, moving, deleting and Undo are smooth too. With "reduce motion" set on your computer nothing glides.
+- The Ask AI tab is gone. Use your own AI agent on the project: see [AI agents](ai-agents.md).
+
 ### Update
 
 - `agui update` now also notices when the files of a version were replaced without a new number. An agui 0.2.2 from before this change does not know it yet: run the [install line](getting-started.md#step-1-install) once, or download the file again.

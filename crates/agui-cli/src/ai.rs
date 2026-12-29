@@ -1,6 +1,6 @@
-//! The screen editor's "Ask AI": a person selects a part of the page and says what to change ("show the price and the
-//! discount"); a model writes that node again, the compiler checks it, and when the compiler says no the model gets its errors
-//! and tries again (three tries). Only that node changes, plus states the model adds to the page.
+//! The edit server's "ai" change (the panel has no button for it now): a part of the page, and what to change in words ("show the
+//! price and the discount"); a model writes that node again, the compiler checks it, and when the compiler says no the model gets
+//! its errors and tries again (three tries). Only that node changes, plus states the model adds to the page.
 //!
 //! The model is Google's Gemini, called from this program (never from the page), with the key in the environment:
 //! GEMINI_API_KEY (or GOOGLE_API_KEY). The key is never written to the project, the page or the answer. The model is

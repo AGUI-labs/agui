@@ -197,7 +197,7 @@ solidui@0.7.0: 86 component(s), 0 example(s) checked, 0 error(s), 0 warning(s)` 
 export const EDITING: { title: string; text: string }[] = [
   { title: "Click and change", text: "Text, pictures, colours, sizes. The change is saved in your own JSON file, not in a copy." },
   { title: "Drag, add, remove", text: "Move a part to another place, or add one from the list, also inside a Card, an Accordion or a Modal." },
-  { title: "Ask AI for one part", text: "Select a part and say what you want, with your own Gemini key. Only that part is given to change." },
+  { title: "See where it goes", text: "A part you drag goes with the mouse, the others make room, and everything glides to its new place." },
   { title: "Nothing breaks", text: "The compiler checks every change to a page first. A wrong one is refused, and Undo takes back the others." },
 ];
 
