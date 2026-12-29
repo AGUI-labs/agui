@@ -11,10 +11,6 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
-## Next version
-
-- The five templates of `agui init` have a new, calmer look: one width for the top bar, the page and the footer, less text, and links that can be reached on a phone. The users page also shows when it loads, when it is empty and when it fails. See [Templates](tutorial-templates.md).
-
 ## v0.2.2 pre-alpha
 
 **29 December 2026.** Search engines can read the sites you build, and the safety checks close several gaps. Please update: v0.2.1 has a link that could run a script.
@@ -32,6 +28,10 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 - Search engines and readers without JavaScript get the page's words: `agui build` writes the headings, texts, links and pictures of every page in its HTML.
 - `agui build` writes a `404.html`, and with `"url"` in `agui.json` a `sitemap.xml` and a `robots.txt`. `agui start` answers 404 for an address that is no page.
 - The skill for coding agents has a guide for public sites, `SEO.md`: titles, headings, real links, text that is in the HTML, and a list to check at the end. `agui init` puts it in every new project.
+
+### Templates
+
+- The five templates of `agui init` have a new, calmer look: one width for the top bar, the page and the footer, less text, and links that can be reached on a phone. The users page also shows when it loads, when it is empty and when it fails. See [Templates](tutorial-templates.md).
 
 ### Pages
 
