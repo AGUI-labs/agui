@@ -9,7 +9,7 @@ pub fn check_json(doc: &str, manifest: &str, strip: bool) -> String {
 }
 
 /// Same, with a host policy: `allowed_hosts` is comma separated (`api.example.com,*.example.org`); empty means any host;
-/// `-` means no external host at all (relative links, anchors and mailto only).
+/// `-` means no external host at all (relative links, anchors, mailto and tel only).
 pub fn check_json_with(doc: &str, manifest: &str, strip: bool, allowed_hosts: &str) -> String {
     let list: Vec<String> = allowed_hosts.split(',').map(|h| h.trim().to_string()).filter(|h| !h.is_empty()).collect();
     let options = agui_compiler::CompileOptions { deny_external: list.iter().any(|h| h == "-"), allowed_hosts: list.into_iter().filter(|h| h != "-").collect() };

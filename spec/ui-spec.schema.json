@@ -519,7 +519,7 @@
             },
             "to": {
               "type": "string",
-              "pattern": "^(https://|mailto:|/|#)"
+              "pattern": "^(https://|mailto:|tel:|/|#)"
             }
           }
         },

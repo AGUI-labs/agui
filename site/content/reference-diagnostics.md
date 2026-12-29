@@ -47,7 +47,7 @@ Every diagnostic has a `code`, a `severity` (error or warning), a `message`, a `
 | UI3021 | An array state does not fit the array prop it is bound to | Give the state the fields the prop's items need |
 | UI3020 | A secret would be sent in a URL | Do not put passwords or tokens in a resource URL |
 | UI4003 | Inline event handler (`onclick`...) | Use `on` with actions |
-| UI4004 | URL scheme not allowed | Use `https:`, `mailto:`, `/relative` or `#anchor` |
+| UI4004 | URL scheme not allowed | Use `https:`, `mailto:`, `tel:`, `/relative` or `#anchor` |
 | UI4006 | Server not allowed by the host's policy | Remove it or ask the host to allow it |
 | UI4011 | A page's `meta.title`, `meta.description` or `meta.image` is not a text, or its picture is not in `public/`; a warning when the key looks misspelled | Write a plain text; put the picture in `public/` |
 

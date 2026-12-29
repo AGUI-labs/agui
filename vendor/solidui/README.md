@@ -1,3 +1,3 @@
 A pinned copy of solidUI's AGUI registry, taken from the solidUI repo by tools/vendor-solidui.ts. Do not edit here.
 
-sha256 of manifest.json: f140430cd85e3ee61d56a36a33fece8a2e0a4e434d6ad2308bfd8cfe8bb0c7a7
+sha256 of manifest.json: 58051df245552483af58931c0a9f2d76051813c1cea2d23d60c893bb34c39cd8

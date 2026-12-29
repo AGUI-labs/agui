@@ -76,7 +76,7 @@ A crawler follows an address (`href`), not a button's action. `nav.go` on a `But
 
 ## 7. Pictures
 
-- A picture with meaning is an `Image` with `alt` that says what it shows, near the text it belongs to: `{ "kind": "component", "name": "Image", "props": { "src": "/repair-stand.jpg", "alt": "A mechanic adjusts the gears of a red road bike" } }`. A Hero's `image` (with `imageAlt`) and a Testimonial's `avatar` show only a full `https://` address: for a file in `public/` put an `Image` below the Hero.
+- A picture with meaning is an `Image` with `alt` that says what it shows, near the text it belongs to: `{ "kind": "component", "name": "Image", "props": { "src": "/repair-stand.jpg", "alt": "A mechanic adjusts the gears of a red road bike" } }`. In a Hero use `image` with `imageAlt`. The address is a file in `public/` (`/shop.jpg`) or starts with `https://`.
 - No list of keywords. A Box's `backgroundImage` is decoration: it has no `alt`, so it says nothing to a search engine. Text belongs on the page, not inside a picture.
 - Name files with words (`red-road-bike.jpg`, not `IMG_0042.jpg`). `meta.image` is the picture of a shared link, a file in `public/`. If the user has none, leave it out.
 
@@ -95,7 +95,7 @@ A crawler follows an address (`href`), not a button's action. `nav.go` on a `But
   "rows": [{ "day": "Monday to Friday", "open": "9:00 to 18:00" }, { "day": "Saturday", "open": "10:00 to 16:00" }] } }
 ```
 
-- Write the phone number as text: AGUI has no working `tel:` link today. An email address can be a link: `{ "label": "Write to the shop", "href": "mailto:shop@example.com" }`.
+- Write the phone number as text, and make it a link so a phone can call it: `{ "label": "Call 0113 000 0000", "href": "tel:+441130000000" }`. An email address works the same way: `{ "label": "Write to the shop", "href": "mailto:shop@example.com" }`.
 - **Shop:** a page for each product or group that people look for, with name, what it is, size or material, price with currency, delivery and returns, and links to its group and back.
 
 ## 10. Being quoted by AI search

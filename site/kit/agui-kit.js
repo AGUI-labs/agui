@@ -1251,9 +1251,9 @@ var f = /* #__PURE__ */ Object.assign({
 	"../components/_common/wasm/index.tsx": () => import("./chunks/wasm-DygEtGtB.js"),
 	"../components/_common/webgpu/index.tsx": () => import("./chunks/webgpu-DNnf8JnQ.js")
 }), p = {
-	core: () => import("./chunks/components-core-B9aNS0AV.js").then((e) => e.CORE),
-	extra: () => import("./chunks/components-extra-Bdv1My4c.js").then((e) => e.EXTRA),
-	landing: () => import("./chunks/components-landing-D59ue5cZ.js").then((e) => e.LANDING)
+	core: () => import("./chunks/components-core-DpAho_-x.js").then((e) => e.CORE),
+	extra: () => import("./chunks/components-extra-CznMJcgj.js").then((e) => e.EXTRA),
+	landing: () => import("./chunks/components-landing-C_RNlqEB.js").then((e) => e.LANDING)
 }, m = o.plans, h = o.hand, g = (e) => f[`../components/_common/${e}/index.tsx`] ? `../components/_common/${e}/index.tsx` : `../components/_common/${e}/index.ts`, _ = /* @__PURE__ */ new Map();
 async function v(e) {
 	let t = [...new Set(e)].filter((e) => !_.has(e) && (e in h || e in m)), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map(), i = [];

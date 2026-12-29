@@ -4,6 +4,7 @@ import { t as ee } from "./emptyMascot-LRl5_6UI.js";
 import { a as te, i as ne, n as re, r as ie, t as ae } from "./container-DMntBMQz.js";
 import { t as oe } from "./sooner-2vzZNY2H.js";
 import { t as h } from "./horizontalSlider-C47kKWU5.js";
+import { n as g } from "./addresses-BIkPMgoE.js";
 // src/components/_icons/box.tsx
 var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"></path><path d=\"m3.3 7 8.7 5 8.7-5\"></path><path d=\"M12 22V12\">"), ce = (e) => {
 	let n = t(e, "size", "color", "strokeWidth");
@@ -28,7 +29,7 @@ var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0
 		"stroke-linejoin": "round",
 		class: "lucide lucide-box"
 	}, n], !0), r;
-}, le = /* @__PURE__ */ p("<svg><path d=\"M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z\">"), g = (e) => {
+}, le = /* @__PURE__ */ p("<svg><path d=\"M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z\">"), _ = (e) => {
 	let n = t(e, "size", "color", "strokeWidth");
 	var r = le();
 	return i(r, [{
@@ -45,9 +46,9 @@ var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0
 		},
 		class: "shrink-0"
 	}, n], !0), r;
-}, _ = /* @__PURE__ */ p("<svg><path d=\"M12 20v2\"></path><path d=\"M12 2v2\"></path><path d=\"M17 20v2\"></path><path d=\"M17 2v2\"></path><path d=\"M2 12h2\"></path><path d=\"M2 17h2\"></path><path d=\"M2 7h2\"></path><path d=\"M20 12h2\"></path><path d=\"M20 17h2\"></path><path d=\"M20 7h2\"></path><path d=\"M7 20v2\"></path><path d=\"M7 2v2\"></path><rect x=4 y=4 width=16 height=16 rx=2></rect><rect x=8 y=8 width=8 height=8 rx=1>"), v = (e) => {
+}, v = /* @__PURE__ */ p("<svg><path d=\"M12 20v2\"></path><path d=\"M12 2v2\"></path><path d=\"M17 20v2\"></path><path d=\"M17 2v2\"></path><path d=\"M2 12h2\"></path><path d=\"M2 17h2\"></path><path d=\"M2 7h2\"></path><path d=\"M20 12h2\"></path><path d=\"M20 17h2\"></path><path d=\"M20 7h2\"></path><path d=\"M7 20v2\"></path><path d=\"M7 2v2\"></path><rect x=4 y=4 width=16 height=16 rx=2></rect><rect x=8 y=8 width=8 height=8 rx=1>"), y = (e) => {
 	let n = t(e, "size", "color", "strokeWidth");
-	var r = _();
+	var r = v();
 	return i(r, [{
 		xmlns: "http://www.w3.org/2000/svg",
 		get width() {
@@ -67,9 +68,9 @@ var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0
 		"stroke-linecap": "round",
 		"stroke-linejoin": "round"
 	}, n], !0), r;
-}, y = /* @__PURE__ */ p("<svg><path d=\"M12 12v-2\"></path><path d=\"M12 18v-2\"></path><path d=\"M16 12v-2\"></path><path d=\"M16 18v-2\"></path><path d=\"M2 11h1.5\"></path><path d=\"M20 18v-2\"></path><path d=\"M20.5 11H22\"></path><path d=\"M4 18v-2\"></path><path d=\"M8 12v-2\"></path><path d=\"M8 18v-2\"></path><rect x=2 y=6 width=20 height=10 rx=2>"), b = (e) => {
+}, b = /* @__PURE__ */ p("<svg><path d=\"M12 12v-2\"></path><path d=\"M12 18v-2\"></path><path d=\"M16 12v-2\"></path><path d=\"M16 18v-2\"></path><path d=\"M2 11h1.5\"></path><path d=\"M20 18v-2\"></path><path d=\"M20.5 11H22\"></path><path d=\"M4 18v-2\"></path><path d=\"M8 12v-2\"></path><path d=\"M8 18v-2\"></path><rect x=2 y=6 width=20 height=10 rx=2>"), x = (e) => {
 	let n = t(e, "size", "color", "strokeWidth");
-	var r = y();
+	var r = b();
 	return i(r, [{
 		xmlns: "http://www.w3.org/2000/svg",
 		get width() {
@@ -89,9 +90,9 @@ var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0
 		"stroke-linecap": "round",
 		"stroke-linejoin": "round"
 	}, n], !0), r;
-}, x = /* @__PURE__ */ p("<svg><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"></path><circle cx=7.5 cy=7.5 r=.5 fill=currentColor>"), S = (e) => {
+}, S = /* @__PURE__ */ p("<svg><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"></path><circle cx=7.5 cy=7.5 r=.5 fill=currentColor>"), C = (e) => {
 	let n = t(e, "size", "color", "strokeWidth");
-	var r = x();
+	var r = S();
 	return i(r, [{
 		xmlns: "http://www.w3.org/2000/svg",
 		get width() {
@@ -111,9 +112,9 @@ var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0
 		"stroke-linecap": "round",
 		"stroke-linejoin": "round"
 	}, n], !0), r;
-}, C = /* @__PURE__ */ p("<svg><path d=\"M9 17H7A5 5 0 0 1 7 7h2\"></path><path d=\"M15 7h2a5 5 0 1 1 0 10h-2\"></path><line x1=8 x2=16 y1=12 y2=12>"), w = (e) => {
+}, w = /* @__PURE__ */ p("<svg><path d=\"M9 17H7A5 5 0 0 1 7 7h2\"></path><path d=\"M15 7h2a5 5 0 1 1 0 10h-2\"></path><line x1=8 x2=16 y1=12 y2=12>"), T = (e) => {
 	let n = t(e, "size", "color", "strokeWidth");
-	var r = C();
+	var r = w();
 	return i(r, [{
 		xmlns: "http://www.w3.org/2000/svg",
 		get width() {
@@ -134,9 +135,9 @@ var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0
 		"stroke-linejoin": "round",
 		class: "lucide lucide-link-2"
 	}, n], !0), r;
-}, T = /* @__PURE__ */ p("<svg><path d=\"M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z\"></path><circle cx=12 cy=12 r=3>"), E = (e) => {
+}, E = /* @__PURE__ */ p("<svg><path d=\"M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z\"></path><circle cx=12 cy=12 r=3>"), D = (e) => {
 	let n = t(e, "size", "color", "strokeWidth");
-	var r = T();
+	var r = E();
 	return i(r, [{
 		xmlns: "http://www.w3.org/2000/svg",
 		get width() {
@@ -157,9 +158,9 @@ var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0
 		"stroke-linejoin": "round",
 		class: "shrink-0"
 	}, n], !0), r;
-}, D = /* @__PURE__ */ p("<svg><circle cx=12 cy=12 r=10></circle><path d=\"M12 16v-4\"></path><path d=\"M12 8h.01\">"), O = (e) => {
+}, O = /* @__PURE__ */ p("<svg><circle cx=12 cy=12 r=10></circle><path d=\"M12 16v-4\"></path><path d=\"M12 8h.01\">"), k = (e) => {
 	let n = t(e, "size", "color", "strokeWidth");
-	var r = D();
+	var r = O();
 	return i(r, [{
 		xmlns: "http://www.w3.org/2000/svg",
 		get width() {
@@ -179,9 +180,9 @@ var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0
 		"stroke-linecap": "round",
 		"stroke-linejoin": "round"
 	}, n], !0), r;
-}, k = /* @__PURE__ */ p("<svg><path d=\"M5 12h14\"></path><path d=\"M12 5v14\">"), A = (e) => {
+}, A = /* @__PURE__ */ p("<svg><path d=\"M5 12h14\"></path><path d=\"M12 5v14\">"), j = (e) => {
 	let n = t(e, "size", "color", "strokeWidth");
-	var r = k();
+	var r = A();
 	return i(r, [{
 		xmlns: "http://www.w3.org/2000/svg",
 		get width() {
@@ -201,9 +202,9 @@ var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0
 		"stroke-linecap": "round",
 		"stroke-linejoin": "round"
 	}, n], !0), r;
-}, j = /* @__PURE__ */ p("<svg><polygon points=\"6 3 20 12 6 21 6 3\">"), M = (e) => {
+}, M = /* @__PURE__ */ p("<svg><polygon points=\"6 3 20 12 6 21 6 3\">"), N = (e) => {
 	let n = t(e, "size", "color", "strokeWidth");
-	var r = j();
+	var r = M();
 	return i(r, [{
 		xmlns: "http://www.w3.org/2000/svg",
 		get width() {
@@ -226,9 +227,9 @@ var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0
 		"stroke-linejoin": "round",
 		class: "lucide lucide-play"
 	}, n], !0), r;
-}, N = /* @__PURE__ */ p("<svg><path d=\"M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z\"></path><path d=\"m15 5 4 4\">"), P = (e) => {
+}, P = /* @__PURE__ */ p("<svg><path d=\"M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z\"></path><path d=\"m15 5 4 4\">"), F = (e) => {
 	let n = t(e, "size", "color", "strokeWidth");
-	var r = N();
+	var r = P();
 	return i(r, [{
 		xmlns: "http://www.w3.org/2000/svg",
 		get width() {
@@ -248,9 +249,9 @@ var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0
 		"stroke-linecap": "round",
 		"stroke-linejoin": "round"
 	}, n], !0), r;
-}, F = /* @__PURE__ */ p("<svg><path d=\"M3 6h18\"></path><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"></path><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"></path><line x1=10 x2=10 y1=11 y2=17></line><line x1=14 x2=14 y1=11 y2=17>"), I = (e) => {
+}, I = /* @__PURE__ */ p("<svg><path d=\"M3 6h18\"></path><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"></path><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"></path><line x1=10 x2=10 y1=11 y2=17></line><line x1=14 x2=14 y1=11 y2=17>"), L = (e) => {
 	let n = t(e, "size", "color", "strokeWidth");
-	var r = F();
+	var r = I();
 	return i(r, [{
 		xmlns: "http://www.w3.org/2000/svg",
 		get width() {
@@ -271,9 +272,9 @@ var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0
 		"stroke-linejoin": "round",
 		class: "lucide lucide-trash-2"
 	}, n], !0), r;
-}, L = /* @__PURE__ */ p("<svg><rect width=18 height=18 x=3 y=3 rx=2>"), R = (e) => {
+}, R = /* @__PURE__ */ p("<svg><rect width=18 height=18 x=3 y=3 rx=2>"), z = (e) => {
 	let n = t(e, "size", "color", "strokeWidth");
-	var r = L();
+	var r = R();
 	return i(r, [{
 		xmlns: "http://www.w3.org/2000/svg",
 		get width() {
@@ -298,7 +299,7 @@ var se = /* @__PURE__ */ p("<svg><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0
 	}, n], !0), r;
 };
 // src/agui/diff.ts
-function z(e) {
+function B(e) {
 	let t = [], n = null, r = null, i = 0, a = 0, o = (e) => e.replace(/^"?[ab]\//, "").replace(/"$/, "").split("	")[0], s = (e) => (n = {
 		id: `f${t.length + 1}`,
 		path: e,
@@ -344,7 +345,7 @@ function z(e) {
 	return t.filter((e) => e.hunks.length > 0);
 }
 // src/agui/components-extra.tsx
-var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflow-hidden rounded-lg border border-border bg-bg-surface\"><div class=\"flex w-[60px] shrink-0 flex-col justify-start border-r border-border-subtle py-1\"><ul class=\"flex flex-col items-center gap-1\"></ul></div><div class=\"min-w-0 flex-1 overflow-y-auto p-3\">"), V = /* @__PURE__ */ p("<header class=\"mb-4 mt-1 flex items-center justify-center\"><div class=\"flex size-10 items-center justify-center rounded bg-primary-600 text-lg font-extrabold text-white\">"), H = /* @__PURE__ */ p("<div><ul class=\"[&amp;>*:last-child_li]:border-b-0\">"), U = /* @__PURE__ */ p("<div class=\"flex min-h-40 w-full select-none flex-col items-center justify-center gap-3 px-4 py-6 text-center\"><p class=\"text-sm text-text-tertiary\">"), W = /* @__PURE__ */ p("<div class=p-3.5>"), ue = /* @__PURE__ */ p("<div>"), de = /* @__PURE__ */ p("<div class=\"agui-wide w-full overflow-hidden rounded-lg border border-border\">"), fe = /* @__PURE__ */ p("<div class=\"flex min-h-48 flex-col items-center justify-center gap-2 p-6 text-center\"><!><!><!>"), pe = /* @__PURE__ */ p("<img class=\"max-h-48 rounded-lg object-cover\">"), me = /* @__PURE__ */ p("<h3 class=\"text-sm font-semibold text-text-primary\">"), he = /* @__PURE__ */ p("<p class=\"max-w-prose text-xs text-text-secondary\">"), ge = /* @__PURE__ */ p("<span class=\"flex h-5 w-5 items-center justify-center rounded-full bg-bg-surface-3 text-[10px] font-semibold\">"), _e = m("inlineCitation", () => import("./inlineCitation-BMA0d82k.js"), "InlineCitation"), ve = m("inlineCitation", () => import("./inlineCitation-BMA0d82k.js"), "InlineCitationCard"), ye = m("inlineCitation", () => import("./inlineCitation-BMA0d82k.js"), "InlineCitationCardBody"), be = m("inlineCitation", () => import("./inlineCitation-BMA0d82k.js"), "InlineCitationCardTrigger"), xe = m("inlineCitation", () => import("./inlineCitation-BMA0d82k.js"), "InlineCitationSource"), Se = m("inlineCitation", () => import("./inlineCitation-BMA0d82k.js"), "InlineCitationText"), Ce = m("pills", () => import("./pills-D-UxX9Pu.js"), "Pills"), we = m("pills", () => import("./pills-D-UxX9Pu.js"), "PillsLabel"), Te = m("bottomNavbar", () => import("./bottomNavbar-_PXRihdn.js"), "BottomNavbar"), Ee = m("carousel", () => import("./carousel-re9aiusd.js"), "Carousel"), De = m("tooltip", () => import("./tooltip-BHwP5aUE.js"), "default"), Oe = m("sidebarPanel", () => import("./sidebarPanel-DhS03tEj.js"), "SidebarActionButton"), ke = m("sidebarPanel", () => import("./sidebarPanel-DhS03tEj.js"), "SidebarListItem"), Ae = m("sidebarPanel", () => import("./sidebarPanel-DhS03tEj.js"), "SidebarPanelHeader"), je = m("resizable", () => import("./resizable-Chqt-_5I.js"), "ResizableHandle"), Me = m("resizable", () => import("./resizable-Chqt-_5I.js"), "ResizablePanel"), Ne = m("resizable", () => import("./resizable-Chqt-_5I.js"), "ResizablePanelGroup"), Pe = m("diffViewer", () => import("./diffViewer-B2fs5JmF.js"), "DiffViewer"), Fe = m("kanban", () => import("./kanban-BpHGMYBf.js"), "Kanban"), Ie = m("canvas", () => import("./canvas-Bm8QWcRZ.js"), "Canvas"), Le = m("highlighter", () => import("./highlighter-B0ZZV9UH.js"), "Highlighter"), Re = m("promptInput", () => import("./promptInput-wh72qgF0.js"), "PromptInput"), ze = m("promptInput", () => import("./promptInput-wh72qgF0.js"), "PromptInputBody"), Be = m("promptInput", () => import("./promptInput-wh72qgF0.js"), "PromptInputFooter"), Ve = m("promptInput", () => import("./promptInput-wh72qgF0.js"), "PromptInputSubmit"), He = m("promptInput", () => import("./promptInput-wh72qgF0.js"), "PromptInputTextarea"), G = m("promptInput", () => import("./promptInput-wh72qgF0.js"), "PromptInputTools"), Ue = m("uploadMedia", () => import("./uploadMedia-SL6Qgvkp.js"), "FileUpload"), We = m("virtualizedTable", () => import("./virtualizedTable-Yolifl4h.js"), "VirtualizedTable"), K = (e) => e == null ? "" : String(e), q = (e) => typeof e == "string" && /^https:\/\//.test(e) ? e : void 0, J = (e) => Array.isArray(e) ? e.filter((e) => e && typeof e == "object") : [], Y = (e, t) => typeof e == "number" && Number.isFinite(e) ? e : t, X = (e) => e == null ? void 0 : K(e), Ge = (e) => e.split(/\s+/).filter(Boolean).slice(0, 2).map((e) => e[0].toUpperCase()).join("") || "?", Z = [
+var V = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflow-hidden rounded-lg border border-border bg-bg-surface\"><div class=\"flex w-[60px] shrink-0 flex-col justify-start border-r border-border-subtle py-1\"><ul class=\"flex flex-col items-center gap-1\"></ul></div><div class=\"min-w-0 flex-1 overflow-y-auto p-3\">"), H = /* @__PURE__ */ p("<header class=\"mb-4 mt-1 flex items-center justify-center\"><div class=\"flex size-10 items-center justify-center rounded bg-primary-600 text-lg font-extrabold text-white\">"), U = /* @__PURE__ */ p("<div><ul class=\"[&amp;>*:last-child_li]:border-b-0\">"), W = /* @__PURE__ */ p("<div class=\"flex min-h-40 w-full select-none flex-col items-center justify-center gap-3 px-4 py-6 text-center\"><p class=\"text-sm text-text-tertiary\">"), ue = /* @__PURE__ */ p("<div class=p-3.5>"), de = /* @__PURE__ */ p("<div>"), fe = /* @__PURE__ */ p("<div class=\"agui-wide w-full overflow-hidden rounded-lg border border-border\">"), pe = /* @__PURE__ */ p("<div class=\"flex min-h-48 flex-col items-center justify-center gap-2 p-6 text-center\"><!><!><!>"), me = /* @__PURE__ */ p("<img class=\"max-h-48 rounded-lg object-cover\">"), he = /* @__PURE__ */ p("<h3 class=\"text-sm font-semibold text-text-primary\">"), ge = /* @__PURE__ */ p("<p class=\"max-w-prose text-xs text-text-secondary\">"), _e = /* @__PURE__ */ p("<span class=\"flex h-5 w-5 items-center justify-center rounded-full bg-bg-surface-3 text-[10px] font-semibold\">"), ve = m("inlineCitation", () => import("./inlineCitation-BMA0d82k.js"), "InlineCitation"), ye = m("inlineCitation", () => import("./inlineCitation-BMA0d82k.js"), "InlineCitationCard"), be = m("inlineCitation", () => import("./inlineCitation-BMA0d82k.js"), "InlineCitationCardBody"), xe = m("inlineCitation", () => import("./inlineCitation-BMA0d82k.js"), "InlineCitationCardTrigger"), Se = m("inlineCitation", () => import("./inlineCitation-BMA0d82k.js"), "InlineCitationSource"), Ce = m("inlineCitation", () => import("./inlineCitation-BMA0d82k.js"), "InlineCitationText"), we = m("pills", () => import("./pills-D-UxX9Pu.js"), "Pills"), Te = m("pills", () => import("./pills-D-UxX9Pu.js"), "PillsLabel"), Ee = m("bottomNavbar", () => import("./bottomNavbar-_PXRihdn.js"), "BottomNavbar"), De = m("carousel", () => import("./carousel-re9aiusd.js"), "Carousel"), Oe = m("tooltip", () => import("./tooltip-BHwP5aUE.js"), "default"), ke = m("sidebarPanel", () => import("./sidebarPanel-DhS03tEj.js"), "SidebarActionButton"), Ae = m("sidebarPanel", () => import("./sidebarPanel-DhS03tEj.js"), "SidebarListItem"), je = m("sidebarPanel", () => import("./sidebarPanel-DhS03tEj.js"), "SidebarPanelHeader"), Me = m("resizable", () => import("./resizable-Chqt-_5I.js"), "ResizableHandle"), Ne = m("resizable", () => import("./resizable-Chqt-_5I.js"), "ResizablePanel"), Pe = m("resizable", () => import("./resizable-Chqt-_5I.js"), "ResizablePanelGroup"), Fe = m("diffViewer", () => import("./diffViewer-B2fs5JmF.js"), "DiffViewer"), Ie = m("kanban", () => import("./kanban-BpHGMYBf.js"), "Kanban"), Le = m("canvas", () => import("./canvas-Bm8QWcRZ.js"), "Canvas"), Re = m("highlighter", () => import("./highlighter-B0ZZV9UH.js"), "Highlighter"), ze = m("promptInput", () => import("./promptInput-wh72qgF0.js"), "PromptInput"), Be = m("promptInput", () => import("./promptInput-wh72qgF0.js"), "PromptInputBody"), Ve = m("promptInput", () => import("./promptInput-wh72qgF0.js"), "PromptInputFooter"), He = m("promptInput", () => import("./promptInput-wh72qgF0.js"), "PromptInputSubmit"), G = m("promptInput", () => import("./promptInput-wh72qgF0.js"), "PromptInputTextarea"), Ue = m("promptInput", () => import("./promptInput-wh72qgF0.js"), "PromptInputTools"), We = m("uploadMedia", () => import("./uploadMedia-SL6Qgvkp.js"), "FileUpload"), Ge = m("virtualizedTable", () => import("./virtualizedTable-Yolifl4h.js"), "VirtualizedTable"), K = (e) => e == null ? "" : String(e), q = (e) => typeof e == "string" && /^https:\/\//.test(e) ? e : void 0, J = (e) => Array.isArray(e) ? e.filter((e) => e && typeof e == "object") : [], Y = (e, t) => typeof e == "number" && Number.isFinite(e) ? e : t, X = (e) => e == null ? void 0 : K(e), Ke = (e) => e.split(/\s+/).filter(Boolean).slice(0, 2).map((e) => e[0].toUpperCase()).join("") || "?", Z = [
 	"#3b82f6",
 	"#f59e0b",
 	"#10b981",
@@ -356,38 +357,38 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 	box: ce,
 	container: ae,
 	layers: ne,
-	folder: g,
+	folder: _,
 	file: ie,
 	network: re,
-	cpu: v,
-	memory: b,
-	tag: S,
-	link: w,
-	eye: E,
-	info: O,
-	plus: A,
-	play: M,
-	pencil: P,
-	trash: I,
-	stop: R
+	cpu: y,
+	memory: x,
+	tag: C,
+	link: T,
+	eye: D,
+	info: k,
+	plus: j,
+	play: N,
+	pencil: F,
+	trash: L,
+	stop: z
 }, $ = (t, n, r = "box") => {
 	let i = Q[K(t)] ?? Q[r];
 	return e(i, { size: n });
-}, Ke = {
+}, qe = {
 	Sidebar: (t) => {
 		let n = () => J(t.p("items")), i = () => Math.min(Math.max(Y(t.p("height"), 360), 160), 1200);
-		var o = B(), c = o.firstChild, u = c.firstChild, d = c.nextSibling;
+		var o = V(), c = o.firstChild, u = c.firstChild, d = c.nextSibling;
 		return l(c, (() => {
 			var e = f(() => !!K(t.p("brand")));
 			return () => e() ? (() => {
-				var e = V(), n = e.firstChild;
+				var e = H(), n = e.firstChild;
 				return l(n, () => K(t.p("brand")).slice(0, 2)), e;
 			})() : void 0;
 		})(), u), l(u, e(r, {
 			get each() {
 				return n();
 			},
-			children: (n) => e(De, {
+			children: (n) => e(Oe, {
 				onClick: () => t.emit("select", { id: K(n.id) }),
 				get title() {
 					return K(n.label);
@@ -406,8 +407,8 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 		}), o;
 	},
 	SidebarPanel: (t) => (() => {
-		var n = H(), r = n.firstChild;
-		return l(n, e(Ae, {
+		var n = U(), r = n.firstChild;
+		return l(n, e(je, {
 			get title() {
 				return K(t.p("title"));
 			},
@@ -419,7 +420,7 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 			}
 		}), r), l(r, () => t.children), n;
 	})(),
-	SidebarListItem: (t) => e(ke, {
+	SidebarListItem: (t) => e(Ae, {
 		get title() {
 			return K(t.p("title"));
 		},
@@ -437,7 +438,7 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 		},
 		onClick: () => t.emit("press"),
 		get actions() {
-			return f(() => !!t.p("action"))() ? e(Oe, {
+			return f(() => !!t.p("action"))() ? e(ke, {
 				get title() {
 					return X(t.p("actionTitle"));
 				},
@@ -449,29 +450,29 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 		}
 	}),
 	SidebarEmptyState: (t) => (() => {
-		var n = U(), r = n.firstChild;
+		var n = W(), r = n.firstChild;
 		return l(n, e(ee, {
 			size: 72,
 			class: "text-text-tertiary"
 		}), r), l(r, () => K(t.p("message"))), n;
 	})(),
-	Pills: (t) => e(Ce, { get children() {
+	Pills: (t) => e(we, { get children() {
 		return e(r, {
 			get each() {
 				return f(() => !!Array.isArray(t.p("labels")))() ? t.p("labels").map(K) : [];
 			},
-			children: (t) => e(we, { title: t })
+			children: (t) => e(Te, { title: t })
 		});
 	} }),
-	InlineCitation: (t) => e(_e, { get children() {
-		return [e(Se, { get children() {
+	InlineCitation: (t) => e(ve, { get children() {
+		return [e(Ce, { get children() {
 			return K(t.p("text"));
-		} }), e(ve, { get children() {
-			return [e(be, { get sources() {
+		} }), e(ye, { get children() {
+			return [e(xe, { get sources() {
 				return f(() => !!q(t.p("url")))() ? [K(t.p("url"))] : [];
-			} }), e(ye, { get children() {
-				var n = W();
-				return l(n, e(xe, {
+			} }), e(be, { get children() {
+				var n = ue();
+				return l(n, e(Se, {
 					get title() {
 						return f(() => t.p("title") == null)() ? void 0 : K(t.p("title"));
 					},
@@ -485,9 +486,9 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 			} })];
 		} })];
 	} }),
-	DiffViewer: (t) => e(Pe, {
+	DiffViewer: (t) => e(Fe, {
 		get files() {
-			return z(K(t.p("diff")));
+			return B(K(t.p("diff")));
 		},
 		get title() {
 			return X(t.p("title"));
@@ -505,37 +506,37 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 	ResizableSplit: (t) => {
 		let n = t.p("direction") === "vertical", r = Array.isArray(t.p("sizes")) ? t.p("sizes").map(Number).filter((e) => Number.isFinite(e) && e > 0) : [], i = t.p("align") === "center", c = Math.max(Number(t.p("minSize") ?? 10) || 10, 1), u = Math.min(Math.max(Number(t.p("height") ?? 320) || 320, 120), 1200), f = () => {
 			let n = t.parts ?? [], s = Math.max(n.length, 1), u = (e) => r.length === s ? r[e] : 100 / s, f = Math.min(c, 100 / s);
-			return n.flatMap((t, n) => [n > 0 ? e(je, { withHandle: !0 }) : null, e(Me, {
+			return n.flatMap((t, n) => [n > 0 ? e(Me, { withHandle: !0 }) : null, e(Ne, {
 				get defaultSize() {
 					return u(n);
 				},
 				minSize: f,
 				get children() {
-					var e = ue();
+					var e = de();
 					return l(e, t), a(() => o(["h-full overflow-auto p-3", i ? "flex flex-col items-center justify-center text-center" : ""]), (t, n) => {
 						d(e, t, n);
 					}), e;
 				}
 			})]);
 		};
-		var p = de();
-		return s(p, "height", `${u}px`), l(p, e(Ne, {
+		var p = fe();
+		return s(p, "height", `${u}px`), l(p, e(Pe, {
 			direction: n ? "vertical" : "horizontal",
 			get children() {
 				return f();
 			}
 		})), p;
 	},
-	Carousel: (t) => e(Ee, {
+	Carousel: (t) => e(De, {
 		get slides() {
 			return J(t.p("slides")).map((e) => (() => {
-				var t = fe(), n = t.firstChild, r = n.nextSibling, i = r.nextSibling;
+				var t = pe(), n = t.firstChild, r = n.nextSibling, i = r.nextSibling;
 				return l(t, (() => {
-					var t = f(() => !!q(e.image));
+					var t = f(() => !!g(e.image));
 					return () => t() ? (() => {
-						var t = pe();
+						var t = me();
 						return a(() => ({
-							e: q(e.image),
+							e: g(e.image),
 							t: K(e.alt)
 						}), ({ e, t: n }, r) => {
 							e !== r?.e && u(t, "src", e), n !== r?.t && u(t, "alt", n);
@@ -544,13 +545,13 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 				})(), n), l(t, (() => {
 					var t = f(() => !!e.title);
 					return () => t() ? (() => {
-						var t = me();
+						var t = he();
 						return l(t, () => K(e.title)), t;
 					})() : void 0;
 				})(), r), l(t, (() => {
 					var t = f(() => !!e.text);
 					return () => t() ? (() => {
-						var t = he();
+						var t = ge();
 						return l(t, () => K(e.text)), t;
 					})() : void 0;
 				})(), i), t;
@@ -576,14 +577,14 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 		},
 		onSlideChange: (e) => t.emit("slideChange", { index: e })
 	}),
-	BottomNavbar: (t) => e(Te, {
+	BottomNavbar: (t) => e(Ee, {
 		get items() {
 			return J(t.p("items")).map((e) => ({
 				id: K(e.id),
 				label: K(e.label),
 				badge: e.badge == null ? void 0 : e.badge,
 				icon: (() => {
-					var t = ge();
+					var t = _e();
 					return l(t, () => K(e.label).charAt(0).toUpperCase()), t;
 				})()
 			}));
@@ -604,7 +605,7 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 			let n = new Set(t.map(String));
 			return e.map((e, t) => e.id == null ? t : e.id).filter((e) => n.has(String(e)));
 		}, r = () => J(t.p("columns")), i = () => J(t.p("rows"));
-		return e(We, {
+		return e(Ge, {
 			get data() {
 				return i();
 			},
@@ -665,12 +666,12 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 				targetDate: X(e.due) ?? "",
 				assignee: {
 					name: n,
-					initials: Ge(n),
+					initials: Ke(n),
 					color: Z[t % Z.length]
 				}
 			};
 		});
-		return e(Fe, {
+		return e(Ie, {
 			get columns() {
 				return n();
 			},
@@ -686,7 +687,7 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 	},
 	Highlighter: (t) => {
 		let n = (e) => e.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"), r = () => K(t.p("text")).split(/\n{2,}/).map((e) => `<p>${n(e).replace(/\n/g, "<br>")}</p>`).join("");
-		return e(Le, {
+		return e(Re, {
 			get initialHtml() {
 				return r();
 			},
@@ -706,7 +707,7 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 			"streaming",
 			"error"
 		].includes(K(t.p("status"))) ? K(t.p("status")) : "ready";
-		return e(Re, {
+		return e(ze, {
 			get disabled() {
 				return t.p("disabled") === !0;
 			},
@@ -715,8 +716,8 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 				e && (t.emit("submit", { text: e }), i(""));
 			},
 			get children() {
-				return [e(ze, { get children() {
-					return e(He, {
+				return [e(Be, { get children() {
+					return e(G, {
 						get value() {
 							return r();
 						},
@@ -728,8 +729,8 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 							return t.p("disabled") === !0;
 						}
 					});
-				} }), e(Be, { get children() {
-					return [e(G, {}), e(Ve, {
+				} }), e(Ve, { get children() {
+					return [e(Ue, {}), e(He, {
 						get status() {
 							return a();
 						},
@@ -739,7 +740,7 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 			}
 		});
 	},
-	Canvas: (t) => e(Ie, {
+	Canvas: (t) => e(Le, {
 		get initialNodes() {
 			return J(t.p("nodes")).map((e) => ({
 				id: K(e.id),
@@ -841,7 +842,7 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 			}
 		});
 	},
-	FileUpload: (t) => e(Ue, {
+	FileUpload: (t) => e(We, {
 		get title() {
 			return X(t.p("title"));
 		},
@@ -884,4 +885,4 @@ var B = /* @__PURE__ */ p("<aside class=\"agui-wide flex w-full flex-row overflo
 		onCancelFile: (e) => t.emit("cancel", { id: e })
 	})
 };
-export { Ke as EXTRA, Q as ICONS };
+export { qe as EXTRA, Q as ICONS };

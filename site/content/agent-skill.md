@@ -53,7 +53,7 @@ Functions: `eq neq` (same type), `gt gte lt lte` (numbers), `not and or`, `add s
 - `list.append`, `list.remove`, `list.set`, `list.clear` (see Lists)
 - `value` may be a literal, a binding, an expression, or `{ "bind": "event.value" }` for the payload of the event (an Input's `change` carries `value`).
 
-No scripts, no inline handler props. URLs are `https:`, `mailto:`, `/relative` or `#anchor`.
+No scripts, no inline handler props. URLs are `https:`, `mailto:`, `tel:`, `/relative` or `#anchor`.
 
 ## Lists, data and resources
 
@@ -222,7 +222,7 @@ Only when the component list has Navbar, Hero, Section and friends. Build a land
 - Features: a `Section` with a title, holding a `Grid` with `"columns": 3` of three to six `Feature` (title, text, icon).
 - Pricing: a `Section` holding a `Grid` with `"columns"` 2 or 3 of `PricingPlan`; make exactly one `highlighted` with a `badge`.
 - Testimonials: a `Section` (tone "muted") holding a `Grid` of `Testimonial`.
-- Links: buttons and bar links use `href` for places on the page (`#features`, `#pricing`) or an https address. Do not invent pictures: leave `image` out unless the user gave an https address.
+- Links: buttons and bar links use `href` for places on the page (`#features`, `#pricing`), a page (`/about`), an https address, or a phone number (`tel:+441130000000`). Do not invent pictures: leave `image` out unless the user gave an https address or the file is in `public/` (`/photo.jpg`).
 - Do not build these from Card, Heading and Text when a block exists. Write real, specific text for the product the user named, not placeholders.
 
 ## Validating form fields
