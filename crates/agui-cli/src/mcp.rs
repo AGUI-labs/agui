@@ -1,5 +1,5 @@
 //! `agui mcp`: AGUI as an MCP server over stdio, built into the agui command (no Node needed). `agui init` writes the
-//! config that starts it (.mcp.json for Claude Code, .cursor/mcp.json for Cursor, .gemini/settings.json for Gemini CLI).
+//! config that starts it (.mcp.json for Claude Code, .cursor/mcp.json for Cursor, .gemini/settings.json for Gemini CLI, .codex/config.toml for Codex).
 //!
 //!   agui_language                     the guide an agent reads before writing AGUI (skills/agui/SKILL.md)
 //!   agui_components {index?}          the components of the project's registry (index: names and one line each)

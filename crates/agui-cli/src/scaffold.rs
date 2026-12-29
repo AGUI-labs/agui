@@ -220,7 +220,7 @@ agui check src/pages/index.json   # check one page: errors come back with a path
 - **Theme**: `\"theme\"` in `agui.json`, for every page: `\"ocean\"`, or `{{ \"preset\": \"ink\", \"mode\": \"light\", \"brand\": \"sky\", \"gray\": \"slate\", \"corners\": \"round\" }}` (presets: ink, solidui, slate, ocean, sage, violet, rose, warm; brand and gray: Tailwind colour names). Or pick it on the page: the pencil in `agui dev`.\n\n\
 `agui dev --port 8080` picks the port; `agui dev --host 0.0.0.0` opens it to other devices on your network.\n\n\
 ## With an AI agent\n\n\
-The AGUI skill is already here, in `.claude/skills/agui/`: Claude Code finds it by itself. `AGENTS.md` tells Codex, Cursor, Copilot and other agents how this project is laid out, to read the skill and to check every change; `CLAUDE.md` and `GEMINI.md` bring the same notes to Claude Code and Gemini CLI, `.claude/settings.json` lets Claude Code run `agui check`, `agui test` and `agui build` without asking, and `.mcp.json`, `.cursor/mcp.json` and `.gemini/settings.json` start the AGUI MCP server (`agui mcp`). Open this folder in your agent and ask, for example, *\"Add a pricing page and link it from the top bar\"*.\n",
+The AGUI skill is already here, one copy in `.agents/skills/agui/`: Codex, Cursor and Gemini CLI find it by themselves, and `.claude/skills/agui/` leads Claude Code to it. `AGENTS.md` tells Copilot and other agents how this project is laid out, to read the skill and to check every change; `CLAUDE.md` and `GEMINI.md` bring the same notes to Claude Code and Gemini CLI, `.claude/settings.json` lets Claude Code run `agui check`, `agui test` and `agui build` without asking, and `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json` and `.codex/config.toml` start the AGUI MCP server (`agui mcp`; Codex asks you to trust the project first). Open this folder in your agent and ask, for example, *\"Add a pricing page and link it from the top bar\"*.\n",
         tpl_name = tpl.name,
         see_c = see(", like `PageHeader` (`src/components/page-header.json`)"),
         see_s = see(" See `src/state/todos.json`, used by `/todos` and `/`."),
@@ -242,14 +242,22 @@ fn agents(tpl: &Template) -> String {
 }
 
 // The AGUI skill, so the AI agent working in the project knows the language from the first prompt. Taken from skills/agui
-// in this repository when agui is built, so it always matches this version of the compiler. Claude Code finds it in
-// .claude/skills; AGENTS.md (read by Codex, Cursor, Gemini CLI, Copilot and others) points every other agent to it.
+// in this repository when agui is built, so it always matches this version of the compiler. One copy, in .agents/skills: Codex,
+// Cursor and Gemini CLI look for skills there. Claude Code looks only in .claude/skills, so it gets a short skill that leads to
+// that copy (see claude_skill); AGENTS.md points every other agent to it.
 const SKILL: [(&str, &str); 4] = [
-    (".claude/skills/agui/SKILL.md", include_str!("../../../skills/agui/SKILL.md")),
-    (".claude/skills/agui/LAYOUT.md", include_str!("../../../skills/agui/LAYOUT.md")),
-    (".claude/skills/agui/IMAGES.md", include_str!("../../../skills/agui/IMAGES.md")),
-    (".claude/skills/agui/SEO.md", include_str!("../../../skills/agui/SEO.md")),
+    (".agents/skills/agui/SKILL.md", include_str!("../../../skills/agui/SKILL.md")),
+    (".agents/skills/agui/LAYOUT.md", include_str!("../../../skills/agui/LAYOUT.md")),
+    (".agents/skills/agui/IMAGES.md", include_str!("../../../skills/agui/IMAGES.md")),
+    (".agents/skills/agui/SEO.md", include_str!("../../../skills/agui/SEO.md")),
 ];
+
+/// .claude/skills/agui/SKILL.md: the name and description of the skill (Claude Code chooses it by them) and where the guide is.
+/// (not a link to the folder: Windows needs a permission for one)
+fn claude_skill() -> String {
+    let head = SKILL[0].1.split("\n---\n").next().unwrap_or_default();
+    format!("{head}\n---\n\nThe AGUI guide is in `.agents/skills/agui/` in this project: one copy for every AI agent.\n\nRead `.agents/skills/agui/SKILL.md` in full now, before you write or change anything, and follow it. The files it names are in the same folder: `LAYOUT.md` (layout), `IMAGES.md` (pictures and designs), `SEO.md` (a public site that people should find in search).\n")
+}
 
 const AGENTS: &str = "# AGUI project: notes for AI agents
 
@@ -286,12 +294,12 @@ This site is written in AGUI: a JSON UI language that a compiler checks. It is n
 
 ## How to work
 
-1. Before you write or change a page, read the AGUI guide: `.claude/skills/agui/SKILL.md` (layout: `LAYOUT.md`; pictures and designs: `IMAGES.md`; a public site that people should find in search: `SEO.md`, in the same folder).
+1. Before you write or change a page, read the AGUI guide: `.agents/skills/agui/SKILL.md` (layout: `LAYOUT.md`; pictures and designs: `IMAGES.md`; a public site that people should find in search: `SEO.md`, in the same folder).
 2. Use only the components in `registry/manifest.json` (the registry named in `agui.json`), with the props it lists.
 3. After every change run `agui check src/pages/<page>.json` and fix every error with its hint (`did you mean`, `allowed`). The path in the error (like `/root/children/0/children/3/name`) says where the mistake is. The layout and the classes in `src/styles.css` are taken into account by themselves.
 4. When the user is happy, `agui test` must pass: every page compiles with no errors and no warnings and runs, and every link reaches a page.
 
-If your tools include the AGUI MCP server (`agui mcp`, set up in `.mcp.json`, `.cursor/mcp.json` and `.gemini/settings.json`), you can also use `agui_components` (the design system), `agui_component` (one component in full) and `agui_check` (give it `file: \"src/pages/about.json\"`).
+If your tools include the AGUI MCP server (`agui mcp`, set up in `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json` and `.codex/config.toml`), you can also use `agui_components` (the design system), `agui_component` (one component in full) and `agui_check` (give it `file: \"src/pages/about.json\"`).
 
 `agui dev` shows the site at http://localhost:4400 and updates it on every save. `agui build` writes the site to `dist/`.
 ";
@@ -312,13 +320,16 @@ const CLAUDE_SETTINGS: &str = r#"{
 "#;
 
 // The AGUI MCP server (`agui mcp`, built into the agui command) for each client that reads a config from the project:
-// Claude Code (.mcp.json), Cursor (.cursor/mcp.json), Gemini CLI (.gemini/settings.json).
+// Claude Code (.mcp.json), Cursor (.cursor/mcp.json), Gemini CLI (.gemini/settings.json), Codex (.codex/config.toml, in a project
+// the person trusts).
 const MCP_JSON: &str = r#"{
   "mcpServers": {
     "agui": { "command": "agui", "args": ["mcp"] }
   }
 }
 "#;
+
+const CODEX_TOML: &str = "[mcp_servers.agui]\ncommand = \"agui\"\nargs = [\"mcp\"]\n";
 
 pub fn init(args: &[String]) -> Result<ExitCode, String> {
     let ask = crate::prompt::interactive() && !args.iter().any(|a| a == "--yes" || a == "-y");
@@ -361,17 +372,29 @@ pub fn init(args: &[String]) -> Result<ExitCode, String> {
     let name = display_name(&dir);
     let slug = package_name(&dir);
     std::fs::create_dir_all(root.join("registry")).map_err(|e| format!("cannot create {dir}: {e}"))?;
-    for sub in ["src/pages", "src/components", "src/state", "src/api", "public", ".claude/skills/agui", ".cursor", ".gemini"] {
+    for sub in ["src/pages", "src/components", "src/state", "src/api", "public"] {
         std::fs::create_dir_all(root.join(sub)).map_err(|e| format!("cannot create {dir}/{sub}: {e}"))?;
     }
-    std::fs::write(root.join("public/logo.png"), LOGO).map_err(|e| format!("cannot write public/logo.png: {e}"))?;
+    // a file that is there already is the person's own: it stays, and is named at the end
+    let mut kept: Vec<&str> = vec![];
+    if root.join("public/logo.png").exists() {
+        kept.push("public/logo.png");
+    } else {
+        std::fs::write(root.join("public/logo.png"), LOGO).map_err(|e| format!("cannot write public/logo.png: {e}"))?;
+    }
     let readme = readme(&name, tpl);
     let agents = agents(tpl);
+    let claude_skill = claude_skill();
     let files = [("README.md", readme.as_str()), ("registry/manifest.json", MANIFEST), ("AGENTS.md", agents.as_str()),
         ("CLAUDE.md", CLAUDE_MD), ("GEMINI.md", GEMINI_MD), (".claude/settings.json", CLAUDE_SETTINGS),
-        (".mcp.json", MCP_JSON), (".cursor/mcp.json", MCP_JSON), (".gemini/settings.json", MCP_JSON), (".gitignore", GITIGNORE)];
+        (".mcp.json", MCP_JSON), (".cursor/mcp.json", MCP_JSON), (".gemini/settings.json", MCP_JSON), (".codex/config.toml", CODEX_TOML),
+        (".claude/skills/agui/SKILL.md", claude_skill.as_str()), (".gitignore", GITIGNORE)];
     for (path, text) in tpl.files().into_iter().chain(files).chain(SKILL.iter().copied()) {
         let target = root.join(path);
+        if target.exists() {
+            kept.push(path);
+            continue;
+        }
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
         }
@@ -389,7 +412,13 @@ pub fn init(args: &[String]) -> Result<ExitCode, String> {
         eprintln!("    {line}");
     }
     eprintln!("    agui.json, registry/manifest.json (solidUI), README.md");
-    eprintln!("  {} the AGUI skill, AGENTS.md and the AGUI MCP server for Claude Code, Cursor and Gemini CLI: AI agents know AGUI from the first prompt\n", crate::banner::purple("Added  "));
+    eprintln!("  {} the AGUI skill, AGENTS.md and the AGUI MCP server for Claude Code, Codex, Cursor and Gemini CLI: AI agents know AGUI from the first prompt\n", crate::banner::purple("Added  "));
+    if !kept.is_empty() {
+        eprintln!("  {} {}: these files were there already, so they were not changed\n", crate::banner::purple("Kept   "), kept.join(", "));
+        if kept.contains(&"AGENTS.md") {
+            eprintln!("  For your AI agent, add this line to your AGENTS.md:\n    Before you change a page, read .agents/skills/agui/SKILL.md\n");
+        }
+    }
     // a folder name with a space or a quote needs quotes in the shell
     let plain = dir.chars().all(|c| c.is_ascii_alphanumeric() || "-_./\\:~".contains(c));
     let shown = if plain { dir.to_string() } else if dir.contains('"') { format!("'{dir}'") } else { format!("\"{dir}\"") };

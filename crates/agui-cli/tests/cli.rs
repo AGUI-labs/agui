@@ -690,6 +690,25 @@ fn dev_refuses_a_port_in_use_and_a_bad_port() {
 }
 
 #[test]
+fn init_keeps_the_files_that_are_there() {
+    let d = std::env::temp_dir().join(format!("agui-init-keeps-{}", std::process::id()));
+    std::fs::create_dir_all(d.join("mine/.codex")).unwrap();
+    for f in ["AGENTS.md", ".codex/config.toml"] {
+        std::fs::write(d.join("mine").join(f), "my own").unwrap();
+    }
+    let (code, _, err) = agui_in(&d, &["init", "mine", "--yes"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(err.contains("AGENTS.md, .codex/config.toml: these files were there already") && err.contains("read .agents/skills/agui/SKILL.md"), "{err}");
+    for f in ["AGENTS.md", ".codex/config.toml"] {
+        assert_eq!(std::fs::read_to_string(d.join("mine").join(f)).unwrap(), "my own", "{f}");
+    }
+    assert!(d.join("mine/.agents/skills/agui/SKILL.md").is_file() && d.join("mine/src/pages/index.json").is_file());
+    let (_, _, err) = agui_in(&d, &["init", "new", "--yes"]);
+    assert!(!err.contains("there already"), "{err}");
+    std::fs::remove_dir_all(&d).unwrap();
+}
+
+#[test]
 fn mcp_in_a_project_lists_the_tools_and_checks_with_the_project_registry() {
     let d = project("mcp");
     for f in [".mcp.json", ".cursor/mcp.json", ".gemini/settings.json"] {
@@ -757,8 +776,16 @@ fn every_template_inits_tests_and_builds() {
         // the skill for AI agents, whole, and the notes that point to its parts
         let notes = std::fs::read_to_string(app.join("AGENTS.md")).unwrap();
         for f in ["SKILL.md", "LAYOUT.md", "IMAGES.md", "SEO.md"] {
-            assert!(app.join(".claude/skills/agui").join(f).is_file() && notes.contains(f), "{t}: {f}");
+            assert!(app.join(".agents/skills/agui").join(f).is_file() && notes.contains(f), "{t}: {f}");
         }
+        assert!(notes.contains("`.agents/skills/agui/SKILL.md`"), "{t}");
+        // Claude Code's own folder has no second copy: the same name and description, and the way to the guide
+        let (own, guide) = [".claude", ".agents"].map(|d| std::fs::read_to_string(app.join(d).join("skills/agui/SKILL.md")).unwrap()).into();
+        let head = |s: &str| s.split("\n---\n").next().unwrap().to_string();
+        assert!(head(&own).starts_with("---\nname: agui\ndescription: ") && head(&own) == head(&guide), "{t}: {own}");
+        assert!(own.contains("`.agents/skills/agui/SKILL.md`") && own.len() < 1500, "{t}: {own}");
+        assert_eq!(std::fs::read_dir(app.join(".claude/skills/agui")).unwrap().count(), 1, "{t}");
+        assert_eq!(std::fs::read_to_string(app.join(".codex/config.toml")).unwrap(), "[mcp_servers.agui]\ncommand = \"agui\"\nargs = [\"mcp\"]\n", "{t}");
         assert_eq!(app.join("data/users.json").is_file(), t == "server", "{t}");
         // Tailwind is built in: the classes the pages use that the kit does not have are in dist/tailwind.css
         let tw = std::fs::read_to_string(app.join("dist/tailwind.css")).unwrap();

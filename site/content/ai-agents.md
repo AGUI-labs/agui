@@ -23,24 +23,26 @@ How you give it those two things depends on the agent. All routes use the same c
 
 | Your agent | Route | Setup |
 |---|---|---|
-| **Claude Code** (has a shell) | The skill and the CLI | Copy the skill, build `agui` |
-| **Claude Desktop, Cursor, other MCP clients** | The MCP server | One config entry |
-| **ChatGPT, OpenAI API, Gemini, any hosted model** | The loop script (or paste the guide) | An API key |
+| **Claude Code, Codex, Cursor, Gemini CLI** | The skill, the CLI and the MCP server | `agui init`, then open the folder |
+| **Claude Desktop, other MCP clients** | The MCP server | One config entry |
+| **ChatGPT, OpenAI API, Gemini API, any hosted model** | The loop script (or paste the guide) | An API key |
 | **Local model** (Ollama, LM Studio, llama.cpp, vLLM) | The loop script | The local server's address |
 | **Your own agent code** | Call `agui check - --json` | Any language that can run a program |
 
-Build the compiler first for every route: `cargo build --release` (see [Get started](getting-started.md)).
+Every route needs the `agui` command: [install it](getting-started.md#step-1-install) first.
 
-## Claude Code (or any agent with a shell)
+## Claude Code, Codex, Cursor and Gemini CLI
 
-In a project made with `agui init` there is nothing to set up: the skill is already in `.claude/skills/agui/`, and `CLAUDE.md` and `AGENTS.md` tell the agent to check every change. Open the folder and ask for a UI.
+In a project made with `agui init` there is nothing to set up: the skill is already in `.agents/skills/agui/`, where Codex, Cursor and Gemini CLI look for it, `.claude/skills/agui/` leads Claude Code to it, and `CLAUDE.md` and `AGENTS.md` tell the agent to check every change. Open the folder and ask for a UI.
 
-To use AGUI in any other folder, copy the skill so Claude Code finds it everywhere:
+To use AGUI in any other folder, copy the skill from a copy of the [AGUI repository](https://github.com/Frame-Square/agui), so your agent finds it everywhere. For Claude Code:
 
 ```sh
 mkdir -p ~/.claude/skills/agui
 cp skills/agui/*.md ~/.claude/skills/agui/
 ```
+
+For Codex, Gemini CLI and Cursor, copy the same files to `~/.agents/skills/agui/`.
 
 Put the `agui` binary on your `PATH`. Then in Claude Code: *"Build a settings page as AGUI JSON for the solidui registry and check it with agui."* It writes the document, runs `agui check doc.json --registry ...`, reads the diagnostics and repairs them without your help.
 
@@ -48,7 +50,7 @@ Put the `agui` binary on your `PATH`. Then in Claude Code: *"Build a settings pa
 
 Some apps cannot run commands. They can talk to an **MCP server**, a small program that offers tools. The `agui` command is one: `agui mcp` offers four tools, `agui_language` (the guide), `agui_components` (the design system: every component, or `index: true` for names only), `agui_component` (one or more components in full) and `agui_check` (the compiler; give it the JSON text, or `file: "src/pages/about.json"`; a page is checked with the layout, the shared components, state and APIs, and its links). It uses the registry of the nearest `agui.json`, and solidUI's outside a project.
 
-**In a project made with `agui init` it is already set up:** `.mcp.json` (Claude Code), `.cursor/mcp.json` (Cursor) and `.gemini/settings.json` (Gemini CLI) start `agui mcp`, and `.claude/settings.json` lets Claude Code use its tools without asking. Open the folder in the app; nothing else to do.
+**In a project made with `agui init` it is already set up:** `.mcp.json` (Claude Code), `.cursor/mcp.json` (Cursor), `.gemini/settings.json` (Gemini CLI) and `.codex/config.toml` (Codex, in a project you trust) start `agui mcp`, and `.claude/settings.json` lets Claude Code use its tools without asking. Open the folder in the app; nothing else to do.
 
 Anywhere else, Claude Code:
 
