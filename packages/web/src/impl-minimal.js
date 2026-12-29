@@ -41,7 +41,7 @@
   }
   // checkbox / switch share one shape: a label wrapping a real checkbox input
   // image sources: https, or a path on your own site (/assets/a.png, ./a.png). Never javascript:, data: or //host.
-const okSrc = (/** @type {string} */ s) => /^https:\/\//.test(s) || /^\/(?!\/)/.test(s) || /^\.\.?\//.test(s);
+const okSrc = (/** @type {string} */ s) => /^(https:\/\/|\/(?![\\/])|\.\.?\/)/.test(s) && !/[\u0000-\u001f\u007f]/.test(s);
 /**
  * @param {Ctx["props"]} props
  * @param {Ctx["emit"]} emit

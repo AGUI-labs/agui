@@ -422,7 +422,8 @@
       for (const [i, s] of JSON.parse(rt.take_reused())) strings[i] = s;
       if (lap) lap("strings");
       for (const [kind, a, b, c, d, e] of JSON.parse(rt.take_effects())) {
-        if (kind === "nav") (opts.onNavigate || navigate)(a);
+        // the compiler refuses such an address already; a program changed by hand must not run a script either
+        if (kind === "nav") { if (urlAllowed("href", a)) (opts.onNavigate || navigate)(a); }
         else if (kind === "theme") (opts.onTheme || toggleTheme)();
         else if (kind === "fetch") doFetch(a, b, Number(c), d === "1");
         else if (kind === "mutate") doMutate(a, b, c, d, Number(e));

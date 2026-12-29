@@ -4,5 +4,5 @@
   "styles": "src/styles.css",
   "public": "public",
   "out": "dist",
-  "allowHosts": ["jsonplaceholder.typicode.com"]
+  "allowHosts": ["jsonplaceholder.typicode.com", "agui-site.vercel.app", "github.com"]
 }

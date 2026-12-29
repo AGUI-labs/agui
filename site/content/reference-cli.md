@@ -33,7 +33,7 @@ The exit code is 1 when there are errors, 0 otherwise.
 | `--registry` | A manifest file or an `https://` link. Add `#sha256=<hex>` to a link to pin it. Without it the document's `meta.registry` is used |
 | `--offline` | Use the cached copy of a linked registry, never the network |
 | `--allow-host` | A server the document may contact. Repeat it, or use `*.example.com`. Also read from `AGUI_ALLOW_HOSTS` (comma separated) |
-| `--deny-external` | No absolute https URL at all. Also `AGUI_DENY_EXTERNAL=1` |
+| `--deny-external` | No address on another server at all. Also `AGUI_DENY_EXTERNAL=1` |
 | `--json` | One JSON object on stdout: `ok`, `errors`, `warnings`, `specVersion`, `registry {id, version, hash}`, `diagnostics[]` |
 | `--strip` | (build) drop the source map and generated keys: use it for what ships to the runtime |
 | `--pretty` | (build) indented artifact |

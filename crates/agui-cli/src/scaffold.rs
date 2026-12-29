@@ -454,6 +454,7 @@ pub fn config() -> Result<Project, String> {
     let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("agui.json is not valid JSON: {e}"))?;
     crate::theme::check(Path::new("."))?;
     crate::pages::site_url(Path::new("."))?;
+    crate::pages::check_allow_hosts(Path::new("."))?;
     let get = |k: &str, d: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or(d).to_string();
     let hosts = v.get("allowHosts").and_then(|h| h.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
     let pages = crate::pages::active(Path::new("."));
@@ -487,19 +488,22 @@ fn compile_project(p: &Project) -> Result<(CompileResult, String), String> {
     Ok((result, label))
 }
 
+/// `allowHosts` as agui.json has it now; None when the file cannot be read.
+fn listed_hosts() -> Option<Vec<String>> {
+    let conf = crate::pages::config(Path::new("."));
+    conf.is_object().then(|| conf.get("allowHosts").and_then(|h| h.as_array()).into_iter().flatten().filter_map(|h| h.as_str().map(String::from)).collect())
+}
+
 fn compile_src(p: &Project, src: &str) -> Result<(CompileResult, String), String> {
     let mut loaded = crate::source::load(&p.registry, false)?;
     let label = format!("{}@{}", loaded.manifest.id, loaded.manifest.version);
     crate::pages::add_style_classes(Path::new("."), &mut loaded.manifest, src);
-    let mut args: Vec<String> = vec![];
-    for h in &p.hosts {
-        args.push("--allow-host".into());
-        args.push(h.clone());
-    }
-    let options = CompileOptions {
-        allowed_hosts: crate::allowed_hosts(&args),
-        deny_external: std::env::var("AGUI_DENY_EXTERNAL").is_ok_and(|v| v == "1"),
-    };
+    // agui.json's list, and --allow-host and --deny-external of the command itself (agui build, agui test, agui dev)
+    let args: Vec<String> = std::env::args().collect();
+    // (read again each time: agui dev runs on while the list is edited; a half-saved file keeps the list it had)
+    let mut hosts = listed_hosts().unwrap_or_else(|| p.hosts.clone());
+    hosts.extend(crate::allowed_hosts(&args));
+    let options = CompileOptions { allowed_hosts: hosts, deny_external: crate::deny_external(&args) };
     Ok((compile_with(src, &InMemory(loaded.manifest), &options), label))
 }
 
@@ -772,6 +776,7 @@ pub fn dev(args: &[String]) -> Result<ExitCode, String> {
     }
     let mut seen: Vec<Option<SystemTime>> = watched.iter().map(|f| stamp(f)).collect();
     let (mut conf_seen, mut conf_problem): (_, Option<String>) = (stamp("agui.json"), None);
+    let mut hosts_seen = listed_hosts();
     loop {
         std::thread::sleep(Duration::from_millis(300));
         let _build = BUILD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -786,6 +791,12 @@ pub fn dev(args: &[String]) -> Result<ExitCode, String> {
             let problem = config().err();
             conf_changed = problem != conf_problem;
             conf_problem = problem;
+            // another list of servers changes which links and pictures are allowed
+            let hosts = listed_hosts();
+            if hosts.is_some() && hosts != hosts_seen {
+                conf_changed = true;
+                hosts_seen = hosts;
+            }
         }
         if conf_changed && list == watched && now == seen {
             eprintln!("\n-- agui.json changed");

@@ -30,8 +30,8 @@ USAGE:
 --registry   a file path or a direct link to a manifest. Add #sha256=<hex> to a link to pin it.
              Without --registry, the document's meta.registry is used.
 --offline    use the cached copy of a linked registry, never the network.
---deny-external   no absolute https URL at all (also AGUI_DENY_EXTERNAL=1): only relative links, #anchors, mailto: and tel:.
---allow-host a server the document may talk to (resources, nav.go, links). Repeat it, or use *.example.com for subdomains.
+--deny-external   no address on another server at all (also AGUI_DENY_EXTERNAL=1): only relative links, #anchors, mailto: and tel:.
+--allow-host a server the document may talk to (resources, nav.go, links, pictures). Repeat it, or use *.example.com for subdomains.
              Also read from AGUI_ALLOW_HOSTS (comma separated). Without any, every https host is allowed (UI4006 otherwise).
 
 mcp     AGUI as an MCP server on stdio (tools agui_language, agui_components, agui_component, agui_check), for
@@ -95,9 +95,18 @@ pub(crate) fn flag(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
 }
 
+pub(crate) fn deny_external(args: &[String]) -> bool {
+    // a safety switch: "true" and "yes" mean on too, only an empty value, 0 and false are off
+    args.iter().any(|a| a == "--deny-external") || std::env::var("AGUI_DENY_EXTERNAL").is_ok_and(|v| !matches!(v.trim().to_ascii_lowercase().as_str(), "" | "0" | "false" | "no"))
+}
+
 /// Hosts the document may talk to: every `--allow-host <h>`, plus AGUI_ALLOW_HOSTS (comma separated).
 pub(crate) fn allowed_hosts(args: &[String]) -> Vec<String> {
-    let mut hosts: Vec<String> = args.windows(2).filter(|w| w[0] == "--allow-host").map(|w| w[1].clone()).collect();
+    // --allow-host x and --allow-host=x; with nothing after it the entry is empty, which allows no host (never "any host")
+    let mut hosts: Vec<String> = args.iter().enumerate().filter_map(|(i, a)| match a.strip_prefix("--allow-host")? {
+        "" => Some(args.get(i + 1).filter(|h| !h.starts_with("--")).cloned().unwrap_or_default()),
+        rest => rest.strip_prefix('=').map(String::from),
+    }).collect();
     if let Ok(env) = std::env::var("AGUI_ALLOW_HOSTS") {
         hosts.extend(env.split(',').map(|h| h.trim().to_string()).filter(|h| !h.is_empty()));
     }
@@ -198,6 +207,7 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
         pages::add_style_classes(dir, &mut loaded.manifest, &src);
         theme::check(dir)?;
         pages::site_url(dir)?;
+        pages::check_allow_hosts(dir)?;
     }
     if source::is_url(&reg_src) && !loaded.pinned {
         eprintln!("note: registry link is not pinned; add #sha256={} to pin it", loaded.manifest.hash);
@@ -213,7 +223,7 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     }
     let options = CompileOptions {
         allowed_hosts: hosts,
-        deny_external: args.iter().any(|a| a == "--deny-external") || std::env::var("AGUI_DENY_EXTERNAL").is_ok_and(|v| v == "1"),
+        deny_external: deny_external(args),
     };
     let mut result = compile_with(&src, &InMemory(loaded.manifest), &options);
     if let Some(m) = &merged {
@@ -274,6 +284,10 @@ pub(crate) fn human(d: &Diagnostic) -> String {
         }
         if let Some(a) = h.get("allowed").or_else(|| h.get("available")) {
             s.push_str(&format!("  = allowed: {a}\n"));
+        }
+        // some codes carry their fix as an example of JSON (tools read it); only the host policy's is a sentence for a person
+        if let Some(f) = h.get("fix").and_then(|f| f.as_str()).filter(|_| d.code == "UI4006") {
+            s.push_str(&format!("  = fix: {f}\n"));
         }
     }
     s

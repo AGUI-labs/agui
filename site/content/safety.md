@@ -21,7 +21,7 @@ An AGUI document is data. It is not a program. That gives AGUI safety properties
 - **Run code.** There is no script, no `eval`, no inline `onclick` (UI4003), no `javascript:` link (UI4004).
 - **Use anything not in the registry.** A component, prop, event or HTML tag that is not allowed is a compile error.
 - **Loop forever or grow without bound.** There are no loops. Depth is capped at 64, nodes at 100,000, expressions at 16 levels.
-- **Send cookies or custom headers**, make POST requests, or wait more than 15 seconds.
+- **Send cookies or custom headers**, or wait more than 15 seconds for a server. A POST, PUT, PATCH or DELETE goes out only through a declared mutation that an action runs.
 
 ## Switch 1: which servers it may talk to
 
@@ -33,7 +33,11 @@ AGUI_ALLOW_HOSTS=api.example.com agui check doc.json --registry ...
 agui check doc.json --registry ... --deny-external        # no external server at all
 ```
 
-`*.example.org` means subdomains only, not `example.org` itself. The check looks at the real host, so `https://api.example.com@evil.com/` is judged as `evil.com`. It covers resources, `nav.go` and link or image URLs. In the browser the same check is `check_with_hosts(doc, manifest, strip, "api.example.com")`.
+`*.example.org` means subdomains only, not `example.org` itself. The check looks at the real host, so `https://api.example.com@evil.com/` is judged as `evil.com`. It covers resources, `nav.go`, the links and pictures of every component (also inside lists, such as a Footer's links), and addresses the document puts in state. With a list, `//evil.com` is judged as `evil.com`; in `nav.go`, `href` and `src` it is always an error (UI4004).
+
+In a project the list is `allowHosts` in `agui.json`, and an empty list means any server. The check reads what is written in the document. It does not see an address that arrives while the page runs, for example in a server's answer, typed by a person or picked from a list of options, or one that an expression puts together from pieces. Each page is checked on its own, so an address that one page puts in global state (`src/state/`) and another page's link reads is not seen either.
+
+In the browser the same check is `check_with_hosts(doc, manifest, strip, "api.example.com")`.
 
 ## Switch 2: secrets never go into a URL
 

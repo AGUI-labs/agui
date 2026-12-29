@@ -212,7 +212,8 @@ fn esc(s: &str) -> String {
 }
 /// image sources: https, or a path on your own site. Same rule as the browser kit.
 fn ok_src(s: &str) -> bool {
-    s.starts_with("https://") || (s.starts_with('/') && !s.starts_with("//")) || s.starts_with("./") || s.starts_with("../")
+    let site = s.starts_with('/') && !s[1..].starts_with(['/', '\\']);
+    (s.starts_with("https://") || site || s.starts_with("./") || s.starts_with("../")) && !s.chars().any(|c| c.is_ascii_control())
 }
 fn slice(s: &str, n: usize) -> String {
     s.chars().take(n).collect()

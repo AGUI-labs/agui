@@ -256,6 +256,23 @@ fn pages_route_by_file_take_the_layout_and_check_their_links() {
     // another site must be in agui.json's allowHosts, in check as in build
     assert_eq!(agui_in(&d, &["check", "src/pages/docs/start.json"]).0, 1);
     assert_eq!(agui_in(&d, &["check", "src/pages/docs/start.json", "--allow-host", "example.com"]).0, 0);
+    // the flags count for the whole project too: the starter's footer links to GitHub
+    assert_eq!(agui_in(&d, &["build", "--allow-host", "example.com"]).0, 0);
+    for cmd in ["build", "test"] {
+        let (code, out, err) = agui_in(&d, &[cmd, "--deny-external"]);
+        assert!(code != 0 && format!("{out}{err}").contains("UI4006"), "{cmd}: {out}{err}");
+    }
+    assert_eq!(agui_in(&d, &["build", "--allow-host=example.com"]).0, 0);
+    // a text in place of the list is an error, not "any server"
+    let conf = std::fs::read_to_string(d.join("agui.json")).unwrap();
+    let mut wrong: serde_json::Value = serde_json::from_str(&conf).unwrap();
+    wrong["allowHosts"] = "github.com".into();
+    std::fs::write(d.join("agui.json"), wrong.to_string()).unwrap();
+    for args in [&["build"][..], &["test"], &["check", "src/pages/index.json"]] {
+        let (code, out, err) = agui_in(&d, args);
+        assert!(code != 0 && format!("{out}{err}").contains("must be a list of servers"), "{args:?}: {out}{err}");
+    }
+    std::fs::write(d.join("agui.json"), conf).unwrap();
     // a name that cannot be an address is refused with the reason
     std::fs::write(d.join("src/pages/About Us.json"), page).unwrap();
     let (code, _, err) = agui_in(&d, &["test"]);
