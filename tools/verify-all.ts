@@ -82,6 +82,7 @@ const steps: Step[] = [
   ["site: build", ...node("site/build.ts")],
 ];
 if (!fast) {
+  steps.push(["site: every page has its own address and file, links open in place (browser)", ...node("site/test-pages.mjs")]);
   steps.push(["site: AI playground end to end (browser)", ...node("site/test-ai.mjs")]);
   steps.push(["site: every registry component preview draws (browser)", ...node("site/test-previews.mjs")]);
   steps.push(["solidUI: agui tests", "bunx", ["vitest", "run", "src/agui"], solidui]);

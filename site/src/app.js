@@ -1,4 +1,4 @@
-// AGUI docs site: hash routes, live examples (real compiler + real runtime, both wasm), playground. No framework.
+// AGUI docs site: a file for each page, opened in place, live examples (real compiler + real runtime, both wasm), playground. No framework.
 import initCompiler, { check } from "./vendor/web/compiler-esm/agui_compiler_wasm.js";
 import { highlight } from "./hl.js";
 /**
@@ -16,7 +16,7 @@ import { highlight } from "./hl.js";
  */
 import { generateByPlacement, withCore, IMAGE_TYPES, LEVELS, MAX_IMAGES, MAX_PDF, MAX_TEXT, PDF_TYPE, PROVIDERS, TEXT_EXT, canReadImages, canReadPdf, expandRegistry, generate, listOpenAIModels, hasEffort, makeAsk, pickComponents, systemPrompt } from "./ai-llm.js";
 
-const SITE = window.SITE; // { lives, samples, mocks }: see site/types/globals.d.ts
+const SITE = window.SITE; // { lives, samples, mocks }, of the pages opened so far: see site/types/globals.d.ts
 /** The page's own element (route() checks the one that may be missing). @param {string} s @param {ParentNode} [r] */
 const $ = (s, r = document) => /** @type {HTMLElement} */ (r.querySelector(s));
 /** @param {string} s @param {ParentNode} [r] */
@@ -36,9 +36,9 @@ let compilerReady;
 const manifests = {};
 /** @type {string | undefined} */
 let coreJson;
-const coreText = async () => (coreJson ??= await (await fetch("core.json")).text());
+const coreText = async () => (coreJson ??= await (await fetch("/core.json")).text());
 /** @type {Record<string, string>} */
-const MANIFEST_FILE = { solidui: "manifest.json", native: "manifest-native.json" };
+const MANIFEST_FILE = { solidui: "/manifest.json", native: "/manifest-native.json" };
 /** @param {string} doc @param {string} [reg] @returns {Promise<Report>} */
 async function compile(doc, reg = "solidui") {
   compilerReady ??= initCompiler();
@@ -56,7 +56,7 @@ const frames = new Set();
  * @returns {Frame}
  */
 function makeFrame(table, tall, reg, stage) {
-  const f = el("iframe", "pvframe" + (tall ? " tall" : "")); f.src = "preview.html?kit=" + reg + (stage ? "&stage=1" : ""); f.title = "Preview"; f.setAttribute("loading", "lazy");
+  const f = el("iframe", "pvframe" + (tall ? " tall" : "")); f.src = "/preview.html?kit=" + reg + (stage ? "&stage=1" : ""); f.title = "Preview"; f.setAttribute("loading", "lazy");
   let ready = false;
   /** @type {object | undefined} */
   let pending;
@@ -139,7 +139,7 @@ function buildComponent(host, { code, title, reg }) {
   const verdictP = el("span", "verdict"), verdictC = el("span", "verdict");
   const tabs = el("div", "tabs"); const names = ["JSON", "Catalog", "Preview Catalog"];
   const buttons = names.map((n) => { const b = el("button", "", n); b.type = "button"; tabs.append(b); return b; });
-  const hint = el("span", "hint"); hint.innerHTML = `<a href="#/playground">Open playground →</a> &nbsp; &lt;${title} /&gt;`;
+  const hint = el("span", "hint"); hint.innerHTML = `<a href="/playground">Open playground →</a> &nbsp; &lt;${title} /&gt;`;
   const bar = el("div", "tabbar"); bar.append(tabs, hint);
 
   // JSON: editable AGUI JSON, diagnostics, compiled artifact
@@ -225,10 +225,9 @@ function buildLive(host, { code, title, mock, tall, reg = "solidui" }) {
 const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { /** @type {IntersectionObserver} */ (io).unobserve(e.target); hydrate(/** @type {HTMLElement} */ (e.target)); } }), { root: $("#scroll"), rootMargin: "500px" }) : null;
 /** @param {HTMLElement} host */
 function hydrate(host) { if (host.dataset.done) return; host.dataset.done = "1"; const o = SITE.lives[hostIdx(host)]; (host.dataset.kind === "comp" ? buildComponent : buildLive)(host, o); }
-$$("[data-live]").forEach((h) => io ? io.observe(h) : hydrate(h));
 
 // ---- playground: clean two-column layout ----
-const pgHost = $("#pg-host");
+let pgHost = $("#pg-host");
 let pgReg = "solidui", pgStarted = false;
 /** @type {Frame | undefined} */
 let pgFrame;
@@ -301,7 +300,7 @@ function buildPlayground(/** @type {number} */ start = -1) {
 
 
 // ---- AI playground: prompt -> model -> AGUI JSON -> compiler (fix loop) -> preview + code ----
-const aiHost = $("#ai-host");
+let aiHost = $("#ai-host");
 let aiStarted = false, fitAi = () => {};
 const AI_BASIC = ["A login form with email, password and a Remember me switch", "A pricing card with three plans and a Choose button on each", "A todo list where I can add and remove items", "A dashboard with three metric cards and a table of recent orders", "A counter with plus, minus and reset buttons", "A signup form with name, email, a country dropdown and a terms checkbox", "A settings page with switches for notifications, dark mode and email updates", "A profile card with an avatar, name, role and a Follow button", "A product page with an image, price, description and an Add to cart button", "A FAQ with four questions, each opening to show its answer"];
 const AI_MEDIUM = ["A signup form with an error under each field: name required, a valid email, a password of at least 8 characters, and a Create account button that stays disabled until all are valid", "A shopping cart with three items, plus and minus buttons for each quantity, and the total price", "A tag picker where I can choose several tags and see how many are selected", "A page with Overview, Billing and Team tabs, each showing different content", "A newsletter box that shows Thanks, you are subscribed after I press Subscribe", "A pricing section with a Monthly and Yearly switch that changes the prices shown", "A todo list that shows how many items are left, with a Clear all button", "A three step form with Back and Next buttons and the step number shown"];
@@ -602,9 +601,9 @@ function buildAi() {
     if (p.needsKey && !key.value.trim()) { toggleSettings(true); key.focus(); return say("bad", `Paste your ${p.vendor} API key in Settings (the eye icon). It stays in this tab.`); }
     setBusy(true); ctl = new AbortController(); startTurn(prompt, sentShots); ta.value = ""; shots.length = 0; shotsBar.replaceChildren(); shotsBar.hidden = true; shotNote.hidden = true; let sent = false; say("", "Asking " + mid + "…");
     try {
-      skillText ??= await (await fetch("SKILL.md")).text();
+      skillText ??= await (await fetch("/SKILL.md")).text();
       manifests[reg] ??= await (await fetch(MANIFEST_FILE[reg])).text();
-      if (sentShots.length) { imageSkillText ??= await (await fetch("IMAGES.md")).text(); if (store("layoutFirst") === "1") layoutSkillText ??= await (await fetch("LAYOUT.md")).text(); }
+      if (sentShots.length) { imageSkillText ??= await (await fetch("/IMAGES.md")).text(); if (store("layoutFirst") === "1") layoutSkillText ??= await (await fetch("/LAYOUT.md")).text(); }
       const registryId = reg === "native" ? "minimal-ui" : "solidui";
       // components the request does not seem to need are listed in one line, not with every prop (about half the prompt); store("fullRegistry")="1" turns this off
       const fullManifest = withCore(manifests[reg], await coreText());
@@ -614,7 +613,7 @@ function buildAi() {
       const byPlace = place.checked && pictures.length && !current && !sentShots.some((x) => x.kind === "pdf");
       let r;
       if (byPlace) {
-        layoutSkillText ??= await (await fetch("LAYOUT.md")).text();
+        layoutSkillText ??= await (await fetch("/LAYOUT.md")).text();
         const [lr, lp] = await Promise.all([import("./vendor/web/layout-registry.mjs"), import("./vendor/web/layout-picture.mjs")]);
         const man = JSON.parse(manifests[reg]);
         const pic = pictures[0];
@@ -652,19 +651,69 @@ const order = /** @type {string[]} */ (links.filter((a) => DOC_SECS.includes(a.d
 const allOrder = /** @type {string[]} */ (links.map((a) => a.dataset.v));
 const chevron = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>';
 const titleOf = (/** @type {string} */ v) => /** @type {HTMLElement} */ (links.find((a) => a.dataset.v === v)).dataset.title || v;
-const firstOf = (/** @type {string} */ sec) => /** @type {HTMLElement} */ ($(`#tabrow a[data-tab="${sec}"]`)).getAttribute("href") || "#/";
+const firstOf = (/** @type {string} */ sec) => /** @type {HTMLElement} */ ($(`#tabrow a[data-tab="${sec}"]`)).getAttribute("href") || "/";
 /** what "On this page" lists: the sections, and on Updates the key points of each version too */
 const railHeads = (/** @type {HTMLElement} */ page) => $$(".prose h2, .sech h2, h2.rh, .cat-grp.rh" + (page.dataset.sec === "updates" ? ", .prose h3" : ""), page);
 /** the link of "On this page" that was clicked last @type {number | null} */
 let picked = null;
-function route() {
-  picked = null;
-  let v = location.hash.replace(/^#\/?/, "") || "overview";
-  if (!$(`[data-page="${v}"]`)) v = "notfound";
-  const page = $(`[data-page="${v}"]`);
+/** the page that is open: its data-page */
+let current = /** @type {string} */ ($(".page").dataset.page);
+/** a page's name from its address: / is overview, /introduction and /introduction/ are introduction @param {string} pathname */
+const viewOf = (pathname) => pathname.replace(/^\/+|\/+$/g, "") || "overview";
+const addressOf = (/** @type {string} */ v) => v === "overview" ? "/" : "/" + v;
+const pageOf = (/** @type {string} */ v) => $$(".page").find((p) => p.dataset.page === v);
+let asked = 0;
+/** the files on their way: a second click on the same link waits for the first @type {Map<string, Promise<void>>} */
+const coming = new Map();
+/** Opens a page of the site in place. Its file is loaded once and its part stays in the document, so what was typed in the
+ *  playgrounds is still there on the way back. When the file cannot be loaded, the browser opens the address itself.
+ *  @param {string} v @param {string} [hash] a heading of it, like #the-cache
+ *  @param {boolean} [back] true for the browser's Back and Forward: the address has changed already */
+async function open(v, hash = "", back = false) {
+  const mine = ++asked;
+  if (!pageOf(v)) {
+    if (!coming.has(v)) coming.set(v, load(v).finally(() => coming.delete(v)));
+    try { await coming.get(v); } catch { if (mine === asked) { if (back) location.reload(); else location.href = addressOf(v) + hash; } return; }
+  }
+  if (mine !== asked) return;
+  if (!back && (v !== viewOf(location.pathname) || hash !== location.hash)) history.pushState(null, "", addressOf(v) + hash);
+  if (v !== current || !hash) route(v);
+  toHeading(hash);
+}
+/** Puts a page's part and its data in the document, from its own file. @param {string} v */
+async function load(v) {
+  const res = await fetch(addressOf(v)); if (!res.ok) throw new Error(String(res.status));
+  const doc = new DOMParser().parseFromString(await res.text(), "text/html"), page = $(".page", doc);
+  const data = $$("script", doc).map((s) => s.textContent || "").find((s) => s.startsWith("window.SITE="));
+  if (page?.dataset.page !== v || !data) throw new Error("not a page");
+  const { lives, ...rest } = JSON.parse(data.slice("window.SITE=".length));
+  Object.assign(SITE.lives, lives); Object.assign(SITE, rest);
+  page.classList.remove("on"); $("#pn").before(document.adoptNode(page)); setup(page);
+}
+/** Goes to a heading of the open page. Not left to the browser: the pages opened before are in the document too, with their own
+ *  headings of the same name. @param {string} hash */
+function toHeading(hash) {
+  let id = hash.slice(1); try { id = decodeURIComponent(id); } catch { /* not a heading of ours */ } if (!id) return;
+  $$("[id]", pageOf(current)).find((x) => x.id === id)?.scrollIntoView({ block: "start" });
+}
+// "Page not found" is left with a real load: its head says noindex
+const known = (/** @type {string} */ v) => current !== "notfound" && links.some((a) => a.dataset.v === v);
+document.addEventListener("click", (e) => {
+  const a = /** @type {HTMLAnchorElement | null} */ (/** @type {Element} */ (e.target).closest("a[href]"));
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.origin !== location.origin) return;
+  const v = viewOf(a.pathname); if (!known(v)) return;
+  e.preventDefault(); open(v, a.hash);
+});
+addEventListener("popstate", () => { const v = viewOf(location.pathname); if (known(v)) open(v, location.hash, true); else location.reload(); });
+// the addresses of before (#/introduction) typed or pasted while the site is open; a new visit is handled in the page's head.
+// Only one / is kept: //host would be another site
+addEventListener("hashchange", () => { if (location.hash.startsWith("#/")) location.replace("/" + location.hash.replace(/^[#/\\]+/, "")); });
+function route(/** @type {string} */ v) {
+  picked = null; current = v;
+  const page = /** @type {HTMLElement} */ (pageOf(v));
   $$(".page").forEach((p) => p.classList.toggle("on", p === page));
   const sec = page.dataset.sec || "", wide = !sec;
-  document.body.classList.add("routed"); document.body.classList.toggle("wide", wide); document.body.classList.toggle("home-on", v === "overview"); document.body.dataset.sec = sec || "tools"; $("#nav").dataset.cur = sec || "tools";
+  document.body.classList.toggle("wide", wide); document.body.classList.toggle("home-on", v === "overview"); document.body.dataset.sec = sec || "tools"; $("#nav").dataset.cur = sec || "tools";
   $$("#tabrow a").forEach((a) => a.classList.toggle("on", a.dataset.tab === sec));
   const top = DOC_SECS.includes(sec) ? "docs" : sec === "components" ? "components" : v;
   $$(".tnav a").forEach((a) => a.classList.toggle("on", a.dataset.top === top));
@@ -675,14 +724,14 @@ function route() {
   // previous / next, in reading order (the guides only; component pages have their own arrows)
   const i = order.indexOf(v), pn = $("#pn"); pn.replaceChildren();
   if (i >= 0) {
-    const mk = (/** @type {string | undefined} */ x, /** @type {string} */ lab, /** @type {string} */ cls) => { if (!x) return el("span"); const a = el("a", cls); a.href = "#/" + x; a.append(el("small", "", lab), el("b", "", titleOf(x))); return a; };
+    const mk = (/** @type {string | undefined} */ x, /** @type {string} */ lab, /** @type {string} */ cls) => { if (!x) return el("span"); const a = el("a", cls); a.href = addressOf(x); a.append(el("small", "", lab), el("b", "", titleOf(x))); return a; };
     pn.append(mk(order[i - 1], "Previous", "pv"), mk(order[i + 1], "Next", "nx"));
   }
   // edit on GitHub / read as Markdown
   const pf = $("#pfoot"); pf.replaceChildren();
   if (page.dataset.src) {
     const a = el("a", "", "Edit this page on GitHub"); a.href = "https://github.com/Frame-Square/agui/edit/main/" + page.dataset.src; a.target = "_blank"; a.rel = "noopener";
-    const m = el("a", "", "View as Markdown"); m.href = "docs/" + v + ".md"; m.target = "_blank";
+    const m = el("a", "", "View as Markdown"); m.href = "/docs/" + v + ".md"; m.target = "_blank";
     pf.append(a, m);
   }
   // right rail: on this page + quick info
@@ -696,20 +745,21 @@ function route() {
   const pnb = $(".pnb", page);
   if (pnb && page.dataset.set) {
     const mine = allOrder.filter((x) => x.startsWith(`components/${page.dataset.set}/`)), k = mine.indexOf(v), arrow = (/** @type {string} */ d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${d}"/></svg>`;
-    pnb.innerHTML = ""; const mk = (/** @type {string | undefined} */ x, /** @type {string} */ d, /** @type {string} */ lab) => { const b = el("a", "sq"); b.setAttribute("aria-label", lab); b.innerHTML = arrow(d); if (x) b.href = "#/" + x; else b.classList.add("off"); pnb.append(b); };
+    pnb.innerHTML = ""; const mk = (/** @type {string | undefined} */ x, /** @type {string} */ d, /** @type {string} */ lab) => { const b = el("a", "sq"); b.setAttribute("aria-label", lab); b.innerHTML = arrow(d); if (x) b.href = addressOf(x); else b.classList.add("off"); pnb.append(b); };
     mk(mine[k - 1], "m15 18-6-6 6-6", "Previous component"); mk(mine[k + 1], "m9 18 6-6-6-6", "Next component");
   }
   const qi = $(".railx", page); if (qi) { const d = el("div", "qi"); d.innerHTML = qi.innerHTML; rail.append(d); }
   $("#app").classList.remove("open");
   $("#scroll").scrollTo(0, 0);
-  document.title = v === "overview" ? title : title + " | AGUI";
+  document.title = page.dataset.doctitle || title;
+  const canon = /** @type {HTMLLinkElement | null} */ (document.querySelector("link[rel=canonical]")); if (canon) canon.href = new URL(canon.href).origin + addressOf(v);
+  dispatchEvent(new Event("agui-page"));
   if (v === "overview") startHeroDemo();
-  if (v === "playground" && !pgStarted) { pgStarted = true; buildPlayground(); }
+  if (v === "playground" && !pgStarted) { pgStarted = true; pgHost = $("#pg-host"); buildPlayground(); }
   document.body.classList.toggle("ai-on", v === "ai");
-  if (v === "ai" && !aiStarted) { aiStarted = true; buildAi(); }
+  if (v === "ai" && !aiStarted) { aiStarted = true; aiHost = $("#ai-host"); buildAi(); }
   if (v === "ai") requestAnimationFrame(() => fitAi());
 }
-addEventListener("hashchange", route);
 // rail highlight while scrolling. A link that was clicked stays marked (the last ones cannot reach the top) until the reader scrolls
 for (const t of ["wheel", "touchmove", "keydown", "pointerdown"]) addEventListener(t, () => { picked = null; }, { passive: true, capture: true });
 function markRail() {
@@ -734,7 +784,7 @@ function toast(msg, ok) {
   clearTimeout(toastTimer); toastTimer = window.setTimeout(() => toastEl?.classList.remove("on"), 1800);
 }
 // ---- home page: install boxes and the write / check / run demo ----
-$$(".inst").forEach((box) => {
+const startInstall = (/** @type {HTMLElement} */ box) => {
   const tabs = $$(".inst-tabs button", box), pres = $$("pre[data-os]", box), copy = $(".inst-copy", box);
   tabs.forEach((b) => (b.onclick = () => { tabs.forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", String(x === b)); }); pres.forEach((p) => (p.hidden = p.dataset.os !== b.dataset.os)); }));
   copy.onclick = async () => {
@@ -742,7 +792,7 @@ $$(".inst").forEach((box) => {
     try { await navigator.clipboard.writeText(text); copy.classList.add("done"); toast("Copied to clipboard", true); } catch { copy.classList.add("fail"); toast("Could not copy. Select the command and copy it by hand.", false); }
     setTimeout(() => copy.classList.remove("done", "fail"), 1400);
   };
-});
+};
 let heroStarted = false;
 function startHeroDemo() {
   const box = $("#hero-demo"); if (heroStarted || !box) return; heroStarted = true;
@@ -818,7 +868,6 @@ function startShowcase() {
   box.addEventListener("focusin", stop);
   pick(0, false); play();
 }
-route();
 
 // ---- search: a list of matching pages and components under the box ----
 const search = /** @type {HTMLInputElement} */ ($("#q")), qres = $("#qres");
@@ -840,7 +889,7 @@ search.addEventListener("input", () => {
 });
 search.addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (hits.length) { pick = (pick + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; paint(); hits[pick].scrollIntoView({ block: "nearest" }); } }
-  else if (e.key === "Enter") { const h = hits[pick]; if (h && !qres.hidden) { location.hash = /** @type {string} */ (h.getAttribute("href")); search.value = ""; closeSearch(); search.blur(); } }
+  else if (e.key === "Enter") { const h = hits[pick]; if (h && !qres.hidden) { open(viewOf(h.pathname)); search.value = ""; closeSearch(); search.blur(); } }
   else if (e.key === "Escape") { search.value = ""; closeSearch(); search.blur(); }
 });
 search.addEventListener("focus", () => { if (search.value.trim()) search.dispatchEvent(new Event("input")); });
@@ -849,7 +898,7 @@ addEventListener("keydown", (e) => {
   const typing = /** @type {Element | null} */ (document.activeElement)?.matches("input, textarea, select, [contenteditable]");
   if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey)) { e.preventDefault(); search.focus(); search.select(); }
 });
-$$("[data-filter]").forEach((inp) => inp.addEventListener("input", () => { const q = /** @type {HTMLInputElement} */ (inp).value.trim().toLowerCase(); $$(".page.on .card[data-q], .page.on .cat-wrap[data-q]").forEach((c) => c.classList.toggle("hide", !!q && !/** @type {string} */ (c.dataset.q).includes(q))); }));
+const startFilter = (/** @type {HTMLElement} */ inp) => inp.addEventListener("input", () => { const q = /** @type {HTMLInputElement} */ (inp).value.trim().toLowerCase(); $$(".page.on .card[data-q], .page.on .cat-wrap[data-q]").forEach((c) => c.classList.toggle("hide", !!q && !/** @type {string} */ (c.dataset.q).includes(q))); });
 
 // ---- chrome ----
 const root = document.documentElement;
@@ -869,14 +918,22 @@ document.addEventListener("click", async (e) => { const b = /** @type {HTMLEleme
 // sidebar accordions: opening one closes the other
 /** @type {HTMLDetailsElement[]} */ ($$("details.acc")).forEach((d) => d.addEventListener("toggle", () => { if (d.open) /** @type {HTMLDetailsElement[]} */ ($$("details.acc")).forEach((o) => { if (o !== d) o.open = false; }); }));
 // static tabs on component pages that have no live AGUI preview
-$$(".stabs").forEach((box) => { const bs = $$(".tabs button", box), ps = $$(".sp", box); bs.forEach((b, i) => (b.onclick = () => { bs.forEach((x, j) => x.classList.toggle("on", i === j)); ps.forEach((p, j) => (p.hidden = i !== j)); })); });
+const startStabs = (/** @type {HTMLElement} */ box) => { const bs = $$(".tabs button", box), ps = $$(".sp", box); bs.forEach((b, i) => (b.onclick = () => { bs.forEach((x, j) => x.classList.toggle("on", i === j)); ps.forEach((p, j) => (p.hidden = i !== j)); })); };
 
-$$("details.acc>summary").forEach((sm) => sm.addEventListener("click", (e) => { e.preventDefault(); location.hash = "#/components/" + /** @type {HTMLElement} */ (sm.parentElement).dataset.set; }));
+$$("details.acc>summary").forEach((sm) => sm.addEventListener("click", (e) => { e.preventDefault(); open("components/" + /** @type {HTMLElement} */ (sm.parentElement).dataset.set); }));
 
 // the bar on the home page floats over #scroll: its middle is the middle of the page without the scrollbar
 { const sc = /** @type {HTMLElement} */ (document.querySelector("#scroll")); new ResizeObserver(() => document.body.style.setProperty("--sbw", sc.offsetWidth - sc.clientWidth + "px")).observe(sc); }
 
 // the bar is dark while a dark section of the home page is under it, and takes the colours of the theme over the rest
-{ const sc = /** @type {HTMLElement} */ (document.querySelector("#scroll")), dark = [...document.querySelectorAll(".home .dk")];
-  const under = () => { const y = 44; document.body.classList.toggle("bar-page", document.body.classList.contains("home-on") && !dark.some((d) => { const r = d.getBoundingClientRect(); return r.top <= y && r.bottom > y; })); };
-  sc.addEventListener("scroll", under, { passive: true }); new ResizeObserver(under).observe(sc); addEventListener("hashchange", () => requestAnimationFrame(under)); requestAnimationFrame(under); }
+{ const sc = /** @type {HTMLElement} */ (document.querySelector("#scroll"));
+  const under = () => { const y = 44; document.body.classList.toggle("bar-page", document.body.classList.contains("home-on") && ![...document.querySelectorAll(".home .dk")].some((d) => { const r = d.getBoundingClientRect(); return r.top <= y && r.bottom > y; })); };
+  sc.addEventListener("scroll", under, { passive: true }); new ResizeObserver(under).observe(sc); addEventListener("agui-page", () => requestAnimationFrame(under)); requestAnimationFrame(under); }
+
+// ---- a page's own parts: for the page in the file, and for each page opened after it ----
+function setup(/** @type {HTMLElement} */ page) {
+  $$("[data-live]", page).forEach((h) => io ? io.observe(h) : hydrate(h));
+  $$(".inst", page).forEach(startInstall); $$("[data-filter]", page).forEach(startFilter); $$(".stabs", page).forEach(startStabs);
+}
+setup($(".page"));
+route(current); toHeading(location.hash);

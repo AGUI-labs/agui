@@ -11,7 +11,8 @@ declare global {
   }
   interface Window {
     SITE: {
-      lives: SiteLive[];
+      /** By number: the examples of the pages opened so far. */
+      lives: Record<string, SiteLive>;
       /** The playground's examples, for both registries. */
       samples: { reg: string; name: string; code: string }[];
       /** Mock API answers by name, for previews that fetch. */

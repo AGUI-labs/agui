@@ -8,7 +8,7 @@ node site/build.ts         # writes site/dist
 node site/serve.ts         # http://localhost:4300   (node site/serve.ts 8080 for another port)
 ```
 
-`site/dist` is plain static files (about 1 MB). Host it anywhere: GitHub Pages, Netlify, Vercel, S3, nginx. It uses `#/page` addresses, so no server rewrite rules are needed. It must be served over http(s), not opened as a `file://` page, because browsers do not load wasm from files.
+`site/dist` is plain static files (about 20 MB, a page is 60 to 240 KB). Host it anywhere: GitHub Pages, Netlify, Vercel, S3, nginx. Every page is a file of its own (`/introduction` is `introduction/index.html`), so no server rewrite rules are needed; the host must serve the site at the top of its address, and `404.html` for an address that is not there. The old `#/page` addresses go to the new ones. Set `SITE_URL` when the site is hosted somewhere else: it is in the canonical links, `sitemap.xml` and `llms.txt`. It must be served over http(s), not opened as a `file://` page, because browsers do not load wasm from files.
 
 | Path | What it is |
 |---|---|
