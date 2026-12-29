@@ -1587,7 +1587,7 @@ export function attach(o) {
       kids.length ? h("div", { class: "ins" }, kids.map((/** @type {any} */ c, /** @type {number} */ i) => h("button", { class: "kid", "data-kid": String(i), disabled: !can || c.kind === "slot", title: c.kind === "slot" ? "What the page puts here" : "Select it", onclick: (/** @type {MouseEvent} */ e) => { scrollTo_ = `${at}/children/${i}`; select(scrollTo_); byKeys(e); } }, [icon(c.kind === "text" ? "text" : c.kind === "component" ? pictureOf(c.name, group(c.name)) : "box"), h("b", {}, [c.kind === "text" ? "Text" : c.name || (c.tag ? `<${c.tag}>` : c.kind)]), h("span", {}, [say(c)])])))
         : h("div", { class: "muted", style: "font-size:12px" }, ["Nothing yet. Add:"]),
       h("div", { class: "adds" }, [...quick.map(([name, k, ic]) => h("button", { "data-add": k, title: `Add ${name.toLowerCase()} inside`, disabled: !can, onclick: () => add(k) }, [icon(ic), name])),
-        h("button", { "data-add": "more", title: "Add any other component inside", disabled: !can, onclick: () => { ed.q = ""; ed.palTop = 0; setTab("insert"); ed.adding = "inside"; draw(); } }, [icon("plus"), "More"])]),
+        h("button", { "data-add": "more", title: "Add any other component inside", disabled: !can, onclick: () => { ed.q = ""; listStart(); setTab("insert"); ed.adding = "inside"; draw(); } }, [icon("plus"), "More"])]),
     ]);
   }
 
@@ -1839,6 +1839,8 @@ export function attach(o) {
     return { at: ed.sel, places, where, text: `${where} the selected ${n.name || (n.tag ? "<" + n.tag + ">" : n.kind)}` };
   }
   const componentsOf = () => /** @type {Record<string, any>} */ (ed.info?.registry?.components || {});
+  /** the list of components from its start (it is another list now) */
+  function listStart() { ed.palTop = 0; const l = win.querySelector(".pal .items"); if (l) l.scrollTop = 0; }
   /** every component, in its group, with its reference (what it is for, its props and events) and a button that adds it */
   function palette(/** @type {any} */ a, /** @type {boolean} */ locked) {
     const reg = componentsOf(), q = ed.q.trim().toLowerCase(), place = placeFor(a, locked);
@@ -1849,7 +1851,7 @@ export function attach(o) {
     const group = (/** @type {string} */ k) => k === "#text" ? "Text and media" : reg[k]?.group || "Other";
     const names = ["#text", ...Object.keys(reg).sort()].filter((k) => rank(k) < 9).sort((x, y) => rank(x) - rank(y));
     const qi = /** @type {HTMLInputElement} */ (h("input", { placeholder: "Find a component", "aria-label": "Find a component", value: ed.q }));
-    qi.addEventListener("input", () => { ed.q = qi.value; ed.palTop = 0; typing_in = false; draw(); const again = /** @type {HTMLInputElement | null} */ (shadow.querySelector(".pal input")); again?.focus(); again?.setSelectionRange(ed.q.length, ed.q.length); });
+    qi.addEventListener("input", () => { const from = qi.selectionStart, to = qi.selectionEnd; ed.q = qi.value; listStart(); typing_in = false; draw(); const again = /** @type {HTMLInputElement | null} */ (shadow.querySelector(".pal input")); again?.focus(); again?.setSelectionRange(from, to); });
     const type = (/** @type {any} */ p) => p.enum ? p.enum.map(String).join(" | ") : p.type || "any";
     const reference = (/** @type {string} */ k) => {
       const c = reg[k] || {}, props = Object.entries(c.props || {}), events = Object.entries(c.events || {});
@@ -1881,13 +1883,11 @@ export function attach(o) {
       rows = groups.flatMap((g) => { const of = names.filter((k) => group(k) === g); return [h("h5", { title: `${of.length} components` }, [g]), ...of.map(row)]; });
     }
     const items = h("div", { class: "items" }, rows.length ? rows : [h("div", { class: "muted" }, ["No component for these words."])]);
-    items.addEventListener("scroll", () => { if (items.isConnected) ed.palTop = items.scrollTop; });
-    const top = ed.palTop;
-    requestAnimationFrame(() => { items.scrollTop = top; });
     return h("div", { class: "pal" }, [
       h("div", { class: "find" }, [icon("find"), qi]),
       h("div", { class: "to" }, [place.why || `It goes ${place.text}.`]),
-      (place.places?.length || 0) > 1 ? h("div", { class: "seg" }, ["before", "after", "inside"].map((w) => h("button", { class: place.where === w ? "on" : "", "data-where": w, "aria-pressed": place.where === w ? "true" : "false", disabled: !place.places?.includes(w), onclick: () => { ed.adding = w; draw(); } }, [w[0].toUpperCase() + w.slice(1)]))) : null,
+      // (always there for a selected part, also with one place or while it is read, so the list below does not move under the mouse)
+      ed.sel ? h("div", { class: "seg" }, ["before", "after", "inside"].map((w) => h("button", { class: place.where === w ? "on" : "", "data-where": w, "aria-pressed": place.where === w ? "true" : "false", disabled: !place.places?.includes(w), onclick: () => { ed.adding = w; draw(); } }, [w[0].toUpperCase() + w.slice(1)]))) : null,
       items,
     ]);
   }
@@ -1907,7 +1907,6 @@ export function attach(o) {
   }
   /** what was just opened comes into view: its end, or its start when it is taller than the panel @param {string} find */
   function reveal(find) {
-    // (after the list of components has its place again, see palette)
     requestAnimationFrame(() => {
       const el = win.querySelector(find), box = el?.closest(".items, .ed");
       if (!el || !box) return;
@@ -1953,7 +1952,7 @@ export function attach(o) {
     kids.push(h("div", { class: "tools" }, [
       tool("up", "up", "Move it up", () => act({ op: "move", dir: "up" })), tool("down", "down", "Move it down", () => act({ op: "move", dir: "down" })),
       tool("copy", "copy", "Make a copy of it", () => act({ op: "duplicate" })), tool("bin", "remove", "Remove it (Delete key)", () => act({ op: "delete" })),
-      tool("plus", "add", "Add a component next to it or inside it", () => { ed.adding = null; ed.q = ""; ed.palTop = 0; setTab("insert"); }, true),
+      tool("plus", "add", "Add a component next to it or inside it", () => { ed.adding = null; ed.q = ""; listStart(); setTab("insert"); }, true),
     ]));
     const shut = OVER.includes(n.name) && !n.props?.open;
     if (shut) kids.push(h("div", { class: "say" }, ["Closed: it does not show on the page. Its Open says when it does (Yes, or a state)."]));
@@ -2071,9 +2070,15 @@ export function attach(o) {
     if (!ui.open) { hl.hidden = true; return; }
     const scroller = win.querySelector(".scroll, .list, .ed");
     const keep = scroller ? scroller.scrollTop : 0;
+    // the list of components is where it is now (its scroll event comes later), and has that place again at once: a press
+    // between the two would land on the component of another row
+    const list = win.querySelector(".pal .items");
+    if (list) ed.palTop = list.scrollTop;
     if (ui.open === "edit" && TOKEN) editWin(); else if (ui.open === "errors") errorsWin(); else if (ui.open === "server") serverWin(); else if (ui.open === "graph") graphWin(); else if (ui.open === "tree") componentsWin(); else eventsWin();
     const again = win.querySelector(".scroll, .list, .ed");
     if (again) again.scrollTop = keep;
+    const listAgain = win.querySelector(".pal .items");
+    if (listAgain) listAgain.scrollTop = ed.palTop;
     // while parts move, are added or removed, a field could end up belonging to another part: no typing until it is done
     if (ui.open === "edit" && ed.busy && ed.moving) for (const f of win.querySelectorAll(".f")) /** @type {HTMLElement} */ (f).inert = true;
     if (editing) /** @type {HTMLTextAreaElement | null} */ (shadow.getElementById("edit"))?.focus();
