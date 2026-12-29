@@ -11,18 +11,28 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
-## Next version
+## v0.2.2 pre-alpha
+
+**29 December 2026.** Search engines can read the sites you build, and the safety checks close several gaps. Please update: v0.2.1 has a link that could run a script.
+
+### Safety
+
+- A `javascript:` address is an error in every prop and list item, and a source in AISources with such an address is no link. An element's address that comes from state can no longer run a script either.
+- `allowHosts`, `--allow-host` and `--deny-external` now check every link and picture: `primaryHref`, `image`, the links of a Navbar or Footer, and addresses kept in state. `//other-site.com` is refused. The error says how to fix it. See [Safety](safety.md).
+- **If your `allowHosts` is not empty**, add the sites your pages link to. In a project made with the `basic` template of an older version these are `github.com` and `agui-site.vercel.app`.
+- `agui build` and `agui test` in a project follow `--allow-host` and `--deny-external`; before, they ignored them. `agui dev` follows a change of `allowHosts` without a restart.
+
+### Sites that search engines can read
 
 - Every page has its own title, description and picture for a shared link: `meta` in the page's file, written in the HTML by `agui build`. See [Pages](tutorial-pages.md).
 - Search engines and readers without JavaScript get the page's words: `agui build` writes the headings, texts, links and pictures of every page in its HTML.
 - `agui build` writes a `404.html`, and with `"url"` in `agui.json` a `sitemap.xml` and a `robots.txt`. `agui start` answers 404 for an address that is no page.
-- A link to a part of a page (`/#pricing`, `/about#team`) scrolls there, also when the address is opened directly.
 - The skill for coding agents has a guide for public sites, `SEO.md`: titles, headings, real links, text that is in the HTML, and a list to check at the end. `agui init` puts it in every new project.
+
+### Pages
+
 - A picture from `public/` (`/photo.jpg`) shows in a Hero, a Testimonial and a Carousel, and a phone number can be a link: `tel:+441130000000`.
-- `allowHosts`, `--allow-host` and `--deny-external` now check every link and picture: `primaryHref`, `image`, the links of a Navbar or Footer, and addresses kept in state. `//other-site.com` is refused. **If your `allowHosts` is not empty**, add the sites your pages link to.
-- A `javascript:` address is an error in every prop and list item, and a source in AISources with such an address is no link.
-- `agui build` and `agui test` in a project follow `--allow-host` and `--deny-external`; before, they ignored them.
-- An element's link or picture address that comes from state can no longer run script: only the web, mail, phone and places on the site.
+- A link to a part of a page (`/#pricing`, `/about#team`) scrolls there, also when the address is opened directly.
 
 ## v0.2.1 pre-alpha
 
