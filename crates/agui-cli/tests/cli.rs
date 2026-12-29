@@ -544,6 +544,7 @@ fn build_never_harms_the_project_s_own_files() {
     }
 }
 
+#[cfg(not(windows))] // Windows allows no quote in a name
 #[test]
 fn a_quote_in_the_folder_s_name_does_not_break_the_new_project() {
     let d = tmp("quote-name");
