@@ -11,6 +11,19 @@ const NEWEST: &str = "https://api.github.com/repos/Frame-Square/agui/commits/mai
 /// (the repository's name before: an agui built then has it in cargo's list)
 const OLD_REPO: &str = "https://github.com/AGUI-labs/agui";
 const NOW: &str = env!("CARGO_PKG_VERSION");
+/// this agui is a file of a release (.github/workflows/release.yml sets it), not one built on this computer
+const RELEASED: bool = option_env!("AGUI_RELEASE").is_some();
+
+/// Where this agui came from.
+#[derive(Clone, Copy, PartialEq)]
+enum From {
+    /// a file of a release
+    Release,
+    /// built by cargo from GitHub's code (the install script)
+    Code,
+    /// built on this computer in another way (a checkout): it can be newer than the release
+    Here,
+}
 
 /// the name of this computer's file in a release (.github/workflows/release.yml), if there is one
 fn asset() -> Option<&'static str> {
@@ -70,13 +83,21 @@ fn download(url: &str) -> Result<Option<Vec<u8>>, String> {
     Ok(Some(out))
 }
 
+fn checksum(b: &[u8]) -> String {
+    Sha256::digest(b).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The checksum a release gives for its binary. None: the release has none for this computer.
+fn released(repo: &str, tag: &str, name: &str) -> Result<Option<String>, String> {
+    let sum = download(&format!("{repo}/releases/download/{tag}/{name}.sha256"))?;
+    Ok(sum.map(|s| String::from_utf8_lossy(&s).split_whitespace().next().unwrap_or("").to_lowercase()))
+}
+
 /// The binary of a release, checked against the checksum beside it. None: the release has none for this computer.
 fn fetch(repo: &str, tag: &str, name: &str) -> Result<Option<Vec<u8>>, String> {
-    let url = format!("{repo}/releases/download/{tag}/{name}");
-    let Some(sum) = download(&format!("{url}.sha256"))? else { return Ok(None) };
-    let Some(bin) = download(&url)? else { return Ok(None) };
-    let want = String::from_utf8_lossy(&sum).split_whitespace().next().unwrap_or("").to_lowercase();
-    let got: String = Sha256::digest(&bin).iter().map(|b| format!("{b:02x}")).collect();
+    let Some(want) = released(repo, tag, name)? else { return Ok(None) };
+    let Some(bin) = download(&format!("{repo}/releases/download/{tag}/{name}"))? else { return Ok(None) };
+    let got = checksum(&bin);
     if want != got {
         return Err(format!("the file that came is not the one that was released (its checksum is {got}, not {want}). Nothing was changed: run agui update again"));
     }
@@ -126,19 +147,28 @@ fn cargo_home() -> Option<PathBuf> {
     std::env::var_os("CARGO_HOME").map(PathBuf::from).or_else(|| home.map(|h| PathBuf::from(h).join(".cargo")))
 }
 
-/// the commit cargo built the installed agui from, out of its list (.crates.toml)
-fn built_from(list: &str) -> Option<String> {
-    let line = list.lines().find(|l| l.trim_start().starts_with("\"agui-cli ") && [REPO, OLD_REPO].iter().any(|r| l.contains(&format!("git+{r}"))))?;
+/// the commit cargo built this version of agui from, out of its list (.crates.toml)
+fn built_from(list: &str, v: &str) -> Option<String> {
+    let line = list.lines().find(|l| l.trim_start().starts_with(&format!("\"agui-cli {v} ")) && [REPO, OLD_REPO].iter().any(|r| l.contains(&format!("git+{r}"))))?;
     let sha: String = line.split_once('#')?.1.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
     (sha.len() == 40).then_some(sha)
 }
 
-/// The newest code, built with cargo (there is no ready binary to take).
+/// this agui is the one in cargo's folder
+fn in_cargo(exe: &Path) -> bool {
+    cargo_home().is_some_and(|h| h.join("bin").canonicalize().ok().as_deref() == exe.parent())
+}
+
+/// the commit cargo built this agui from. None: it did not come from cargo and GitHub's code.
+fn commit(exe: &Path) -> Option<String> {
+    let home = cargo_home().filter(|_| in_cargo(exe))?;
+    built_from(&std::fs::read_to_string(home.join(".crates.toml")).ok()?, NOW)
+}
+
+/// The newest code, built with cargo (there is no ready binary to take, or this agui was built from the code).
 fn from_code(exe: &Path, check: bool) -> Result<ExitCode, String> {
-    let home = cargo_home();
-    let bin = home.as_ref().map(|h| h.join("bin"));
-    let ours = bin.as_ref().is_some_and(|b| b.canonicalize().ok().as_deref() == exe.parent());
-    let have = home.as_ref().filter(|_| ours).and_then(|h| std::fs::read_to_string(h.join(".crates.toml")).ok()).and_then(|t| built_from(&t));
+    let bin = cargo_home().map(|h| h.join("bin"));
+    let (ours, have) = (in_cargo(exe), commit(exe));
     let newest = http(5).get(NEWEST).set("accept", "application/vnd.github.sha").call().ok().and_then(|r| r.into_string().ok()).map(|s| s.trim().to_string());
     if have.is_some() && have == newest {
         println!("agui {NOW} is the newest: it was built from the latest code.");
@@ -151,7 +181,7 @@ fn from_code(exe: &Path, check: bool) -> Result<ExitCode, String> {
     let named = bin.map(|b| b.join(if cfg!(windows) { "cargo.exe" } else { "cargo" })).filter(|p| p.exists());
     let cargo = named.unwrap_or_else(|| PathBuf::from("cargo"));
     if !Command::new(&cargo).arg("--version").output().is_ok_and(|o| o.status.success()) {
-        return Err(format!("there is no ready agui for this computer, and Rust, which builds it, was not found. The install line brings both: see {REPO}#install"));
+        return Err(format!("the newest agui has to be built on this computer, and Rust, which builds it, was not found. The install line brings both: see {REPO}#install"));
     }
     // Windows does not write over a program that runs: it is renamed first, and comes back when the build fails
     let old = exe.with_file_name("agui-old.exe");
@@ -180,8 +210,9 @@ pub fn run(args: &[String]) -> Result<ExitCode, String> {
     }
     let check = !args.is_empty();
     let exe = std::env::current_exe().and_then(|p| p.canonicalize()).map_err(|e| format!("cannot find this agui: {e}"))?;
+    let from = if RELEASED { From::Release } else if commit(&exe).is_some() { From::Code } else { From::Here };
     match (latest(REPO)?, asset()) {
-        (Some(tag), Some(name)) => match from_release(REPO, &tag, name, &exe, NOW, check)? {
+        (Some(tag), Some(name)) => match from_release(REPO, &tag, name, &exe, NOW, from, check)? {
             Some(say) => {
                 println!("{say}");
                 Ok(ExitCode::SUCCESS)
@@ -192,11 +223,29 @@ pub fn run(args: &[String]) -> Result<ExitCode, String> {
     }
 }
 
-/// What was done with a release, in words. None: it has no binary that runs on this computer.
-fn from_release(repo: &str, tag: &str, name: &str, exe: &Path, now: &str, check: bool) -> Result<Option<String>, String> {
+/// What was done with a release, in words. None: the code is to be built instead, as the release has no binary that runs on this
+/// computer, or this agui has the release's version but was built from the code, which can be newer than the release.
+fn from_release(repo: &str, tag: &str, name: &str, exe: &Path, now: &str, from: From, check: bool) -> Result<Option<String>, String> {
     let v = tag.trim_start_matches('v');
-    if parts(tag) <= parts(now) {
-        return Ok(Some(format!("agui {now} is the newest version.")));
+    let newest = || Ok(Some(format!("agui {now} is the newest version.")));
+    if parts(tag) < parts(now) {
+        return newest();
+    }
+    // the same version: the files of a release can be made again, so the file itself is compared
+    let same = parts(tag) == parts(now);
+    if same {
+        match from {
+            From::Code => return Ok(None),
+            From::Here => return Ok(Some(format!("agui {now} is the newest version. (This one was built on this computer: to get newer code, build it again.)"))),
+            From::Release => {}
+        }
+        let Some(want) = released(repo, tag, name)? else { return newest() };
+        if want == checksum(&std::fs::read(exe).map_err(|e| format!("cannot read {}: {e}", exe.display()))?) {
+            return newest();
+        }
+        if check {
+            return Ok(Some(format!("There is a newer file of agui {v}. Run: agui update")));
+        }
     }
     if check {
         return Ok(Some(format!("agui {v} is there (this is {now}). Run: agui update\nWhat is new: {repo}/releases/tag/{tag}")));
@@ -206,6 +255,9 @@ fn from_release(repo: &str, tag: &str, name: &str, exe: &Path, now: &str, check:
     if !replace(exe, &bin, v)? {
         println!("The ready agui does not run on this computer.");
         return Ok(None);
+    }
+    if same {
+        return Ok(Some(format!("agui {v} was replaced with the newest file of this version. Start agui dev again if it is running.\nWhat is new: {repo}/releases/tag/{tag}")));
     }
     Ok(Some(format!("agui {now} -> {v}. Start agui dev again if it is running.\nWhat is new: {repo}/releases/tag/{tag}")))
 }
@@ -241,8 +293,7 @@ mod tests {
         at
     }
     fn sum(b: &[u8]) -> Vec<u8> {
-        let hex: String = Sha256::digest(b).iter().map(|b| format!("{b:02x}")).collect();
-        format!("{hex}  agui-test\n").into_bytes()
+        format!("{}  agui-test\n", checksum(b)).into_bytes()
     }
 
     #[test]
@@ -271,9 +322,11 @@ mod tests {
     #[test]
     fn reads_the_commit_cargo_built() {
         let sha = "875b55c16a171eef9a3436002f4094620f2f0da0";
-        assert_eq!(built_from(&format!("[v1]\n\"agui-cli 0.1.0 (git+https://github.com/Frame-Square/agui#{sha})\" = [\"agui\"]\n")).as_deref(), Some(sha));
-        assert_eq!(built_from(&format!("[v1]\n\"agui-cli 0.1.0 (git+{OLD_REPO}#{sha})\" = [\"agui\"]\n")).as_deref(), Some(sha));
-        assert_eq!(built_from("[v1]\n\"agui-cli 0.1.0 (path+file:///x/agui)\" = [\"agui\"]\n"), None);
+        assert_eq!(built_from(&format!("[v1]\n\"agui-cli 0.1.0 (git+https://github.com/Frame-Square/agui#{sha})\" = [\"agui\"]\n"), "0.1.0").as_deref(), Some(sha));
+        assert_eq!(built_from(&format!("[v1]\n\"agui-cli 0.1.0 (git+{OLD_REPO}#{sha})\" = [\"agui\"]\n"), "0.1.0").as_deref(), Some(sha));
+        assert_eq!(built_from("[v1]\n\"agui-cli 0.1.0 (path+file:///x/agui)\" = [\"agui\"]\n", "0.1.0"), None);
+        // (what cargo built was replaced by the file of a newer release since)
+        assert_eq!(built_from(&format!("[v1]\n\"agui-cli 0.1.0 (git+{REPO}#{sha})\" = [\"agui\"]\n"), "0.2.0"), None);
     }
 
     #[cfg(unix)]
@@ -285,7 +338,7 @@ mod tests {
         let new = b"#!/bin/sh\necho 'agui 0.2.0 (pre-alpha)'\n".to_vec();
         let go = |files, check| {
             std::fs::write(&exe, "old").unwrap();
-            let r = from_release(&site(None, files), "v0.2.0", "agui-test", &exe, "0.1.0", check);
+            let r = from_release(&site(None, files), "v0.2.0", "agui-test", &exe, "0.1.0", From::Release, check);
             assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "nothing is left beside it");
             (r, std::fs::read(&exe).unwrap())
         };
@@ -308,10 +361,19 @@ mod tests {
         assert!(r.unwrap_err().contains("says it is agui 0.1.9") && now == b"old");
         let (r, now) = go(vec![], false);
         assert!(r.unwrap().is_none() && now == b"old");
-        // the same or an older release: nothing to do
-        for tag in ["v0.1.0", "v0.0.9"] {
-            assert_eq!(from_release("http://127.0.0.1:1", tag, "agui-test", &exe, "0.1.0", false).unwrap().unwrap(), "agui 0.1.0 is the newest version.");
-        }
+        // an older release: nothing to do
+        assert_eq!(from_release("http://127.0.0.1:1", "v0.0.9", "agui-test", &exe, "0.1.0", From::Release, false).unwrap().unwrap(), "agui 0.1.0 is the newest version.");
+        // the same version: the file of the release is taken when it is another one, then there is nothing to do
+        let files = || vec![("agui-test", new.clone()), ("agui-test.sha256", sum(&new))];
+        let same = |files, from, check| from_release(&site(None, files), "v0.2.0", "agui-test", &exe, "0.2.0", from, check).unwrap();
+        std::fs::write(&exe, "old").unwrap();
+        assert!(same(files(), From::Release, true).unwrap().contains("Run: agui update") && std::fs::read(&exe).unwrap() == b"old");
+        // (one built from the code is never taken back to the release; a release with no file for this computer says nothing new)
+        assert!(same(files(), From::Here, false).unwrap().contains("built on this computer") && std::fs::read(&exe).unwrap() == b"old");
+        assert!(same(files(), From::Code, false).is_none() && std::fs::read(&exe).unwrap() == b"old");
+        assert_eq!(same(vec![], From::Release, false).unwrap(), "agui 0.2.0 is the newest version.");
+        assert!(same(files(), From::Release, false).unwrap().starts_with("agui 0.2.0 was replaced with the newest file") && std::fs::read(&exe).unwrap() == new);
+        assert_eq!(same(files(), From::Release, false).unwrap(), "agui 0.2.0 is the newest version.");
         std::fs::remove_file(&exe).unwrap();
         std::fs::remove_dir(&dir).unwrap();
     }

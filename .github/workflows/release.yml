@@ -30,7 +30,10 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - run: cargo test --workspace --locked --no-fail-fast
+      # (AGUI_RELEASE: `agui update` knows that this agui is a file of a release)
       - run: cargo build --release --locked -p agui-cli --target ${{ matrix.target }}
+        env:
+          AGUI_RELEASE: "1"
       - name: Package
         shell: bash
         run: |
