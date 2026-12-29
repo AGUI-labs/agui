@@ -108,7 +108,7 @@ pub const TEMPLATES: [Template; 5] = [
     },
     Template {
         name: "landing",
-        hint: "a product landing page: hero, features, quotes, pricing, call to action",
+        hint: "a product landing page: hero, features, a quote, pricing, call to action",
         layers: &[LANDING],
         tree: &[
             "src/pages/        layout.json (top bar, footer), index.json / (the landing page), about.json /about",
@@ -216,7 +216,7 @@ agui check src/pages/index.json   # check one page: errors come back with a path
 - **Components**: a file in `src/components/` defines components under `components` (props and a template). Every page may use them by name{see_c}. Change one there and every page changes.\n\
 - **State**: a page declares its own `state` (numbers, text, lists) and changes it with actions (`state.set`, `list.append`, ...); it starts again when the page opens. A state in `src/state/` is global: any page may use it without declaring it, and its value stays while the person moves between pages.{see_s}\n\
 - **API calls**: a file in `src/api/` holds a server's `resources` (GET into state, with loading and error states), `mutations` (POST, PUT, PATCH, DELETE when a button says so) and the state they fill. A page that uses one of them gets the whole file; the page itself only shows it.{see_a} Another server's host must be in `allowHosts` in `agui.json`; your own server is called with `/api/...` addresses (see the `server` template).\n\
-- **Styles**: solidUI's components have their own look; Box props set space, color and size. For more, put CSS in `src/styles.css` and use its classes on an element: `{{ \"kind\": \"element\", \"tag\": \"div\", \"props\": {{ \"class\": \"card\" }} }}`. Any Tailwind class works too (`flex`, `gap-4`, `bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`): agui writes its CSS, with no npm (`\"tailwind\": false` in agui.json turns it off).\n\
+- **Styles**: solidUI's components have their own look; Box props set space, color and size. For more, put CSS in `src/styles.css` and use its classes on an element: `{{ \"kind\": \"element\", \"tag\": \"div\", \"props\": {{ \"class\": \"rounded-lg border p-6\" }} }}`. Any Tailwind class works too (`flex`, `gap-4`, `bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`): agui writes its CSS, with no npm (`\"tailwind\": false` in agui.json turns it off).\n\
 - **Theme**: `\"theme\"` in `agui.json`, for every page: `\"ocean\"`, or `{{ \"preset\": \"ink\", \"mode\": \"light\", \"brand\": \"sky\", \"gray\": \"slate\", \"corners\": \"round\" }}` (presets: ink, solidui, slate, ocean, sage, violet, rose, warm; brand and gray: Tailwind colour names). Or pick it on the page: the pencil in `agui dev`.\n\n\
 `agui dev --port 8080` picks the port; `agui dev --host 0.0.0.0` opens it to other devices on your network.\n\n\
 ## With an AI agent\n\n\
@@ -270,10 +270,10 @@ This site is written in AGUI: a JSON UI language that a compiler checks. It is n
 
 - Every file in `src/pages/` is a page, and its path is its address: `src/pages/index.json` is `/`, `src/pages/about.json` is `/about`, `src/pages/docs/index.json` is `/docs`, `src/pages/docs/start.json` is `/docs/start`. File and folder names: lower-case letters, digits and `-`.
 - A page names itself in `meta`: `\"meta\": { \"title\": \"Pricing | My shop\", \"description\": \"One sentence for search engines.\", \"image\": \"/share.png\" }` (the picture of a shared link, a file in `public/`). Every page has its own title and description; what a page leaves out comes from the `meta` of `src/pages/layout.json`. `\"url\": \"https://shop.example.com\"` in `agui.json` says where the site is: a shared link shows the picture only with it.
-- A new page = a new file in `src/pages/`. Then link to it from the top bar in `src/pages/layout.json` (the Navbar's `links`, and the Footer's `columns`) if it belongs there.
-- `src/pages/layout.json` defines a component named `Layout` under `components`, with `{\"kind\": \"slot\"}` where the page goes (inside a Box with `grow`, so the footer stays at the bottom). Its `components` and `state` are added to every page, so a page wraps its content in it: `\"root\": { \"kind\": \"component\", \"name\": \"Layout\", \"children\": [ ...the page... ] }`. Change the top bar or the footer once, in the layout, never copy it into pages.
+- A new page = a new file in `src/pages/`. Then link to it from the top bar in `src/pages/layout.json` (the Navbar's `links`) if it belongs there.
+- `src/pages/layout.json` defines a component named `Layout` under `components`, with `{\"kind\": \"slot\"}` where the page goes (inside the `main` element: its class `grow` keeps the footer at the bottom, its `max-w-...` is the width of every page). Its `components` and `state` are added to every page, so a page wraps its content in it: `\"root\": { \"kind\": \"component\", \"name\": \"Layout\", \"children\": [ ...the page... ] }`. Change the top bar or the footer once, in the layout, never copy it into pages.
 - Link to a page with its address: `href: \"/about\"` where a component takes it (Navbar `links`, Footer `columns`, Breadcrumb `items`, and props like `actionHref`, `primaryHref`, `buttonHref`, `ctaHref`), or, from a Button or anything with an event, the action `{ \"action\": \"nav.go\", \"to\": \"/about\" }`. `/about#team` opens a part of a page. Pages change without a reload. A link to an address that has no page is an error (UI4010) that names the pages that exist.
-- Every page fills the whole window. For a narrow centered block, put a `Box` with `maxWidth`, `marginX: \"auto\"` and `width: \"full\"` inside the page.
+- A page that uses `Layout` has the width and the space around it from the layout's `main`, so it sets none itself. The class `topbar` in `src/styles.css` gives the top bar the same width: change both together. A page without `Layout` fills the whole window.
 - Pages open in the dark theme; the Navbar's Theme button runs `theme.toggle` (dark and light, the choice is kept). Colour with theme names (`surface`, `text`, `textMuted`, `border`, `brand`) and, in CSS, `var(--agui-text)` and the like, so both themes stay readable.
 
 ## Components, state, API calls and styles (the basic template has a working example of each)
@@ -282,7 +282,7 @@ This site is written in AGUI: a JSON UI language that a compiler checks. It is n
 - State: `src/state/todos.json` (global) and `src/pages/todos.json`. A page's own `state` starts again when the page opens. A state that several pages share, or that must survive moving between pages (a cart, the signed-in user, a list), goes in `src/state/`; pages use it (`state.todos`, actions with `target: \"todos\"`) without declaring it. Actions: `state.set`, `state.update`, `list.append`, `list.set`, `list.remove`, `list.clear`.
 - API calls: `src/api/users.json` and `src/pages/users.json`. Put each server in its own file in `src/api/`: `resources` GET into state (`into`, `path`, `loading`, `error`, `resource.refetch`); `mutations` POST, PUT, PATCH or DELETE from a button (`mutation.run`), with `body`, `then`; and the `state` they fill. The page only shows that state and runs `mutation.run` / `resource.refetch`. Another server: an `https://` address whose host is in `allowHosts` in `agui.json` (add it there when you call a new server). The project's own server: an address on the same site, like `/api/users` (no host; `agui dev` passes it on with `\"proxy\"` in `agui.json`).
 - What a page defines itself wins over a shared file with the same name. A mistake in a shared file is reported on the page that uses it, with `(in src/api/users.json)`.
-- Styles: first the components' own props and Box props (padding, background, radius, ...). For anything more, write CSS in `src/styles.css` and use its classes with an element: `{ \"kind\": \"element\", \"tag\": \"div\", \"props\": { \"class\": \"panel\" }, \"children\": [...] }`. A class is a Tailwind class (`bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`, `w-[320px]`: agui writes its CSS, no npm) or one defined in `src/styles.css`; any other word is error UI2016. Do not invent class names: use Tailwind's, or add yours to `src/styles.css` first.
+- Styles: first the components' own props and Box props (padding, background, radius, ...). For anything more, write CSS in `src/styles.css` and use its classes with an element: `{ \"kind\": \"element\", \"tag\": \"div\", \"props\": { \"class\": \"rounded-lg border p-6\" }, \"children\": [...] }`. A class is a Tailwind class (`bg-sky-500`, `hover:bg-sky-600`, `md:grid-cols-3`, `w-[320px]`: agui writes its CSS, no npm) or one defined in `src/styles.css`; any other word is error UI2016. Do not invent class names: use Tailwind's, or add yours to `src/styles.css` first.
 
 ## How to work
 
@@ -390,7 +390,10 @@ pub fn init(args: &[String]) -> Result<ExitCode, String> {
     }
     eprintln!("    agui.json, registry/manifest.json (solidUI), README.md");
     eprintln!("  {} the AGUI skill, AGENTS.md and the AGUI MCP server for Claude Code, Cursor and Gemini CLI: AI agents know AGUI from the first prompt\n", crate::banner::purple("Added  "));
-    eprintln!("  Next:\n    cd {dir}\n    {}      {}\n", tpl.run, crate::banner::dim("then open the address it prints"));
+    // a folder name with a space or a quote needs quotes in the shell
+    let plain = dir.chars().all(|c| c.is_ascii_alphanumeric() || "-_./\\:~".contains(c));
+    let shown = if plain { dir.to_string() } else if dir.contains('"') { format!("'{dir}'") } else { format!("\"{dir}\"") };
+    eprintln!("  Next:\n    cd {shown}\n    {}      {}\n", tpl.run, crate::banner::dim("then open the address it prints"));
     Ok(ExitCode::SUCCESS)
 }
 

@@ -11,6 +11,10 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
+## Next version
+
+- The five templates of `agui init` have a new, calmer look: one width for the top bar, the page and the footer, less text, and links that can be reached on a phone. The users page also shows when it loads, when it is empty and when it fails. See [Templates](tutorial-templates.md).
+
 ## v0.2.2 pre-alpha
 
 **29 December 2026.** Search engines can read the sites you build, and the safety checks close several gaps. Please update: v0.2.1 has a link that could run a script.

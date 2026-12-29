@@ -1,38 +1,51 @@
-/* Your own CSS, loaded on every page; agui dev reloads it on every save. Plain rules like the ones below win over the
-   components' own CSS (that CSS is in Tailwind layers, these rules are not).
+/* Your own CSS, on every page; agui dev reloads it on every save. A class from here may be used in "class", and so may
+   every Tailwind class (agui writes its CSS, with no npm). Colours: var(--agui-text), var(--agui-textMuted), var(--agui-border). */
 
-   Use a class from here on an element:  { "kind": "element", "tag": "div", "props": { "class": "panel" }, "children": [...] }
-   Every class this file defines may be used, and so may every Tailwind class (bg-sky-500, hover:bg-sky-600, md:grid-cols-3,
-   w-[320px], ...): agui writes their CSS, with no npm. Any other word is an error (UI2016). */
+/* The top bar: as wide as the page under it. 22.5rem is half of the page's width (max-w-3xl, 48rem) minus its side space (1.5rem).
+   On a phone its links get a line of their own. */
+.topbar {
+  padding-inline: max(1.5rem, calc(50% - 22.5rem));
+}
 
+@media (max-width: 767px) {
+  .topbar {
+    flex-wrap: wrap;
+  }
+
+  .topbar nav {
+    display: flex;
+    order: 1;
+    width: 100%;
+  }
+}
+
+/* A linked line: a title, a text, a thin line above. */
 .panel {
-  border: 1px solid var(--agui-border);
-  border-radius: 14px;
-  padding: 20px;
-  background: linear-gradient(160deg, rgba(139, 92, 246, 0.12), transparent 60%);
+  display: grid;
+  gap: 4px 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--agui-border);
+  color: var(--agui-textMuted);
+  text-decoration: none;
 }
 
-.panel h3 {
-  margin: 0 0 6px;
-  font-size: 15px;
-  font-weight: 600;
+.panel h2 {
+  font-size: 1rem;
+  color: var(--agui-text);
 }
 
-.panel p {
-  margin: 0 0 14px;
-  font-size: 13px;
-  line-height: 1.5;
+.panel h2::after {
+  content: " →";
   color: var(--agui-textMuted);
 }
 
-.gradient-text {
-  background: linear-gradient(90deg, #c4b5fd, #8b5cf6);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.panel:hover h2 {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
-/* the light theme (theme.toggle): a darker purple, so the text stays readable */
-[data-theme="light"] .gradient-text {
-  background-image: linear-gradient(90deg, #7c3aed, #5b21b6);
+@media (min-width: 768px) {
+  .panel {
+    grid-template-columns: 160px 1fr;
+  }
 }

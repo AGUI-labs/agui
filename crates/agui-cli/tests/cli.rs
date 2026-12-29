@@ -331,7 +331,7 @@ fn shared_components_state_and_api_reach_the_pages_that_use_them() {
     std::fs::write(d.join("src/api/users.json"), &api).unwrap();
     // a link in a shared component to a page that does not exist fails agui test, named by its file
     let comp = std::fs::read_to_string(d.join("src/components/page-header.json")).unwrap();
-    std::fs::write(d.join("src/components/page-header.json"), comp.replace(r#""level": 1 } }"#, r#""level": 1 } }, { "kind": "component", "name": "Breadcrumb", "props": { "items": [{ "label": "Home", "href": "/hom" }] } }"#)).unwrap();
+    std::fs::write(d.join("src/components/page-header.json"), comp.replace(r#"{ "bind": "props.subtitle" } } }"#, r#"{ "bind": "props.subtitle" } } }, { "kind": "component", "name": "Breadcrumb", "props": { "items": [{ "label": "Home", "href": "/hom" }] } }"#)).unwrap();
     let (code, out, _) = agui_in(&d, &["test"]);
     assert_eq!(code, 1, "{out}");
     assert!(out.contains("FAIL src/components/page-header.json") && out.contains("UI4010"), "{out}");

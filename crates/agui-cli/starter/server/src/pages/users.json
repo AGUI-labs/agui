@@ -2,7 +2,7 @@
   "specVersion": "1",
   "meta": {
     "title": "Users | My AGUI app",
-    "description": "People from this site's own API: add, change and remove them."
+    "description": "People from this site's own API, with a form that adds one."
   },
   "root": {
     "kind": "component",
@@ -11,54 +11,64 @@
       {
         "kind": "component",
         "name": "Box",
-        "props": {
-          "direction": "column",
-          "align": "center",
-          "textAlign": "center",
-          "gap": "md",
-          "padding": "xl",
-          "maxWidth": "lg",
-          "marginX": "auto",
-          "width": "full"
-        },
+        "props": { "gap": "lg" },
         "children": [
           {
             "kind": "component",
             "name": "PageHeader",
-            "props": {
-              "title": "Users",
-              "subtitle": "These users are data/users.json, served by agui itself at /api/users: no other server. src/api/users.json reads them (GET) when the page opens and sends a new one (POST) when you press Add; agui saves it in the file. Add data/orders.json and /api/orders exists."
-            }
+            "props": { "title": "Users", "subtitle": "Saved in data/users.json. agui serves that file at /api/users." }
           },
           {
             "kind": "component",
             "name": "Box",
-            "props": { "direction": "row", "align": "end", "gap": "sm" },
+            "props": { "direction": "row", "align": "end", "gap": "sm", "wrap": true },
             "children": [
               {
                 "kind": "component",
-                "name": "Input",
-                "props": { "label": "Name", "placeholder": "Ada Lovelace", "value": { "bind": "state.newName" } },
-                "on": { "change": [{ "action": "state.set", "target": "newName", "value": { "bind": "event.value" } }] }
+                "name": "Box",
+                "props": { "grow": 1 },
+                "children": [
+                  {
+                    "kind": "component",
+                    "name": "Input",
+                    "props": {
+                      "label": "Name",
+                      "placeholder": "Ada Lovelace",
+                      "value": { "bind": "state.newName" }
+                    },
+                    "on": {
+                      "change": [{ "action": "state.set", "target": "newName", "value": { "bind": "event.value" } }]
+                    }
+                  }
+                ]
               },
               {
                 "kind": "component",
-                "name": "Input",
-                "props": { "label": "Email", "placeholder": "ada@example.com", "value": { "bind": "state.newEmail" } },
-                "on": { "change": [{ "action": "state.set", "target": "newEmail", "value": { "bind": "event.value" } }] }
+                "name": "Box",
+                "props": { "grow": 1 },
+                "children": [
+                  {
+                    "kind": "component",
+                    "name": "Input",
+                    "props": {
+                      "label": "Email",
+                      "placeholder": "ada@example.com",
+                      "value": { "bind": "state.newEmail" }
+                    },
+                    "on": {
+                      "change": [{ "action": "state.set", "target": "newEmail", "value": { "bind": "event.value" } }]
+                    }
+                  }
+                ]
               },
               {
                 "kind": "component",
                 "name": "Button",
                 "props": {
                   "label": "Add",
-                  "variant": "primary",
                   "disabled": {
                     "fn": "or",
-                    "args": [
-                      { "bind": "state.saving" },
-                      { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.newName" }] }, 0] }
-                    ]
+                    "args": [{ "bind": "state.saving" }, { "fn": "eq", "args": [{ "bind": "state.newName" }, ""] }]
                   }
                 },
                 "on": { "press": [{ "action": "mutation.run", "mutation": "addUser" }] }
@@ -75,31 +85,49 @@
             "kind": "component",
             "name": "Text",
             "props": {
+              "class": "text-red-600 dark:text-red-400",
+              "text": { "fn": "concat", "args": ["Not saved: ", { "bind": "state.saveError" }] }
+            },
+            "visible": { "fn": "neq", "args": [{ "bind": "state.saveError" }, ""] }
+          },
+          {
+            "kind": "component",
+            "name": "Text",
+            "props": {
               "text": { "fn": "concat", "args": ["Saved on the server with id ", { "bind": "state.savedId" }] }
             },
             "visible": { "fn": "gt", "args": [{ "bind": "state.savedId" }, 0] }
           },
           {
             "kind": "component",
-            "name": "Text",
-            "props": { "text": { "bind": "state.saveError" } },
-            "visible": { "fn": "gt", "args": [{ "fn": "length", "args": [{ "bind": "state.saveError" }] }, 0] }
+            "name": "EmptyState",
+            "props": { "title": "The users did not load", "message": { "bind": "state.usersError" } },
+            "visible": { "fn": "neq", "args": [{ "bind": "state.usersError" }, ""] }
           },
           {
             "kind": "component",
-            "name": "Box",
-            "props": { "direction": "row", "align": "center", "gap": "sm" },
-            "visible": { "bind": "state.usersLoading" },
-            "children": [
-              { "kind": "component", "name": "Spinner" },
-              { "kind": "component", "name": "Text", "props": { "text": "Loading users..." } }
-            ]
+            "name": "EmptyState",
+            "props": { "title": "No users yet", "message": "Add the first one above." },
+            "visible": {
+              "fn": "and",
+              "args": [
+                { "fn": "not", "args": [{ "bind": "state.usersLoading" }] },
+                { "fn": "eq", "args": [{ "bind": "state.usersError" }, ""] },
+                { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.users" }] }, 0] }
+              ]
+            }
           },
           {
             "kind": "component",
-            "name": "Text",
-            "props": { "text": { "bind": "state.usersError" } },
-            "visible": { "fn": "gt", "args": [{ "fn": "length", "args": [{ "bind": "state.usersError" }] }, 0] }
+            "name": "Skeleton",
+            "props": { "lines": 6 },
+            "visible": {
+              "fn": "and",
+              "args": [
+                { "bind": "state.usersLoading" },
+                { "fn": "eq", "args": [{ "fn": "length", "args": [{ "bind": "state.users" }] }, 0] }
+              ]
+            }
           },
           {
             "kind": "component",
@@ -107,7 +135,8 @@
             "props": {
               "columns": [{ "key": "name", "label": "Name" }, { "key": "email", "label": "Email" }],
               "rows": { "bind": "state.users" }
-            }
+            },
+            "visible": { "fn": "gt", "args": [{ "fn": "length", "args": [{ "bind": "state.users" }] }, 0] }
           }
         ]
       }

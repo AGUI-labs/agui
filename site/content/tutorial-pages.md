@@ -76,11 +76,11 @@ Each folder can be moved in `agui.json`: `"pages"`, `"components"`, `"state"`, `
         "kind": "component", "name": "Box", "props": { "direction": "column" },
         "children": [
           { "kind": "component", "name": "Navbar",
-            "props": { "brand": "My AGUI app", "sticky": true,
+            "props": { "brand": "My AGUI app", "class": "topbar", "sticky": true,
                        "links": [{ "label": "Home", "href": "/" }, { "label": "Todos", "href": "/todos" }, { "label": "About", "href": "/about" }] } },
-          { "kind": "component", "name": "Box", "props": { "direction": "column", "grow": 1 }, "children": [{ "kind": "slot" }] },
-          { "kind": "component", "name": "Footer",
-            "props": { "brand": "My AGUI app", "tagline": "Made with AGUI.", "copyright": "© My AGUI app" } }
+          { "kind": "element", "tag": "main", "props": { "class": "mx-auto w-full max-w-3xl grow px-6 py-12" }, "children": [{ "kind": "slot" }] },
+          { "kind": "element", "tag": "footer", "props": { "class": "mx-auto w-full max-w-3xl px-6 py-8", "style": "flex: none" },
+            "children": [{ "kind": "text", "value": "© My AGUI app. Made with AGUI." }] }
         ]
       }
     }
@@ -92,7 +92,9 @@ Each folder can be moved in `agui.json`: `"pages"`, `"components"`, `"state"`, `
 }
 ```
 
-The Box with `"grow": 1` around the slot takes the free height, so on a short page the footer stays at the bottom of the window.
+The `main` around the slot takes the free height (`grow`), so on a short page the footer stays at the bottom of the window. It also gives every page its width (`max-w-3xl`) and the space around it, so a page sets neither.
+
+The class `topbar` is in `src/styles.css`. It makes the top bar as wide as the page, and on a phone, where the Navbar hides its links, it shows them on a line of their own.
 
 The `components` and `state` of the layout are added to every page before it is checked and built, so a page uses `Layout` without defining it. A page wraps its content in it:
 
@@ -209,7 +211,7 @@ What a page (or the layout) defines itself wins over a shared file with the same
 The components have their own look, and Box props set space, color and size. For anything more, write CSS in `src/styles.css` and use its classes on an element:
 
 ```json
-{ "kind": "element", "tag": "div", "props": { "class": "panel" }, "children": [ { "kind": "text", "value": "A card" } ] }
+{ "kind": "element", "tag": "div", "props": { "class": "panel" }, "children": [ { "kind": "text", "value": "A line above, space around" } ] }
 ```
 
 - `src/styles.css` is loaded on every page, and `agui dev` reloads it on every save. Plain rules in it win over the components' CSS.

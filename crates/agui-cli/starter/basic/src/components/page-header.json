@@ -5,9 +5,13 @@
       "template": {
         "kind": "component",
         "name": "Box",
-        "props": { "direction": "column", "align": "center", "textAlign": "center", "gap": "sm" },
+        "props": { "gap": "sm" },
         "children": [
-          { "kind": "component", "name": "Heading", "props": { "text": { "bind": "props.title" }, "level": 1 } },
+          {
+            "kind": "component",
+            "name": "Heading",
+            "props": { "text": { "bind": "props.title" }, "class": "text-3xl", "level": 1 }
+          },
           { "kind": "component", "name": "Text", "props": { "text": { "bind": "props.subtitle" } } }
         ]
       }
