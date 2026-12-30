@@ -50,7 +50,7 @@ Check that it works:
 agui        # the banner and the first commands to run
 ```
 
-> **`agui: command not found`?** Open a new terminal: `~/.cargo/bin` must be on your `PATH`, and only new terminals see the change. The script prints the line to add when it is missing. **The script cannot read the repository?** The repository is private for now: ask for access, then use the cargo line below with `CARGO_NET_GIT_FETCH_WITH_CLI=true` in front, so cargo uses your own git login.
+> **`agui: command not found`?** Open a new terminal: `~/.cargo/bin` must be on your `PATH`, and only new terminals see the change. The script prints the line to add when it is missing.
 
 ### Or: with cargo
 
@@ -314,7 +314,7 @@ To put AGUI in your own page, use the browser SDK in `packages/web` (called `@ag
 |---|---|
 | `agui: command not found` | Open a new terminal (the Rust installer adds `~/.cargo/bin` to your `PATH`). If you built it in a clone, run the `export PATH=...` line again |
 | `cargo: command not found` | Rust is not installed, or the terminal was opened before you installed it. Install it from [rustup.rs](https://rustup.rs) and open a new terminal |
-| `cargo install --git` asks for a password or says the repository was not found | The repository is private: ask for access. If you sign in to GitHub with the `gh` CLI or SSH, try `CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install --git ...` so cargo uses your git login |
+| `cargo install --git` asks for a password or says the repository was not found | The repository is public and needs no login, so check the address for a typing mistake. If your own git settings change GitHub addresses, try `CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install --git ...`, so cargo uses your git login |
 | `cannot open port 4400` or `port 4400 is in use` | Another program (or another `agui dev`) uses the port. Stop it, or run `agui dev --port 8080` |
 | The page does not open on your phone | Start it with `agui dev --host 0.0.0.0` and open the `Network:` address it prints. Both devices must be on the same network |
 | `node site/build.ts` fails with a syntax error | Node is older than 22.18. Update it, or use `bun site/build.ts` |
