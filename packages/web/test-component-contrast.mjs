@@ -8,7 +8,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(h
 let fails = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const gallery = JSON.parse(fs.readFileSync(path.join(root, "site/data/gallery.json"), "utf8")).items;
 // components that draw outside the flow, or whose look is the point of the example (overlays, canvases, media); their text is not on a theme surface
-const SKIP = new Set(["Modal", "Drawer", "Toast", "Tooltip", "Popover", "ContextMenu", "Canvas", "VideoPlayer", "Image", "Webgpu", "CodeBlock", "Highlighter", "TextEditor"]);
+const SKIP = new Set(["Modal", "Drawer", "Toast", "Tooltip", "Popover", "ContextMenu", "Canvas", "VideoPlayer", "Image", "Webgpu", "Highlighter", "TextEditor"]);
 const contexts = { plain: null, "light Box": { background: "#ffffff", padding: "md" }, "dark Box": { background: "#111111", padding: "md" } };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "agui-cc-"));
 const arts = {}; const built = {}; const notBuilt = [];

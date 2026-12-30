@@ -288,6 +288,8 @@ textarea { width: 100%; min-height: 90px; background: #1c1e21; color: #eee; bord
 .lir .ib svg { width: 14px; height: 14px; }
 .lir > input { flex: 1; min-width: 0; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 8px; background: #1c1e21; color: #f3f4f6; font: inherit; outline: none; }
 .lir > input:focus { border-color: #9b82ff; }
+.lir > textarea { flex: 1; min-width: 0; min-height: 64px; padding: 8px 9px; border: 1px solid transparent; border-radius: 8px; background: #1c1e21; color: #f3f4f6; resize: vertical; outline: none; }
+.lir > textarea:focus { border-color: #9b82ff; }
 .lit > .f { padding: 4px 8px 10px; }
 .side .li > .btn { justify-self: start; margin-top: 2px; }
 /* a phone: the panel is the lower half, the page stays in reach above it, the toolbar below */
@@ -1609,6 +1611,8 @@ export function attach(o) {
     if (t?.kind === "item" && item?.where && item.where.ok === false) t = { kind: "server", error: item.where.error };
     const why = !t ? "No text to change here: select it and use the form." : t.kind === "shared" ? `This text is the same on every ${X}. To change it on all of them, press "Change every ${X}".` : t.kind === "state" ? `This text comes from state ({${t.bind}}): it changes while the page runs, not here.` : t.kind === "server" ? t.error : null;
     if (why) { ed.msg = why; ed.kind = "warn"; draw(); return; }
+    // (the field on the page has one line: it would join them)
+    if (String(t.value ?? "").includes("\n")) { ed.msg = "This text has several lines: change it here in the panel."; ed.kind = "warn"; draw(); return; }
     const value = t.value === undefined || t.value === null ? "" : String(t.value);
     const r = rectOf(n.el) || { left: 20, top: 20, height: 20 };
     const input = /** @type {HTMLInputElement} */ (h("input", { value })), page = route();
@@ -1687,10 +1691,10 @@ export function attach(o) {
     const via = typeof v?.bind === "string" && v.bind.startsWith("props.") && ed.node?.instance ? v.bind.slice(6) : null;
     if (via && typeof (ed.node.inst?.props?.[via] ?? "") === "string") {
       const inp = /** @type {HTMLInputElement} */ (h("input", { ...id, value: ed.node.inst?.props?.[via] ?? "", title: `${ed.node.templateOf}'s ${via}, on this page` }));
-      const inst = ed.node.instance;
-      inp.addEventListener("change", () => act({ op: "set", at: inst, route: page, path: "props/" + via, value: inp.value }));
+      const inst = ed.node.instance, given = ed.node.inst?.props?.[via], save = (/** @type {string} */ x) => act({ op: "set", at: inst, route: page, path: "props/" + via, value: x });
+      inp.addEventListener("change", () => save(inp.value));
       inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
-      return [h("label", { title: `${k}, from ${ed.node.templateOf}'s ${via}, on this page` }, [name]), inp];
+      return [h("label", { title: `${k}, from ${ed.node.templateOf}'s ${via}, on this page` }, [name]), manyLines(k, given) ? linesField({ ...id, title: inp.title }, given, save) : inp];
     }
     if (v !== undefined && v !== null && typeof v === "object" && !Array.isArray(v) && (v.bind || v.fn || v.expr)) return [lab, h("div", { class: "bound", "data-prop": k, title: "It changes while the page runs: " + json(v) }, [v.bind ? "{" + v.bind + "}" : "ƒ " + (v.fn || "expression")])];
     if (spec.enum || spec.type === "boolean") {
@@ -1718,6 +1722,7 @@ export function attach(o) {
       if (css) sw.style.background = css;
       return [lab, h("div", { class: "fl" }, [sw, sel])];
     }
+    if (spec.type !== "number" && manyLines(k, v)) return [lab, linesField({ ...id, placeholder: spec.required ? "" : "Not set" }, v, (x) => set(x === "" && !spec.required && !spec.keep ? null : x))];
     const inp = /** @type {HTMLInputElement} */ (h("input", { ...id, type: spec.type === "number" ? "number" : "text", value: v === undefined ? "" : String(v), placeholder: spec.default !== undefined ? String(spec.default) : spec.required ? "" : "Not set" }));
     inp.addEventListener("change", () => {
       // not a number (the browser gives "" for it), or a number of an item left empty: nothing is saved
@@ -1726,6 +1731,17 @@ export function attach(o) {
     });
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
     return [lab, inp];
+  }
+
+  /** code, and any text with more lines: a field of one line would join them */
+  const manyLines = (/** @type {string} */ k, /** @type {unknown} */ v) => /^(code|diff)$/.test(k) || (typeof v === "string" && v.includes("\n"));
+  /** the field for it: Enter makes a line, leaving it saves @param {Record<string, any>} attrs @param {unknown} v @param {(x: string) => void} save */
+  function linesField(attrs, v, save) {
+    const text = String(v ?? ""), ta = /** @type {HTMLTextAreaElement} */ (h("textarea", { ...attrs, rows: Math.min(14, Math.max(4, text.split("\n").length + 1)), wrap: "off", spellcheck: "false", style: "font:12px/1.5 ui-monospace,Menlo,monospace" }));
+    // (also what Esc goes back to)
+    ta.value = ta.defaultValue = text;
+    ta.addEventListener("change", () => save(ta.value));
+    return ta;
   }
 
   /** what the items of a prop that is a list are: "string", "number" or their fields; null: not known, it is shown as JSON
@@ -1788,7 +1804,7 @@ export function attach(o) {
         const inp = /** @type {HTMLInputElement} */ (h("input", { type: of === "number" ? "number" : "text", "data-prop": `${id}/${i}`, "aria-label": `${name} ${i + 1}`, value: String(x) }));
         inp.addEventListener("change", () => { if (of === "number" && (inp.value === "" || inp.validity.badInput)) { inp.value = inp.defaultValue; ed.msg = `${name} needs a number.`; ed.kind = "bad"; later(); return; } set(`${path}/${i}`, of === "number" ? Number(inp.value) : inp.value); });
         inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); });
-        return h("div", { class: "lit flat" }, [h("div", { class: "lir" }, [inp, ...tools(i)])]);
+        return h("div", { class: "lit flat" }, [h("div", { class: "lir" }, [manyLines("", x) ? linesField({ "data-prop": `${id}/${i}`, "aria-label": `${name} ${i + 1}` }, x, (y) => set(`${path}/${i}`, y)) : inp, ...tools(i)])]);
       }
       const open = ed.item[path] === i, say = ["title", "label", "name", "text", "content", "author"].map((k) => x[k]).concat(Object.values(x)).find((v) => typeof v === "string" && v) || `${name} ${i + 1}`;
       return h("div", { class: "lit" }, [

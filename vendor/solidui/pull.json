@@ -1,11 +1,11 @@
 {
   "registry": "solidui",
   "manifestVersion": "0.7.0",
-  "components": 86,
-  "manifestSha256": "58051df245552483af58931c0a9f2d76051813c1cea2d23d60c893bb34c39cd8",
-  "kitSha256": "d221ae3f1e164457272f9ec3e7e597be1e037b2a0ea3099c6339ae5fc85d7cd6",
+  "components": 87,
+  "manifestSha256": "f49e018f168f2733d782991deed73a59e538f15166fa02c47802112131b00473",
+  "kitSha256": "d4abfa72149d7630d9afdab780e8bf12ed778bce5c014f34f1673249856bffc6",
   "solidUI": {
-    "commit": "a902c2ce4fb855da5e8958de873c36be4c039429",
+    "commit": "277e5f3fa03c5265653a34ec9c7742911e409ab4",
     "uncommittedChanges": false
   }
 }
