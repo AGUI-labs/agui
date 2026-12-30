@@ -13,7 +13,7 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 ## v0.2.2 pre-alpha
 
-**29 December 2026.** Search engines can read the sites you build, and the safety checks close several gaps. Please update: v0.2.1 has a link that could run a script.
+**30 December 2026.** Search engines can read the sites you build, and the safety checks close several gaps. Please update: v0.2.1 has a link that could run a script.
 
 ### Safety
 
@@ -38,9 +38,16 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 - `agui init` puts the AGUI skill in `.agents/skills/agui/`, one copy for every agent: Codex, Cursor and Gemini CLI find it there by themselves, and a short file in `.claude/skills/agui/` leads Claude Code to it. Codex also gets the AGUI MCP server, in `.codex/config.toml`. Projects you already have keep working as they are.
 - `agui init` in a folder that has files already, like your own `AGENTS.md`, keeps them and names them.
 
+### Components
+
+- `CodeBlock` is new: code in colours with a file name, its language and a Copy button. It knows JSON, shell, JavaScript, TypeScript, TSX, HTML and CSS. See [CodeBlock](#/components/solidui/codeblock).
+- Pale colours in code are stronger in every theme, so code is easier to read.
+
 ### Edit on the screen
 
 - A part you drag goes with the mouse, the parts around the line make room, and everything glides to its new place. Adding, copying, moving, deleting and Undo are smooth too. With "reduce motion" set on your computer nothing glides.
+- A part you drag in an open Modal stays in it; it could land on the page behind.
+- Code and texts with line breaks have a field of several lines. Before, an edit joined the lines.
 - The Ask AI tab is gone. Use your own AI agent on the project: see [AI agents](ai-agents.md).
 
 ### Update
