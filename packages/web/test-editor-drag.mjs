@@ -102,6 +102,49 @@ try {
     await sh(`root.querySelector('.win [data-act="copy"]')?.click()`); await sleep(2700);
     const far = Number(await p.evaluate(() => /** @type {any} */ (window).far)), copies = await p.evaluate(() => document.getElementById("app")?.querySelectorAll(".twin p").length);
     ok(copies === 6 && far < 60, `a part of the last of five that look the same is copied: nothing flies in from another one: ${copies}, ${Math.round(far)} px`);
+    // the text of the first of them is deleted, and back with undo: nothing comes from the card beside it
+    page.props.style = "width: 700px; display: flex; gap: 20px"; page.children = [one(), one(), one(), one()].map((x) => ({ ...x, props: { ...x.props, style: x.props.style + "; width: 150px" } }));
+    fs.writeFileSync(file, JSON.stringify(twins, null, 2)); await sleep(1500);
+    const [qx, qy] = await at(".twin p", 0.1); await p.mouse.click(qx, qy); await sleep(900); await p.keyboard.press("Delete"); await sleep(1800);
+    const less = await p.evaluate(() => document.querySelectorAll("#app .twin p").length);
+    await p.evaluate(() => { const w = /** @type {any} */ (window); w.side = 0; let n = 0; const f = () => { document.querySelectorAll("#app .twin").forEach((t, i) => { const q = t.querySelector("p"); for (const e of q ? [t, q] : [t]) w.side = Math.max(w.side, Math.abs(e.getBoundingClientRect().left - /** @type {Element} */ (document.querySelector("#page")).getBoundingClientRect().left - 170 * i)); }); if (++n < 150) requestAnimationFrame(f); }; f(); });
+    await undo(); await sleep(1500);
+    const side = Number(await p.evaluate(() => /** @type {any} */ (window).side)), again = await p.evaluate(() => document.querySelectorAll("#app .twin p").length);
+    ok(less === 3 && again === 4 && side < 5, `undo of a delete in the first of four that look the same: nothing comes from the one beside it: ${less}, ${again}, ${Math.round(side)} px`);
+    // the same cards in two places of the page: one is deleted, and back: none comes from the other place
+    const deck = (/** @type {string} */ id, /** @type {string} */ style, /** @type {number} */ n) => ({ kind: "element", tag: "div", props: { id, style }, children: Array.from({ length: n }, one) });
+    page.props.style = "width: 700px"; page.children = [deck("deck1", "display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 40px", 6), deck("deck2", "display: flex; flex-direction: column; gap: 20px", 4)];
+    fs.writeFileSync(file, JSON.stringify(twins, null, 2)); await sleep(1500);
+    for (const [sel, n] of /** @type {[string, number][]} */ ([["#deck1 .twin:nth-child(2)", 6], ["#deck2 .twin:nth-child(2)", 4]])) {
+      const [cx, cy] = await at(sel, 0.95, 0.95); await p.mouse.click(cx, cy); await sleep(900); await p.keyboard.press("Delete"); await sleep(1800);
+      const left = await p.evaluate(() => document.querySelectorAll("#app .twin").length);
+      await p.evaluate(() => { const w = /** @type {any} */ (window); w.out = 0; let n = 0; const f = () => { for (const d of document.querySelectorAll("#deck1, #deck2")) { const q = d.getBoundingClientRect(); for (const t of d.querySelectorAll(".twin, .twin p")) { const r = t.getBoundingClientRect(); w.out = Math.max(w.out, q.left - r.left, r.right - q.right, q.top - r.top, r.bottom - q.bottom); } } if (++n < 150) requestAnimationFrame(f); }; f(); });
+      await undo(); await sleep(1500); const out = Number(await p.evaluate(() => /** @type {any} */ (window).out)), back = await p.evaluate((q) => document.querySelectorAll(q).length, sel.split(" ")[0] + " .twin");
+      ok(left === 9 && back === n && out < 20, `the same cards in two places, one of ${sel.split(" ")[0]} deleted and back: none comes from the other place: ${left}, ${back}, ${Math.round(out)} px`);
+    }
+    // in a dialog that is open (it opens again a moment after the page is there): the parts glide there too
+    const dialog = JSON.parse(text); dialog.state = { open: { type: "boolean", initial: true } }; dialog.components = {};
+    dialog.root.children[0].children = [block("a"), { kind: "component", name: "Modal", props: { open: { bind: "state.open" }, title: "Sure?" }, children: [block("m1", 60), block("m2", 60), block("m3", 60)] }];
+    fs.writeFileSync(file, JSON.stringify(dialog, null, 2)); await p.waitForFunction(() => document.querySelector("#m3"), { timeout: 8000 }); await sleep(900);
+    const mtop = (/** @type {string} */ q) => p.evaluate((q) => Math.round(document.querySelector(q + ":not([data-agui-lift] *)")?.getBoundingClientRect().top ?? -1), q);
+    // (a message in a corner that stays is not the dialog)
+    await p.evaluate(() => { const t = document.createElement("div"); t.innerHTML = '<p style="position: fixed; right: 8px; top: 8px">Saved</p>'; document.body.append(t); });
+    const m1 = await mtop("#m1"), m2 = await mtop("#m2"); const said = await pull(await at("#m1"), await at("#m2", 0.5, 0.8)); await sleep(400);
+    await p.evaluate(() => { const w = /** @type {any} */ (window); w.dlg = []; w.lost = []; w.apart = 0; let n = 0; const f = () => { const g = document.querySelector("[data-agui-lift]"), e = document.querySelector("#m2:not([data-agui-lift] *)"), a = document.querySelector("#m1:not([data-agui-lift] *)"); if (!g && e && a) { w.dlg.push(Math.round(e.getBoundingClientRect().top)); w.lost.push(Math.round(a.getBoundingClientRect().top)); const m3 = document.querySelector("#m3:not([data-agui-lift] *)"); if (m3 && w.dlg.length < 30) w.apart = Math.max(w.apart, Math.abs(m3.getBoundingClientRect().left + m3.getBoundingClientRect().width / 2 - e.getBoundingClientRect().left - e.getBoundingClientRect().width / 2)); } if (++n < 200) requestAnimationFrame(f); }; f(); });
+    await p.mouse.up(); await sleep(3500);
+    const [dlg, own] = /** @type {number[][]} */ (await p.evaluate(() => [/** @type {any} */ (window).dlg, /** @type {any} */ (window).lost]));
+    ok(/Modal\(m2 m1 m3\)/.test(parts()) && dlg[dlg.length - 1] === m1 && new Set(dlg).size >= 4 && new Set(own).size >= 3 && await p.evaluate(() => /** @type {any} */ (window).apart) < 2 && !(await lifted()), `in an open dialog they glide too: ${said}: ${parts()}: ${m1} ${m2}: ${[...new Set(dlg)].join(" ")} / ${[...new Set(own)].join(" ")}`);
+    fs.writeFileSync(file, text); await sleep(1500);
+    // it is saved, but the page does not come back: the picture does not stay
+    /** @type {string[]} */ const cut = []; await p.setRequestInterception(true);
+    const stop = (/** @type {any} */ r) => { const u = new URL(r.url()); if (/\.(json|js|wasm)$|artifact/.test(u.pathname) && r.method() === "GET") { cut.push(u.pathname); void r.respond({ status: 500, contentType: "application/json", body: "{}" }); } else void r.continue(); };
+    p.on("request", stop); await pull(await at("#a"), await at("#b", 0.5, 0.8)); await p.mouse.up();
+    const t0 = Date.now(); while (parts() === start && Date.now() - t0 < 8000) await sleep(50);
+    const t1 = Date.now(), held = !!(await lifted()); while (await lifted() && Date.now() - t1 < 15000) await sleep(100);
+    const stayed = Date.now() - t1; p.off("request", stop); await p.setRequestInterception(false);
+    ok(cut.length && held && stayed < 7000 && parts() !== start, `saved, and the page does not come back: the picture goes after ${stayed} ms (${[...new Set(cut)].join(" ")})`);
+    fs.writeFileSync(file, text); await p.reload({ waitUntil: "load" }); await p.waitForFunction(() => document.querySelector("#z") && document.querySelector("agui-devtools")?.shadowRoot?.querySelector('.ic[title="Edit the page"]')); await sleep(500);
+    if (!(await sh(`return !!root.querySelector(".win .ed, .win .tab, .win [data-tab]")`))) await sh(`root.querySelector('.ic[title="Edit the page"]').click()`); await sleep(700);
     fs.writeFileSync(file, text); await sleep(1500);
     // a part that is added comes in softly, and the ones below glide down
     const [ax, ay] = await at("#a"); await p.mouse.click(ax, ay); await sleep(900);
