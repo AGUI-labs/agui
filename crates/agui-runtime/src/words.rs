@@ -93,6 +93,7 @@ pub(super) fn component(name: &str, props: &Props, kids: &dyn Fn() -> String) ->
         "UnicodeSpinner" => tag("p", &t("label")),
         "Tabs" | "Stepper" => tag("ul", &str_list(p(props, "tabs").or(p(props, "steps"))).iter().map(|o| tag("li", &esc(o))).collect::<String>()),
         "Copyable" => tag("code", &if ps(props, "display").is_empty() { t("value") } else { t("display") }),
+        "CodeBlock" => tag("p", &t("title")) + &tag("p", &if ps(props, "language") == "text" { String::new() } else { t("language") }) + &tag("pre", &t("code")),
         "AIArtifact" => tag("h3", &t("title")) + &tag("p", &t("subtitle")) + &tag("pre", &t("code")),
         "DiffViewer" => tag("h3", &t("title")) + &tag("p", &t("headRef")) + &tag("p", &t("baseRef")) + &tag("pre", &t("diff")),
         "Accordion" => format!("<details{}><summary>{}</summary>{}</details>", if open() { " open=\"\"" } else { "" }, t("title"), kids()),
@@ -164,6 +165,8 @@ mod tests {
         assert!(nav.starts_with("<nav>") && nav.contains("<li><a href=\"/about\">About</a></li>") && nav.contains("<a href=\"/buy\">Buy</a>"), "{nav}");
         let foot = c("Footer", serde_json::json!({"columns": [{"title": "Site", "links": [{"label": "Blog", "href": "/blog"}]}]}));
         assert!(foot.contains("Site<ul><li><a href=\"/blog\">Blog</a>"), "{foot}");
+        let t = c("CodeBlock", serde_json::json!({"title": "a.html", "language": "html", "code": "<b>1</b>\n  2"}));
+        assert_eq!(t, "<p>a.html</p><p>html</p><pre>&lt;b&gt;1&lt;/b&gt;\n  2</pre>");
         let t = c("Table", serde_json::json!({"columns": [{"key": "n", "label": "Name"}], "rows": [{"n": "Pen", "other": "hidden"}]}));
         assert!(t.contains("<th>Name</th>") && t.contains("<td>Pen</td>") && !t.contains("hidden"), "{t}");
     }

@@ -31,13 +31,15 @@ try {
   const status = () => sh(`return root.querySelector(".win .tip.st")?.textContent || ""`), name = () => sh(`return root.querySelector(".ed .nm")?.textContent || ""`);
   const until = async (/** @type {() => Promise<unknown> | unknown} */ f, ms = 6000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(60)) if (await f()) return true; return false; };
   /** a real click, on a control of the panel (it must be reachable: not under a dialog of the page) */
-  const press = async (/** @type {string} */ q) => {
+  /** @type {(q: string, again?: number) => Promise<void>} */ const press = async (q, again = 3) => {
     if (!await until(() => sh(`const b = root.querySelector(a[0]); return b && !b.disabled`, q))) throw new Error("not there: " + q);
     // (the panel is drawn again after a change: not while it moves)
     for (let was = "", now = "-"; was !== now; await sleep(60)) { was = now; now = await sh(`const r = root.querySelector(a[0])?.getBoundingClientRect(); return r ? r.left + "," + r.top : "?"`, q); }
     const [x, y, hit] = await sh(`const b = root.querySelector(a[0]); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return [x, y, b.contains(root.elementFromPoint(x, y))]`, q);
     if (!hit) throw new Error("covered: " + q);
     await p.mouse.click(x, y);
+    // (a field may move away between the two, when the panel is drawn again: then the press was not on it)
+    if (again && await sh(`const b = root.querySelector(a[0]); return !!b && b.matches("input, textarea") && root.activeElement !== b`, q)) await press(q, again - 1);
   };
   const open = async () => { await p.goto(`http://localhost:${port}/inside`, { waitUntil: "load" }); await p.waitForFunction(() => document.querySelector("#app h2") && document.querySelector("agui-devtools")?.shadowRoot?.querySelector('.ic[title="Edit the page"]'), { timeout: 15000 }); await sh(`root.querySelector(".ed") || root.querySelector('.ic[title="Edit the page"]').click()`); await until(() => sh(`return !!root.querySelector('[data-act="all-parts"]')`)); };
   const root = async () => { await sh(`root.activeElement?.blur()`); if (await name()) await p.keyboard.press("Escape"); await press('[data-act="all-parts"]'); await until(() => sh(`return !!root.querySelector('[data-kid="1"]')`)); };
@@ -102,7 +104,7 @@ try {
 
   // two panes with a divider, one of them split again
   page([]); await sleep(1500); await open(); await root(); await press('[data-tab="insert"]'); await press('.pal [data-name="ResizableSplit"] .plus');
-  ok(await until(() => read().children[1]?.children?.length === 2) && await until(() => seen("One")) && await seen("Two"), "a new ResizableSplit has two panes");
+  ok(await until(() => read().children[1]?.children?.length === 2) && await until(() => seen("One")) && await until(() => seen("Two")), "a new ResizableSplit has two panes");
   await press('[data-kid="1"]'); await until(async () => await name() === "Box"); await press('[data-add="more"]'); await press('.pal [data-name="ResizableSplit"] .plus');
   ok(await until(() => read().children[1].children[1].children?.[1]?.name === "ResizableSplit"), "and one goes inside a pane");
 
@@ -150,6 +152,24 @@ try {
   if (await sh(`return !!root.querySelector('[data-act="more"]') && !root.querySelector('[data-list="dots"]')`)) await press('[data-act="more"]');
   await press('[data-act="dots/0"]'); await val("dots/0/size", "7"); await press('[data-act="dots/add"]');
   ok(await until(() => { const d = read().children[1].props.dots; return d.length === 2 && d[0].size === 7 && d[1].size === 0 && typeof d[1].name === "string"; }), "a list of the project's own component: a number, and a new item with all it needs: " + JSON.stringify(read().children[1].props.dots) + await status());
+  // code has several lines: they stay when it is changed, and Enter makes one more
+  page([{ kind: "component", name: "CodeBlock", props: { code: "const a = 1;\nconst b = 2;", language: "js" } }]); await sleep(1500); await open(); await root(); await press('[data-kid="1"]'); await until(async () => await name() === "CodeBlock");
+  await press('[data-prop="code"]'); await sh(`const e = root.querySelector('[data-prop="code"]'); e.focus(); e.setSelectionRange(e.value.length, e.value.length)`); await p.keyboard.press("Enter"); await p.keyboard.type("// end"); await press('[data-prop="title"]');
+  ok(await until(() => read().children[1].props.code === "const a = 1;\nconst b = 2;\n// end") && await until(() => seen("// end")), "code keeps its lines: " + JSON.stringify(read().children[1].props.code) + await status());
+  await press('[data-prop="code"]'); await p.keyboard.type("lost"); await p.keyboard.press("Escape"); await sleep(1200);
+  ok(read().children[1].props.code === "const a = 1;\nconst b = 2;\n// end", "Esc in the code: it is as it was: " + JSON.stringify(read().children[1].props.code));
+  page([{ kind: "component", name: "Text", props: { text: "Line A\nLine B" } }]); await until(() => seen("Line B")); await sleep(1200);
+  { const [x, y] = /** @type {number[]} */ (await p.evaluate(() => { const e = [...document.querySelectorAll("#app *")].find((x) => !x.children.length && /Line B/.test(x.textContent || "")), r = /** @type {Element} */ (e).getBoundingClientRect(); return [r.left + 15, r.top + 8]; })); await p.mouse.click(x, y, { count: 2 }); await sleep(900); await p.mouse.click(x, y + 300); await sleep(1200); }
+  ok(read().children[1].props.text === "Line A\nLine B", "a text with two lines, pressed twice: its lines stay: " + JSON.stringify(read().children[1].props.text) + await status());
+  // the same in a list of texts, and in a prop that a component of the project gives on ("Change every ...")
+  const addTo = async (/** @type {string} */ q) => { await press(q); await sh(`const e = root.querySelector(${JSON.stringify(q)}); e.focus(); e.setSelectionRange?.(e.value.length, e.value.length)`); await p.keyboard.type("X"); };
+  page([{ kind: "component", name: "PricingPlan", props: { name: "Pro", price: "$9", features: ["first\nsecond", "b"] } }]); await sleep(1500); await open(); await root(); await press('[data-kid="1"]'); await until(async () => await name() === "PricingPlan");
+  if (!await sh(`return !!root.querySelector('[data-prop="features/0"]')`)) await press('[data-act="more"]');
+  await addTo('[data-prop="features/0"]'); await press('[data-prop="features/1"]'); ok(await until(() => read().children[1].props.features[0] === "first\nsecondX"), "a text with two lines in a list keeps them: " + JSON.stringify(read().children[1].props.features) + await status());
+  fs.writeFileSync(path.join(app, "src/components/Snip.json"), JSON.stringify({ components: { Snip: { props: { snippet: { type: "string" } }, template: { kind: "component", name: "CodeBlock", props: { code: { bind: "props.snippet" } } } } } }));
+  page([{ kind: "component", name: "Snip", props: { snippet: "one\ntwo\nthree" } }]); await sleep(1500); await open(); await root(); { const [x, y] = /** @type {number[]} */ (await p.evaluate(() => { const r = /** @type {Element} */ (document.querySelector("#app pre")).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })); await p.mouse.click(x, y); }
+  await press('[data-act="design"]'); await until(() => sh(`return !!root.querySelector('[data-prop="code"]')`));
+  await addTo('[data-prop="code"]'); await press('[data-prop="title"]'); ok(await until(() => read().children[1].props.snippet === "one\ntwo\nthreeX"), "and code that comes from a component's prop: " + JSON.stringify(read().children[1].props) + await status());
   ok(errs.length === 0, "no page errors " + [...new Set(errs)].join("; "));
 } catch (e) { ok(false, String(/** @type {Error} */ (e).stack)); } finally { await browser.close(); server.kill(); }
 console.log(bad ? bad + " failed" : "all passed"); process.exit(bad ? 1 : 0);

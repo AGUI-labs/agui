@@ -231,6 +231,16 @@
             "iconPosition": "end"
           }
         },
+        "CodeBlock": {
+          "slug": "code-block",
+          "import": "components/_common/codeBlock",
+          "export": "CodeBlock",
+          "props": {
+            "code": "code",
+            "language": "language",
+            "title": "title"
+          }
+        },
         "StatusDot": {
           "slug": "status-dot",
           "import": "components/_common/statusDot",
@@ -1989,6 +1999,45 @@
         "copy field",
         "copy text",
         "clipboard text"
+      ]
+    },
+    "CodeBlock": {
+      "semantics": "Code to read and to copy: in the theme's colours, with the file's name, the language and a Copy button. For a command or a file's content. A long line scrolls inside the box.",
+      "props": {
+        "code": {
+          "type": "string",
+          "description": "The code, as one string with \\n between the lines.",
+          "required": true
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "text",
+            "json",
+            "sh",
+            "js",
+            "ts",
+            "tsx",
+            "html",
+            "css"
+          ],
+          "default": "text",
+          "description": "What the code is written in; text has no colours."
+        },
+        "title": {
+          "type": "string",
+          "description": "The file's name, or another short title."
+        }
+      },
+      "children": {
+        "allow": "none"
+      },
+      "synonyms": [
+        "code",
+        "code snippet",
+        "snippet",
+        "terminal command",
+        "syntax highlighting"
       ]
     },
     "MultiSelect": {
