@@ -1141,64 +1141,123 @@ export function attach(o) {
   const boxOf = (/** @type {any} */ el) => { if (el instanceof Text && el.parentNode?.childNodes.length === 1) el = el.parentNode; while (el instanceof Element && getComputedStyle(el).display === "contents") el = el.childNodes.length === 1 ? el.firstElementChild : null; return el instanceof HTMLElement ? el : null; };
   /** the same part looks the same before and after (the ids a component gives itself are new each time) */
   const lookOf = (/** @type {Element} */ el) => el.outerHTML.replace(/ (id|for|name|aria-[a-z]+)="[^"]*"/g, "");
-  /** the parts of the page near the window, the outer ones first; `go` says whether to look inside one */
-  function eachPart(/** @type {(el: HTMLElement, box: HTMLElement | null, r: DOMRect | null) => boolean} */ go) {
-    let left = 3000;
-    const walk = (/** @type {Element} */ up) => { for (const el of up.children) {
-      if (!(el instanceof HTMLElement) || --left < 0) continue;
+  /** the page, and what is open beside it (a dialog is no part of #app) @returns {[Element[], Element[]]} */
+  const places = () => { const app = document.getElementById("app"); return [app ? [app] : [], [...document.body.children].filter((el) => el !== app && !el.matches("script, style, [data-agui-lift]"))]; };
+  /** the parts in these that are near the window @returns {{ el: HTMLElement, box: HTMLElement | null, r: DOMRect | null }[]} */
+  function partsIn(/** @type {Iterable<Element>} */ ups, /** @type {{ n: number }} */ left) {
+    const all = [];
+    for (const up of ups) for (const el of up.children) {
+      if (!(el instanceof HTMLElement) || --left.n < 0) continue;
       const box = boxOf(el), r = box && box.getBoundingClientRect();
-      if (r && (r.bottom < -innerHeight || r.top > innerHeight * 2)) continue;
-      if (go(el, box, r)) walk(el);
-    } };
-    // (a dialog that is open is beside the page, not in it)
-    const app = document.getElementById("app"); if (app) walk(app);
-    for (const el of document.body.children) if (el !== app && !el.matches("script, style, [data-agui-lift]")) walk(el);
+      if (!r || (r.bottom >= -innerHeight && r.top <= innerHeight * 2)) all.push({ el, box, r });
+    }
+    return all;
   }
+  /** which part was which, of parts that look the same: in their order, and when there are more now or fewer, the way that moves
+   *  them least (one that was made the same as the others does not come from the place of another)
+   *  @template {{ r: DOMRect }} A @template {{ r: DOMRect }} B @param {A[]} old @param {B[]} now @param {number} dy @returns {[A, B][]} */
+  function pairs(old, now, dy) {
+    const n = old.length, m = now.length;
+    if (n === m || !n || !m || n * m > 40000) return old.slice(0, m).map((x, i) => [x, now[i]]);
+    if (n > m) return pairs(now, old, -dy).map(([x, y]) => [y, x]);
+    // cost[i][j]: the first i old ones, placed among the first j
+    const far = (/** @type {number} */ i, /** @type {number} */ j) => Math.hypot(old[i].r.left - now[j].r.left, old[i].r.top - dy - now[j].r.top);
+    const cost = [new Array(m + 1).fill(0)];
+    for (let i = 1; i <= n; i++) { cost.push(new Array(m + 1).fill(Infinity)); for (let j = i; j <= m; j++) cost[i][j] = Math.min(cost[i][j - 1], cost[i - 1][j - 1] + far(i - 1, j - 1)); }
+    /** @type {[A, B][]} */ const out = [];
+    for (let i = n, j = m; i; j--) if (cost[i][j] !== cost[i][j - 1]) out.push([old[--i], now[j - 1]]);
+    return out;
+  }
+  /** a part before the change, and the part it was in (kept here: when the page is drawn again it is taken apart)
+   *  @typedef {{ r: DOMRect, up: Old | null }} Old */
   let gliding = 0;
   /** where every part is now. The answer is called with what happened (saved or not, the part that is new or was moved): when the
    *  page is there again, all go to their places. `from` is the picture of a dragged part: it lands from there */
   function glide(/** @type {{ el: Element | null, rect: () => { left: number, top: number, s: number }, done: () => void } | null} */ from = null) {
     if (!from && (calm() || !editing_page())) return () => {};
     const app0 = o.getApp(), scroll = scrollY, turn = ++gliding, on = route();
-    /** @type {Map<string, { el: Element, r: DOMRect }[]>} */ const was = new Map();
     const held = from && boxOf(from.el);
-    eachPart((el, box, r) => {
-      if (r && (r.width || r.height) && box !== held) { const k = lookOf(el), all = was.get(k); if (all) all.push({ el, r }); else was.set(k, [{ el, r }]); }
-      // (a wrapper with no box: what is in it)
-      return !held || box !== held;
+    /** the parts of the page, and of what is open beside it */
+    const was = places().map((ups) => {
+      /** @type {Map<string, Old[]>} */ const all = new Map(), left = { n: 3000 };
+      const walk = (/** @type {Element[]} */ ups, /** @type {Old | null} */ up = null) => { for (const { el, box, r } of partsIn(ups, left)) {
+        if (held && box === held) continue;
+        let me = up;
+        if (r && (r.width || r.height)) { const k = lookOf(el), same = all.get(k); me = { r, up }; if (same) same.push(me); else all.set(k, [me]); }
+        // (a wrapper with no box: what is in it)
+        walk([el], me);
+      } };
+      walk(ups); return all;
     });
+    const seenIn = (/** @type {Element[]} */ ups) => partsIn(ups, { n: 3000 }).filter((x) => x.r && (x.r.width || x.r.height)).length, open = seenIn(places()[1]);
     /** @type {{ ok: boolean, at: string | null, fresh: boolean } | null} */ let said = null;
-    const until = performance.now() + 35000; // (as long as a change may take, see call)
-    const look = () => {
-      if (turn !== gliding || (said && !said.ok) || performance.now() > until || route() !== on || !editing_page()) { if (!said || said.ok) from?.done(); return; }
-      const now = o.getApp();
-      if (!now || now === app0) { requestAnimationFrame(look); return; }
-      bind();
-      // the parts found again: what was inside one of them is not taken for a part of another that looks the same
-      /** @type {Set<Element>} */ const found = new Set();
-      const free = (/** @type {Element | null} */ el) => { for (; el; el = el.parentElement) if (found.has(el)) return false; return true; };
-      const own = said?.at ? boxOf(findLive(said.at)?.el) : null, dy = scrollY - scroll;
-      /** @type {[HTMLElement, Keyframe[], CompositeOperation][]} */ const moves = [];
-      if (!calm()) eachPart((el, box, r) => {
-        if (!box || !r || !(r.width || r.height)) return true;
-        if (box === own && (from || said?.fresh)) {
-          if (from) { const g = from.rect(); moves.push([box, [{ translate: `${g.left - r.left - r.width * (1 - g.s) / 2}px ${g.top - r.top - r.height * (1 - g.s) / 2}px`, scale: g.s }, { translate: "0px 0px", scale: 1 }], "add"]); }
-          else moves.push([box, [{ scale: .96 }, { scale: 1 }], "add"], [box, [{ opacity: 0, offset: 0 }], "replace"]);
-          return false;
-        }
-        const like = was.get(lookOf(el)), i = like ? like.findIndex((w) => free(w.el)) : -1;
-        if (!like || i < 0) return true;
-        const [old] = like.splice(i, 1); found.add(old.el);
-        const x = old.r.left - r.left, y = old.r.top - dy - r.top;
-        if (Math.abs(x) > .5 || Math.abs(y) > .5) moves.push([box, [{ translate: `${x}px ${y}px` }, { translate: "0px 0px" }], "add"]);
-        return false;
+    // as long as a change may take (see call); once it is saved the page is there soon, or it does not come
+    let until = performance.now() + 35000, shown = 0;
+    const landed = () => { from?.done(); from = null; };
+    /** the parts in one of the two places go from where they were to where they are */
+    const go = (/** @type {Element[]} */ ups, /** @type {Map<string, Old[]>} */ before) => {
+      // a dialog that is just opening: the places its parts will have when it is open (it is put back before anything is drawn)
+      const opening = document.getAnimations().flatMap((a) => {
+        const on = a.effect instanceof KeyframeEffect ? a.effect.target : null, end = a.playbackRate < 0 ? 0 : a.effect?.getComputedTiming().endTime, now = a.currentTime;
+        return a.playState === "running" && on && ups.some((u) => u.contains(on)) && typeof end === "number" && isFinite(end) && now !== null ? [{ a, end, now }] : [];
       });
+      for (const { a, end } of opening) a.currentTime = end;
+      const own = said?.at ? boxOf(findLive(said.at)?.el) : null, dy = scrollY - scroll, left = { n: 3000 };
+      /** @type {[HTMLElement, Keyframe[], CompositeOperation][]} */ const moves = [];
+      // the biggest first, whole: what was in a part that is found again is not taken for a part of another that looks the same
+      /** @type {Map<number, Map<string, { el: HTMLElement, box: HTMLElement, r: DOMRect }[]>>} */ const todo = new Map();
+      /** @type {Set<Old>} */ const found = new Set();
+      const free = (/** @type {Old | null} */ x) => { for (; x; x = x.up) if (found.has(x)) return false; return true; };
+      const add = (/** @type {Element[]} */ ups) => { for (const { el, box, r } of partsIn(ups, left)) {
+        if (!box || !r || !(r.width || r.height)) add([el]);
+        else if (box === own && (from || said?.fresh)) {
+          if (from) { const g = from.rect(); moves.push([box, [{ translate: `${g.left - r.left - r.width * (1 - g.s) / 2}px ${g.top - r.top - r.height * (1 - g.s) / 2}px`, scale: g.s }, { translate: "0px 0px", scale: 1 }], "add"]); landed(); }
+          else moves.push([box, [{ scale: .96 }, { scale: 1 }], "add"], [box, [{ opacity: 0, offset: 0 }], "replace"]);
+        } else {
+          const k = lookOf(el), size = todo.get(k.length) || new Map(), same = size.get(k);
+          if (same) same.push({ el, box, r }); else size.set(k, [{ el, box, r }]);
+          todo.set(k.length, size);
+        }
+      } };
+      add(ups);
+      while (todo.size) {
+        let most = 0; for (const n of todo.keys()) if (n > most) most = n;
+        const size = /** @type {NonNullable<ReturnType<typeof todo.get>>} */ (todo.get(most)); todo.delete(most);
+        for (const [k, now] of size) {
+          now.sort((a, b) => a.el.compareDocumentPosition(b.el) & 4 ? -1 : 1);
+          const same = new Set(now);
+          for (const [old, x] of pairs((before.get(k) || []).filter(free), now, dy)) {
+            found.add(old); same.delete(x);
+            const dx = old.r.left - x.r.left, up = old.r.top - dy - x.r.top;
+            if (Math.abs(dx) > .5 || Math.abs(up) > .5) moves.push([x.box, [{ translate: `${dx}px ${up}px` }, { translate: "0px 0px" }], "add"]);
+          }
+          // (one that is new or was changed: what is in it)
+          add([...same].map((x) => x.el));
+        }
+      }
+      for (const { a, now } of opening) a.currentTime = now;
       // (measured first, all of them, then moved. Added to a move the part has of its own)
       for (const [box, frames, composite] of moves) box.animate(frames, { duration: 260, easing: EASE, composite });
-      from?.done(); follow_sel(600);
+      follow_sel(600);
+    };
+    const look = () => {
+      if (turn !== gliding || (said && !said.ok) || performance.now() > until || route() !== on || !editing_page()) { if (!said || said.ok) landed(); return; }
+      const now = o.getApp();
+      if (!now || now === app0) { requestAnimationFrame(look); return; }
+      if (calm()) { landed(); follow_sel(600); return; }
+      const [page, beside] = places();
+      if (!shown) { shown = performance.now(); bind(); go(page, was[0]); }
+      // a dialog that was open is opened again a moment after the page is there
+      if (was[1].size) {
+        // (a message in a corner of the page is there too: it is not the dialog)
+        bind(); const own = said?.at ? boxOf(findLive(said.at)?.el) : null;
+        if (seenIn(beside) >= open || (own && beside.some((el) => el.contains(own)))) go(beside, was[1]);
+        else if (performance.now() - shown < 500) { requestAnimationFrame(look); return; }
+      }
+      landed();
     };
     requestAnimationFrame(look);
-    return (/** @type {boolean} */ ok, /** @type {string | null} */ at = null, fresh = false) => { said = { ok, at, fresh }; };
+    return (/** @type {boolean} */ ok, /** @type {string | null} */ at = null, fresh = false) => { said = { ok, at, fresh }; until = Math.min(until, performance.now() + 5000); };
   }
   /** the outline goes along while things move */
   function follow_sel(/** @type {number} */ ms) {
@@ -1409,7 +1468,8 @@ export function attach(o) {
       let best = null;
       for (let o = n; o; o = o.parent) {
         const u = targetAt(o), q = u?.list && o.el instanceof Element && still(o.el);
-        if (!q || q.height < 24) continue;
+        // (a dialog lies over the page: the mouse is in it, not at the edge of the part of the page that has it)
+        if (!q || q.height < 24 || x < q.left - 1 || x > q.right + 1 || y < q.top - 1 || y > q.bottom + 1) continue;
         const f = flow(o.el);
         if (!f.across && (y > q.bottom - 7 || y < q.top + 7)) best = side(o, first(y < q.top + 7, f.back));
       }

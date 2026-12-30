@@ -56,7 +56,7 @@ try {
         if (!await until(() => at().length === j + 1)) throw new Error(`${add} was not added: ${await status()}`);
         if (!await until(async () => await name() === add)) throw new Error(`the new ${add} is not selected: ${await name()}`);
         if (add !== "Text") continue;
-        await until(() => sh(`return !!root.querySelector('[data-prop="text"]')`)); await press('[data-prop="text"]'); await until(() => sh(`return !!root.activeElement?.select`)); await sh(`root.activeElement.select()`); await p.keyboard.type(words); await p.keyboard.press("Enter");
+        await until(() => sh(`return !!root.querySelector('[data-prop="text"]')`)); await press('[data-prop="text"]'); await until(() => sh(`const e = root.activeElement; e?.select?.(); return !!e?.select`)); await p.keyboard.type(words); await p.keyboard.press("Enter");
         if (!await until(() => at()[0].props.text === words)) throw new Error("the text was not saved: " + JSON.stringify(at()[0]) + await status());
         if (!await until(() => seen(words))) throw new Error("the text is not to be seen on the page");
       }
@@ -82,7 +82,7 @@ try {
   // an open dialog takes the focus when the page is drawn again after a save: the field in use keeps it, and what is typed
   for (const n of ["Modal", "Drawer"]) {
     const i = holders.indexOf(n) + 1; await root(); await press(`[data-kid="${i}"]`); await until(async () => await name() === n); await press('[data-kid="0"]'); await until(async () => await name() === "Text");
-    await press('[data-prop="text"]'); await until(() => sh(`return !!root.activeElement?.select`)); await sh(`root.activeElement.select()`); await p.keyboard.type(n + " typed"); await press('[data-style="font-size"]');
+    await press('[data-prop="text"]'); await until(() => sh(`const e = root.activeElement; e?.select?.(); return !!e?.select`)); await p.keyboard.type(n + " typed"); await press('[data-style="font-size"]');
     for (const c of "123") { await sleep(500); await p.keyboard.type(c); }
     await p.keyboard.press("Enter");
     ok(await until(() => { const t = read().children[i].children[0].props; return t.text === n + " typed" && /font-size: 123px/.test(t.style || ""); }), `typed in the panel with a ${n} open: all of it is saved ` + JSON.stringify(read().children[i].children[0].props));
@@ -124,7 +124,7 @@ try {
     } catch (e) { ok(false, `${n} ${k}: ${/** @type {Error} */ (e).message}`); }
   }
   // the fields of one item, a list in a list, and quick changes one after the other
-  const val = async (/** @type {string} */ q, /** @type {string} */ v) => { await press(`[data-prop="${q}"]`); await until(() => sh(`return !!root.activeElement?.select`)); await sh(`root.activeElement.select()`); await p.keyboard.type(v); };
+  const val = async (/** @type {string} */ q, /** @type {string} */ v) => { await press(`[data-prop="${q}"]`); await until(() => sh(`const e = root.activeElement; e?.select?.(); return !!e?.select`)); await p.keyboard.type(v); };
   const of = (/** @type {string} */ n) => lists.findIndex(([x]) => x === n) + 1, go = async (/** @type {string} */ n) => { await root(); await press(`[data-kid="${of(n)}"]`); await until(async () => await name() === n); };
   await go("Carousel"); if (!await sh(`return !!root.querySelector('[data-prop="slides/0/title"]')`)) await press('[data-act="slides/0"]');
   await val("slides/0/title", "First"); await val("slides/0/text", "Words"); await val("slides/0/image", "/logo.png"); await press('[data-act="slides/add"]');
@@ -136,7 +136,7 @@ try {
   await go("Table"); if (!await sh(`return !!root.querySelector('[data-list="rows"]')`)) await press('[data-act="more"]');
   { const doc = JSON.parse(fs.readFileSync(file, "utf8")); doc.root.children[of("Table")].props = { columns: [{ key: "age", label: "Age" }], rows: [{ age: 30 }] }; fs.writeFileSync(file, JSON.stringify(doc, null, 2)); await sleep(1500); await go("Table"); }
   if (!await sh(`return !!root.querySelector('[data-list="rows"]')`)) await press('[data-act="more"]');
-  await press('[data-act="rows/0"]'); await press('[data-prop="rows/0/age"]'); await until(() => sh(`return !!root.activeElement?.select`)); await sh(`root.activeElement.select()`); await p.keyboard.press("Backspace"); await p.keyboard.press("Enter"); await sleep(1200);
+  await press('[data-act="rows/0"]'); await press('[data-prop="rows/0/age"]'); await until(() => sh(`const e = root.activeElement; e?.select?.(); return !!e?.select`)); await p.keyboard.press("Backspace"); await p.keyboard.press("Enter"); await sleep(1200);
   ok(read().children[of("Table")].props.rows[0].age === 30 && /needs a number/.test(await status()), "a number of a row left empty is not lost: " + await status());
   // Undo, then a change to the same list at once: what was undone stays undone
   const slides = () => read().children[of("Carousel")].props.slides.map((/** @type {any} */ x) => x.title).join();
