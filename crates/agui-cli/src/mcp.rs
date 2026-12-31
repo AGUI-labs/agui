@@ -4,9 +4,9 @@
 //!   agui_language                     the guide an agent reads before writing AGUI (skills/agui/SKILL.md)
 //!   agui_components {index?}          the components of the project's registry (index: names and one line each)
 //!   agui_component {name}             one or more components in full: props, events, children rule
-//!   agui_read {file}                  a page of the project in textDSL (see text.rs), about 40% of the JSON's length
+//!   agui_read {file}                  a page of the project in TextDSL (see text.rs), about 40% of the JSON's length
 //!   agui_edit {file, changes | text}  changes that text; the JSON file gets only what differs, and only when it compiles
-//!   agui_dsl {text | document, file?} a new page written in textDSL (text.rs) becomes its JSON file, once it compiles; without
+//!   agui_dsl {text | document, file?} a new page written in TextDSL (text.rs) becomes its JSON file, once it compiles; without
 //!                                     file the JSON comes back, and a JSON document comes back as text
 //!   agui_check {document | file}      the same report as `agui check --json`, with a JSON Pointer and a hint per problem
 //!
@@ -191,7 +191,7 @@ fn page(a: &Value) -> Result<(PathBuf, String), String> {
 }
 
 /// The document without the empty lists and objects of its nodes that say nothing (`"children": []` is left when the last child
-/// goes): textDSL has no line for them.
+/// goes): TextDSL has no line for them.
 fn tidy(v: &Value) -> Value {
     let Some(o) = v.as_object() else { return v.clone() };
     let empty = |k: &str, x: &Value| matches!(k, "children" | "on" | "state" | "resources") && (x.as_array().is_some_and(Vec::is_empty) || x.as_object().is_some_and(serde_json::Map::is_empty));
@@ -245,7 +245,7 @@ pub(crate) fn lines_of(json: &str, name: &str) -> Result<String, String> {
     let text = crate::text::to_text(&doc);
     match crate::text::from_text(&text) {
         Ok((back, _)) if tidy(&back) == tidy(&doc) => Ok(text),
-        _ => Err(format!("{name} has something textDSL cannot say, or a mistake (agui_check shows it): read and change its JSON")),
+        _ => Err(format!("{name} has something TextDSL cannot say, or a mistake (agui_check shows it): read and change its JSON")),
     }
 }
 
@@ -395,7 +395,7 @@ fn dsl(a: &Value) -> Result<String, String> {
             }
             return lines_of(d.trim_start_matches('\u{feff}'), "the document");
         }
-        _ => return Err("give text: the page in textDSL (and file, where its JSON goes), or document: JSON to turn into textDSL".into()),
+        _ => return Err("give text: the page in TextDSL (and file, where its JSON goes), or document: JSON to turn into TextDSL".into()),
     };
     let Some(name) = given("file") else {
         let (json, rest) = compile_text(text, None)?;
@@ -439,7 +439,7 @@ pub fn dsl_command(args: &[String]) -> Result<ExitCode, String> {
             }
             j
         }),
-        (Some(_), true) => return Err("-o is for a page written in textDSL; this is JSON already".into()),
+        (Some(_), true) => return Err("-o is for a page written in TextDSL; this is JSON already".into()),
         (Some(f), false) => {
             let full = std::env::current_dir().map_err(|e| e.to_string())?.join(f);
             // (a page that is there is changed: only what differs)
@@ -462,12 +462,12 @@ pub fn dsl_command(args: &[String]) -> Result<ExitCode, String> {
 fn tools() -> Value {
     let registry = json!({ "type": "string", "description": "Optional: a bundled registry (solidui or minimal-ui). Default: the registry in the project's agui.json, or solidui." });
     json!([
-        { "name": "agui_language", "description": "The guide to writing AGUI, a JSON UI language: document shape, nodes, state, expressions, events and actions, lists (each), resources, layout, common mistakes. And textDSL, the short text form to write pages in. Read it once before writing a page.", "inputSchema": { "type": "object", "properties": {} } },
+        { "name": "agui_language", "description": "The guide to writing AGUI, a JSON UI language: document shape, nodes, state, expressions, events and actions, lists (each), resources, layout, common mistakes. And TextDSL, the short text form to write pages in. Read it once before writing a page.", "inputSchema": { "type": "object", "properties": {} } },
         { "name": "agui_components", "description": "The components of the project's AGUI registry (its design system), one line each: what it is for, its props (types, enums, defaults), events and children. Only these can be used. index:true gives only names and one line each (short); then ask agui_component for the ones you use.", "inputSchema": { "type": "object", "properties": { "index": { "type": "boolean" }, "registry": registry } } },
         { "name": "agui_component", "description": "One or more components in full: every prop (type, enum values, default), events, the children rule. Use it for the components you are about to put in a document.", "inputSchema": { "type": "object", "properties": { "name": { "description": "A component name, or an array of up to 10 names.", "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" }, "maxItems": 10 }] }, "registry": registry }, "required": ["name"] } },
-        { "name": "agui_read", "description": "A page of the project in textDSL, short text of less than half the length of its JSON: one line per component, children indented. Use it to look at a page before you change it.", "inputSchema": { "type": "object", "properties": { "file": { "type": "string", "description": "like src/pages/about.json" } }, "required": ["file"] } },
-        { "name": "agui_edit", "description": "Change a page in textDSL, as agui_read shows it; the project's file stays JSON and only what differs changes in it. The page is checked first: with an error nothing is written and the answer says the line. changes: small replacements (old must be in the text exactly once), the shortest way; or text: the whole page.", "inputSchema": { "type": "object", "properties": { "file": { "type": "string", "description": "like src/pages/about.json" }, "changes": { "type": "array", "items": { "type": "object", "properties": { "old": { "type": "string" }, "new": { "type": "string" } }, "required": ["old", "new"] } }, "text": { "type": "string" } }, "required": ["file"] } },
-        { "name": "agui_dsl", "description": "Make a new page from textDSL, a short text form with about a quarter of the output of JSON (agui_language teaches it). Give text and file: the text is compiled and saved as the page's JSON file; with an error nothing is written and the answer says the line. Without file the JSON comes back. Or give document (JSON) to turn it into textDSL. To change a page that exists use agui_edit.", "inputSchema": { "type": "object", "properties": { "text": { "type": "string", "description": "the page in textDSL" }, "file": { "type": "string", "description": "a new file, like src/pages/pricing.json" }, "document": { "type": "string", "description": "JSON to turn into textDSL" } } } },
+        { "name": "agui_read", "description": "A page of the project in TextDSL, short text of less than half the length of its JSON: one line per component, children indented. Use it to look at a page before you change it.", "inputSchema": { "type": "object", "properties": { "file": { "type": "string", "description": "like src/pages/about.json" } }, "required": ["file"] } },
+        { "name": "agui_edit", "description": "Change a page in TextDSL, as agui_read shows it; the project's file stays JSON and only what differs changes in it. The page is checked first: with an error nothing is written and the answer says the line. changes: small replacements (old must be in the text exactly once), the shortest way; or text: the whole page.", "inputSchema": { "type": "object", "properties": { "file": { "type": "string", "description": "like src/pages/about.json" }, "changes": { "type": "array", "items": { "type": "object", "properties": { "old": { "type": "string" }, "new": { "type": "string" } }, "required": ["old", "new"] } }, "text": { "type": "string" } }, "required": ["file"] } },
+        { "name": "agui_dsl", "description": "Make a new page from TextDSL, a short text form with about a quarter of the output of JSON (agui_language teaches it). Give text and file: the text is compiled and saved as the page's JSON file; with an error nothing is written and the answer says the line. Without file the JSON comes back. Or give document (JSON) to turn it into TextDSL. To change a page that exists use agui_edit.", "inputSchema": { "type": "object", "properties": { "text": { "type": "string", "description": "the page in TextDSL" }, "file": { "type": "string", "description": "a new file, like src/pages/pricing.json" }, "document": { "type": "string", "description": "JSON to turn into TextDSL" } } } },
         { "name": "agui_check", "description": "Check an AGUI document against the registry. Give document (the JSON text) or file (a path in the project, like src/pages/about.json; a page is checked with src/pages/layout.json and the shared src/components, src/state and src/api added and its links against the pages that exist). Returns {ok, errors, warnings, diagnostics:[{code, message, pointer, hint}]}: pointer is a JSON Pointer to the problem, hint can hold didYouMean or allowed values. Fix every error and call again until ok is true; warnings mean the UI will not behave as intended.", "inputSchema": { "type": "object", "properties": { "document": { "type": "string" }, "file": { "type": "string" }, "registry": registry } } }
     ])
 }

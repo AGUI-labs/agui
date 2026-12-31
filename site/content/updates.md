@@ -11,23 +11,30 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
+## Next version
+
+Not released yet.
+
+- The install line downloads the ready `agui` in a few seconds and needs no Rust. Before, it built `agui` on your computer, which took minutes. This works already.
+- `agui update` shows one line with the percentage. It no longer builds the code again with cargo when you have the newest version already, and what cargo prints is shown only when a build fails.
+
 ## v0.3.1 pre-alpha
 
-**31 December 2026.** AI agents can write a new page in textDSL, with about 72% less output than JSON, and the developer tools show you the source of a page.
+**31 December 2026.** AI agents can write a new page in TextDSL, with about 72% less output than JSON, and the developer tools show you the source of a page.
 
-Run `agui update`. Your files need no change. A project made with an older version does not get the new skill file `DSL.md`; there `agui_language` explains textDSL to your agent.
+Run `agui update`. Your files need no change. A project made with an older version does not get the new skill file `DSL.md`; there `agui_language` explains TextDSL to your agent.
 
-### textDSL for new pages
+### TextDSL for new pages
 
-- AI agents can write a new page in [textDSL](reference-text.md) too, with the new MCP tool `agui_dsl`. AGUI makes the JSON file from it and checks it first. Your files stay JSON.
-- `agui dsl` does the same for agents that have a shell and no MCP tools, and shows a JSON page as textDSL.
+- AI agents can write a new page in [TextDSL](reference-text.md) too, with the new MCP tool `agui_dsl`. AGUI makes the JSON file from it and checks it first. Your files stay JSON.
+- `agui dsl` does the same for agents that have a shell and no MCP tools, and shows a JSON page as TextDSL.
 - `agui init` puts a skill for it, `DSL.md`, next to the AGUI skill.
-- For a new page textDSL cost 23% less and took 33% less time than JSON in our tests. The pages were right about as often in both forms. One of the two models was measured only in part. See [Benchmarks](#/benchmarks).
+- For a new page TextDSL cost 23% less and took 33% less time than JSON in our tests. The pages were right about as often in both forms. One of the two models was measured only in part. See [Benchmarks](#/benchmarks).
 - A new page with a name the site cannot be built with is refused before it is written.
 
 ### Developer tools
 
-- A new tool, **Page source**: the file of the open page, as JSON or as textDSL, the short form AI agents use. See [Page source](tutorial-devtools.md#page-source).
+- A new tool, **Page source**: the file of the open page, as JSON or as TextDSL, the short form AI agents use. See [Page source](tutorial-devtools.md#page-source).
 
 ## v0.3.0 pre-alpha
 
@@ -44,7 +51,7 @@ Run `agui update`, then `agui build` in your project to get the smaller pages. Y
 
 ### AI agents
 
-- Two new MCP tools: `agui_read` shows a page in textDSL, a short text form, and `agui_edit` changes only the part you ask for. Your files stay JSON. A change that adds a mistake is not written. See [Make and change pages in textDSL](ai-agents.md#make-and-change-pages-in-textdsl).
+- Two new MCP tools: `agui_read` shows a page in TextDSL, a short text form, and `agui_edit` changes only the part you ask for. Your files stay JSON. A change that adds a mistake is not written. See [Make and change pages in TextDSL](ai-agents.md#make-and-change-pages-in-textdsl).
 - With these tools a small change took about 110 output tokens and 1 second, against about 1,560 tokens and 5 seconds for writing the whole page again. In a project made with an older version your agent asks before it uses them. All 20 test changes on two small Gemini models were right the first time.
 - `agui_components` gives a shorter list. In our tests the whole prompt became 47% shorter. One of the two models made a few more mistakes on its first try with new screens (17 of 24 right, before 20); after the compiler's hints all 24 were valid.
 

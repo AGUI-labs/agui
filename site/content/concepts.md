@@ -16,9 +16,9 @@ Before 0.3.0 the agent wrote JSON for everything. To change one label it wrote t
 ```agui-flow before
 ```
 
-## The new flow: textDSL
+## The new flow: TextDSL
 
-Now the agent writes [textDSL](reference-text.md), a short text with one line per component, and AGUI makes the JSON from it. For a new page it writes the whole page (`agui_dsl`). For a change it reads the page and sends only the lines that differ (`agui_edit`). The file you keep is JSON, as before:
+Now the agent writes [TextDSL](reference-text.md), a short text with one line per component, and AGUI makes the JSON from it. For a new page it writes the whole page (`agui_dsl`). For a change it reads the page and sends only the lines that differ (`agui_edit`). The file you keep is JSON, as before:
 
 ```agui-flow now
 ```
@@ -109,7 +109,7 @@ error[UI2001]: Component 'Buton' is not in registry 'solidui'
 
 Every error has a **code** (`UI2001`), a **place** (a JSON path) and usually a **hint**. The agent reads it, fixes the document and tries again. This is the **fix loop**. It repeats until the document is valid.
 
-The same check runs when the agent writes textDSL. There the answer names the line of the textDSL, and a change that adds a mistake is not saved.
+The same check runs when the agent writes TextDSL. There the answer names the line of the TextDSL, and a change that adds a mistake is not saved.
 
 When the document is valid, the compiler writes an **artifact**: the same document, flattened and fingerprinted with a hash. Valid means:
 

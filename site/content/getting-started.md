@@ -13,7 +13,7 @@ In ten minutes you will install AGUI, make a small project, see it in your brows
 
 ## What you need
 
-- **Rust**, which builds the `agui` command. The first step below installs it.
+- **A computer with macOS, Linux or Windows.** Only where there is no ready `agui` (for example Linux on ARM) Rust is needed too, and the first step below installs it.
 - **A terminal.** On macOS and Linux use the Terminal app; on Windows use PowerShell.
 
 You do **not** need Node, Chrome or an AI model to make and check screens.
@@ -32,7 +32,7 @@ On Windows, in PowerShell:
 irm https://raw.githubusercontent.com/Frame-Square/agui/main/install.ps1 | iex
 ```
 
-The script installs Rust first if it is missing (with [rustup](https://rustup.rs), or winget on Windows), then builds the `agui` command (a few minutes the first time) and puts it in `~/.cargo/bin`. When it is done it shows the AGUI banner, where `agui` went and what to run next:
+The script downloads the ready `agui` of the latest release (about 10 MB), checks it against its checksum and puts it in `~/.cargo/bin`. This takes a few seconds and needs no Rust. When there is no ready one for your computer, it builds `agui` instead, which takes a few minutes, and installs Rust first if it is missing (with [rustup](https://rustup.rs), or winget on Windows). When it is done it shows the AGUI banner, where `agui` went and what to run next:
 
 ```
   agui v0.3.1 pre-alpha was installed successfully to ~/.cargo/bin/agui

@@ -1246,7 +1246,7 @@ fn the_screen_editor_changes_the_files_only_from_its_page_and_only_when_the_comp
         assert!(req(port, "POST", "/__agui/edit", &[], r#"{"op":"undo"}"#).0.contains("403"));
         assert!(req(port, "POST", "/__agui/edit", &[("x-agui-edit", "nope")], r#"{"op":"undo"}"#).0.contains("403"));
         assert!(req(port, "POST", "/__agui/edit", &[("x-agui-edit", &token), ("Host", "evil.example")], r#"{"op":"undo"}"#).0.contains("403"));
-        // Page source: the file of the page at an address, as it is and in textDSL
+        // Page source: the file of the page at an address, as it is and in TextDSL
         let source = |path: &str| -> serde_json::Value { serde_json::from_str(&req(port, "POST", "/__agui/source", &[("x-agui-edit", &token)], &serde_json::json!({ "path": path }).to_string()).2).unwrap() };
         assert!(req(port, "POST", "/__agui/source", &[], r#"{"path":"/about"}"#).0.contains("403"));
         assert!(req(port, "POST", "/__agui/source", &[("x-agui-edit", &token), ("Host", "evil.example")], r#"{"path":"/about"}"#).0.contains("403"));

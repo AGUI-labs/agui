@@ -79,7 +79,7 @@ The words AGUI uses, in alphabetical order. Each entry says what the word means 
 
 ## T
 
-**textDSL**: The short text an AI agent writes and reads a page in, one line per component. AGUI makes the JSON file from it. See [textDSL](reference-text.md).
+**TextDSL**: The short text an AI agent writes and reads a page in, one line per component. AGUI makes the JSON file from it. See [TextDSL](reference-text.md).
 
 **Token**: A named design value from a theme, such as `color.danger`. A registry can list tokens and let a prop accept only those names, so a hex colour is an error.
 

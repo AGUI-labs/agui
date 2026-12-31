@@ -604,7 +604,7 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, artifact_name: &str) -> std::
     send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"not found")
 }
 
-/// The file of the page at an address, for the developer tools: as it is, and in textDSL.
+/// The file of the page at an address, for the developer tools: as it is, and in TextDSL.
 fn page_source(artifact_name: &str, path: &str) -> serde_json::Value {
     let here = std::path::Path::new(".");
     let no = |e: String| serde_json::json!({ "ok": false, "error": e });
@@ -635,8 +635,8 @@ fn page_source(artifact_name: &str, path: &str) -> serde_json::Value {
             let dsl = crate::mcp::lines_of(&json, &name).ok();
             let why = match (&dsl, serde_json::from_str::<serde_json::Value>(&json)) {
                 (Some(_), _) => String::new(),
-                (None, Err(e)) => format!("{name} is not valid JSON ({e}). Mend it to see it as textDSL."),
-                (None, Ok(_)) => "This page has something textDSL has no word for, or a mistake. See it as JSON.".into(),
+                (None, Err(e)) => format!("{name} is not valid JSON ({e}). Mend it to see it as TextDSL."),
+                (None, Ok(_)) => "This page has something TextDSL has no word for, or a mistake. See it as JSON.".into(),
             };
             serde_json::json!({ "ok": true, "file": name, "json": json, "dsl": dsl, "why": why })
         }

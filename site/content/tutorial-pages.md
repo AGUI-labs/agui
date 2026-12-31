@@ -407,7 +407,7 @@ The notes `agui init` writes (`AGENTS.md`) and the AGUI skill tell the agent the
 - *"Put a Contact link in the footer of every page."* It changes only `src/pages/layout.json`.
 - *"Show the products from our API on a shop page, with a cart that stays when I move between pages."* It writes `src/api/products.json`, the cart in `src/state/cart.json`, and `src/pages/shop.json`, and adds the server to `allowHosts`.
 
-The MCP tool `agui_check` does the same checks: give it `file: "src/pages/pricing.json"`. With `agui_dsl` an agent makes a new page, and with `agui_read` and `agui_edit` it changes one, with far fewer tokens: see [Make and change pages in textDSL](ai-agents.md#make-and-change-pages-in-textdsl).
+The MCP tool `agui_check` does the same checks: give it `file: "src/pages/pricing.json"`. With `agui_dsl` an agent makes a new page, and with `agui_read` and `agui_edit` it changes one, with far fewer tokens: see [Make and change pages in TextDSL](ai-agents.md#make-and-change-pages-in-textdsl).
 
 ## A project with one document
 

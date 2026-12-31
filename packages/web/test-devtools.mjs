@@ -62,7 +62,7 @@ try {
   const evs = await sh(`return root.querySelector("table")?.innerText || ""`);
   ok(/Input\s+change/.test(evs) && /Button\s+press/.test(evs), "Events lists the typing and the press");
 
-  // Page source: the page's file as JSON or textDSL, for the page that is open, and again after a save
+  // Page source: the page's file as JSON or TextDSL, for the page that is open, and again after a save
   const src = () => sh(`return { text: root.querySelector(".src")?.textContent || "", file: root.querySelector(".head .file")?.textContent, size: root.querySelector(".head .size")?.textContent || "", note: root.querySelector(".empty")?.textContent || "", on: root.querySelector('[role=tab][aria-selected=true]')?.textContent }`);
   const until = async (/** @type {(s: any) => boolean} */ want) => { let s; for (let i = 0; i < 60; i++) { s = await src(); if (want(s)) break; await sleep(100); } return s; };
   const form = (/** @type {string} */ id) => sh(`root.querySelector('[data-form="' + a[0] + '"]').click()`, id);
@@ -73,7 +73,7 @@ try {
   ok(s.size === [...users].length.toLocaleString("en") + " characters", `its length: ${s.size}`);
   ok(await sh(`const b = root.querySelector(".scroll"), t = root.querySelector(".src"); return t.clientHeight === t.scrollHeight && b.scrollHeight > b.clientHeight && b.getBoundingClientRect().bottom >= root.querySelector(".win").getBoundingClientRect().bottom - 2`), "the text fills the window and scrolls in it");
   await form("dsl"); s = await src();
-  ok(s.on === "textDSL" && s.text.length > 100 && s.text.length < users.length / 2 && !s.text.includes('"kind"') && /Button/.test(s.text), `textDSL shows the same page in a shorter form: ${s.text.length} of ${users.length} characters`);
+  ok(s.on === "TextDSL" && s.text.length > 100 && s.text.length < users.length / 2 && !s.text.includes('"kind"') && /Button/.test(s.text), `TextDSL shows the same page in a shorter form: ${s.text.length} of ${users.length} characters`);
   ok(await sh(`return root.activeElement?.dataset.form === "dsl"`), "the button keeps the focus");
   await p.keyboard.press("ArrowLeft"); s = await src();
   ok(s.on === "JSON" && s.text === users, "the arrow keys change it too");
@@ -90,10 +90,10 @@ try {
   ok((await p.evaluate(() => navigator.clipboard.readText())) === (await src()).text, "Copy puts the shown text on the clipboard");
   fs.writeFileSync(usersFile, users.replace('"Add"', '"Add person"'));
   s = await until((s) => /Add person/.test(s.text));
-  ok(/Add person/.test(s.text) && s.on === "textDSL", "a save shows here at once, in the form that was chosen");
+  ok(/Add person/.test(s.text) && s.on === "TextDSL", "a save shows here at once, in the form that was chosen");
   fs.writeFileSync(usersFile, "{ not json"); await sleep(1500);
   await open("Page source"); s = await until((s) => s.note.includes("not valid JSON"));
-  ok(s.note.includes("src/pages/users.json is not valid JSON") && !s.text, `a broken file: textDSL says why (${s.note})`);
+  ok(s.note.includes("src/pages/users.json is not valid JSON") && !s.text, `a broken file: TextDSL says why (${s.note})`);
   await form("json"); ok((await src()).text === "{ not json", "and JSON still shows the file");
   fs.writeFileSync(usersFile, ""); await sleep(1500); await open("Page source"); s = await until((s) => /empty/.test(s.note)); ok(s.note === "The file is empty.", "an empty file is said to be empty");
   fs.writeFileSync(usersFile, users); s = await until((s) => s.text === users);
@@ -104,11 +104,11 @@ try {
   await form("dsl");
   await p.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('#app a[href="/about"]')).click());
   s = await until((s) => s.file === "src/pages/about.json" && s.text);
-  ok(s.file === "src/pages/about.json" && s.on === "textDSL" && s.text.length > 20, "going to another page shows that page's file");
+  ok(s.file === "src/pages/about.json" && s.on === "TextDSL" && s.text.length > 20, "going to another page shows that page's file");
   await p.goBack(); s = await until((s) => s.file === "src/pages/users.json" && s.text);
   ok(s.file === "src/pages/users.json", "and Back shows the first one again");
   await p.reload({ waitUntil: "load" }); await p.waitForFunction(() => document.querySelector("agui-devtools"), { timeout: 10000 }); s = await until((s) => s.text);
-  ok(s.on === "textDSL" && s.text.length > 100, "a reload keeps the tool open and the form chosen");
+  ok(s.on === "TextDSL" && s.text.length > 100, "a reload keeps the tool open and the form chosen");
   // agui dev was started again: this page has the token of the one before
   await p.evaluate(() => { const w = /** @type {any} */ (window); w.fetchWas = fetch; w.fetch = (/** @type {any} */ u, /** @type {any} */ i) => w.fetchWas(u, i?.headers?.["x-agui-edit"] ? { ...i, headers: { ...i.headers, "x-agui-edit": "old" } } : i); });
   await open("Page source"); await open("Page source"); s = await until((s) => /reload/.test(s.note));

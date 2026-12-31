@@ -48,13 +48,13 @@ Put the `agui` binary on your `PATH`. Then in Claude Code: *"Build a settings pa
 
 ## Claude Desktop, Cursor and other MCP clients
 
-Some apps cannot run commands. They can talk to an **MCP server**, a small program that offers tools. The `agui` command is one: `agui mcp` offers seven tools, `agui_language` (the guide), `agui_components` (the design system: every component in a short form, or `index: true` for names only), `agui_component` (one or more components in full), `agui_dsl` (makes a new page from [textDSL](reference-text.md)), `agui_read` and `agui_edit` (a page in textDSL, and small changes to it; the file stays JSON, only what differs changes, and a change that adds a mistake is not written) and `agui_check` (the compiler; give it the JSON text, or `file: "src/pages/about.json"`; a page is checked with the layout, the shared components, state and APIs, and its links). It uses the registry of the nearest `agui.json`, and solidUI's outside a project.
+Some apps cannot run commands. They can talk to an **MCP server**, a small program that offers tools. The `agui` command is one: `agui mcp` offers seven tools, `agui_language` (the guide), `agui_components` (the design system: every component in a short form, or `index: true` for names only), `agui_component` (one or more components in full), `agui_dsl` (makes a new page from [TextDSL](reference-text.md)), `agui_read` and `agui_edit` (a page in TextDSL, and small changes to it; the file stays JSON, only what differs changes, and a change that adds a mistake is not written) and `agui_check` (the compiler; give it the JSON text, or `file: "src/pages/about.json"`; a page is checked with the layout, the shared components, state and APIs, and its links). It uses the registry of the nearest `agui.json`, and solidUI's outside a project.
 
 **In a project made with `agui init` it is already set up:** `.mcp.json` (Claude Code), `.cursor/mcp.json` (Cursor), `.gemini/settings.json` (Gemini CLI) and `.codex/config.toml` (Codex, in a project you trust) start `agui mcp`, and `.claude/settings.json` lets Claude Code use its tools without asking, except `agui_dsl` and `agui_edit`, which write files. Open the folder in the app; nothing else to do.
 
-### Make and change pages in textDSL
+### Make and change pages in TextDSL
 
-JSON is long to write. With these tools your agent writes [textDSL](reference-text.md) instead, one line per component, and AGUI makes the JSON file:
+JSON is long to write. With these tools your agent writes [TextDSL](reference-text.md) instead, one line per component, and AGUI makes the JSON file:
 
 ```text
 each todo in $todos
@@ -70,11 +70,11 @@ each todo in $todos
 
 What you can rely on:
 
-- **The file stays JSON.** textDSL is never saved. Only what differs changes in the file, so your formatting and your git diff stay small.
+- **The file stays JSON.** TextDSL is never saved. Only what differs changes in the file, so your formatting and your git diff stay small.
 - **It is checked first.** A page or a change with a mistake is not written, and the answer names the line.
 - **Only the project's `src/` folder** can be written, read or changed this way, and `agui_dsl` never writes over a page.
 
-You do not have to do anything to use this: ask for a page or a change. An agent with a shell and no MCP tools uses `agui dsl`. [Benchmarks](#/benchmarks) compares it with JSON.
+You do not have to do anything to use this: ask for a page or a change. An agent with a shell and no MCP tools uses `agui dsl`. [Benchmark: JSON against TextDSL](reference-text.md#benchmark-json-against-textdsl) compares it with JSON.
 
 ### Add it by hand
 
@@ -94,7 +94,7 @@ Claude Desktop, Cursor and others: add a server to the client's MCP settings (th
 }
 ```
 
-Restart the app. Ask: *"Use the agui tools to build a pricing table."* The agent calls `agui_language`, looks at the components, writes the table in textDSL, and gives it to `agui_dsl`, until there are no mistakes. (Outside a project the JSON comes back.) It needs only the `agui` command on your `PATH`. (The older Node server, `tools/mcp/server.ts` in the repository, still works and can also read a live solidUI manifest; see its README.)
+Restart the app. Ask: *"Use the agui tools to build a pricing table."* The agent calls `agui_language`, looks at the components, writes the table in TextDSL, and gives it to `agui_dsl`, until there are no mistakes. (Outside a project the JSON comes back.) It needs only the `agui` command on your `PATH`. (The older Node server, `tools/mcp/server.ts` in the repository, still works and can also read a live solidUI manifest; see its README.)
 
 ## ChatGPT and other hosted models
 

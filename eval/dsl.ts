@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // GEMINI_API_KEY=... node eval/dsl.ts [--model gemini-3.5-flash-lite] [--reps 2] [--limit 24] [--sum]
-// textDSL against JSON: the same tasks, the same model, the same (short) component list. New pages: the model writes the
-// whole page. Changes: it writes the whole page as JSON, or only what differs in textDSL (agui_edit). A page that does not
+// TextDSL against JSON: the same tasks, the same model, the same (short) component list. New pages: the model writes the
+// whole page. Changes: it writes the whole page as JSON, or only what differs in TextDSL (agui_edit). A page that does not
 // compile goes back to the model with the compiler's messages, up to 3 times; those tokens are counted.
 // Writes eval/results/dsl-<model>/ (rows.json, every answer, and docs/ with the valid pages). --sum only prints the table.
 import fs from "node:fs";
@@ -47,7 +47,7 @@ const from = jsonSys.indexOf('REGISTRY "'), to = jsonSys.indexOf("EXAMPLE (a cou
 if (from < 0 || to < from) throw new Error("the prompt has no component list");
 const list = jsonSys.slice(from, to).replace('{ "bind": "event.value" }', "$event.value");
 const example = agui(["dsl", "-"], fs.readFileSync(root + "spec/examples/solidui-counter.json", "utf8")).stdout.trim();
-const dslSys = `You write user interfaces in textDSL, a small line based UI language. Reply with ONE document in this language and nothing else: no markdown fences, no commentary, no JSON.
+const dslSys = `You write user interfaces in TextDSL, a small line based UI language. Reply with ONE document in this language and nothing else: no markdown fences, no commentary, no JSON.
 
 DOCUMENT (one item per line; children are indented by 2 spaces under their parent)
 spec 1
@@ -97,7 +97,7 @@ ARRAYS, LISTS AND RESOURCES
 
 THE SAME IN SHORT
 ${GUIDE}`;
-const editSys = jsonSys.replace(/Reply with ONE JSON document[^\n]*/, `You change a page that exists. You see the page in textDSL; its file is JSON. Reply with ONE JSON object and nothing else: {"changes": [{"old": "...", "new": "..."}]}. old is a piece of the page's text, copied exactly, that is there only once (take a whole line, or two when needed); new is what stands there instead, in textDSL too. Keep old short: only the lines that change.\n\nTEXTDSL\n${GUIDE}`);
+const editSys = jsonSys.replace(/Reply with ONE JSON document[^\n]*/, `You change a page that exists. You see the page in TextDSL; its file is JSON. Reply with ONE JSON object and nothing else: {"changes": [{"old": "...", "new": "..."}]}. old is a piece of the page's text, copied exactly, that is there only once (take a whole line, or two when needed); new is what stands there instead, in TextDSL too. Keep old short: only the lines that change.\n\nTEXTDSL\n${GUIDE}`);
 
 // ---------- tasks ----------
 const known = { ...J("eval/behaviour.json"), ...J("eval/behaviour.lists.json") };
