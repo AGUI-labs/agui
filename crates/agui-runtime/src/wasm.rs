@@ -13,6 +13,10 @@ impl AguiRuntime {
     pub fn new(artifact_json: &str) -> Result<AguiRuntime, JsError> {
         Ok(AguiRuntime { rt: Runtime::from_json(artifact_json).map_err(|e| JsError::new(&e))? })
     }
+    /// The same from the UTF-8 bytes of the text (a host gives a long text faster this way).
+    pub fn open(artifact_json: &[u8]) -> Result<AguiRuntime, JsError> {
+        AguiRuntime::new(std::str::from_utf8(artifact_json).map_err(|e| JsError::new(&format!("invalid artifact: {e}")))?)
+    }
     /// Ops that build the initial UI.
     pub fn mount(&mut self) -> Vec<u32> {
         self.rt.mount_all();

@@ -10,7 +10,7 @@ export interface AguiRuntimeLike {
 }
 export interface RuntimeApi {
   init(wasm?: unknown): Promise<unknown>;
-  readonly AguiRuntime: new (...args: any[]) => AguiRuntimeLike;
+  readonly AguiRuntime: (new (...args: any[]) => AguiRuntimeLike) & { open(artifactJson: Uint8Array): AguiRuntimeLike };
 }
 export interface MountedApp {
   dispatch(id: number, event: string, payload?: Record<string, unknown>): void;

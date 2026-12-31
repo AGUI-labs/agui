@@ -73,7 +73,7 @@ impl H {
     }
 }
 fn find(h: &H, name: &str, nth: usize) -> usize {
-    h.rt.art.nodes.iter().enumerate().filter(|(_, n)| n.name.as_deref() == Some(name)).nth(nth).unwrap().0
+    h.rt.stat.iter().enumerate().filter(|(_, n)| n.name.as_deref() == Some(name)).nth(nth).unwrap().0
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn every_valid_conformance_fixture_mounts_and_every_handler_runs() {
         let mut rt = Runtime::new(art).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
         rt.mount_all();
         let _ = rt.take_ops();
-        let handlers: Vec<(usize, String)> = rt.stat.iter().enumerate().flat_map(|(i, n)| n.on.keys().map(move |k| (i, k.clone()))).collect();
+        let handlers: Vec<(usize, String)> = rt.stat.iter().enumerate().flat_map(|(i, n)| n.on.iter().map(move |(k, _)| (i, k.to_string()))).collect();
         for (i, ev) in handlers {
             rt.dispatch(i, &ev, r#"{"value":"x"}"#);
             let _ = rt.take_ops();
@@ -358,7 +358,7 @@ impl H {
         out
     }
     fn label(&self, n: usize) -> String {
-        match self.rt.site_value(self.rt.nodes[n].sites.iter().copied().find(|&s| matches!(self.rt.sites[s].kind, SiteKind::Prop(_)) && self.rt.stat[self.rt.sites[s].src].prop_names.get(match self.rt.sites[s].kind { SiteKind::Prop(k) => k, _ => 0 }).map(|x| x == "label").unwrap_or(false)).unwrap()) {
+        match self.rt.site_value(self.rt.nodes[n].sites.iter().copied().find(|&s| matches!(self.rt.sites[s].kind, SiteKind::Prop(_)) && self.rt.stat[self.rt.sites[s].src].prop_names.get(match self.rt.sites[s].kind { SiteKind::Prop(k) => k, _ => 0 }).map(|x| &**x == "label").unwrap_or(false)).unwrap()) {
             Val::Str(s) => s,
             _ => String::new(),
         }
@@ -422,7 +422,7 @@ fn an_item_field_change_updates_only_what_reads_it() {
 #[test]
 fn outer_state_reaches_into_every_row() {
     let mut h = todos();
-    let idx = h.rt.art.state.keys().position(|k| k == "busy").unwrap();
+    let idx = h.rt.state_decl.keys().position(|k| k == "busy").unwrap();
     h.rt.write(idx, Val::Bool(true));
     h.rt.flush();
     let ops = h.ops();
@@ -904,7 +904,7 @@ fn lists_and_objects_from_an_event_payload() {
     let r = compile(doc, &reg);
     let mut rt = Runtime::new(r.artifact.unwrap_or_else(|| panic!("{:?}", r.diagnostics))).unwrap();
     rt.mount_all();
-    let picker = rt.art.nodes.iter().position(|n| n.name.as_deref() == Some("Picker")).unwrap();
+    let picker = rt.stat.iter().position(|n| n.name.as_deref() == Some("Picker")).unwrap();
     rt.dispatch(picker, "pick", r#"{"selected":["a","b","a"],"ids":[3,"7",1],"file":{"name":"cv.pdf","size":"120","extra":true}}"#);
     assert_eq!(rt.state_value("chosen"), Some(Val::List(vec!["a".into(), "b".into(), "a".into()])), "a list keeps order and repeats");
     assert_eq!(rt.state_value("nums"), Some(Val::List(vec![serde_json::json!(3), serde_json::json!(7), serde_json::json!(1)])), "converted to numbers");

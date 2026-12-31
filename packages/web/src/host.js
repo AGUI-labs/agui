@@ -213,6 +213,21 @@
   }
 
   /**
+   * The same names from the artifact's text, without reading all of it: the compiler writes a node's name right after its kind.
+   * undefined when it is written another way (an artifact from somewhere else, letters as \u escapes): then the text has to be parsed.
+   * @param {string} text
+   */
+  function namesInText(text) {
+    if (text.includes("\\u")) return undefined;
+    const out = new Set();
+    for (const m of text.matchAll(/"kind"\s*:\s*"component"(?:\s*,\s*"name"\s*:\s*"([^"\\]*)")?/g)) {
+      if (m[1] === undefined) return undefined;
+      out.add(m[1]);
+    }
+    return /** @type {Set<string>} */ (out);
+  }
+
+  /**
    * @param {RuntimeApi} api
    * @param {Element} target
    * @param {object | string} artifactJson
@@ -225,12 +240,15 @@
     let root = opts.hydrate ? document.createElement("div") : target;
     const T = opts.timings || {}; let t = performance.now(); const lap = (/** @type {string} */ k) => { const n = performance.now(); T[k] = (T[k] || 0) + n - t; t = n; };
     // a kit that loads each component's code when a page needs it (solidUI's) has load(names): fetch this page's, next to the wasm
-    const art = typeof artifactJson === "string" ? JSON.parse(artifactJson) : artifactJson;
-    const loading = typeof impl.load === "function" ? impl.load(componentNames(art)) : undefined;
+    // The runtime reads the artifact itself. Here it is only parsed when something asks for the object (the developer tools).
+    const given = typeof artifactJson === "string" ? artifactJson : undefined;
+    let parsed = given === undefined ? artifactJson : undefined;
+    const art = () => /** @type {any} */ (parsed ??= JSON.parse(/** @type {string} */ (given)));
+    const loading = typeof impl.load === "function" ? impl.load((given === undefined ? undefined : namesInText(given)) ?? componentNames(art())) : undefined;
     await api.init(opts.wasm); // bytes, URL or Response of agui_runtime_bg.wasm
     await loading;
     lap("instantiate");
-    const rt = new api.AguiRuntime(typeof artifactJson === "string" ? artifactJson : JSON.stringify(artifactJson));
+    const rt = api.AguiRuntime.open(new TextEncoder().encode(given ?? JSON.stringify(artifactJson)));
     lap("parse+compile");
     /** @type {string[]} */
     const strings = [];
@@ -320,7 +338,7 @@
     /** the resources this page has asked for: name -> the URL and request id of the latest request */
     /** @type {Map<string, { url: string, id: number }>} */
     const active = new Map();
-    const resources = /** @type {Record<string, { keep?: string }>} */ (art.resources || {});
+    const resources = /** @type {Record<string, { keep?: string }>} */ (given === undefined || /"keep"\s*:|\\u/.test(given) ? art().resources || {} : {});
     /** GET through the cache: one fetch per URL at a time; a good answer is stored. @param {string} url @param {string} resource */
     function network(url, resource) {
       const now = Date.now();
@@ -499,7 +517,7 @@
       return { id, src: rt.debug_src(id), kind: ["component", "element", "text"][n.kind], name: n.name, props: n.props, text: n.kind === 2 ? (n.built ? /** @type {Node} */ (n.el).nodeValue : n.text) : undefined, el: n.el, kids: [...(n.kids || [])].filter((k) => nodes.has(k)).map(treeOf) };
     };
     const debug = {
-      artifact: art,
+      get artifact() { return art(); },
       cache,
       /** who reads which state (the reactivity graph) @returns {{ state: string, node: number, src: number, what: string, shown: boolean }[]} */
       reads: () => JSON.parse(rt.debug_reads()),

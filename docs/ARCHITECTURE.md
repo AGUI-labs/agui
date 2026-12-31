@@ -584,7 +584,7 @@ The runtime does not make network requests (it has no network). When a resource 
 
 ### 9.6 Built as wasm
 
-`crates/agui-runtime` is compiled to WebAssembly (`wasm-bindgen`) and ships in `packages/web/pkg-esm`. About **116 KB** gzip. A second build in `pkg-esm/full` (about 160 KB) also has regular expressions (`matches`) and the layout engine; `mount` loads it only for an artifact that uses `matches`. A browser page loads it once and can run many AGUI apps.
+`crates/agui-runtime` is compiled to WebAssembly (`wasm-bindgen`) and ships in `packages/web/pkg-esm`. About **114 KB** gzip. A second build in `pkg-esm/full` (about 159 KB) also has regular expressions (`matches`) and the layout engine; `mount` loads it only for an artifact that uses `matches`. A browser page loads it once and can run many AGUI apps.
 
 ---
 

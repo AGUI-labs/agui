@@ -1,6 +1,12 @@
 /* @ts-self-types="./agui_runtime.d.ts" */
 
 export class AguiRuntime {
+    static __wrap(ptr) {
+        const obj = Object.create(AguiRuntime.prototype);
+        obj.__wbg_ptr = ptr;
+        AguiRuntimeFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
     __destroy_into_raw() {
         const ptr = this.__wbg_ptr;
         this.__wbg_ptr = 0;
@@ -141,6 +147,28 @@ export class AguiRuntime {
             this.__wbg_ptr = r0;
             AguiRuntimeFinalization.register(this, this.__wbg_ptr, this);
             return this;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The same from the UTF-8 bytes of the text (a host gives a long text faster this way).
+     * @param {Uint8Array | number[]} artifact_json
+     * @returns {AguiRuntime}
+     */
+    static open(artifact_json) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            const ptr0 = passArray8ToWasm0(artifact_json, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.aguiruntime_open(retptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeFromExternrefTable0(r1);
+            }
+            return AguiRuntime.__wrap(r0);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -360,6 +388,13 @@ function getUint8ArrayMemory0() {
         cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);
     }
     return cachedUint8ArrayMemory0;
+}
+
+function passArray8ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 1, 1) >>> 0;
+    getUint8ArrayMemory0().set(arg, ptr / 1);
+    WASM_VECTOR_LEN = arg.length;
+    return ptr;
 }
 
 function passStringToWasm0(arg, malloc, realloc) {

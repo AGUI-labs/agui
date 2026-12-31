@@ -106,6 +106,7 @@ try {
   }, arts["counter"].art, arts["counter"].html);
   ok(swap.before > 0 && swap.after === swap.before && swap.doubled === 1, `replace: server HTML swapped, not doubled (${JSON.stringify(swap)})`);
   // hydration: the user acts on the server HTML before the wasm is ready; nothing may be lost
+  ok(!/<\/script/i.test(fs.readFileSync(path.join(here, "early.js"), "utf8")), "early.js can be pasted into a script element");
   await page.addScriptTag({ path: path.join(here, "early.js") });
   const f = arts["hydrate form"];
   const h = await page.evaluate(async (art, html) => {
