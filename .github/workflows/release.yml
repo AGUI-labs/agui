@@ -59,4 +59,12 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" out/* --repo "${{ github.repository }}" --generate-notes
+          TAG: ${{ github.ref_name }}
+          GH_REPO: ${{ github.repository }}
+        # (run again, or the release was made by hand: its files are replaced, its text stays)
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --verify-tag --generate-notes
+          fi
