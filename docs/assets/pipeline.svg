@@ -21,7 +21,7 @@
     <rect class="box" x="200" y="70" width="140" height="78" rx="10"/><text class="t" x="270" y="104">AI agent</text><text class="s" x="270" y="124">Claude, GPT, local</text>
     <rect class="box" x="376" y="70" width="140" height="78" rx="10"/><text class="t" x="446" y="104">AGUI JSON</text><text class="s" x="446" y="124">the document</text>
     <rect class="hot" x="552" y="70" width="140" height="78" rx="10"/><text class="t" x="622" y="104">Compiler</text><text class="s" x="622" y="124">Rust, checks + hints</text>
-    <rect class="hot" x="728" y="70" width="140" height="78" rx="10"/><text class="t" x="798" y="104">Runtime</text><text class="s" x="798" y="124">Rust → wasm, 112 KB</text>
+    <rect class="hot" x="728" y="70" width="140" height="78" rx="10"/><text class="t" x="798" y="104">Runtime</text><text class="s" x="798" y="124">Rust → wasm, 116 KB</text>
   </g>
   <g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)">
     <path d="M164 109H196"/><path d="M340 109H372"/><path d="M516 109H548"/><path d="M692 109H724"/>

@@ -20,7 +20,7 @@ try {
   const p = await browser.newPage(); await p.setViewport({ width: 1300, height: 900 });
   await p.goto(at); await p.waitForSelector("#app h1", { timeout: 20000 });
   const words = (/** @type {string} */ s) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
-  const base = await p.evaluate(() => document.querySelector('script[type="module"]')?.textContent?.match(/from "(.*)index\.mjs"/)?.[1]);
+  const base = await p.evaluate(() => document.querySelector('script[type="module"]')?.textContent?.match(/from "(.*)mount\.mjs"/)?.[1]);
   // the texts of a document: what its props say
   const said_by = (/** @type {any} */ n, inProps = false) => typeof n === "string" ? (inProps && !n.startsWith("https:") ? n + " " : "") : n && typeof n === "object" ? Object.entries(n).map(([k, v]) => k === "placeholder" || k === "status" ? "" : said_by(v, inProps || k === "props")).join("") : "";
   const bad = [];
@@ -29,7 +29,7 @@ try {
     const s = spawnSync(agui, ["ssr", "-"], { input: JSON.stringify(artifact), encoding: "utf8" });
     if (s.status) { bad.push(`${name}: ${s.stderr}`); continue; }
     const [seen, said] = await p.evaluate(async (art, html, base) => {
-      const { mount } = await import(base + "index.mjs"), { solidKit } = await import(base + "kit/agui-kit.js");
+      const { mount } = await import(base + "mount.mjs"), { solidKit } = await import(base + "kit/agui-kit.js");
       const el = document.createElement("div"); document.body.replaceChildren(el);
       const a = await mount(el, art, solidKit, {}); await new Promise((x) => setTimeout(x, 350));
       const seen = document.body.innerText; a.dispose();
@@ -53,7 +53,7 @@ try {
   const shown = await on.evaluate(() => ({ plain: /** @type {any} */ (window).plain, h1: document.querySelectorAll("h1").length, wait: document.documentElement.hasAttribute("data-wait") }));
   ok(shown.plain === 0 && shown.h1 === 1 && !shown.wait, `with JavaScript the real components come, the plain words are not seen before them (${JSON.stringify(shown)})`);
   // the script does not load: after five seconds the words are shown
-  const broken = await browser.newPage(); await broken.setRequestInterception(true); broken.on("request", (r) => { void (/index\.mjs/.test(r.url()) ? r.abort() : r.continue()); });
+  const broken = await browser.newPage(); await broken.setRequestInterception(true); broken.on("request", (r) => { void (/mount\.mjs/.test(r.url()) ? r.abort() : r.continue()); });
   await broken.goto(at + "/about"); const early = await broken.evaluate(() => getComputedStyle(/** @type {Element} */ (document.getElementById("app"))).display);
   await broken.waitForFunction(() => /About/.test(document.getElementById("app")?.innerText || ""), { timeout: 9000 }).catch(() => {});
   ok(early === "none" && /About/.test(await broken.evaluate(() => document.getElementById("app")?.innerText || "")), "when the script cannot load, the words are shown after five seconds");

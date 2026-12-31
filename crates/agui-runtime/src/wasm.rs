@@ -75,6 +75,12 @@ impl AguiRuntime {
     }
 }
 
+#[cfg(feature = "layout")]
+pub use layout_api::*;
+#[cfg(feature = "layout")]
+mod layout_api {
+use wasm_bindgen::prelude::*;
+
 /// The layout engine for hosts: tree JSON, viewport, measurements JSON in; resolved rectangles and diagnostics JSON out.
 #[wasm_bindgen]
 pub fn layout_solve(tree: &str, width: f64, height: f64, measures: &str) -> String {
@@ -134,4 +140,5 @@ impl WasmLayoutSession {
     pub fn hit(&self, x: f64, y: f64) -> String {
         crate::layout::hit_test(self.s.result(), x, y).unwrap_or("").to_string()
     }
+}
 }

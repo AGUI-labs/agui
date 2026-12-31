@@ -3,9 +3,9 @@
 //   const view = await mountLayout(el, tree);   // tree: {id, layout, text?, style?, children?}
 // The engine only computes rectangles; this file creates the elements, measures what is content-sized, applies the rectangles
 // in px and recomputes when the container resizes. Hit testing and the accessibility tree stay the browser's own.
-import init, { layout_solve, layout_hit, LayoutSession } from "./pkg-esm/agui_runtime.js";
+import init, { layout_solve, layout_hit, LayoutSession } from "./pkg-esm/full/agui_runtime.js";
 
-const wasmUrl = new URL("./pkg-esm/agui_runtime_bg.wasm", import.meta.url);
+const wasmUrl = new URL("./pkg-esm/full/agui_runtime_bg.wasm", import.meta.url);
 let started;
 const ready = (wasm) => (started ??= init({ module_or_path: wasm ?? wasmUrl }));
 

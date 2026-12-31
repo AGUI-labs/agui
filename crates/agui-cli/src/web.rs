@@ -9,14 +9,18 @@ use std::time::Duration;
 
 /// The files a page needs to run an artifact: path in the site, content type, bytes. packages/web/build.sh rebuilds the wasm.
 pub const ASSETS: &[(&str, &str, &[u8])] = &[
-    ("agui/index.mjs", "text/javascript", include_bytes!("../../../packages/web/index.mjs")),
-    ("agui/src/host.js", "text/javascript", include_bytes!("../../../packages/web/src/host.js")),
-    ("agui/src/impl-minimal.js", "text/javascript", include_bytes!("../../../packages/web/src/impl-minimal.js")),
-    ("agui/src/impl-solidui.js", "text/javascript", include_bytes!("../../../packages/web/src/impl-solidui.js")),
-    ("agui/src/mapping.js", "text/javascript", include_bytes!("../../../packages/web/src/mapping.js")),
-    ("agui/src/attrs.js", "text/javascript", include_bytes!("../../../packages/web/src/attrs.js")),
-    ("agui/pkg-esm/agui_runtime.js", "text/javascript", include_bytes!("../../../packages/web/pkg-esm/agui_runtime.js")),
+    ("agui/index.mjs", "text/javascript", include_bytes!("../../../packages/web/min/index.mjs")),
+    ("agui/mount.mjs", "text/javascript", include_bytes!("../../../packages/web/min/mount.mjs")),
+    ("agui/src/host.js", "text/javascript", include_bytes!("../../../packages/web/min/src/host.js")),
+    ("agui/src/impl-minimal.js", "text/javascript", include_bytes!("../../../packages/web/min/src/impl-minimal.js")),
+    ("agui/src/impl-solidui.js", "text/javascript", include_bytes!("../../../packages/web/min/src/impl-solidui.js")),
+    ("agui/src/mapping.js", "text/javascript", include_bytes!("../../../packages/web/min/src/mapping.js")),
+    ("agui/src/attrs.js", "text/javascript", include_bytes!("../../../packages/web/min/src/attrs.js")),
+    ("agui/pkg-esm/agui_runtime.js", "text/javascript", include_bytes!("../../../packages/web/min/pkg-esm/agui_runtime.js")),
     ("agui/pkg-esm/agui_runtime_bg.wasm", "application/wasm", include_bytes!("../../../packages/web/pkg-esm/agui_runtime_bg.wasm")),
+    // the runtime with regular expressions, for a page that uses `matches`
+    ("agui/pkg-esm/full/agui_runtime.js", "text/javascript", include_bytes!("../../../packages/web/min/pkg-esm/full/agui_runtime.js")),
+    ("agui/pkg-esm/full/agui_runtime_bg.wasm", "application/wasm", include_bytes!("../../../packages/web/pkg-esm/full/agui_runtime_bg.wasm")),
     // the look of the Native kit (registry minimal-ui), the components `agui init` starts with
     ("agui/logo.png", "image/png", include_bytes!("../../../docs/assets/agui-logo.png")),
     ("agui/icon.png", "image/png", include_bytes!("../../../docs/assets/agui-icon-64.png")),
@@ -149,7 +153,7 @@ html[data-theme=dark],html[data-theme=dark] body{{background:#0e0a0c}}
 <body>
 <div id="app"></div>
 <script type="module">
-import {{ mount, minimalUi, createQueryCache }} from "{ab}index.mjs";
+import {{ mount, createQueryCache }} from "{ab}mount.mjs";
 const root = document.getElementById("app");
 let app;
 const css = (href) => document.querySelector(`link[href="${{href}}"]`) ? Promise.resolve() : new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.onload = l.onerror = ok; document.head.append(l); }});
@@ -262,7 +266,7 @@ async function show() {{
   }}
   const reg = Object.keys(artifact.pins?.registry ?? {{}})[0];
   // solidui: the real solidUI components and their CSS; minimal-ui: the plain-DOM Native kit
-  const kit = reg === "solidui" ? (await css("{ab}kit/agui-kit.css"), (await import("{ab}kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("{ab}native.css"), minimalUi) : null;
+  const kit = reg === "solidui" ? (await css("{ab}kit/agui-kit.css"), (await import("{ab}kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("{ab}native.css"), (await import("{ab}index.mjs")).minimalUi) : null;
   await styles();
   clear();
   if (!kit) {{ root.textContent = `This page has components for the registries solidui and minimal-ui; the document uses "${{reg}}". Mount the artifact in your own app with that registry's components (see packages/web in the AGUI repository).`; return true; }}
@@ -1241,6 +1245,6 @@ mod tests {
         assert_eq!(file_cache(&format!("/agui/{v}/index.mjs")), "public, max-age=31536000, immutable");
         assert_eq!(file_cache("/agui/index.mjs"), "no-cache");
         assert_eq!(file_cache("/pages/index.artifact.json"), "no-cache");
-        assert!(page(ROUTES, false).contains(&format!("\"/agui/{v}/index.mjs\"")));
+        assert!(page(ROUTES, false).contains(&format!("\"/agui/{v}/mount.mjs\"")));
     }
 }

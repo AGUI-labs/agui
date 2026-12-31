@@ -13,6 +13,7 @@ use std::collections::HashMap;
 #[cfg(feature = "wasm")]
 mod wasm;
 
+#[cfg(feature = "layout")]
 pub mod layout;
 pub mod ssr;
 
@@ -139,6 +140,7 @@ enum Expr {
     StateField(usize, String),
     Call(Func, Vec<Expr>),
     /// `matches`: the whole text against a pattern (compiled once, anchored at both ends)
+    #[cfg(feature = "matches")]
     Matches(Box<Expr>, regex_lite::Regex),
 }
 
@@ -151,6 +153,7 @@ impl Expr {
                 }
             }
             Expr::Call(_, a) => a.iter().for_each(|e| e.deps(out)),
+            #[cfg(feature = "matches")]
             Expr::Matches(e, _) => e.deps(out),
             _ => {}
         }
@@ -159,6 +162,7 @@ impl Expr {
         match self {
             Expr::Item(_) | Expr::Index => true,
             Expr::Call(_, a) => a.iter().any(|e| e.uses_item()),
+            #[cfg(feature = "matches")]
             Expr::Matches(e, _) => e.uses_item(),
             _ => false,
         }
@@ -515,7 +519,7 @@ impl Runtime {
                 on.insert(ev.clone(), v);
             }
             let mut event_names: Vec<String> = on.keys().cloned().collect();
-            event_names.sort();
+            event_names.sort_unstable();
             let prop_names = if node.kind == "each" { vec![] } else { node.props.keys().cloned().collect() };
             stat.push(Stat { kind: node.kind.clone(), name: node.name.clone(), parent: node.parent, kids: vec![], prop_names, protos, on, event_names, template_of, depth });
             match node.parent {
@@ -676,6 +680,7 @@ impl Runtime {
                 }
                 Val::from_json(cur)
             }
+            #[cfg(feature = "matches")]
             Expr::Matches(e, re) => Val::Bool(re.is_match(&self.eval(e, payload, scope).text())),
             Expr::Call(Func::If, a) => {
                 if self.eval(&a[0], payload, scope).truthy() { self.eval(&a[1], payload, scope) } else { self.eval(&a[2], payload, scope) }
@@ -1764,6 +1769,11 @@ fn compile(v: &Value, st: &HashMap<String, usize>, scope: Option<&str>) -> Resul
         };
     }
     if let Some(name) = v.get("fn").and_then(|f| f.as_str()) {
+        #[cfg(not(feature = "matches"))]
+        if name == "matches" {
+            return Err("this page uses matches, which needs the full runtime (pkg-esm/full/agui_runtime_bg.wasm)".into());
+        }
+        #[cfg(feature = "matches")]
         if name == "matches" {
             let args = v.get("args").and_then(|a| a.as_array()).filter(|a| a.len() == 2).ok_or("matches needs 2 args")?;
             let pat = args[1].as_str().ok_or("the pattern of matches must be text")?;

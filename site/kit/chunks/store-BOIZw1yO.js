@@ -1,0 +1,1 @@
+import{N as e,P as t}from"./web-xPzp5dZ2.js";var n=new Map,[r,i]=e({sooner:[]}),a=(e,r)=>{let a=`sooner_`+t(),s=e.duration??5e3;return r&&n.set(a,r),i(t=>{t.sooner.push({...e,id:a})}),setTimeout(()=>o(a),s),a},o=e=>{n.get(e)?.(),n.delete(e),i(t=>{t.sooner=t.sooner.filter(t=>t.id!==e)})};export{r as n,a as t};

@@ -41,7 +41,7 @@ This page lists what works today and what is planned. Plans can change, and the 
 
 **Available today**
 
-- A Rust runtime in about 112 KB (gzipped) with state, bindings, lists and API resources.
+- A Rust runtime in about 116 KB (gzipped) with state, bindings, lists and API resources.
 - Server-side rendering of the first screen with the Native kit.
 - Hosts for plain DOM and solidUI.
 

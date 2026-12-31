@@ -18,6 +18,7 @@
   "files": [
     "early.js",
     "index.mjs",
+    "mount.mjs",
     "index.d.ts",
     "src",
     "pkg-esm",

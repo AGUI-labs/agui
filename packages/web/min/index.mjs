@@ -1,0 +1,1 @@
+import"./src/impl-minimal.js";import"./src/impl-solidui.js";export const{AguiWebMinimalUi:minimalUi,AguiWebSolidUi:solidUi}=globalThis;export{mount,createQueryCache}from"./mount.mjs";export{coerce,payloadFor,planFor,plansFor,resolveExport}from"./src/mapping.js";

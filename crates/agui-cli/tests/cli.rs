@@ -347,13 +347,13 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
     for f in ["index.html", "about/index.html", "todos/index.html", "users/index.html", "routes.json", "logo.png", "styles.css", "pages/index.artifact.json", "pages/about.artifact.json", "agui/icon.png"] {
         assert!(d.join("dist").join(f).is_file(), "dist/{f} is missing");
     }
-    for f in ["index.mjs", "src/host.js", "pkg-esm/agui_runtime.js", "pkg-esm/agui_runtime_bg.wasm", "native.css", "kit/agui-kit.js", "kit/agui-kit.css"] {
+    for f in ["index.mjs", "mount.mjs", "src/host.js", "pkg-esm/agui_runtime.js", "pkg-esm/agui_runtime_bg.wasm", "native.css", "kit/agui-kit.js", "kit/agui-kit.css"] {
         assert!(d.join("dist/agui").join(&v).join(f).is_file(), "dist/agui/{v}/{f} is missing");
     }
     // no font files: the page uses the computer's fonts until the project adds its own
     assert!(!d.join("dist/fonts").exists(), "dist/fonts should not be written");
     let page = std::fs::read_to_string(d.join("dist/index.html")).unwrap();
-    assert!(page.contains(&format!("\"/agui/{v}/index.mjs\"")) && page.contains("/routes.json") && !page.contains("__agui/"), "the built page has no dev part");
+    assert!(page.contains(&format!("\"/agui/{v}/mount.mjs\"")) && page.contains("/routes.json") && !page.contains("__agui/"), "the built page has no dev part");
     // every route has the same page, but for what it asks for at once: its own artifact and the components it draws
     let about = std::fs::read_to_string(d.join("dist/about/index.html")).unwrap();
     let no_preload = |p: &str| p.lines().filter(|l| !l.starts_with("<link rel=\"preload\"") && !l.starts_with("<link rel=\"modulepreload\"") && !l.starts_with("<div id=\"app\">")).collect::<Vec<_>>().join("\n");
@@ -363,7 +363,7 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
     assert!(page.contains("<title>App</title>") && about.contains("<title>About | App</title>") && about.contains("<meta name=\"description\" content=\"How this site is made"), "{about}");
     assert!(!page.contains("<link rel=\"canonical\"") && !page.contains("<meta property=\"og:url\""), "no address without agui.json's url");
     assert!(page.contains("<link rel=\"preload\" href=\"/pages/index.artifact.json\" as=\"fetch\" crossorigin>") && about.contains("href=\"/pages/about.artifact.json\""), "{about}");
-    assert!(page.contains(&format!("<link rel=\"modulepreload\" href=\"/agui/{v}/index.mjs\">")) && page.contains(&format!("<link rel=\"stylesheet\" href=\"/agui/{v}/kit/agui-kit.css\">")));
+    assert!(page.contains(&format!("<link rel=\"modulepreload\" href=\"/agui/{v}/mount.mjs\">")) && page.contains(&format!("<link rel=\"stylesheet\" href=\"/agui/{v}/kit/agui-kit.css\">")));
     let routes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("dist/routes.json")).unwrap()).unwrap();
     assert_eq!(routes, serde_json::json!({"routes": {"/": "pages/index.artifact.json", "/about": "pages/about.artifact.json", "/todos": "pages/todos.artifact.json", "/users": "pages/users.artifact.json"}, "sharedState": ["todos"], "meta": routes["meta"]}));
     assert_eq!(routes["meta"]["/todos"]["title"], "Todos | App");
@@ -643,7 +643,7 @@ fn dev_serves_the_page_and_rebuilds_on_save() {
     let result = std::panic::catch_unwind(|| {
         assert!(log.contains(&format!("Local:    http://localhost:{port}/")), "{log}");
         let (status, page) = get(port, "/");
-        assert!(status.contains("200") && page.contains("/agui/v-") && page.contains("/index.mjs\"") && page.contains("/__agui/events"), "{status}");
+        assert!(status.contains("200") && page.contains("/agui/v-") && page.contains("/mount.mjs\"") && page.contains("/__agui/events"), "{status}");
         assert!(get(port, "/pages/index.artifact.json").1.contains("\"solidui\""));
         assert!(get(port, "/routes.json").1.contains("\"/about\":\"pages/about.artifact.json\""));
         // a route (and any address without a file extension) gets the page, which shows the page for the address

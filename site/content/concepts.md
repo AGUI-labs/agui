@@ -107,7 +107,7 @@ The runtime relies on that and does not check again.
 
 ## Step 4: The runtime and the host draw it
 
-The **runtime** runs the artifact. It is Rust compiled to WebAssembly (about 112 KB gzipped). It owns the state and works out what must change. It knows nothing about buttons or colours. It only says things like *"create a Button with this label"* and *"set this text"*.
+The **runtime** runs the artifact. It is Rust compiled to WebAssembly (about 116 KB gzipped). It owns the state and works out what must change. It knows nothing about buttons or colours. It only says things like *"create a Button with this label"* and *"set this text"*.
 
 The **host** is the thin layer that listens. It turns those instructions into real elements. The host picks the real component for each name:
 
