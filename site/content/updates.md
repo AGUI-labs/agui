@@ -11,6 +11,31 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
+## v0.3.0 pre-alpha
+
+**31 December 2026.** Pages are smaller and show sooner, and AI agents use far fewer tokens.
+
+Run `agui update`, then `agui build` in your project to get the smaller pages. Your files need no change.
+
+### Smaller, faster pages
+
+- The first download is smaller. The start page of the `basic` template loads 267 KB (gzip) in 35 files, and 30 KB of animation code a moment later. Before, it was 416 KB in 52 files, all at once.
+- A small page shows in about half the time: 57 ms, before 110 ms. This was measured on one laptop with the files on the same computer, so yours will differ.
+- The animation code (about 30 KB) loads about a second after the page, or as soon as you move the mouse, touch the page or press a key. Until it is there, a dialog or menu opens without its animation.
+- The runtime comes in two sizes, and the page picks the right one: 116 KB, or 160 KB for a page that uses the function `matches`.
+
+### AI agents
+
+- Two new MCP tools: `agui_read` shows a page as short text, and `agui_edit` changes only the part you ask for. Your files stay JSON. A change that adds a mistake is not written. See [Read and change a page as short text](ai-agents.md#read-and-change-a-page-as-short-text).
+- With these tools a small change took about 110 output tokens and 1 second, against about 1,560 tokens and 5 seconds for writing the whole page again. In a project made with an older version your agent asks before it uses them. All 20 test changes on two small Gemini models were right the first time.
+- `agui_components` gives a shorter list. In our tests the whole prompt became 47% shorter. One of the two models made a few more mistakes on its first try with new screens (17 of 24 right, before 20); after the compiler's hints all 24 were valid.
+
+### Known problems
+
+- Select and DatePicker cannot be used fully with the keyboard, and a Kanban card cannot be dragged back into an empty column. v0.2.2 has these problems too.
+- In the `basic` and `tailwind` templates, a user you add on the Users page disappears again: the public demo API does not keep it. The `server` template has an API of its own that does.
+- In the screen editor, a double-click on a button of a Hero changes the title. Change the button's text in the sidebar.
+
 ## v0.2.2 pre-alpha
 
 **30 December 2026.** Search engines can read the sites you build, and the safety checks close several gaps. Please update: v0.2.1 has a link that could run a script.

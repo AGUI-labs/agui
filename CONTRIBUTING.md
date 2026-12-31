@@ -13,7 +13,7 @@ cargo build --release
 cd tools && npm install && cd ..             # the helper tools (ajv, puppeteer-core), once
 ```
 
-Rebuilding the browser runtime and compiler (wasm) also needs `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli --version 0.2.130`.
+Rebuilding the browser runtime and compiler (wasm) also needs `rustup target add wasm32-unknown-unknown`, `cargo install wasm-bindgen-cli --version 0.2.130` and [Bun](https://bun.sh).
 
 ## Check everything
 

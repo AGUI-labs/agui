@@ -48,11 +48,34 @@ Put the `agui` binary on your `PATH`. Then in Claude Code: *"Build a settings pa
 
 ## Claude Desktop, Cursor and other MCP clients
 
-Some apps cannot run commands. They can talk to an **MCP server**, a small program that offers tools. The `agui` command is one: `agui mcp` offers six tools, `agui_language` (the guide), `agui_components` (the design system: every component, or `index: true` for names only), `agui_component` (one or more components in full), `agui_read` and `agui_edit` (a page as short text, and small changes to it; the file stays JSON, only what differs changes, and only when it compiles) and `agui_check` (the compiler; give it the JSON text, or `file: "src/pages/about.json"`; a page is checked with the layout, the shared components, state and APIs, and its links). It uses the registry of the nearest `agui.json`, and solidUI's outside a project.
+Some apps cannot run commands. They can talk to an **MCP server**, a small program that offers tools. The `agui` command is one: `agui mcp` offers six tools, `agui_language` (the guide), `agui_components` (the design system: every component in a short form, or `index: true` for names only), `agui_component` (one or more components in full), `agui_read` and `agui_edit` (a page as short text, and small changes to it; the file stays JSON, only what differs changes, and a change that adds a mistake is not written) and `agui_check` (the compiler; give it the JSON text, or `file: "src/pages/about.json"`; a page is checked with the layout, the shared components, state and APIs, and its links). It uses the registry of the nearest `agui.json`, and solidUI's outside a project.
 
-**In a project made with `agui init` it is already set up:** `.mcp.json` (Claude Code), `.cursor/mcp.json` (Cursor), `.gemini/settings.json` (Gemini CLI) and `.codex/config.toml` (Codex, in a project you trust) start `agui mcp`, and `.claude/settings.json` lets Claude Code use its tools without asking. Open the folder in the app; nothing else to do.
+**In a project made with `agui init` it is already set up:** `.mcp.json` (Claude Code), `.cursor/mcp.json` (Cursor), `.gemini/settings.json` (Gemini CLI) and `.codex/config.toml` (Codex, in a project you trust) start `agui mcp`, and `.claude/settings.json` lets Claude Code use its tools without asking, except `agui_edit`, which changes your files. Open the folder in the app; nothing else to do.
 
-Anywhere else, Claude Code:
+### Read and change a page as short text
+
+An agent that changes one label should not have to write the whole page again. `agui_read` gives it a page as short text, one line per component:
+
+```text
+each todo in $todos
+  Box align=center direction=row gap=sm justify=between
+    Checkbox checked=$todo.done label=$todo.title
+      on change: list.set field=done index=$index target=todos value=$event.checked
+    Button label=Remove variant=ghost
+      on press: list.remove index=$index target=todos
+```
+
+The agent answers with only the piece that changes, for example `label=Remove` becomes `label=Delete`, and `agui_edit` puts it in the file:
+
+- **The file stays JSON.** The text is never saved. Only what differs changes in the file, so your formatting and your git diff stay small.
+- **It is checked first.** A change that adds a mistake is not written, and the answer names the line.
+- **Only the project's `src/` folder** can be read or changed this way.
+
+New pages are still written as JSON: in our tests small models made fewer mistakes with it. You do not have to do anything to use these tools; ask for a change and the agent picks them.
+
+### Add it by hand
+
+Outside a project made with `agui init`, Claude Code:
 
 ```sh
 claude mcp add agui -- agui mcp

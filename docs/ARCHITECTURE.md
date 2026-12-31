@@ -498,7 +498,7 @@ The same Rust code is built three ways:
 |---|---|
 | CLI binary `agui` | Terminals, scripts, the MCP server, the eval, Studio |
 | Rust library | Other Rust programs and the tests |
-| **wasm** (`crates/agui-compiler-wasm`, ~165 KB gzip) | The browser: the solidUI playground compiles your JSON right in the page |
+| **wasm** (`crates/agui-compiler-wasm`, ~315 KB gzip) | The browser: the solidUI playground compiles your JSON right in the page |
 
 A test (`packages/web/test-compiler.mjs`) runs all 138 conformance fixtures through the wasm build and compares 20 artifact hashes with the CLI's, so the browser and the terminal cannot disagree.
 
@@ -685,7 +685,7 @@ There is simply no way to write these in AGUI:
 |---|---|---|
 | **`agui` CLI** | `check`, `build`, `registry check`. Document from a file or stdin (`-`); `--json` prints one JSON object; exit code 1 when there are errors | `crates/agui-cli` |
 | **Agent skill** | A short guide the AI reads before writing AGUI: the document shape, JavaScript analogies ("an `each` is a `.map`"), a table of common mistakes and their codes | `skills/agui/SKILL.md` |
-| **MCP server** | Lets chat apps that cannot run the CLI use AGUI through three tools: `agui_language`, `agui_components`, `agui_check`. Tested with a real client | `tools/mcp` |
+| **MCP server** | Lets AI apps use AGUI through six tools: `agui_language`, `agui_components`, `agui_component`, `agui_read`, `agui_edit`, `agui_check`. `agui_read` shows a page as short text and `agui_edit` changes it; the file stays JSON (`text.rs`). Part of the command: `agui mcp`. The older Node server has no `agui_read` and `agui_edit` | `crates/agui-cli/src/mcp.rs`, `tools/mcp` |
 | **Studio** | Prompt in, UI out: model writes JSON, compiler checks, the fix loop sends errors back (up to 2 rounds), then it renders. Local server (`127.0.0.1`), no model tools, prompt up to 2,000 characters | `tools/studio` and solidUI `/agui/studio` |
 | **Playground** | Paste JSON into a page; the **wasm compiler** checks it live and shows hints; valid documents run | solidUI `/agui/playground` |
 | **Eval harness** | Runs many tasks through a model, checks validity, fix rounds, cost, behaviour (clicks in headless Chrome) and safety; compares AGUI with plain HTML+JS | `eval/` |

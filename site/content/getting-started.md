@@ -35,7 +35,7 @@ irm https://raw.githubusercontent.com/Frame-Square/agui/main/install.ps1 | iex
 The script installs Rust first if it is missing (with [rustup](https://rustup.rs), or winget on Windows), then builds the `agui` command (a few minutes the first time) and puts it in `~/.cargo/bin`. When it is done it shows the AGUI banner, where `agui` went and what to run next:
 
 ```
-  agui v0.2.2 pre-alpha was installed successfully to ~/.cargo/bin/agui
+  agui v0.3.0 pre-alpha was installed successfully to ~/.cargo/bin/agui
 
   To get started, run:
 
@@ -104,7 +104,7 @@ The basic template makes a small project that works at once:
 | `.agents/skills/agui/` | The AGUI skill (the guide to the language), one copy for every AI agent. Codex, Cursor and Gemini CLI look here by themselves; `AGENTS.md` points other agents to it |
 | `.claude/skills/agui/` | A short file that leads Claude Code to that copy, as it looks for skills only in `.claude/` |
 | `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, `.codex/config.toml` | Start the AGUI MCP server (`agui mcp`) in Claude Code, Cursor, Gemini CLI and Codex (Codex reads its file when you trust the project): tools to see the design system and check the screen |
-| `.claude/settings.json` | Lets Claude Code run `agui check`, `agui test` and `agui build`, and use the AGUI MCP tools, without asking each time |
+| `.claude/settings.json` | Lets Claude Code run `agui check`, `agui test` and `agui build`, and use the AGUI MCP tools (all but `agui_edit`, which changes files), without asking each time |
 
 Open the folder in Claude Code, Codex, Cursor or Gemini CLI and ask for a change, like *"add a pricing page and link it from the top bar"*: the agent already knows AGUI and checks its own work.
 
@@ -304,7 +304,7 @@ To put AGUI in your own page, use the browser SDK in `packages/web` (called `@ag
 | Tool | Needed for | Install |
 |---|---|---|
 | **Node.js 22.18 or newer**, or **Bun** | The example web app and these docs on your computer (both work with either). Node also runs the helper tools, tests, the MCP server and Studio | [nodejs.org](https://nodejs.org), [bun.sh](https://bun.sh) |
-| `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli` (same version as the `wasm-bindgen` crate, 0.2.130 today) | Rebuilding the browser runtime and compiler after you change the Rust code (the repository already has them built): then run `./packages/web/build.sh` | the two commands |
+| `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli` (same version as the `wasm-bindgen` crate, 0.2.130 today) | Rebuilding the browser runtime and compiler (this also needs Bun) after you change the Rust code (the repository already has them built): then run `./packages/web/build.sh` | the two commands |
 | **Google Chrome** | The browser tests (`node packages/web/test.mjs`) | [google.com/chrome](https://google.com/chrome) |
 | **The `claude` CLI** | Running the eval and Studio against a real model | [claude.com/claude-code](https://claude.com/claude-code) |
 
