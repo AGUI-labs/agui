@@ -305,15 +305,15 @@ svg.logo{display:block;width:28px;height:28px;border-radius:3px;background:none!
 /* "From prompt to UI" diagram */
 .flow{margin:24px 0 32px}.flow-box{overflow-x:auto;padding:16px;border:1px solid var(--color-border);border-radius:3px;background:var(--color-bg-surface) radial-gradient(var(--color-border) 1px,transparent 1px) 0 0/16px 16px}
 .flow svg{display:block;width:100%;height:auto;min-width:560px;overflow:visible}
-.flow polyline{fill:none;stroke:var(--color-text-secondary);stroke-width:1.25}.flow polyline.side{stroke-dasharray:4 4}.flow polyline.loop{stroke:var(--brand);stroke-width:1.5;stroke-dasharray:4 4}
-.flow marker path{fill:var(--color-text-secondary)}.flow #flow-loop path{fill:var(--brand)}
+.flow polyline{fill:none;stroke:var(--color-text-secondary);stroke-width:1.25}.flow polyline.side{stroke-dasharray:4 4}.flow polyline.loop{stroke:var(--brand);stroke-width:1.5;stroke-dasharray:4 4}.flow polyline.new{stroke:var(--brand);stroke-width:1.5}
+.flow marker path{fill:var(--color-text-secondary)}.flow marker.loop path,.flow marker.new path{fill:var(--brand)}
 .flow .fl{font:500 12px var(--font-mono);fill:var(--brand);stroke:var(--color-bg-surface);stroke-width:12px;paint-order:stroke}
 .flow .fb rect{fill:var(--color-bg-surface);stroke:var(--color-border-strong)}.flow .ft{font:500 15px var(--font-sans);letter-spacing:-.01em;fill:var(--color-text-primary)}.flow .fn{font:12px var(--font-mono);fill:var(--color-text-tertiary)}
 .flow .fb p{margin:0;font:13px/1.4 var(--font-sans);color:var(--color-text-secondary)}
-.flow .fb.host rect{stroke:var(--color-text-secondary);stroke-dasharray:4 4}
+.flow .fb.new rect{stroke:var(--brand);stroke-width:1.5}.flow .fb.host rect{stroke:var(--color-text-secondary);stroke-dasharray:4 4}
 .flow .fb.rust rect{fill:var(--color-text-primary);stroke:var(--color-text-primary)}.flow .fb.rust .ft{fill:var(--color-bg-base)}.flow .fb.rust .fn,.flow .fb.rust p{fill:var(--color-bg-base);color:var(--color-bg-base);opacity:.78}
 .flow figcaption{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px;font-size:13px;line-height:1.5;color:var(--color-text-secondary)}.flow .k{display:inline-flex;align-items:center;gap:9px}.flow .k::before{content:"";width:14px;height:14px;border-radius:1px;border:1px solid var(--color-text-primary)}
-.flow .k.rust::before{background:var(--color-text-primary)}.flow .k.host::before{border-style:dashed}.flow .k.loop::before{height:0;width:20px;border:0;border-top:2px dashed var(--brand)}
+.flow .k.rust::before{background:var(--color-text-primary)}.flow .k.new::before{border-color:var(--brand)}.flow .k.host::before{border-style:dashed}.flow .k.loop::before{height:0;width:20px;border:0;border-top:2px dashed var(--brand)}
 
 /* AI playground */
 .ai{display:flex;flex-direction:column;gap:14px;min-height:420px}.ai-pane{display:flex;flex-direction:column;gap:14px}.ai-pane[hidden]{display:none}

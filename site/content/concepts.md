@@ -9,8 +9,17 @@ order: 3
 
 This page follows **one request** from start to finish: *"a pricing card with a Choose button"*. Each part of AGUI is explained at the moment it shows up.
 
-```agui-flow
+**Before 0.3.0** the agent wrote JSON for everything. To change one label it wrote the whole page again:
+
+```agui-flow before
 ```
+
+**Since 0.3.0** there are two ways in. A new page is still written as JSON. To change a page, the agent reads it as short text and sends only the lines that differ. The file you keep is JSON in both cases:
+
+```agui-flow now
+```
+
+A small change takes about 110 output tokens this way, against about 1,560 for writing the page again. [Text form](reference-text.md) shows how the text is written.
 
 The agent never picks a framework. It writes AGUI JSON against a registry, the compiler says what is wrong, and the host decides which components draw the result.
 
@@ -95,6 +104,8 @@ error[UI2001]: Component 'Buton' is not in registry 'solidui'
 ```
 
 Every error has a **code** (`UI2001`), a **place** (a JSON path) and usually a **hint**. The agent reads it, fixes the document and tries again. This is the **fix loop**. It repeats until the document is valid.
+
+The same check runs when the agent changes a page with `agui_edit`. There the answer names the line of the text, and a change that adds a mistake is not saved.
 
 When the document is valid, the compiler writes an **artifact**: the same document, flattened and fingerprinted with a hash. Valid means:
 

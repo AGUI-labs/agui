@@ -214,7 +214,7 @@ export const TOOLS = ["Claude Code", "Codex", "Cursor", "ChatGPT", "Gemini", "Ol
 
 /** Where AGUI meets the AI the reader already uses. */
 export const AGENTS: { title: string; text: string; href: string; cta: string }[] = [
-  { title: "Claude Code, Codex and other agents with a shell", text: "Give the agent the AGUI skill. It writes the JSON, runs agui check and fixes its own mistakes.", href: "/ai-agents", cta: "Set it up" },
+  { title: "Claude Code, Codex and other agents with a shell", text: "Give the agent the AGUI skill. It writes the JSON, runs agui check and fixes its own mistakes. A small change goes as short text and costs few tokens.", href: "/ai-agents", cta: "Set it up" },
   { title: "Claude Desktop, Cursor and other MCP apps", text: "Add the AGUI MCP server: it is inside the agui command, and agui init sets it up. The agent can see your components and check its work with tools.", href: "/ai-agents", cta: "Set it up" },
   { title: "ChatGPT, Gemini and other hosted models", text: "Try it in the AI Playground with your own API key. The key stays in your browser tab.", href: "/ai", cta: "Open the AI Playground" },
   { title: "Local models", text: "Ollama, LM Studio and llama.cpp work too, with the same check-and-fix loop.", href: "/ai-agents", cta: "Set it up" },

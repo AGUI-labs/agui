@@ -179,6 +179,7 @@ Stuck? The [step-by-step guide](site/content/getting-started.md) has every step 
   - [Document format](site/content/reference-document.md)
   - [State and actions](site/content/reference-actions.md)
   - [Functions (expressions)](site/content/reference-expressions.md)
+  - [Text form, for AI agents](site/content/reference-text.md)
 
 - Components
   - [Use and create components](site/content/tutorial-components.md)

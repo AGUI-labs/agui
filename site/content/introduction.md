@@ -39,7 +39,7 @@ There is no JavaScript in it. `state` remembers a number, `Text` shows it, and t
 
 1. **You publish a registry**: a JSON list of the components an agent may use (`Button`, `Card`, `Table`...), with their settings. It contains no code.
 2. **The agent writes a document** using only those components.
-3. **The compiler checks it.** Every mistake comes back with *where* it is and *how to fix it*, so the agent corrects itself.
+3. **The compiler checks it.** Every mistake comes back with *where* it is and *how to fix it*, so the agent corrects itself. For a later change the agent can read the page as [short text](reference-text.md) and send only what differs.
 4. **Your app draws it.** A small runtime keeps the state and tells your components what to change.
 
 The [full walkthrough](concepts.md) follows one request through all four.
