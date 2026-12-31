@@ -1,0 +1,39 @@
+# Tries the install scripts on macOS, Linux and Windows when they change. They install the latest release, not the code of the branch.
+name: install
+on:
+  pull_request:
+    paths: [install.sh, install.ps1, .github/workflows/install.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      # a new folder: no agui and no cargo in it, so this passes only with the downloaded agui
+      CARGO_HOME: ${{ github.workspace }}/new-home
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os != 'Windows'
+        run: |
+          for turn in first again; do cat install.sh | bash | tee "$turn.txt"; done
+          ! grep -h Building first.txt again.txt
+          "$CARGO_HOME/bin/agui" --version
+          ls -A "$CARGO_HOME/bin"
+          test "$(ls -A "$CARGO_HOME/bin")" = agui
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          foreach ($turn in 1, 2) {
+            $said = Get-Content -Raw -Encoding UTF8 install.ps1 | Invoke-Expression 6>&1 | Out-String
+            $said
+            if ($said -match "Building") { throw "it built agui instead of downloading it" }
+          }
+          & "$env:CARGO_HOME\bin\agui.exe" --version
+          $left = (Get-ChildItem "$env:CARGO_HOME\bin").Name -join ","
+          if ($left -ne "agui.exe") { throw "left in the folder: $left" }

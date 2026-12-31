@@ -257,7 +257,7 @@ const SKILL: [(&str, &str); 5] = [
 /// (not a link to the folder: Windows needs a permission for one)
 fn claude_skill() -> String {
     let head = SKILL[0].1.split("\n---\n").next().unwrap_or_default();
-    format!("{head}\n---\n\nThe AGUI guide is in `.agents/skills/agui/` in this project: one copy for every AI agent.\n\nRead `.agents/skills/agui/SKILL.md` in full now, before you write or change anything, and follow it. The files it names are in the same folder: `DSL.md` (textDSL, the short text to write pages in), `LAYOUT.md` (layout), `IMAGES.md` (pictures and designs), `SEO.md` (a public site that people should find in search).\n")
+    format!("{head}\n---\n\nThe AGUI guide is in `.agents/skills/agui/` in this project: one copy for every AI agent.\n\nRead `.agents/skills/agui/SKILL.md` in full now, before you write or change anything, and follow it. The files it names are in the same folder: `DSL.md` (TextDSL, the short text to write pages in), `LAYOUT.md` (layout), `IMAGES.md` (pictures and designs), `SEO.md` (a public site that people should find in search).\n")
 }
 
 const AGENTS: &str = "# AGUI project: notes for AI agents
@@ -295,12 +295,12 @@ This site is written in AGUI: a JSON UI language that a compiler checks. It is n
 
 ## How to work
 
-1. Before you write or change a page, read the AGUI guide: `.agents/skills/agui/SKILL.md`, and `DSL.md` next to it: textDSL, the short text you write pages in; agui makes the JSON file from it (layout: `LAYOUT.md`; pictures and designs: `IMAGES.md`; a public site that people should find in search: `SEO.md`, in the same folder).
+1. Before you write or change a page, read the AGUI guide: `.agents/skills/agui/SKILL.md`, and `DSL.md` next to it: TextDSL, the short text you write pages in; agui makes the JSON file from it (layout: `LAYOUT.md`; pictures and designs: `IMAGES.md`; a public site that people should find in search: `SEO.md`, in the same folder).
 2. Use only the components in `registry/manifest.json` (the registry named in `agui.json`), with the props it lists.
 3. After every change run `agui check src/pages/<page>.json` and fix every error with its hint (`did you mean`, `allowed`). The path in the error (like `/root/children/0/children/3/name`) says where the mistake is. The layout and the classes in `src/styles.css` are taken into account by themselves.
 4. When the user is happy, `agui test` must pass: every page compiles with no errors and no warnings and runs, and every link reaches a page.
 
-If your tools include the AGUI MCP server (`agui mcp`, set up in `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json` and `.codex/config.toml`), you can also use `agui_components` (the design system), `agui_component` (one component in full), `agui_read` and `agui_edit` (a page in textDSL, and small changes to it: the file stays JSON and is only written when it compiles), `agui_dsl` (makes a new page from textDSL) and `agui_check` (give it `file: \"src/pages/about.json\"`).
+If your tools include the AGUI MCP server (`agui mcp`, set up in `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json` and `.codex/config.toml`), you can also use `agui_components` (the design system), `agui_component` (one component in full), `agui_read` and `agui_edit` (a page in TextDSL, and small changes to it: the file stays JSON and is only written when it compiles), `agui_dsl` (makes a new page from TextDSL) and `agui_check` (give it `file: \"src/pages/about.json\"`).
 
 `agui dev` shows the site at http://localhost:4400 and updates it on every save. `agui build` writes the site to `dist/`.
 ";

@@ -48,12 +48,12 @@ The first way, and it still works. For a small change the AI writes the whole pa
   <img src="docs/assets/pipeline.svg" alt="A person asks an AI agent. The agent writes AGUI JSON. AGUI checks it against your list of components and sends errors back until it is right. Then the browser runs it with your own components." width="100%"/>
 </p>
 
-### Now: the AI writes textDSL
+### Now: the AI writes TextDSL
 
-The AI writes [textDSL](site/content/reference-text.md), a short text with one line per component. AGUI makes the JSON file from it. For a change the AI sends only the lines that differ. Your project holds only JSON, as before.
+The AI writes [TextDSL](site/content/reference-text.md), a short text with one line per component. AGUI makes the JSON file from it. For a change the AI sends only the lines that differ. Your project holds only JSON, as before.
 
 <p align="center">
-  <img src="docs/assets/pipeline-dsl.svg" alt="A person asks an AI agent. The agent writes textDSL. AGUI makes the JSON from it and checks it against your list of components; errors go back with the line until it is right. Then the browser runs it with your own components." width="100%"/>
+  <img src="docs/assets/pipeline-dsl.svg" alt="A person asks an AI agent. The agent writes TextDSL. AGUI makes the JSON from it and checks it against your list of components; errors go back with the line until it is right. Then the browser runs it with your own components." width="100%"/>
 </p>
 
 ### Try it
@@ -85,7 +85,7 @@ In your project a screen is plain JSON. This is a counter with a button:
 }
 ```
 
-And this is what the AI writes for it, in textDSL:
+And this is what the AI writes for it, in TextDSL:
 
 ```text
 spec 1
@@ -107,7 +107,7 @@ Why not let the AI write React or HTML directly?
 
 ## Install
 
-AGUI works on macOS, Linux and Windows. One line installs it (and Rust first, if it is missing):
+AGUI works on macOS, Linux and Windows. One line installs it in a few seconds: it downloads the ready `agui` of the latest release and checks it, no Rust needed. On another computer (for example Linux on ARM) the same line builds it with Rust, which takes a few minutes, and installs Rust first if it is missing.
 
 ```sh
 # macOS and Linux
@@ -119,7 +119,7 @@ curl -fsSL https://raw.githubusercontent.com/Frame-Square/agui/main/install.sh |
 irm https://raw.githubusercontent.com/Frame-Square/agui/main/install.ps1 | iex
 ```
 
-Already have Rust? Install it with cargo:
+Or build the newest code with cargo:
 
 ```sh
 cargo install --git https://github.com/Frame-Square/agui agui-cli
@@ -136,7 +136,7 @@ Then run `agui`. It shows the AGUI banner and the first commands to run.
 > Nothing is on npm or crates.io yet: AGUI comes from its repository on GitHub, `Frame-Square/agui`.
 
 > [!TIP]
-> `agui: command not found`? Open a new terminal. The Rust installer adds `~/.cargo/bin` (where `agui` lives) to your `PATH`.
+> `agui: command not found`? Open a new terminal. `agui` is in `~/.cargo/bin`, which must be on your `PATH`; the script prints the line to add when it is missing.
 
 ### Upgrade
 
@@ -145,7 +145,7 @@ agui update           # the newest agui in place of this one
 agui update --check   # only says whether there is a newer one
 ```
 
-It downloads the ready binary of the latest release (no Rust needed) and checks it. When there is no release for your computer, it builds the newest code with cargo, which takes a few minutes. An older `agui` without this command: run the install line again.
+It downloads the ready binary of the latest release (no Rust needed) and checks it. It shows how far it is in percent. When there is no release for your computer, it builds the newest code with cargo, which takes a few minutes. An older `agui` without this command: run the install line again.
 
 ```sh
 # in your copy of the repository
@@ -204,7 +204,7 @@ Stuck? The [step-by-step guide](site/content/getting-started.md) has every step 
   - [Document format](site/content/reference-document.md)
   - [State and actions](site/content/reference-actions.md)
   - [Functions (expressions)](site/content/reference-expressions.md)
-  - [textDSL, what AI agents write](site/content/reference-text.md)
+  - [TextDSL, what AI agents write](site/content/reference-text.md)
 
 - Components
   - [Use and create components](site/content/tutorial-components.md)

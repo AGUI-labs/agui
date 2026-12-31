@@ -1,6 +1,6 @@
-# textDSL
+# TextDSL
 
-textDSL is the same document as the JSON, written as short text: about a quarter of the output. You write the text, agui turns it into JSON, checks it and saves the file. The project holds only JSON: never save the text, and never turn it into JSON yourself.
+TextDSL is the same document as the JSON, written as short text: about a quarter of the output. You write the text, agui turns it into JSON, checks it and saves the file. The project holds only JSON: never save the text, and never turn it into JSON yourself.
 
 ## Make a page, change a page
 

@@ -39,7 +39,7 @@ USAGE:
 mcp     AGUI as an MCP server on stdio (tools agui_language, agui_components, agui_component, agui_read, agui_edit,
         agui_dsl, agui_check), for Claude Code, Codex, Cursor, Gemini CLI and other MCP clients. It uses the registry of the nearest agui.json;
         `agui init` writes the config that starts it.
-dsl     agui dsl <page.txt | page.json | -> [-o src/pages/<name>.json]: textDSL is a short text form of a page, for AI agents.
+dsl     agui dsl <page.txt | page.json | -> [-o src/pages/<name>.json]: TextDSL is a short text form of a page, for AI agents.
         Text becomes JSON (with -o the page's file in the project, once it compiles); JSON becomes text.
 check   validate only; prints diagnostics (human readable, or JSON with --json)
         '-' as the path reads the document from stdin (for agents and scripts that hold the text, not a file).

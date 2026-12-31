@@ -67,6 +67,6 @@ docs/           architecture, registry guide, priorities, status, README images
 
 Working: spec 1.0 to 1.5, compiler, CLI, compiler and runtime as wasm, browser SDK, two registries plus a React example, agent skill, MCP server, agent loop, local Studio, eval harness, docs site and playground in solidUI.
 
-Not done: native renderers (Swift, Kotlin), a hosted registry and hosted Studio, nested `each` and item keys (rows are matched by position), a Chart component, POST requests, `@agui/web` on npm, a release on crates.io (today: `cargo install --git`), ready-made binaries (`.github/workflows/release.yml` builds them when a `v*` tag is pushed; no tag yet).
+Not done: native renderers (Swift, Kotlin), a hosted registry and hosted Studio, nested `each` and item keys (rows are matched by position), a Chart component, POST requests, `@agui/web` on npm, a release on crates.io (today: `cargo install --git`), a ready binary for Linux on ARM.
 
 To understand how the parts fit together, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): every part explained from zero.

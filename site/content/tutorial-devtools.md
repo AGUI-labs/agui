@@ -81,13 +81,13 @@ What the person did, newest first: the time, the component, the event (`press`, 
 The file of the page you are looking at. Two buttons show it in two forms:
 
 - **JSON**: the file as it is in `src/pages`.
-- **textDSL**: the same page in the short form AI agents write and read. See [textDSL](reference-text.md).
+- **TextDSL**: the same page in the short form AI agents write and read. See [TextDSL](reference-text.md).
 
-![Page source: the users page in textDSL, with the file's name, its length and the Copy button](images/devtools-source.webp)
+![Page source: the users page in TextDSL, with the file's name, its length and the Copy button](images/devtools-source.webp)
 
 The number beside the file's name is how many characters the form you see has, so you can compare the two. **Copy** puts the text on the clipboard. The window follows you to the next page, and shows a save at once.
 
-You only read here: to change the page, use Edit or your editor. The file on disk stays JSON, whichever form you look at. A file that is not valid JSON, or has something textDSL has no word for, shows only as JSON, and the window says so.
+You only read here: to change the page, use Edit or your editor. The file on disk stays JSON, whichever form you look at. A file that is not valid JSON, or has something TextDSL has no word for, shows only as JSON, and the window says so.
 
 ## Finding a bug
 

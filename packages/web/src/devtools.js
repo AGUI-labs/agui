@@ -703,7 +703,7 @@ export function attach(o) {
         : h("div", { class: "empty" }, ["No events yet. Click, type or change something on the page."]));
   }
 
-  // the file of the page on the screen, as it is (JSON) or in textDSL, the short form AI agents write and read
+  // the file of the page on the screen, as it is (JSON) or in TextDSL, the short form AI agents write and read
   /** @type {{ at: string, file: string, json: string, dsl: string, why: string, error: string } | null} */
   let source = null;
   let asked = 0;
@@ -726,13 +726,13 @@ export function attach(o) {
       try { await navigator.clipboard.writeText(text); } catch { done = false; const r = document.createRange(); r.selectNodeContents(/** @type {Node} */ (win.querySelector(".src"))); getSelection()?.removeAllRanges(); getSelection()?.addRange(r); }
       copy.textContent = done ? "Copied" : "Selected: press Ctrl or Cmd + C"; setTimeout(() => { copy.textContent = "Copy"; }, 1600);
     } }, ["Copy"]);
-    const tabs = h("div", { class: "forms", role: "tablist", "aria-label": "Show the page as", onkeydown: (/** @type {KeyboardEvent} */ e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); /** @type {HTMLElement | null} */ (win.querySelector(`[data-form="${form === "json" ? "dsl" : "json"}"]`))?.click(); } } }, [tab("json", "JSON"), tab("dsl", "textDSL")]);
+    const tabs = h("div", { class: "forms", role: "tablist", "aria-label": "Show the page as", onkeydown: (/** @type {KeyboardEvent} */ e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); /** @type {HTMLElement | null} */ (win.querySelector(`[data-form="${form === "json" ? "dsl" : "json"}"]`))?.click(); } } }, [tab("json", "JSON"), tab("dsl", "TextDSL")]);
     const note = s.error || (form === "dsl" && s.why) || (!s.file ? "Reading the page's file…" : text.trim() ? "" : "The file is empty.");
     // the same text again: the window stays as it is, with what is selected in it
     const same = JSON.stringify([s.file, form, text, note, ui.big]);
     if (win.dataset.source === same) return;
     frame("source", "Page source", [tabs, h("span", { class: "muted file" }, [s.file]), text ? h("span", { class: "muted size" }, [`${[...text].length.toLocaleString("en")} characters`]) : null, text ? copy : null],
-      note ? h("div", { class: "empty" }, [note]) : h("div", { class: "scroll", tabindex: "0", role: "tabpanel", "aria-label": form === "dsl" ? "The page in textDSL" : "The page's JSON" }, [h("pre", { class: "src" }, [text])]));
+      note ? h("div", { class: "empty" }, [note]) : h("div", { class: "scroll", tabindex: "0", role: "tabpanel", "aria-label": form === "dsl" ? "The page in TextDSL" : "The page's JSON" }, [h("pre", { class: "src" }, [text])]));
     win.dataset.source = same;
   }
 

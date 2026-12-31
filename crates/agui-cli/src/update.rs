@@ -1,9 +1,9 @@
 //! `agui update`: the newest agui in place of this one. When there is a release on GitHub its ready binary is downloaded and
 //! checked (no Rust needed); when there is none, or none for this computer, the newest code is built with cargo.
 use sha2::{Digest, Sha256};
-use std::io::Read;
+use std::io::{BufRead, IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::process::{Command, ExitCode, Stdio};
 use std::time::Duration;
 
 const REPO: &str = "https://github.com/Frame-Square/agui";
@@ -13,6 +13,45 @@ const OLD_REPO: &str = "https://github.com/AGUI-labs/agui";
 const NOW: &str = env!("CARGO_PKG_VERSION");
 /// this agui is a file of a release (.github/workflows/release.yml sets it), not one built on this computer
 const RELEASED: bool = option_env!("AGUI_RELEASE").is_some();
+
+/// How many packages cargo builds for agui, about: a build says how far it is with it.
+const PACKAGES: usize = 100;
+
+/// "Updating agui to 0.3.2... 42%" on one line of the terminal, which is written again. Not a terminal: the words once, no numbers.
+struct Progress {
+    what: String,
+    live: bool,
+    last: Option<usize>,
+}
+impl Progress {
+    fn new(what: String) -> Self {
+        let live = std::io::stdout().is_terminal();
+        if !live {
+            println!("{what}...");
+        }
+        let mut p = Progress { what, live, last: None };
+        p.at(0, 100);
+        p
+    }
+    fn at(&mut self, done: usize, all: usize) {
+        let now = percent(done, all);
+        if self.live && self.last != Some(now) {
+            self.last = Some(now);
+            print!("\r{}... {now}%", self.what);
+            let _ = std::io::stdout().flush();
+        }
+    }
+}
+impl Drop for Progress {
+    fn drop(&mut self) {
+        if self.live {
+            println!();
+        }
+    }
+}
+fn percent(done: usize, all: usize) -> usize {
+    (done * 100 / all.max(1)).min(100)
+}
 
 /// Where this agui came from.
 #[derive(Clone, Copy, PartialEq)]
@@ -68,7 +107,7 @@ fn latest(repo: &str) -> Result<Option<String>, String> {
     Ok(None)
 }
 
-fn download(url: &str) -> Result<Option<Vec<u8>>, String> {
+fn download(url: &str, mut progress: Option<&mut Progress>) -> Result<Option<Vec<u8>>, String> {
     let r = match http(5).get(url).call() {
         Ok(r) => r,
         Err(ureq::Error::Status(404, _)) => return Ok(None),
@@ -76,7 +115,18 @@ fn download(url: &str) -> Result<Option<Vec<u8>>, String> {
     };
     let size: Option<u64> = r.header("content-length").and_then(|n| n.parse().ok());
     let mut out = Vec::new();
-    r.into_reader().take(300_000_000).read_to_end(&mut out).map_err(|e| format!("the download stopped: {e}"))?;
+    let (mut from, mut part) = (r.into_reader().take(300_000_000), vec![0; 64 * 1024]);
+    loop {
+        match from.read(&mut part) {
+            Ok(0) => break,
+            Ok(n) => out.extend_from_slice(&part[..n]),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(format!("the download stopped: {e}")),
+        }
+        if let (Some(p), Some(all)) = (&mut progress, size) {
+            p.at(out.len(), all as usize);
+        }
+    }
     if size.is_some_and(|n| n != out.len() as u64) {
         return Err("the download stopped before its end: run agui update again".into());
     }
@@ -89,14 +139,17 @@ fn checksum(b: &[u8]) -> String {
 
 /// The checksum a release gives for its binary. None: the release has none for this computer.
 fn released(repo: &str, tag: &str, name: &str) -> Result<Option<String>, String> {
-    let sum = download(&format!("{repo}/releases/download/{tag}/{name}.sha256"))?;
+    let sum = download(&format!("{repo}/releases/download/{tag}/{name}.sha256"), None)?;
     Ok(sum.map(|s| String::from_utf8_lossy(&s).split_whitespace().next().unwrap_or("").to_lowercase()))
 }
 
 /// The binary of a release, checked against the checksum beside it. None: the release has none for this computer.
 fn fetch(repo: &str, tag: &str, name: &str) -> Result<Option<Vec<u8>>, String> {
     let Some(want) = released(repo, tag, name)? else { return Ok(None) };
-    let Some(bin) = download(&format!("{repo}/releases/download/{tag}/{name}"))? else { return Ok(None) };
+    let mut progress = Progress::new(format!("Updating agui to {}", tag.trim_start_matches('v')));
+    let bin = download(&format!("{repo}/releases/download/{tag}/{name}"), Some(&mut progress));
+    drop(progress);
+    let Some(bin) = bin? else { return Ok(None) };
     let got = checksum(&bin);
     if want != got {
         return Err(format!("the file that came is not the one that was released (its checksum is {got}, not {want}). Nothing was changed: run agui update again"));
@@ -189,19 +242,40 @@ fn from_code(exe: &Path, check: bool) -> Result<ExitCode, String> {
         let _ = std::fs::remove_file(&old);
         std::fs::rename(exe, &old).is_ok()
     };
-    println!("Building the newest agui from {REPO} (a few minutes)...");
-    let done = Command::new(&cargo).args(["install", "--git", REPO, "agui-cli", "--force"]).status();
-    if !done.as_ref().is_ok_and(|s| s.success()) {
+    if let Err(said) = build(&cargo) {
         if aside {
             let _ = std::fs::rename(&old, exe);
         }
-        return Err("cargo did not finish (see the messages above), so the old agui stays".into());
+        return Err(format!("the newest agui could not be built, so the old one stays:\n{said}"));
     }
     println!("agui is up to date now. Start agui dev again if it is running.");
     if !ours {
         println!("Note: the new one is in cargo's folder; the agui you ran is {}.", exe.display());
     }
     Ok(ExitCode::SUCCESS)
+}
+
+/// Builds the newest code. What cargo says is shown only when it fails.
+fn build(cargo: &Path) -> Result<(), String> {
+    let mut progress = Progress::new("Updating agui (built on this computer: a few minutes)".into());
+    let mut child = Command::new(cargo).args(["install", "--git", REPO, "agui-cli", "--force", "--color", "never"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().map_err(|e| e.to_string())?;
+    let (mut said, mut built) = (Vec::new(), 0);
+    for line in std::io::BufReader::new(child.stderr.take().ok_or("no output")?).split(b'\n').map_while(Result::ok) {
+        let line = String::from_utf8_lossy(&line).trim_end().to_string();
+        if line.trim_start().starts_with("Compiling ") {
+            built += 1;
+            // (the last package, agui itself, takes long: 100 only when it is done)
+            progress.at(built.min(PACKAGES * 95 / 100), PACKAGES);
+        } else {
+            said.push(line);
+        }
+    }
+    let done = child.wait().map_err(|e| e.to_string())?;
+    if done.success() {
+        progress.at(100, 100);
+        return Ok(());
+    }
+    Err(said[said.len().saturating_sub(20)..].join("\n"))
 }
 
 pub fn run(args: &[String]) -> Result<ExitCode, String> {
@@ -224,7 +298,7 @@ pub fn run(args: &[String]) -> Result<ExitCode, String> {
 }
 
 /// What was done with a release, in words. None: the code is to be built instead, as the release has no binary that runs on this
-/// computer, or this agui has the release's version but was built from the code, which can be newer than the release.
+/// computer.
 fn from_release(repo: &str, tag: &str, name: &str, exe: &Path, now: &str, from: From, check: bool) -> Result<Option<String>, String> {
     let v = tag.trim_start_matches('v');
     let newest = || Ok(Some(format!("agui {now} is the newest version.")));
@@ -235,7 +309,8 @@ fn from_release(repo: &str, tag: &str, name: &str, exe: &Path, now: &str, from: 
     let same = parts(tag) == parts(now);
     if same {
         match from {
-            From::Code => return Ok(None),
+            // (built from the code: it can be newer than the release, and building again would bring nothing a person asked for)
+            From::Code => return newest(),
             From::Here => return Ok(Some(format!("agui {now} is the newest version. (This one was built on this computer: to get newer code, build it again.)"))),
             From::Release => {}
         }
@@ -250,7 +325,6 @@ fn from_release(repo: &str, tag: &str, name: &str, exe: &Path, now: &str, from: 
     if check {
         return Ok(Some(format!("agui {v} is there (this is {now}). Run: agui update\nWhat is new: {repo}/releases/tag/{tag}")));
     }
-    println!("Downloading agui {v}...");
     let Some(bin) = fetch(repo, tag, name)? else { return Ok(None) };
     if !replace(exe, &bin, v)? {
         println!("The ready agui does not run on this computer.");
@@ -265,7 +339,6 @@ fn from_release(repo: &str, tag: &str, name: &str, exe: &Path, now: &str, from: 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Write;
 
     /// a small GitHub: /releases/latest leads to `tag`, and the files of the release
     fn site(tag: Option<&'static str>, files: Vec<(&'static str, Vec<u8>)>) -> String {
@@ -329,6 +402,26 @@ mod tests {
         assert_eq!(built_from(&format!("[v1]\n\"agui-cli 0.1.0 (git+{REPO}#{sha})\" = [\"agui\"]\n"), "0.2.0"), None);
     }
 
+    #[test]
+    fn counts_to_a_hundred() {
+        assert_eq!([(0, 10), (1, 3), (10, 10), (12, 10), (0, 0)].map(|(d, a)| percent(d, a)), [0, 33, 100, 100, 0]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn what_cargo_says_is_shown_only_when_it_fails() {
+        use std::os::unix::fs::PermissionsExt;
+        let cargo = std::env::temp_dir().join(format!("agui-cargo-{}", std::process::id()));
+        let go = |code: u8| {
+            std::fs::write(&cargo, format!("#!/bin/sh\necho '   Compiling a v1' >&2\necho 'error: no space left' >&2\nexit {code}\n")).unwrap();
+            std::fs::set_permissions(&cargo, std::fs::Permissions::from_mode(0o755)).unwrap();
+            build(&cargo)
+        };
+        assert_eq!(go(0), Ok(()));
+        assert_eq!(go(1), Err("error: no space left".into()));
+        std::fs::remove_file(&cargo).unwrap();
+    }
+
     #[cfg(unix)]
     #[test]
     fn replaces_itself_with_a_release() {
@@ -370,7 +463,7 @@ mod tests {
         assert!(same(files(), From::Release, true).unwrap().contains("Run: agui update") && std::fs::read(&exe).unwrap() == b"old");
         // (one built from the code is never taken back to the release; a release with no file for this computer says nothing new)
         assert!(same(files(), From::Here, false).unwrap().contains("built on this computer") && std::fs::read(&exe).unwrap() == b"old");
-        assert!(same(files(), From::Code, false).is_none() && std::fs::read(&exe).unwrap() == b"old");
+        assert!(same(files(), From::Code, false).unwrap().contains("is the newest version") && std::fs::read(&exe).unwrap() == b"old");
         assert_eq!(same(vec![], From::Release, false).unwrap(), "agui 0.2.0 is the newest version.");
         assert!(same(files(), From::Release, false).unwrap().starts_with("agui 0.2.0 was replaced with the newest file") && std::fs::read(&exe).unwrap() == new);
         assert_eq!(same(files(), From::Release, false).unwrap(), "agui 0.2.0 is the newest version.");

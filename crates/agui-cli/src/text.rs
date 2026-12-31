@@ -1,4 +1,4 @@
-//! textDSL: AGUI as short text, for an AI that reads or changes a page. The file stays JSON: `to_text` writes a document in lines (a node is
+//! TextDSL: AGUI as short text, for an AI that reads or changes a page. The file stays JSON: `to_text` writes a document in lines (a node is
 //! one line, its children are indented under it), about 40% of the tokens of the JSON file, and `from_text` reads such lines back
 //! into the same document. See `GUIDE` for the form.
 //!

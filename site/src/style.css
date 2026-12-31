@@ -710,7 +710,7 @@ html[data-theme=light] body.home-on:not(.bar-page) .topbar .logo-dark{display:in
 .home .show-pane pre{scrollbar-width:thin;scrollbar-color:var(--color-border) transparent}
 .home .end{margin-top:80px;padding-top:112px;padding-bottom:112px;text-align:center;background:linear-gradient(#0a090d40,#0a090d66),#0a090d url(images/home-art-end.webp) center/cover}
 .home .end h2{margin:0;font-size:clamp(34px,4.8vw,64px)}.home .end>p{margin:22px 0 34px;font-size:16px;color:#ffffffd9}.home .end>p code{padding:2px 7px;border:0;border-radius:2px;background:#ffffff26;color:#fff}
-.home .end .inst{margin:0 auto;text-align:left}.home .end .inst-code{background:#0a090d99}.home .end .inst-foot{color:#ffffffc7}
+.home .end .inst{margin:0 auto;text-align:left}.home .hero .inst{width:min(770px,100%);max-width:100%;margin:36px auto 0;text-align:left}.home :is(.hero,.end) .inst-code{background:#0a090d99}.home :is(.hero,.end) .inst-foot{color:#ffffffc7}
 body.home-on .foot{border-top:0}
 @media(max-width:1100px){.home .arts{--n:2}.home .how{grid-template-columns:minmax(0,1fr);gap:40px}.home .how .inst{max-width:none}}
 @media(max-width:700px){.home{--g:18px}.top-cta,body.home-on .top-cta{display:none}.home .hero{padding-top:40px;padding-bottom:28px}.home .hero-c{padding:24px 0 48px}.home .hero-b{flex-direction:column;align-items:flex-start;gap:28px}.home .tools{padding-top:40px}.home .tools ul{grid-template-columns:repeat(2,auto);gap:16px 40px}.home .tools li{font-size:17px}.home .band{padding-top:60px;padding-bottom:24px}.home .band-h{margin-bottom:28px}.home .art{min-height:360px;padding:18px}.home .figs{grid-template-columns:1fr;gap:36px;padding-top:52px}.home .figs div::before{margin-bottom:18px}.home .end{margin-top:52px;padding-top:72px;padding-bottom:72px}}
