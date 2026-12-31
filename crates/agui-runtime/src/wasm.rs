@@ -76,6 +76,7 @@ impl AguiRuntime {
 }
 
 #[cfg(feature = "layout")]
+#[allow(unused_imports)]
 pub use layout_api::*;
 #[cfg(feature = "layout")]
 mod layout_api {
