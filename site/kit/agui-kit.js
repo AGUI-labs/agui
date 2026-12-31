@@ -1,5 +1,5 @@
-import { D as e, I as t, M as n, p as r, t as i } from "./chunks/web-eTrTSiU0.js";
-import { n as a } from "./chunks/lazy-part-E9PuX6qS.js";
+import { D as e, I as t, M as n, p as r, t as i } from "./chunks/web-xPzp5dZ2.js";
+import { n as a } from "./chunks/lazy-part-CUHL0Zh9.js";
 // \0virtual:agui-kit-index
 var o = {
 	plans: {
@@ -858,79 +858,147 @@ var o = {
 	},
 	hand: {
 		Column: {
-			file: "core",
+			file: "basic",
 			mods: []
 		},
 		Stack: {
-			file: "core",
+			file: "basic",
 			mods: []
 		},
 		Row: {
-			file: "core",
+			file: "basic",
 			mods: []
 		},
 		Grid: {
-			file: "core",
+			file: "basic",
 			mods: []
 		},
 		Card: {
-			file: "core",
+			file: "basic",
 			mods: ["card"]
 		},
 		Heading: {
-			file: "core",
-			mods: []
+			file: "basic",
+			mods: ["button", "card"]
 		},
 		Text: {
-			file: "core",
+			file: "basic",
 			mods: []
 		},
 		Badge: {
-			file: "core",
+			file: "basic",
 			mods: ["pills"]
 		},
 		Divider: {
-			file: "core",
+			file: "basic",
 			mods: []
 		},
 		Button: {
-			file: "core",
+			file: "basic",
 			mods: ["button"]
 		},
-		Input: {
-			file: "core",
-			mods: ["label"]
-		},
-		Checkbox: {
-			file: "core",
-			mods: []
-		},
-		Switch: {
-			file: "core",
-			mods: ["switch"]
-		},
 		Progress: {
-			file: "core",
+			file: "basic",
 			mods: ["progress"]
 		},
 		Accordion: {
-			file: "core",
+			file: "basic",
 			mods: ["accordion"]
 		},
 		Image: {
-			file: "core",
+			file: "basic",
 			mods: ["image"]
 		},
 		Spinner: {
-			file: "core",
+			file: "basic",
 			mods: ["spinner"]
 		},
 		EmptyState: {
-			file: "core",
+			file: "basic",
 			mods: ["emptyState"]
 		},
 		Table: {
-			file: "core",
+			file: "basic",
+			mods: []
+		},
+		Tooltip: {
+			file: "basic",
+			mods: ["tooltip"]
+		},
+		Label: {
+			file: "basic",
+			mods: ["label"]
+		},
+		ContextMenu: {
+			file: "basic",
+			mods: ["contextMenu"]
+		},
+		Footer: {
+			file: "basic",
+			mods: ["footer"]
+		},
+		Popover: {
+			file: "basic",
+			mods: ["popover"]
+		},
+		Breadcrumb: {
+			file: "basic",
+			mods: ["fileTree"]
+		},
+		FileTree: {
+			file: "basic",
+			mods: ["fileTree"]
+		},
+		StatusDot: {
+			file: "basic",
+			mods: ["statusDot"]
+		},
+		Copyable: {
+			file: "basic",
+			mods: ["copyable"]
+		},
+		Input: {
+			file: "forms",
+			mods: []
+		},
+		Checkbox: {
+			file: "forms",
+			mods: []
+		},
+		Switch: {
+			file: "forms",
+			mods: ["switch"]
+		},
+		Select: {
+			file: "forms",
+			mods: []
+		},
+		DatePicker: {
+			file: "forms",
+			mods: ["datePicker"]
+		},
+		MultiSelect: {
+			file: "forms",
+			mods: ["multiSelect"]
+		},
+		TimePicker: {
+			file: "forms",
+			mods: ["timePicker"]
+		},
+		Modal: {
+			file: "overlays",
+			mods: []
+		},
+		Drawer: {
+			file: "overlays",
+			mods: []
+		},
+		Dropdown: {
+			file: "overlays",
+			mods: []
+		},
+		BottomSheet: {
+			file: "overlays",
 			mods: []
 		},
 		Skeleton: {
@@ -939,83 +1007,15 @@ var o = {
 		},
 		Avatar: {
 			file: "core",
-			mods: ["image"]
-		},
-		Tooltip: {
-			file: "core",
-			mods: ["tooltip"]
-		},
-		Modal: {
-			file: "core",
-			mods: []
-		},
-		Select: {
-			file: "core",
-			mods: []
-		},
-		DatePicker: {
-			file: "core",
-			mods: ["datePicker"]
-		},
-		Drawer: {
-			file: "core",
-			mods: []
-		},
-		Label: {
-			file: "core",
-			mods: ["label"]
-		},
-		Dropdown: {
-			file: "core",
-			mods: []
-		},
-		ContextMenu: {
-			file: "core",
-			mods: ["contextMenu"]
-		},
-		BottomSheet: {
-			file: "core",
 			mods: []
 		},
 		Stepper: {
 			file: "core",
 			mods: []
 		},
-		Footer: {
-			file: "core",
-			mods: ["footer"]
-		},
-		Popover: {
-			file: "core",
-			mods: ["popover"]
-		},
-		Breadcrumb: {
-			file: "core",
-			mods: ["fileTree"]
-		},
-		FileTree: {
-			file: "core",
-			mods: ["fileTree"]
-		},
 		Tabs: {
 			file: "core",
 			mods: []
-		},
-		MultiSelect: {
-			file: "core",
-			mods: ["multiSelect"]
-		},
-		TimePicker: {
-			file: "core",
-			mods: ["timePicker"]
-		},
-		StatusDot: {
-			file: "core",
-			mods: ["statusDot"]
-		},
-		Copyable: {
-			file: "core",
-			mods: ["copyable"]
 		},
 		Sidebar: {
 			file: "extra",
@@ -1209,81 +1209,84 @@ function d(e) {
 }
 // src/agui/kit-lazy.ts
 var f = /* #__PURE__ */ Object.assign({
-	"../components/_common/a11y/index.tsx": () => import("./chunks/a11y-itUv9I5s.js"),
-	"../components/_common/accordion/index.tsx": () => import("./chunks/accordion-aP5GJUWG.js"),
-	"../components/_common/activity/index.tsx": () => import("./chunks/activity-B6cDN_ln.js"),
-	"../components/_common/ai/index.tsx": () => import("./chunks/ai-Cc-yw7ug.js"),
-	"../components/_common/avatar/index.tsx": () => import("./chunks/avatar-DeK891jd.js"),
-	"../components/_common/bottomActionBar/index.tsx": () => import("./chunks/bottomActionBar-Cu6sM1_b.js"),
-	"../components/_common/bottomNavbar/index.tsx": () => import("./chunks/bottomNavbar-_PXRihdn.js"),
-	"../components/_common/bottomSheet/index.tsx": () => import("./chunks/bottomSheet-BBR6M6wv.js"),
-	"../components/_common/breadcrumb/index.tsx": () => import("./chunks/breadcrumb-Br8GYwLn.js"),
-	"../components/_common/button/index.tsx": () => import("./chunks/button-rFkBUlHj.js").then((e) => e.n),
-	"../components/_common/canvas/index.tsx": () => import("./chunks/canvas-XK6fYznW.js"),
-	"../components/_common/card/index.tsx": () => import("./chunks/card-Butu04L6.js"),
-	"../components/_common/carousel/index.tsx": () => import("./chunks/carousel-re9aiusd.js"),
-	"../components/_common/checkbox/index.tsx": () => import("./chunks/checkbox-BxByhahE.js"),
-	"../components/_common/codeBlock/index.tsx": () => import("./chunks/codeBlock-DCoe9tEa.js"),
-	"../components/_common/container/index.tsx": () => import("./chunks/container-0pAwwl-a.js").then((e) => e.n),
-	"../components/_common/contextMenu/index.tsx": () => import("./chunks/contextMenu-DMppjDzw.js"),
-	"../components/_common/copyable/index.tsx": () => import("./chunks/copyable-BvIoymZu.js"),
-	"../components/_common/datePicker/index.tsx": () => import("./chunks/datePicker-DwRJIFeq.js"),
-	"../components/_common/diffViewer/index.tsx": () => import("./chunks/diffViewer-CMtM0RXz.js"),
-	"../components/_common/draggable/index.tsx": () => import("./chunks/draggable-E8rxBtxi.js"),
-	"../components/_common/drawer/index.tsx": () => import("./chunks/drawer-DhoykPUk.js"),
-	"../components/_common/dropdown/index.tsx": () => import("./chunks/dropdown-DubXm0uD.js"),
-	"../components/_common/emptyState/index.tsx": () => import("./chunks/emptyState-agr0Rg5_.js"),
-	"../components/_common/errorBoundary/index.tsx": () => import("./chunks/errorBoundary-C6ykUN8Y.js"),
-	"../components/_common/expand/index.tsx": () => import("./chunks/expand-BmncpQk2.js"),
-	"../components/_common/fileTree/index.tsx": () => import("./chunks/fileTree-4cauJhMV.js"),
-	"../components/_common/footer/index.tsx": () => import("./chunks/footer-99oCq7CJ.js"),
-	"../components/_common/form/index.tsx": () => import("./chunks/form-BIlgnfMr.js"),
-	"../components/_common/highlighter/index.tsx": () => import("./chunks/highlighter-BfYbtC48.js"),
-	"../components/_common/horizontalSlider/index.tsx": () => import("./chunks/horizontalSlider-BLMMOiFF.js").then((e) => e.n),
-	"../components/_common/image/index.tsx": () => import("./chunks/image-KEra9HAF.js"),
-	"../components/_common/inlineCitation/index.tsx": () => import("./chunks/inlineCitation-BMA0d82k.js"),
-	"../components/_common/inputField/index.tsx": () => import("./chunks/inputField-Bx2M-hHy.js"),
-	"../components/_common/kanban/index.tsx": () => import("./chunks/kanban-CBzF3wo3.js"),
-	"../components/_common/label/index.tsx": () => import("./chunks/label-CcrpoIDe.js"),
-	"../components/_common/loader/index.tsx": () => import("./chunks/loader-BU60DLGu.js"),
-	"../components/_common/modal/index.ts": () => import("./chunks/modal-DF0dhHin.js"),
-	"../components/_common/motion/index.tsx": () => import("./chunks/motion-CZqzEhzE.js"),
-	"../components/_common/multiSelect/index.tsx": () => import("./chunks/multiSelect-CeZtYFl6.js"),
-	"../components/_common/otpInput/index.tsx": () => import("./chunks/otpInput-LlTuafUJ.js"),
-	"../components/_common/pills/index.tsx": () => import("./chunks/pills-D-UxX9Pu.js"),
-	"../components/_common/popover/index.tsx": () => import("./chunks/popover-CaC-xJw7.js"),
-	"../components/_common/progress/index.tsx": () => import("./chunks/progress-CbLpIXKa.js"),
-	"../components/_common/promptInput/index.tsx": () => import("./chunks/promptInput-vE3vyi7C.js"),
-	"../components/_common/resizable/index.tsx": () => import("./chunks/resizable-Chqt-_5I.js"),
-	"../components/_common/select/index.tsx": () => import("./chunks/select-COSAq5Lr.js"),
-	"../components/_common/sidebar/index.tsx": () => import("./chunks/sidebar-CJ094xVE.js"),
-	"../components/_common/sidebarPanel/index.tsx": () => import("./chunks/sidebarPanel-BWFQqk6J.js"),
-	"../components/_common/signature/index.tsx": () => import("./chunks/signature-DJLpOPVu.js"),
-	"../components/_common/skeleton/index.tsx": () => import("./chunks/skeleton-DsPzOwhe.js"),
-	"../components/_common/slot/index.tsx": () => import("./chunks/slot-Dz7m-5bG.js"),
-	"../components/_common/sooner/index.tsx": () => import("./chunks/sooner-B43gyWSe.js").then((e) => e.n),
-	"../components/_common/spinner/index.tsx": () => import("./chunks/spinner-Ctsl44Ge.js").then((e) => e.n),
-	"../components/_common/statusDot/index.tsx": () => import("./chunks/statusDot-BYayfF_p.js"),
-	"../components/_common/stepper/index.tsx": () => import("./chunks/stepper-DKmgwx_q.js"),
-	"../components/_common/stickyNotes/index.tsx": () => import("./chunks/stickyNotes-CJ52M3Y7.js"),
-	"../components/_common/switch/index.tsx": () => import("./chunks/switch-D1tHz3fS.js"),
-	"../components/_common/table/index.tsx": () => import("./chunks/table-B0HGF1F0.js"),
-	"../components/_common/tabs/index.tsx": () => import("./chunks/tabs-BOwDxtVj.js"),
-	"../components/_common/text/index.tsx": () => import("./chunks/text-Cp6whIF5.js"),
-	"../components/_common/textEditor/index.tsx": () => import("./chunks/textEditor-DuzvG4P6.js"),
-	"../components/_common/timePicker/index.tsx": () => import("./chunks/timePicker-CyoskBG-.js"),
-	"../components/_common/tooltip/index.tsx": () => import("./chunks/tooltip-BHwP5aUE.js"),
-	"../components/_common/unicodeSpinner/index.tsx": () => import("./chunks/unicodeSpinner-C85gne9e.js"),
-	"../components/_common/uploadMedia/index.tsx": () => import("./chunks/uploadMedia-CjEj4r7I.js"),
-	"../components/_common/videoPlayer/index.tsx": () => import("./chunks/videoPlayer-B195gPzC.js"),
-	"../components/_common/virtualizedTable/index.tsx": () => import("./chunks/virtualizedTable-Yolifl4h.js"),
-	"../components/_common/voiceRecorder/index.tsx": () => import("./chunks/voiceRecorder-CZjvxtNy.js"),
-	"../components/_common/wasm/index.tsx": () => import("./chunks/wasm-DygEtGtB.js"),
-	"../components/_common/webgpu/index.tsx": () => import("./chunks/webgpu-Dma7V2Mt.js")
+	"../components/_common/a11y/index.tsx": () => import("./chunks/a11y-BGmHL-dD.js"),
+	"../components/_common/accordion/index.tsx": () => import("./chunks/accordion-D-663gVm.js"),
+	"../components/_common/activity/index.tsx": () => import("./chunks/activity--fwf9Wxw.js"),
+	"../components/_common/ai/index.tsx": () => import("./chunks/ai-ClPLUI2_.js"),
+	"../components/_common/avatar/index.tsx": () => import("./chunks/avatar-jSq86YL6.js"),
+	"../components/_common/bottomActionBar/index.tsx": () => import("./chunks/bottomActionBar-B6xwg8oa.js"),
+	"../components/_common/bottomNavbar/index.tsx": () => import("./chunks/bottomNavbar-BGeCv59w.js"),
+	"../components/_common/bottomSheet/index.tsx": () => import("./chunks/bottomSheet-BmzXPmCu.js"),
+	"../components/_common/breadcrumb/index.tsx": () => import("./chunks/breadcrumb-Dubip3vF.js"),
+	"../components/_common/button/index.tsx": () => import("./chunks/button-RHzgnfe8.js").then((e) => e.n),
+	"../components/_common/canvas/index.tsx": () => import("./chunks/canvas-B0dHVJIz.js"),
+	"../components/_common/card/index.tsx": () => import("./chunks/card-zZHU5CbG.js"),
+	"../components/_common/carousel/index.tsx": () => import("./chunks/carousel-DN-yw1mi.js"),
+	"../components/_common/checkbox/index.tsx": () => import("./chunks/checkbox-PdNs8Q9l.js"),
+	"../components/_common/codeBlock/index.tsx": () => import("./chunks/codeBlock-CadbSSzl.js"),
+	"../components/_common/container/index.tsx": () => import("./chunks/container-B6h9lntf.js").then((e) => e.n),
+	"../components/_common/contextMenu/index.tsx": () => import("./chunks/contextMenu-AjD9j8se.js"),
+	"../components/_common/copyable/index.tsx": () => import("./chunks/copyable-CtPvrToF.js"),
+	"../components/_common/datePicker/index.tsx": () => import("./chunks/datePicker-CLanvWtS.js"),
+	"../components/_common/diffViewer/index.tsx": () => import("./chunks/diffViewer-Ch2cfBBi.js"),
+	"../components/_common/draggable/index.tsx": () => import("./chunks/draggable-C6VbTHu_.js"),
+	"../components/_common/drawer/index.tsx": () => import("./chunks/drawer-Cr7d2h8-.js"),
+	"../components/_common/dropdown/index.tsx": () => import("./chunks/dropdown-aU0QA3qf.js"),
+	"../components/_common/emptyState/index.tsx": () => import("./chunks/emptyState-D1tHpSZ-.js"),
+	"../components/_common/errorBoundary/index.tsx": () => import("./chunks/errorBoundary-BpOSDugh.js"),
+	"../components/_common/expand/index.tsx": () => import("./chunks/expand-Dme9HZek.js"),
+	"../components/_common/fileTree/index.tsx": () => import("./chunks/fileTree-C0mDlU4G.js"),
+	"../components/_common/footer/index.tsx": () => import("./chunks/footer-lyUflHkg.js"),
+	"../components/_common/form/index.tsx": () => import("./chunks/form-DGP7AENH.js"),
+	"../components/_common/highlighter/index.tsx": () => import("./chunks/highlighter-Cu0Jy5iy.js"),
+	"../components/_common/horizontalSlider/index.tsx": () => import("./chunks/horizontalSlider-DE9yXqB1.js").then((e) => e.n),
+	"../components/_common/image/index.tsx": () => import("./chunks/image-BVckbKni.js"),
+	"../components/_common/inlineCitation/index.tsx": () => import("./chunks/inlineCitation-DmznV0ph.js"),
+	"../components/_common/inputField/index.tsx": () => import("./chunks/inputField-BbNrrMUl.js"),
+	"../components/_common/kanban/index.tsx": () => import("./chunks/kanban-DUY8zOjZ.js"),
+	"../components/_common/label/index.tsx": () => import("./chunks/label-fh0mu44y.js"),
+	"../components/_common/loader/index.tsx": () => import("./chunks/loader-DtfHiBvf.js"),
+	"../components/_common/modal/index.ts": () => import("./chunks/modal-D3_ewVre.js"),
+	"../components/_common/motion/index.tsx": () => import("./chunks/motion-DMksQbhL.js"),
+	"../components/_common/multiSelect/index.tsx": () => import("./chunks/multiSelect-BE3W23Vq.js"),
+	"../components/_common/otpInput/index.tsx": () => import("./chunks/otpInput-B3Lc3xUm.js"),
+	"../components/_common/pills/index.tsx": () => import("./chunks/pills-ClMNN3xG.js"),
+	"../components/_common/popover/index.tsx": () => import("./chunks/popover-C7hDSLlv.js"),
+	"../components/_common/progress/index.tsx": () => import("./chunks/progress-BGp-KMUc.js"),
+	"../components/_common/promptInput/index.tsx": () => import("./chunks/promptInput-Df3EbaKK.js"),
+	"../components/_common/resizable/index.tsx": () => import("./chunks/resizable-C6YMEJxZ.js"),
+	"../components/_common/select/index.tsx": () => import("./chunks/select-CIkZlxzf.js"),
+	"../components/_common/sidebar/index.tsx": () => import("./chunks/sidebar--RGlGrcK.js"),
+	"../components/_common/sidebarPanel/index.tsx": () => import("./chunks/sidebarPanel-BzSGK9Sf.js"),
+	"../components/_common/signature/index.tsx": () => import("./chunks/signature-2FzfTzlX.js"),
+	"../components/_common/skeleton/index.tsx": () => import("./chunks/skeleton-CP9r_O8j.js"),
+	"../components/_common/slot/index.tsx": () => import("./chunks/slot-A9IvYNMv.js"),
+	"../components/_common/sooner/index.tsx": () => import("./chunks/sooner-CjJB6mAu.js").then((e) => e.n),
+	"../components/_common/spinner/index.tsx": () => import("./chunks/spinner-8zcdaqez.js").then((e) => e.n),
+	"../components/_common/statusDot/index.tsx": () => import("./chunks/statusDot-Cvr354Y4.js"),
+	"../components/_common/stepper/index.tsx": () => import("./chunks/stepper-DY_dlWf3.js"),
+	"../components/_common/stickyNotes/index.tsx": () => import("./chunks/stickyNotes-5TLDHeZ4.js"),
+	"../components/_common/switch/index.tsx": () => import("./chunks/switch-DikWtpAK.js"),
+	"../components/_common/table/index.tsx": () => import("./chunks/table-DsCc8yzE.js"),
+	"../components/_common/tabs/index.tsx": () => import("./chunks/tabs-K_eOv8s2.js"),
+	"../components/_common/text/index.tsx": () => import("./chunks/text-DczgOXvS.js"),
+	"../components/_common/textEditor/index.tsx": () => import("./chunks/textEditor-DgOsDGSY.js"),
+	"../components/_common/timePicker/index.tsx": () => import("./chunks/timePicker-BTTFnHRW.js"),
+	"../components/_common/tooltip/index.tsx": () => import("./chunks/tooltip-BjE19o6v.js"),
+	"../components/_common/unicodeSpinner/index.tsx": () => import("./chunks/unicodeSpinner-D6SAXOR-.js"),
+	"../components/_common/uploadMedia/index.tsx": () => import("./chunks/uploadMedia-D3RQIZqI.js"),
+	"../components/_common/videoPlayer/index.tsx": () => import("./chunks/videoPlayer-xJDa3nEu.js"),
+	"../components/_common/virtualizedTable/index.tsx": () => import("./chunks/virtualizedTable-CO5AxOPr.js"),
+	"../components/_common/voiceRecorder/index.tsx": () => import("./chunks/voiceRecorder-Cj76NyJn.js"),
+	"../components/_common/wasm/index.tsx": () => import("./chunks/wasm--elVnswC.js"),
+	"../components/_common/webgpu/index.tsx": () => import("./chunks/webgpu-srRuPehK.js")
 }), p = {
-	core: () => import("./chunks/components-core-CDXC1Znr.js").then((e) => e.CORE),
-	extra: () => import("./chunks/components-extra-DJvDeXK6.js").then((e) => e.EXTRA),
-	landing: () => import("./chunks/components-landing-Dq_onzSu.js").then((e) => e.LANDING)
+	basic: () => import("./chunks/components-basic-B1C49Iic.js").then((e) => e.BASIC),
+	forms: () => import("./chunks/components-forms-CfV0hx7H.js").then((e) => e.FORMS),
+	overlays: () => import("./chunks/components-overlays-12tOqf6j.js").then((e) => e.OVERLAYS),
+	core: () => import("./chunks/components-core-D3RxsZM2.js").then((e) => e.CORE),
+	extra: () => import("./chunks/components-extra-DKYJK8TS.js").then((e) => e.EXTRA),
+	landing: () => import("./chunks/components-landing-DdSfQ5pU.js").then((e) => e.LANDING)
 }, m = o.plans, h = o.hand, g = (e) => f[`../components/_common/${e}/index.tsx`] ? `../components/_common/${e}/index.tsx` : `../components/_common/${e}/index.ts`, _ = /* @__PURE__ */ new Map();
 async function v(e) {
 	let t = [...new Set(e)].filter((e) => !_.has(e) && (e in h || e in m)), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map(), i = [];

@@ -24,7 +24,7 @@ cargo install wasm-bindgen-cli --version 0.2.130
 ./packages/web/build.sh
 ```
 
-This produces the runtime as WebAssembly (about 112 KB gzipped) in `packages/web/pkg-esm`. The `packages/web` folder is the package `@agui/web`. It is not on npm yet: copy the folder or import it by path.
+This produces the runtime as WebAssembly (about 116 KB gzipped) in `packages/web/pkg-esm`. The `packages/web` folder is the package `@agui/web`. It is not on npm yet: copy the folder or import it by path.
 
 ## 2. Mount
 

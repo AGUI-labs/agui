@@ -34,7 +34,7 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 try {
-  const page = await browser.newPage(); const errs = []; page.on("pageerror", (e) => errs.push(e.message));
+  const page = await browser.newPage(); const errs = [], wasm = []; page.on("request", (q) => { if (q.url().endsWith(".wasm")) wasm.push(new URL(q.url()).pathname); }); page.on("pageerror", (e) => errs.push(e.message));
   await page.goto(`http://localhost:${server.address().port}/`); await page.waitForFunction("window.ready", { timeout: 30000 });
   const text = () => page.evaluate(() => document.getElementById("a").innerText.replace(/\s+/g, " "));
   const saveDisabled = () => page.evaluate(() => [...document.querySelectorAll("#a button")].find((b) => b.textContent.trim() === "Save").disabled);
@@ -52,6 +52,7 @@ try {
   ok(/CODE-ERROR/.test(await text()) && (await saveDisabled()), "a code that does not match the pattern shows the error");
   await type("Code", "ABC-1234");
   ok(!/CODE-ERROR/.test(await text()) && !(await saveDisabled()), "a matching code clears it");
+  ok(wasm.join() === "/pkg-esm/full/agui_runtime_bg.wasm", "a page with matches loads the full runtime and not the small one: " + wasm.join());
   ok(errs.length === 0, "no page errors " + errs.join("; "));
 } finally { await browser.close(); server.close(); }
 console.log(fails ? `${fails} failed` : "all passed"); process.exit(fails ? 1 : 0);

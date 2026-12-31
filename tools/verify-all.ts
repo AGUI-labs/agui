@@ -22,6 +22,7 @@ const node = (f: string): [string, string[]] => ["node", [f]];
 const steps: Step[] = [
   ["rust: build release binary", "cargo", ["build", "--release", "-q"]],
   ["rust: all crate tests", "cargo", ["test", "-q", "--workspace"]],
+  ["web: the small JS files in the agui binary are made from the current sources", "node", ["tools/small-js.ts", "--check"]],
   ["web: element attribute rules (Rust = JS)", ...node("packages/web/test-attrs.mjs")],
   // the SDK stays plain JS; strict tsc reads its JSDoc (and index.d.ts). Needs `npm install` in packages/web once.
   ["web: SDK type check (strict tsc, JSDoc)", "packages/web/node_modules/.bin/tsc", ["-p", "packages/web"]],

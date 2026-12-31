@@ -349,7 +349,7 @@ ${chart("Memory", "lower", [{ label: "JS heap after build and clicks", rows: [{ 
 <tr><td>1,000 state writes in one handler</td><td>8.7 ms</td><td>12.8 ms</td><td>AGUI about 47% slower on this extreme case</td></tr>
 <tr><td>Single update</td><td>0.1 ms</td><td>0.2 ms</td><td>Both far below one frame (16 ms)</td></tr>
 <tr><td>JS heap</td><td>7.6 MB</td><td>11.3 MB</td><td>AGUI uses more</td></tr>
-<tr><td>Runtime download</td><td>small script</td><td>112 KB gzip (wasm)</td><td>One-time download, cached after that</td></tr></tbody></table></div>
+<tr><td>Runtime download</td><td>small script</td><td>116 KB gzip (wasm)</td><td>One-time download, cached after that</td></tr></tbody></table></div>
 <div class="prose"><h2 class="rh">What these numbers do not show</h2>
 <ul><li>The speed test compares AGUI with a simple JavaScript renderer, <b>not with React, Solid or Svelte</b>. Those comparisons are planned and not done.</li><li>The memory number is the JS heap only. Wasm memory and the browser's own DOM memory are not included.</li><li>The token test uses one model and one registry (9 components). The harder 20-task set and the Haiku runs are in <code>eval/README.md</code>; read them as evidence, not proof.</li><li>Fewer tokens only matter if the result is as good. That is why section 2 checks behaviour, and the compiler checks every document before it runs.</li><li>"Valid" for the HTML arm only means an HTML page came back. Nothing can check it the way the AGUI compiler checks AGUI.</li></ul>
 <h2 class="rh">Run it yourself</h2></div>
@@ -517,7 +517,7 @@ fs.copyFileSync(path.join(here, "data/manifest.json"), path.join(dist, "manifest
 fs.copyFileSync(path.join(here, "data/manifest-native.json"), path.join(dist, "manifest-native.json"));
 for (const d of ["kit", "fonts"]) fs.cpSync(path.join(here, d), path.join(dist, d), { recursive: true });
 if (fs.existsSync(path.join(here, "content/images"))) fs.cpSync(path.join(here, "content/images"), path.join(dist, "images"), { recursive: true });
-for (const f of ["index.mjs", "layout-registry.mjs", "layout-picture.mjs", "src", "pkg-esm", "compiler-esm"]) {
+for (const f of ["index.mjs", "mount.mjs", "layout-registry.mjs", "layout-picture.mjs", "src", "pkg-esm", "compiler-esm"]) {
   const from = path.join(root, "packages/web", f);
   if (!fs.existsSync(from)) { console.error(`missing ${from}: run ./packages/web/build.sh first`); process.exit(1); }
   fs.cpSync(from, path.join(dist, "vendor/web", f), { recursive: true, filter: (p) => !p.endsWith(".d.ts") });

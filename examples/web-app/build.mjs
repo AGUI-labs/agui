@@ -38,10 +38,10 @@ writeFileSync(join(dist, "screens.json"), JSON.stringify(routes, null, 2));
 
 // host: the AGUI runtime for the browser (JS glue + wasm), unchanged
 const web = join(root, "packages/web");
-cpSync(join(web, "index.mjs"), join(dist, "agui/index.mjs"));
+for (const f of ["index.mjs", "mount.mjs"]) cpSync(join(web, f), join(dist, "agui", f));
 cpSync(join(web, "src"), join(dist, "agui/src"), { recursive: true });
-mkdirSync(join(dist, "agui/pkg-esm"), { recursive: true });
-for (const f of ["agui_runtime.js", "agui_runtime_bg.wasm"]) cpSync(join(web, "pkg-esm", f), join(dist, "agui/pkg-esm", f));
+// the runtime, and in full/ the one a screen with `matches` loads
+cpSync(join(web, "pkg-esm"), join(dist, "agui/pkg-esm"), { recursive: true, filter: (f) => !f.endsWith(".d.ts") });
 
 cpSync(join(src, "index.html"), join(dist, "index.html"));
 cpSync(join(src, "main.mjs"), join(dist, "main.mjs"));

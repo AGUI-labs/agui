@@ -25,6 +25,8 @@ jobs:
         run: cargo test --workspace
       - name: wasm-bindgen
         run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: bun (packages/web/build.sh uses it to make packages/web/min)
+        run: npm install -g bun@1.4.4
       - name: Build runtime and compiler wasm
         run: sh packages/web/build.sh
       - uses: actions/setup-node@v4

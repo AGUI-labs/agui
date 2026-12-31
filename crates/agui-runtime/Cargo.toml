@@ -9,12 +9,17 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 agui-types = { path = "../agui-types" }
-regex-lite = "0.1.9"
+regex-lite = { version = "0.1.9", optional = true }
 serde.workspace = true
 serde_json.workspace = true
 wasm-bindgen = { version = "0.2", optional = true }
 
 [features]
+default = ["matches", "layout"]
+# the expression function `matches` (a regular expression engine); a runtime without it refuses an artifact that uses it
+matches = ["dep:regex-lite"]
+# the layout engine and its wasm functions (packages/web/layout.mjs); pages made by `agui build` do not use it
+layout = []
 wasm = ["dep:wasm-bindgen"]
 
 [dev-dependencies]
