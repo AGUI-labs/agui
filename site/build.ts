@@ -65,18 +65,45 @@ const anchorOf = (t: string) => t.trim().toLowerCase().replace(/[^\w\- ]/g, "").
 const inline = (t: string) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*\s][^*]*)\*/g, "<i>$1</i>").replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_: string, l: string, h: string) => link(l, h));
 
 
-// "From prompt to UI" diagram (the same chart as solidUI's /agui page), as static SVG.
-const FLOW_BOXES: [number, number, string, string, string, string][] = [
-  [8, 44, "1", "Prompt", "You describe the UI in words", "plain"], [268, 44, "2", "AI agent", "Reads the AGUI skill or MCP tools, writes JSON", "plain"], [528, 44, "3", "AGUI JSON", "State, nodes, actions. No code", "plain"],
-  [268, 164, "", "Registry manifest", "Components, props, events. Pinned by sha256", "host"], [528, 284, "4", "Compiler (Rust)", "Parse, resolve, validate, host policy", "rust"],
-  [268, 284, "5", "Artifact", "Pinned and hashed. A flat node table", "rust"], [8, 284, "6", "Runtime (Rust, wasm)", "State, each, resources. Says what changed", "rust"],
-  [8, 410, "7", "Host (DOM)", "Applies those changes to the page", "plain"], [268, 410, "8", "Components", "solidUI kit now. Plain DOM. Other registries later", "host"], [528, 410, "9", "UI", "What the user sees and clicks", "plain"],
-];
-// "side": what flows in from the registry; "loop": errors going back to the agent
-const FLOW_ARROWS: [string, string?][] = [["224,89 266,89"], ["484,89 526,89"], ["670,134 670,282"], ["528,329 486,329"], ["268,329 226,329"], ["116,374 116,408"], ["224,455 266,455"], ["484,455 526,455"],
-  ["376,164 376,136", "side"], ["484,209 602,209 602,282", "side"], ["744,329 764,329 764,18 376,18 376,42", "loop"]];
-const flowHead = (id: string) => `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>`;
-const flowchart = () => `<figure class="flow"><div class="flow-box"><svg viewBox="0 0 772 508" role="img" aria-label="From prompt to UI: the prompt goes to an AI agent that writes AGUI JSON, the Rust compiler checks it against the registry and sends errors back to the agent, the artifact runs on the Rust runtime, a DOM host applies the changes using the registry's components, and the UI appears."><defs>${flowHead("flow-arrow")}${flowHead("flow-loop")}</defs>${FLOW_ARROWS.map(([p, k]) => `<polyline class="${k ?? ""}" points="${p}" marker-end="url(#flow-${k === "loop" ? "loop" : "arrow"})"/>`).join("")}<text class="fl" x="570" y="22" text-anchor="middle">errors with a hint: fix loop</text>${FLOW_BOXES.map(([x, y, n, t, d, k]) => `<g class="fb ${k}"><rect x="${x}" y="${y}" width="216" height="90" rx="2"/><text class="ft" x="${x + 14}" y="${y + 27}">${t}</text>${n ? `<text class="fn" x="${x + 202}" y="${y + 26}" text-anchor="end">${n}</text>` : ""}<foreignObject x="${x + 14}" y="${y + 38}" width="190" height="44"><p xmlns="http://www.w3.org/1999/xhtml">${d}</p></foreignObject></g>`).join("")}</svg></div><figcaption><span class="k rust">Made by AGUI</span><span class="k host">Chosen by your app</span><span class="k loop">Errors go back to the AI</span></figcaption></figure>`;
+// The two "From prompt to UI" diagrams of concepts.md, as static SVG: ```agui-flow before and ```agui-flow now.
+// A box: x, y, number, title, text, kind. An arrow: points and kind ("side": what flows in from the registry or a file; "loop": errors going back to the agent).
+type Flow = { height: number; label: string; boxes: [number, number, string, string, string, string][]; arrows: [string, string?][]; keys: [string, string][] };
+const FLOWS: Record<string, Flow> = {
+  before: {
+    height: 508,
+    label: "Before 0.3.0: the prompt goes to an AI agent that writes AGUI JSON, the Rust compiler checks it against the registry and sends errors back to the agent, the artifact runs on the Rust runtime, a DOM host applies the changes using the registry's components, and the UI appears.",
+    boxes: [
+      [8, 44, "1", "Prompt", "You describe the UI in words", "plain"], [268, 44, "2", "AI agent", "Writes the whole page, also for a small change", "plain"], [528, 44, "3", "AGUI JSON", "State, nodes, actions. No code", "plain"],
+      [268, 164, "", "Registry manifest", "Components, props, events. Pinned by sha256", "host"], [528, 284, "4", "Compiler (Rust)", "Parse, resolve, validate, host policy", "rust"],
+      [268, 284, "5", "Artifact", "Pinned and hashed. A flat node table", "rust"], [8, 284, "6", "Runtime (Rust, wasm)", "State, each, resources. Says what changed", "rust"],
+      [8, 410, "7", "Host (DOM)", "Applies those changes to the page", "plain"], [268, 410, "8", "Components", "solidUI kit now. Plain DOM. Other registries later", "host"], [528, 410, "9", "UI", "What the user sees and clicks", "plain"],
+    ],
+    arrows: [["224,89 266,89"], ["484,89 526,89"], ["670,134 670,282"], ["528,329 486,329"], ["268,329 226,329"], ["116,374 116,408"], ["224,455 266,455"], ["484,455 526,455"],
+      ["376,164 376,136", "side"], ["484,209 602,209 602,282", "side"], ["744,329 764,329 764,18 376,18 376,42", "loop"]],
+    keys: [["rust", "Made by AGUI"], ["host", "Chosen by your app"], ["loop", "Errors go back to the AI"]],
+  },
+  now: {
+    height: 628,
+    label: "Since 0.3.0: the AI agent writes a new page as AGUI JSON. To change a page it reads the page as short text with agui_read and sends only the lines that differ with agui_edit. The Rust compiler checks both against the registry and sends errors back to the agent. The file that is kept is JSON. The artifact runs on the Rust runtime, a DOM host applies the changes using the registry's components, and the UI appears.",
+    boxes: [
+      [8, 44, "1", "Prompt", "You describe the UI in words", "plain"], [268, 44, "2", "AI agent", "Reads the AGUI skill or MCP tools", "plain"], [528, 44, "", "Registry manifest", "Components, props, events. Pinned by sha256", "host"],
+      [8, 164, "3b", "Change a page", "As short text: agui_read, then agui_edit", "new"], [268, 164, "3a", "New page", "The whole page as AGUI JSON", "plain"],
+      [8, 284, "5", "JSON file", "The page you keep. The text is never saved", "plain"], [268, 284, "4", "Compiler (Rust)", "Parse, resolve, validate, host policy", "rust"],
+      [268, 410, "6", "Artifact", "Pinned and hashed. A flat node table", "rust"], [528, 410, "7", "Runtime (Rust, wasm)", "State, each, resources. Says what changed", "rust"],
+      [528, 530, "8", "Host (DOM)", "Applies those changes to the page", "plain"], [268, 530, "9", "Components", "solidUI kit now. Plain DOM. Other registries later", "host"], [8, 530, "10", "UI", "What the user sees and clicks", "plain"],
+    ],
+    arrows: [["224,89 266,89"], ["376,134 376,162"], ["300,134 300,149 116,149 116,162", "new"], ["376,254 376,282"], ["224,209 246,209 246,314 266,314", "new"], ["268,344 226,344"], ["376,374 376,408"], ["484,455 526,455"], ["636,500 636,528"], ["528,575 486,575"], ["268,575 226,575"],
+      ["116,284 116,256", "side"], ["528,89 486,89", "side"], ["636,134 636,314 486,314", "side"], ["484,344 764,344 764,18 376,18 376,42", "loop"]],
+    keys: [["new", "New in 0.3.0"], ["rust", "Made by AGUI"], ["host", "Chosen by your app"], ["loop", "Errors go back to the AI"]],
+  },
+};
+const flowchart = (name: string) => {
+  const f = FLOWS[name];
+  if (!f) throw new Error(`no flow diagram '${name}': ${Object.keys(FLOWS).join(", ")}`);
+  const head = (k: string) => `<marker id="flow-${name}-${k}" class="${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>`;
+  const end = (k?: string) => `url(#flow-${name}-${k === "loop" || k === "new" ? k : "arrow"})`;
+  return `<figure class="flow"><div class="flow-box"><svg viewBox="0 0 772 ${f.height}" role="img" aria-label="${f.label}"><defs>${["arrow", "loop", "new"].map(head).join("")}</defs>${f.arrows.map(([p, k]) => `<polyline class="${k ?? ""}" points="${p}" marker-end="${end(k)}"/>`).join("")}<text class="fl" x="570" y="22" text-anchor="middle">errors with a hint: fix loop</text>${f.boxes.map(([x, y, n, t, d, k]) => `<g class="fb ${k}"><rect x="${x}" y="${y}" width="216" height="90" rx="2"/><text class="ft" x="${x + 14}" y="${y + 27}">${t}</text>${n ? `<text class="fn" x="${x + 202}" y="${y + 26}" text-anchor="end">${n}</text>` : ""}<foreignObject x="${x + 14}" y="${y + 38}" width="190" height="44"><p xmlns="http://www.w3.org/1999/xhtml">${d}</p></foreignObject></g>`).join("")}</svg></div><figcaption>${f.keys.map(([k, t]) => `<span class="k ${k}">${t}</span>`).join("")}</figcaption></figure>`;
+};
 function md(src: string): string {
   const L = src.split(/\r?\n/);
   let o = "", i = 0; const ids = new Map<string, number>();
@@ -87,7 +114,7 @@ function md(src: string): string {
       const info = s.slice(3).trim(); const b: string[] = []; i++;
       while (i < L.length && !L[i].trim().startsWith("```")) b.push(L[i++]);
       i++;
-      if (info.startsWith("agui-flow")) o += flowchart();
+      if (info.startsWith("agui-flow")) o += flowchart(info.split(/\s+/)[1] ?? "now");
       else if (info.startsWith("agui-live")) {
         const opt: Record<string, string> = {}; for (const m of info.matchAll(/(\w+)=(\S+)/g)) opt[m[1]] = m[2];
         lives.push({ code: b.join("\n"), title: opt.title, mock: opt.mock, reg: opt.reg || "solidui" });

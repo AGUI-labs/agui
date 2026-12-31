@@ -71,7 +71,7 @@ The agent answers with only the piece that changes, for example `label=Remove` b
 - **It is checked first.** A change that adds a mistake is not written, and the answer names the line.
 - **Only the project's `src/` folder** can be read or changed this way.
 
-New pages are still written as JSON: in our tests small models made fewer mistakes with it. You do not have to do anything to use these tools; ask for a change and the agent picks them.
+New pages are still written as JSON: in our tests small models made fewer mistakes with it. You do not have to do anything to use these tools; ask for a change and the agent picks them. [Text form](reference-text.md) explains every line of the text.
 
 ### Add it by hand
 
