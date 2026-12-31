@@ -16,6 +16,7 @@ mod pages;
 mod prompt;
 mod scaffold;
 mod source;
+mod text;
 mod web;
 use std::process::ExitCode;
 
@@ -35,8 +36,8 @@ USAGE:
 --allow-host a server the document may talk to (resources, nav.go, links, pictures). Repeat it, or use *.example.com for subdomains.
              Also read from AGUI_ALLOW_HOSTS (comma separated). Without any, every https host is allowed (UI4006 otherwise).
 
-mcp     AGUI as an MCP server on stdio (tools agui_language, agui_components, agui_component, agui_check), for
-        Claude Code, Codex, Cursor, Gemini CLI and other MCP clients. It uses the registry of the nearest agui.json;
+mcp     AGUI as an MCP server on stdio (tools agui_language, agui_components, agui_component, agui_read, agui_edit,
+        agui_check), for Claude Code, Codex, Cursor, Gemini CLI and other MCP clients. It uses the registry of the nearest agui.json;
         `agui init` writes the config that starts it.
 check   validate only; prints diagnostics (human readable, or JSON with --json)
         '-' as the path reads the document from stdin (for agents and scripts that hold the text, not a file).
