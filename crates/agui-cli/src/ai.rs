@@ -28,38 +28,6 @@ pub fn available() -> bool {
     key().is_some()
 }
 
-/// The registry as short text a model can read: one line per component (what it is, its props with their types, its events).
-pub fn compact_registry(manifest: &Value) -> String {
-    let mut out = vec![];
-    for (name, c) in manifest.get("components").and_then(Value::as_object).into_iter().flatten() {
-        if c.get("deprecated").is_some() {
-            continue;
-        }
-        let props: Vec<String> = c
-            .get("props")
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
-            .map(|(n, p)| {
-                let ty = match p.get("enum").and_then(Value::as_array) {
-                    Some(e) => e.iter().map(|x| x.as_str().map(String::from).unwrap_or_else(|| x.to_string())).collect::<Vec<_>>().join("|"),
-                    None => p.get("type").and_then(Value::as_str).unwrap_or("any").to_string(),
-                };
-                format!("{n}{}:{ty}", if p.get("required").and_then(Value::as_bool) == Some(true) { "*" } else { "" })
-            })
-            .collect();
-        let events: Vec<&String> = c.get("events").and_then(Value::as_object).map(|e| e.keys().collect()).unwrap_or_default();
-        let what = c.get("semantics").or(c.get("description")).and_then(Value::as_str).unwrap_or("");
-        let kids = if c.get("children").and_then(|k| k.get("allow")).and_then(Value::as_str) == Some("none") { "no children" } else { "children ok" };
-        out.push(format!(
-            "- {name}: {what} props: {}.{} {kids}.",
-            if props.is_empty() { "none".into() } else { props.join(", ") },
-            if events.is_empty() { String::new() } else { format!(" events: {}.", events.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")) }
-        ));
-    }
-    out.join("\n")
-}
-
 /// The JSON object in a model's answer, even when it is wrapped in a ```json fence or a sentence.
 fn object_in(text: &str) -> Option<Value> {
     if let Ok(v) = serde_json::from_str::<Value>(text.trim()) {
@@ -170,9 +138,9 @@ pub fn edit(project: &Path, req: &Value) -> Result<Value, Value> {
     let node = doc.get(&place.ptr).ok_or_else(|| fail("the node is not in the file".into()))?;
     let p = crate::scaffold::config().map_err(fail)?;
     let manifest = crate::source::load(&p.registry, false).map(|l| l.json).map_err(fail)?;
-    let mut registry = compact_registry(&manifest);
+    let mut registry = crate::describe::short(&manifest);
     registry.push('\n');
-    registry.push_str(&compact_registry(&agui_compiler::core_components()));
+    registry.push_str(&crate::describe::short(&agui_compiler::core_components()));
     let page_file = crate::edit::page_file(project, req.get("route").and_then(Value::as_str).unwrap_or("/")).map_err(fail)?;
     let page_text = std::fs::read_to_string(&page_file).unwrap_or_default();
     let same_file = page_file == place.file;
@@ -181,12 +149,13 @@ pub fn edit(project: &Path, req: &Value) -> Result<Value, Value> {
         None => "This node is on the page.".into(),
     };
     let system = format!(
-        "You change one part of a screen written in AGUI, a JSON UI language. The guide to the language:\n\n{}\n\nThe components you may use (name: what it is, props (* = required), events):\n{registry}\n\n\
+        "You change one part of a screen written in AGUI, a JSON UI language. The guide to the language:\n\n{}\n\nThe components you may use. {}\n{registry}\n\n\
          Answer with one JSON object and nothing else: {{\"node\": <the new node>, \"state\": {{<new states the node needs, name: declaration>}}}}. \
          \"node\" replaces the selected node, so it must still be one node (a Box or a fragment can hold several). Keep what the person did not ask to change: \
          its texts, its bindings ({{\"bind\": \"state.x\"}}), its events and actions, its key. Use only the components above and states the page has or that you add in \"state\" \
          (leave \"state\" out when none is new).{}",
         crate::mcp::SKILL,
+        crate::describe::LEGEND,
         if same_file { "" } else { " New states are not possible here: use the props and states that exist." }
     );
     let mut turns = vec![(
@@ -274,12 +243,6 @@ fn try_write(project: &Path, place: &Place, old: &str, same_file: bool, v: &Valu
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_registry_is_one_line_per_component() {
-        let m = json!({"components": {"Button": {"semantics": "Triggers an action.", "props": {"label": {"type": "string", "required": true}, "size": {"type": "string", "enum": ["sm", "md"]}}, "events": {"press": {}}, "children": {"allow": "none"}}, "Old": {"deprecated": "use Button"}}});
-        assert_eq!(compact_registry(&m), "- Button: Triggers an action. props: label*:string, size:sm|md. events: press. no children.");
-    }
 
     #[test]
     fn the_part_is_found_again_after_other_changes() {

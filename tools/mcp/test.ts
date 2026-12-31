@@ -1,9 +1,10 @@
 // Speaks MCP to the server over stdio, the way a client does.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import os from "node:os";
 import readline from "node:readline";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-const here = path.dirname(fileURLToPath(import.meta.url));
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../..");
 const p = spawn("node", [path.join(here, "server.ts")], { stdio: ["pipe", "pipe", "inherit"] });
 const rl = readline.createInterface({ input: p.stdout });
 // a JSON-RPC answer as the server sent it: the checks below read into it freely
@@ -23,9 +24,14 @@ const call = async (name: string, args: Record<string, unknown>): Promise<Answer
 const lang = await call("agui_language", {});
 ok("language guide", /Writing AGUI/.test(lang.content[0].text) && !lang.isError);
 const comps = await call("agui_components", { registry: "solidui" });
-ok("components listed", /REGISTRY solidui@/.test(comps.content[0].text) && /Button:/.test(comps.content[0].text));
+ok("components listed", /REGISTRY solidui@/.test(comps.content[0].text) && /\nButton\(label!, /.test(comps.content[0].text));
+// the binary's MCP server says the same, word for word (crates/agui-cli/src/describe.rs)
+const bin = spawnSync(path.join(root, "target/release/agui"), ["mcp"], { input: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "agui_components", arguments: { registry: "solidui" } } }) + "\n", encoding: "utf8", cwd: os.tmpdir() });
+const lines = (t: string) => t.split("\n").filter((l) => /^\w+\(.*\).* - /.test(l) || /^(One line per|Props:|\{any\})/.test(l)).join("\n");
+const binText = lines(JSON.parse(bin.stdout).result.content[0].text);
+ok("the agui binary gives the same list", binText.split("\n").length > 80 && binText === lines(comps.content[0].text));
 const idx = await call("agui_components", { registry: "solidui", index: true });
-ok("components index is short and lists every component", !idx.isError && idx.content[0].text.length < comps.content[0].text.length / 3 && /\nDropdown: /.test(idx.content[0].text), `(${idx.content[0].text.length} vs ${comps.content[0].text.length} chars)`);
+ok("components index is short and lists every component", !idx.isError && idx.content[0].text.length < comps.content[0].text.length / 2 && /\nDropdown: /.test(idx.content[0].text), `(${idx.content[0].text.length} vs ${comps.content[0].text.length} chars)`);
 const one = await call("agui_component", { registry: "solidui", name: "Dropdown" });
 ok("one component in full: nested item fields, event payload, children, example", /items: \{ id: string, label: string, disabled\?: boolean \}\[\], required/.test(one.content[0].text) && /select payload/.test(one.content[0].text) && /children: none/.test(one.content[0].text) && /example document:/.test(one.content[0].text) && !one.isError, one.content[0].text.slice(0, 60).replace(/\n/g, " "));
 const many = await call("agui_component", { registry: "solidui", name: ["Button", "Stepper"] });
