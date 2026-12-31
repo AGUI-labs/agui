@@ -182,9 +182,9 @@ ok: built dist/ (4 page(s): /, /about, /todos, /users; 3046 KB): an index.html p
   Ctrl-C to stop` },
   { cmd: "agui update", title: "Get the newest AGUI", href: "/updates", text: "Download the newest version, check it and put it in place of the old one. No Rust needed on macOS, Linux (x64) and Windows (x64).",
     out: `$ agui update
-Downloading agui 0.3.0...
-agui 0.2.2 -> 0.3.0. Start agui dev again if it is running.
-What is new: https://github.com/Frame-Square/agui/releases/tag/v0.3.0` },
+Downloading agui 0.3.1...
+agui 0.3.0 -> 0.3.1. Start agui dev again if it is running.
+What is new: https://github.com/Frame-Square/agui/releases/tag/v0.3.1` },
   { cmd: "agui ssr", title: "First screen as HTML", href: "/reference-cli", text: "Run a built document once and write its first screen as HTML, so the page shows something before any script loads. For now it works with the Native components (registry minimal-ui), not yet with solidUI.",
     out: `$ agui ssr native.artifact.json -o first.html
 ok: 458 bytes of HTML -> first.html` },
@@ -214,7 +214,7 @@ export const TOOLS = ["Claude Code", "Codex", "Cursor", "ChatGPT", "Gemini", "Ol
 
 /** Where AGUI meets the AI the reader already uses. */
 export const AGENTS: { title: string; text: string; href: string; cta: string }[] = [
-  { title: "Claude Code, Codex and other agents with a shell", text: "Give the agent the AGUI skill. It writes the JSON, runs agui check and fixes its own mistakes. A small change goes as short text and costs few tokens.", href: "/ai-agents", cta: "Set it up" },
+  { title: "Claude Code, Codex and other agents with a shell", text: "Give the agent the AGUI skill. It writes short textDSL, AGUI makes and checks the JSON file, and the agent fixes its own mistakes.", href: "/ai-agents", cta: "Set it up" },
   { title: "Claude Desktop, Cursor and other MCP apps", text: "Add the AGUI MCP server: it is inside the agui command, and agui init sets it up. The agent can see your components and check its work with tools.", href: "/ai-agents", cta: "Set it up" },
   { title: "ChatGPT, Gemini and other hosted models", text: "Try it in the AI Playground with your own API key. The key stays in your browser tab.", href: "/ai", cta: "Open the AI Playground" },
   { title: "Local models", text: "Ollama, LM Studio and llama.cpp work too, with the same check-and-fix loop.", href: "/ai-agents", cta: "Set it up" },
