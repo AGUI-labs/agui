@@ -518,13 +518,18 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, artifact_name: &str) -> std::
         }
     }
     // the screen editor (POST only): what can be added (the registry), and the changes, written to the project's files
-    if method == "POST" && (path == "/__agui/editor" || path == "/__agui/edit") {
+    if method == "POST" && (path == "/__agui/editor" || path == "/__agui/edit" || path == "/__agui/source") {
         let body = read_body(&mut s, &buf, &head)?;
         if !crate::edit::allowed(&head, |h, n| header(h, n).map(String::from)) {
             return send(&mut s, "403 Forbidden", "application/json", br#"{"ok":false,"error":"only the page agui dev serves can edit this project"}"#);
         }
         let answer = if path == "/__agui/editor" {
             editor_info()
+        } else if path == "/__agui/source" {
+            match serde_json::from_slice::<serde_json::Value>(&body).unwrap_or_default()["path"].as_str() {
+                Some(at) => page_source(artifact_name, at),
+                None => serde_json::json!({"ok": false, "error": "give path: the address of a page, like {\"path\": \"/about\"}"}),
+            }
         } else {
             match serde_json::from_slice::<serde_json::Value>(&body) {
                 Ok(req) => crate::edit::handle(std::path::Path::new("."), &req),
@@ -597,6 +602,45 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, artifact_name: &str) -> std::
         return send(&mut s, if known { "200 OK" } else { "404 Not Found" }, "text/html; charset=utf-8", dev_page(state, artifact_name, path).as_bytes());
     }
     send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"not found")
+}
+
+/// The file of the page at an address, for the developer tools: as it is, and in textDSL.
+fn page_source(artifact_name: &str, path: &str) -> serde_json::Value {
+    let here = std::path::Path::new(".");
+    let no = |e: String| serde_json::json!({ "ok": false, "error": e });
+    let file = if artifact_name == ROUTES {
+        let route = if path == "/index.html" { "/".into() } else { format!("/{}", path.trim_matches('/')) };
+        match crate::pages::discover(here).map(|all| all.into_iter().find(|p| p.route == route)) {
+            Ok(Some(p)) => p.file,
+            Ok(None) => return no(format!("There is no page at {path}.")),
+            Err(e) => return no(e),
+        }
+    } else {
+        match crate::scaffold::config() {
+            Ok(p) => std::path::PathBuf::from(p.doc),
+            Err(e) => return no(e),
+        }
+    };
+    let name = crate::pages::label(here, &file);
+    // a link among the pages may lead to another file of this computer (.env, agui.json): that one is not shown
+    if let (Ok(real), Ok(home)) = (file.canonicalize(), crate::pages::dir(here).canonicalize().or_else(|_| here.canonicalize())) {
+        let elsewhere = artifact_name == ROUTES && !real.starts_with(&home);
+        if elsewhere || real.extension().is_none_or(|x| x != "json") || real.file_name().is_some_and(|f| f == "agui.json") {
+            return no(format!("{name} is not a page of this project (a link to another file?): it is not shown here."));
+        }
+    }
+    match std::fs::read_to_string(&file) {
+        Err(e) => no(format!("Cannot read {name}: {e}")),
+        Ok(json) => {
+            let dsl = crate::mcp::lines_of(&json, &name).ok();
+            let why = match (&dsl, serde_json::from_str::<serde_json::Value>(&json)) {
+                (Some(_), _) => String::new(),
+                (None, Err(e)) => format!("{name} is not valid JSON ({e}). Mend it to see it as textDSL."),
+                (None, Ok(_)) => "This page has something textDSL has no word for, or a mistake. See it as JSON.".into(),
+            };
+            serde_json::json!({ "ok": true, "file": name, "json": json, "dsl": dsl, "why": why })
+        }
+    }
 }
 
 /// The page `agui dev` serves at an address, with that page's title.

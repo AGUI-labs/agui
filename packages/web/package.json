@@ -1,6 +1,6 @@
 {
   "name": "@agui/web",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "description": "AGUI runtime for the browser: Rust core compiled to wasm plus a DOM host.",
   "main": "index.mjs",

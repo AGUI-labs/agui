@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" role="img" aria-labelledby="t d" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <title id="t">How AGUI turns a prompt into a running UI, with textDSL</title>
+  <desc id="d">A prompt goes to an AI agent, which writes textDSL, one line per component. AGUI makes the JSON file from it, and the Rust compiler checks it against the component registry; errors go back to the agent with the line. A valid document becomes an artifact that the Rust runtime runs, drawing real components in the browser.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#475569"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#dc2626"/></marker>
+    <style>
+      .box{fill:#ffffff;stroke:#334155;stroke-width:1.5}
+      .hot{fill:#eff6ff;stroke:#2563eb;stroke-width:2}
+      .reg{fill:#fefce8;stroke:#ca8a04;stroke-width:1.5}
+      .t{font-size:15px;font-weight:600;fill:#0f172a;text-anchor:middle}
+      .s{font-size:12px;fill:#475569;text-anchor:middle}
+      .l{font-size:12px;fill:#dc2626;text-anchor:middle;font-weight:600}
+      .n{font-size:11px;fill:#64748b;font-weight:600;text-anchor:middle}
+    </style>
+  </defs>
+  <rect width="960" height="330" fill="#f8fafc" rx="14"/>
+  <!-- row of boxes -->
+  <g>
+    <rect class="box" x="24" y="70" width="127" height="78" rx="10"/><text class="t" x="87.5" y="104">Person</text><text class="s" x="87.5" y="124">asks in plain words</text>
+    <rect class="box" x="181" y="70" width="127" height="78" rx="10"/><text class="t" x="244.5" y="104">AI agent</text><text class="s" x="244.5" y="124">Claude, GPT, local</text>
+    <rect class="box" x="338" y="70" width="127" height="78" rx="10"/><text class="t" x="401.5" y="104">textDSL</text><text class="s" x="401.5" y="124">one line each</text>
+    <rect class="hot" x="495" y="70" width="127" height="78" rx="10"/><text class="t" x="558.5" y="104">JSON</text><text class="s" x="558.5" y="124">made by AGUI</text>
+    <rect class="hot" x="652" y="70" width="127" height="78" rx="10"/><text class="t" x="715.5" y="104">Compiler</text><text class="s" x="715.5" y="124">checks + hints</text>
+    <rect class="hot" x="809" y="70" width="127" height="78" rx="10"/><text class="t" x="872.5" y="104">Runtime</text><text class="s" x="872.5" y="124">Rust → wasm</text>
+  </g>
+  <g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M151 109H177"/><path d="M308 109H334"/><path d="M465 109H491"/><path d="M622 109H648"/><path d="M779 109H805"/>
+  </g>
+  <!-- host -->
+  <rect class="box" x="809" y="206" width="127" height="78" rx="10"/><text class="t" x="872.5" y="240">Components</text><text class="s" x="872.5" y="260">DOM · Solid · React</text>
+  <path d="M872.5 148V202" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text class="n" x="912.5" y="182">commands</text>
+  <!-- registry -->
+  <rect class="reg" x="545" y="206" width="170" height="78" rx="10"/><text class="t" x="630" y="238">Registry</text><text class="s" x="630" y="258">the menu of components</text><text class="s" x="630" y="274">(JSON, no code)</text>
+  <path d="M695.5 206V152" stroke="#ca8a04" stroke-width="1.6" fill="none" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <path d="M715 245H805" stroke="#ca8a04" stroke-width="1.6" fill="none" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <text class="n" x="762" y="236">same names</text>
+  <!-- a change starts from the file -->
+  <path d="M558.5 148V182H244.5V152" stroke="#475569" stroke-width="1.6" fill="none" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <text class="n" x="401.5" y="202">for a change: the page, read as textDSL</text>
+  <!-- fix loop -->
+  <path d="M715.5 66V30H244.5V66" stroke="#dc2626" stroke-width="1.8" fill="none" marker-end="url(#r)"/>
+  <text class="l" x="480" y="22">errors with the line and a fix, until the page is valid</text>
+  <text class="s" x="480" y="314">Your project keeps only the JSON file. A page with an error is not saved. Runtime and components work as before.</text>
+</svg>

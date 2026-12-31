@@ -4,8 +4,10 @@
 //!   agui_language                     the guide an agent reads before writing AGUI (skills/agui/SKILL.md)
 //!   agui_components {index?}          the components of the project's registry (index: names and one line each)
 //!   agui_component {name}             one or more components in full: props, events, children rule
-//!   agui_read {file}                  a page of the project as short text (see text.rs), about 40% of the JSON's length
+//!   agui_read {file}                  a page of the project in textDSL (see text.rs), about 40% of the JSON's length
 //!   agui_edit {file, changes | text}  changes that text; the JSON file gets only what differs, and only when it compiles
+//!   agui_dsl {text | document, file?} a new page written in textDSL (text.rs) becomes its JSON file, once it compiles; without
+//!                                     file the JSON comes back, and a JSON document comes back as text
 //!   agui_check {document | file}      the same report as `agui check --json`, with a JSON Pointer and a hint per problem
 //!
 //! The registry is the one in the nearest agui.json (this folder or a parent), like the other commands; without a project
@@ -158,6 +160,10 @@ fn check(a: &Value) -> Result<String, String> {
     if let Some(dir) = &src.project {
         cmd.current_dir(dir);
     }
+    match a["newPage"].as_str() {
+        Some(route) => cmd.env("AGUI_NEW_PAGE", route),
+        None => cmd.env_remove("AGUI_NEW_PAGE"),
+    };
     let mut child = cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| format!("cannot run agui check: {e}"))?;
     child.stdin.take().ok_or("no stdin")?.write_all(doc.as_bytes()).map_err(|e| e.to_string())?;
     let out = child.wait_with_output().map_err(|e| e.to_string())?;
@@ -173,7 +179,10 @@ fn page(a: &Value) -> Result<(PathBuf, String), String> {
     let name = a["file"].as_str().filter(|f| !f.is_empty()).ok_or("give file: a page of the project, like src/pages/about.json")?;
     let dir = find_project().ok_or("there is no agui project here (no agui.json in this folder or above it)")?;
     let src = dir.join("src").canonicalize().map_err(|_| "the project has no src folder")?;
-    let file = dir.join(name).canonicalize().map_err(|e| format!("cannot read {name}: {e}"))?;
+    let file = dir.join(name).canonicalize().map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound if new_page(name).is_ok() => format!("{name} does not exist yet: make it with agui_dsl (text, and file: \"{name}\")"),
+        _ => format!("cannot read {name}: {e}"),
+    })?;
     if !file.starts_with(&src) || file.extension().is_none_or(|x| x != "json") {
         return Err(format!("{name} is not a .json file in the project's src folder"));
     }
@@ -182,7 +191,7 @@ fn page(a: &Value) -> Result<(PathBuf, String), String> {
 }
 
 /// The document without the empty lists and objects of its nodes that say nothing (`"children": []` is left when the last child
-/// goes): the text form has no line for them.
+/// goes): textDSL has no line for them.
 fn tidy(v: &Value) -> Value {
     let Some(o) = v.as_object() else { return v.clone() };
     let empty = |k: &str, x: &Value| matches!(k, "children" | "on" | "state" | "resources") && (x.as_array().is_some_and(Vec::is_empty) || x.as_object().is_some_and(serde_json::Map::is_empty));
@@ -228,7 +237,7 @@ fn hold(file: &std::path::Path) -> Result<std::fs::File, String> {
 }
 
 /// A page's JSON as lines, when nothing of it is lost that way.
-fn lines_of(json: &str, name: &str) -> Result<String, String> {
+pub(crate) fn lines_of(json: &str, name: &str) -> Result<String, String> {
     let doc: Value = serde_json::from_str(json).map_err(|e| format!("{name} is not valid JSON: {e}"))?;
     if !doc["root"]["kind"].is_string() {
         return Err(format!("{name} is not a page (it has no root node): read and change its JSON"));
@@ -236,16 +245,18 @@ fn lines_of(json: &str, name: &str) -> Result<String, String> {
     let text = crate::text::to_text(&doc);
     match crate::text::from_text(&text) {
         Ok((back, _)) if tidy(&back) == tidy(&doc) => Ok(text),
-        _ => Err(format!("{name} has something the text form cannot say, or a mistake (agui_check shows it): read and change its JSON")),
+        _ => Err(format!("{name} has something textDSL cannot say, or a mistake (agui_check shows it): read and change its JSON")),
     }
 }
 
+/// Whether this session has seen how the text is written.
+static TOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 fn read(a: &Value) -> Result<String, String> {
-    static TOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     let (_, json) = page(a)?;
     let name = a["file"].as_str().unwrap_or("");
     let text = lines_of(&json, name)?;
-    let guide = if TOLD.swap(true, std::sync::atomic::Ordering::Relaxed) { String::new() } else { format!("HOW THE TEXT IS WRITTEN\n{}\n\n", crate::text::GUIDE) };
+    let guide = if TOLD.swap(true, std::sync::atomic::Ordering::Relaxed) { String::new() } else { format!("HOW TEXTDSL IS WRITTEN\n{}\n\n", crate::text::GUIDE) };
     Ok(format!("{guide}{name} (the file is JSON; change it with agui_edit)\n\n{text}"))
 }
 
@@ -255,7 +266,7 @@ fn edit(a: &Value) -> Result<String, String> {
     let name = a["file"].as_str().unwrap_or("");
     let mut text = lines_of(&json, name)?;
     match (a["text"].as_str(), a["changes"].as_array()) {
-        (Some(t), None) => text = t.to_string(),
+        (Some(t), None) => text = t.trim_start_matches('\u{feff}').to_string(),
         (None, Some(changes)) if !changes.is_empty() => {
             for (i, c) in changes.iter().enumerate() {
                 let (Some(old), Some(new)) = (c["old"].as_str().filter(|o| !o.is_empty()), c["new"].as_str()) else { return Err(format!("change {}: give old (lines as agui_read shows them) and new", i + 1)) };
@@ -292,16 +303,7 @@ fn edit(a: &Value) -> Result<String, String> {
     let report = |t: &str| -> Result<Value, String> { serde_json::from_str(&check(&json!({ "document": t }))?).map_err(|e| e.to_string()) };
     let now = report(&out.text)?;
     let errors = |r: &Value| r["diagnostics"].as_array().into_iter().flatten().filter(|d| d["severity"] == "error").count();
-    let said = |r: &Value| {
-        let one = |d: &Value| {
-            let ptr = d["pointer"].as_str().unwrap_or("");
-            // the line of the smallest part that holds the problem
-            let at = lines.iter().filter(|(p, _)| ptr == p || ptr.starts_with(&format!("{p}/"))).max_by_key(|(p, _)| p.len()).map(|(_, l)| format!(" line {l} ({})", line(*l))).unwrap_or_default();
-            let hint = d.get("hint").filter(|h| !h.is_null()).map(|h| format!(" {h}")).unwrap_or_default();
-            format!("- {} {}{at}: {}{hint}", d["severity"].as_str().unwrap_or(""), d["code"].as_str().unwrap_or(""), d["message"].as_str().unwrap_or(""))
-        };
-        r["diagnostics"].as_array().into_iter().flatten().map(one).collect::<Vec<_>>().join("\n")
-    };
+    let said = |r: &Value| said(r, &text, &lines);
     // a page that had mistakes before may be mended step by step
     if errors(&now) > 0 && errors(&now) >= errors(&report(&json)?).max(1) {
         return Err(format!("the compiler refused it, nothing was changed:\n{}", said(&now)));
@@ -314,25 +316,173 @@ fn edit(a: &Value) -> Result<String, String> {
     Ok(format!("{name} is saved{}", if rest.is_empty() { ", no errors and no warnings".into() } else { format!(". Still to look at:\n{rest}") }))
 }
 
+/// Where a new page goes: a .json file inside src/ that is not there yet (its folder may be new too), and its address in a
+/// project with a pages folder.
+fn new_page(name: &str) -> Result<(PathBuf, Option<String>), String> {
+    use std::path::Component;
+    let dir = find_project().ok_or("there is no agui project here (no agui.json in this folder or above it): leave file out and the JSON comes back")?;
+    let src = dir.join("src").canonicalize().map_err(|_| "the project has no src folder")?;
+    let bad = || format!("{name} is not a .json file in the project's src folder");
+    let given = std::path::Path::new(name);
+    if given.extension().is_none_or(|x| x != "json") || given.components().any(|c| c == Component::ParentDir) {
+        return Err(bad());
+    }
+    let file = dir.join(given);
+    if std::fs::symlink_metadata(&file).is_ok() {
+        return Err(format!("{name} is there already: read it with agui_read and change it with agui_edit. Nothing was written"));
+    }
+    // the nearest folder that exists, with links followed: nothing is made outside src
+    let near = file.ancestors().skip(1).find_map(|a| a.canonicalize().ok()).ok_or_else(bad)?;
+    if !near.starts_with(&src) {
+        return Err(bad());
+    }
+    let route = if crate::pages::dir(&dir).is_dir() { Some(crate::pages::route_of_new(&dir, &file)?) } else { None };
+    Ok((file, route))
+}
+
+/// A whole document as a file a person reads: the short parts first, the screen last.
+fn pretty(doc: &Value) -> String {
+    let Some(o) = doc.as_object() else { return crate::jsonedit::format(doc, 0) };
+    let first = ["$schema", "specVersion", "meta", "state", "resources", "mutations", "components"];
+    let place = |k: &str| if k == "root" { 99 } else { first.iter().position(|f| *f == k).unwrap_or(50) };
+    let mut keys: Vec<&String> = o.keys().collect();
+    keys.sort_by_key(|k| place(k));
+    let lines: Vec<String> = keys.iter().map(|k| format!("  {}: {}", Value::String((*k).clone()), crate::jsonedit::format(&o[k.as_str()], 2))).collect();
+    format!("{{\n{}\n}}\n", lines.join(",\n"))
+}
+
+/// The document a text says, as JSON, and what the compiler says about it with the lines of the text. Err: it has errors.
+fn compile_text(text: &str, new_page: Option<&str>) -> Result<(String, String), String> {
+    let text = text.trim_start_matches('\u{feff}');
+    if text.len() > MAX_DOC {
+        return Err(format!("the page is larger than {MAX_DOC} characters"));
+    }
+    let line = |n: usize| text.lines().nth(n.saturating_sub(1)).unwrap_or("").trim().chars().take(120).collect::<String>();
+    let (doc, lines) = crate::text::from_text(text).map_err(|e| format!("line {} ({}): {}", e.line, line(e.line), e.msg))?;
+    if depth(&doc) > 120 {
+        return Err("the page is nested too deep".into());
+    }
+    let json = pretty(&doc);
+    let report: Value = serde_json::from_str(&check(&json!({ "document": json, "newPage": new_page }))?).map_err(|e| e.to_string())?;
+    let said = said(&report, text, &lines);
+    if report["ok"] == true { Ok((json, said)) } else { Err(format!("the compiler refused it:\n{said}")) }
+}
+
+/// The compiler's messages, each with the line of the text it is about.
+fn said(report: &Value, text: &str, lines: &[(String, usize)]) -> String {
+    let line = |n: usize| text.lines().nth(n.saturating_sub(1)).unwrap_or("").trim().chars().take(120).collect::<String>();
+    let one = |d: &Value| {
+        let ptr = d["pointer"].as_str().unwrap_or("");
+        // the line of the smallest part that holds the problem
+        let at = lines.iter().filter(|(p, _)| ptr == p || ptr.starts_with(&format!("{p}/"))).max_by_key(|(p, _)| p.len()).map(|(_, l)| format!(" line {l} ({})", line(*l))).unwrap_or_default();
+        let hint = d.get("hint").filter(|h| !h.is_null()).map(|h| format!(" {h}")).unwrap_or_default();
+        format!("- {} {}{at}: {}{hint}", d["severity"].as_str().unwrap_or(""), d["code"].as_str().unwrap_or(""), d["message"].as_str().unwrap_or(""))
+    };
+    report["diagnostics"].as_array().into_iter().flatten().map(one).collect::<Vec<_>>().join("\n")
+}
+
+fn dsl(a: &Value) -> Result<String, String> {
+    let given = |k: &str| a[k].as_str().filter(|t| !t.trim().is_empty());
+    if !a["file"].is_null() && !a["file"].is_string() {
+        return Err("file is a path as text, like \"src/pages/pricing.json\"".into());
+    }
+    let (text, doc) = (given("text"), given("document"));
+    let text = match (text, doc) {
+        (Some(t), None) => t,
+        (None, Some(d)) if given("file").is_none() => {
+            if d.len() > MAX_DOC {
+                return Err(format!("the document is larger than {MAX_DOC} characters"));
+            }
+            return lines_of(d.trim_start_matches('\u{feff}'), "the document");
+        }
+        _ => return Err("give text: the page in textDSL (and file, where its JSON goes), or document: JSON to turn into textDSL".into()),
+    };
+    let Some(name) = given("file") else {
+        let (json, rest) = compile_text(text, None)?;
+        return Ok(if rest.is_empty() { json } else { format!("{json}\nStill to look at:\n{rest}") });
+    };
+    let (file, route) = new_page(name).map_err(|e| if e.contains("Nothing was written") { e } else { format!("{e}. Nothing was written") })?;
+    let (json, rest) = compile_text(text, route.as_deref()).map_err(|e| format!("{e}\nNothing was written"))?;
+    let io = |e: std::io::Error| match e.kind() {
+        std::io::ErrorKind::AlreadyExists => format!("{name} is there already: read it with agui_read and change it with agui_edit. Nothing was written"),
+        _ => format!("cannot write {name}: {e}"),
+    };
+    std::fs::create_dir_all(file.parent().unwrap_or(&file)).map_err(io)?;
+    let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&file).map_err(io)?;
+    f.write_all(json.as_bytes()).map_err(io)?;
+    Ok(format!("{name} is made{}", if rest.is_empty() { ", no errors and no warnings".into() } else { format!(". Still to look at:\n{rest}") }))
+}
+
+/// `agui dsl`: the same for agents with a shell. A text becomes JSON (or, with -o, a page of the project), JSON becomes text.
+pub fn dsl_command(args: &[String]) -> Result<ExitCode, String> {
+    const HOW: &str = "usage: agui dsl <page.txt | page.json | -> [-o src/pages/<name>.json]";
+    let (mut from, mut to, mut i) = (None, None, 0);
+    while i < args.len() {
+        match args[i].as_str() {
+            "-o" | "--out" => {
+                i += 1;
+                to = Some(args.get(i).ok_or(HOW)?.clone());
+            }
+            f if from.is_none() && (f == "-" || !f.starts_with('-')) => from = Some(f.to_string()),
+            _ => return Err(HOW.into()),
+        }
+        i += 1;
+    }
+    let from = from.ok_or(HOW)?;
+    let input = if from == "-" { std::io::read_to_string(std::io::stdin()) } else { std::fs::read_to_string(&from) }.map_err(|e| format!("cannot read {from}: {e}"))?;
+    let json = input.trim_start_matches('\u{feff}').trim_start().starts_with('{');
+    let done = match (&to, json) {
+        (None, true) => dsl(&json!({ "document": input })),
+        (None, false) => compile_text(&input, None).map(|(j, rest)| {
+            if !rest.is_empty() {
+                eprintln!("{rest}");
+            }
+            j
+        }),
+        (Some(_), true) => return Err("-o is for a page written in textDSL; this is JSON already".into()),
+        (Some(f), false) => {
+            let full = std::env::current_dir().map_err(|e| e.to_string())?.join(f);
+            // (a page that is there is changed: only what differs)
+            let a = json!({ "file": full.to_string_lossy(), "text": input });
+            if full.exists() { edit(&a) } else { dsl(&a) }.map(|s| s.replace(&*full.to_string_lossy(), f)).map_err(|s| s.replace(&*full.to_string_lossy(), f))
+        }
+    };
+    match done {
+        Ok(t) => {
+            println!("{}", t.trim_end());
+            Ok(ExitCode::SUCCESS)
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            Ok(ExitCode::FAILURE)
+        }
+    }
+}
+
 fn tools() -> Value {
     let registry = json!({ "type": "string", "description": "Optional: a bundled registry (solidui or minimal-ui). Default: the registry in the project's agui.json, or solidui." });
     json!([
-        { "name": "agui_language", "description": "The guide to writing AGUI, a JSON UI language: document shape, nodes, state, expressions, events and actions, lists (each), resources, layout, common mistakes. Read it once before writing a document.", "inputSchema": { "type": "object", "properties": {} } },
+        { "name": "agui_language", "description": "The guide to writing AGUI, a JSON UI language: document shape, nodes, state, expressions, events and actions, lists (each), resources, layout, common mistakes. And textDSL, the short text form to write pages in. Read it once before writing a page.", "inputSchema": { "type": "object", "properties": {} } },
         { "name": "agui_components", "description": "The components of the project's AGUI registry (its design system), one line each: what it is for, its props (types, enums, defaults), events and children. Only these can be used. index:true gives only names and one line each (short); then ask agui_component for the ones you use.", "inputSchema": { "type": "object", "properties": { "index": { "type": "boolean" }, "registry": registry } } },
         { "name": "agui_component", "description": "One or more components in full: every prop (type, enum values, default), events, the children rule. Use it for the components you are about to put in a document.", "inputSchema": { "type": "object", "properties": { "name": { "description": "A component name, or an array of up to 10 names.", "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" }, "maxItems": 10 }] }, "registry": registry }, "required": ["name"] } },
-        { "name": "agui_read", "description": "A page of the project as short text, less than half the length of its JSON: one line per component, children indented. Use it to look at a page before you change it.", "inputSchema": { "type": "object", "properties": { "file": { "type": "string", "description": "like src/pages/about.json" } }, "required": ["file"] } },
-        { "name": "agui_edit", "description": "Change a page in the text form agui_read shows; the project's file stays JSON and only what differs changes in it. The page is checked first: with an error nothing is written and the answer says the line. changes: small replacements (old must be in the text exactly once), the shortest way; or text: the whole page.", "inputSchema": { "type": "object", "properties": { "file": { "type": "string", "description": "like src/pages/about.json" }, "changes": { "type": "array", "items": { "type": "object", "properties": { "old": { "type": "string" }, "new": { "type": "string" } }, "required": ["old", "new"] } }, "text": { "type": "string" } }, "required": ["file"] } },
+        { "name": "agui_read", "description": "A page of the project in textDSL, short text of less than half the length of its JSON: one line per component, children indented. Use it to look at a page before you change it.", "inputSchema": { "type": "object", "properties": { "file": { "type": "string", "description": "like src/pages/about.json" } }, "required": ["file"] } },
+        { "name": "agui_edit", "description": "Change a page in textDSL, as agui_read shows it; the project's file stays JSON and only what differs changes in it. The page is checked first: with an error nothing is written and the answer says the line. changes: small replacements (old must be in the text exactly once), the shortest way; or text: the whole page.", "inputSchema": { "type": "object", "properties": { "file": { "type": "string", "description": "like src/pages/about.json" }, "changes": { "type": "array", "items": { "type": "object", "properties": { "old": { "type": "string" }, "new": { "type": "string" } }, "required": ["old", "new"] } }, "text": { "type": "string" } }, "required": ["file"] } },
+        { "name": "agui_dsl", "description": "Make a new page from textDSL, a short text form with about a quarter of the output of JSON (agui_language teaches it). Give text and file: the text is compiled and saved as the page's JSON file; with an error nothing is written and the answer says the line. Without file the JSON comes back. Or give document (JSON) to turn it into textDSL. To change a page that exists use agui_edit.", "inputSchema": { "type": "object", "properties": { "text": { "type": "string", "description": "the page in textDSL" }, "file": { "type": "string", "description": "a new file, like src/pages/pricing.json" }, "document": { "type": "string", "description": "JSON to turn into textDSL" } } } },
         { "name": "agui_check", "description": "Check an AGUI document against the registry. Give document (the JSON text) or file (a path in the project, like src/pages/about.json; a page is checked with src/pages/layout.json and the shared src/components, src/state and src/api added and its links against the pages that exist). Returns {ok, errors, warnings, diagnostics:[{code, message, pointer, hint}]}: pointer is a JSON Pointer to the problem, hint can hold didYouMean or allowed values. Fix every error and call again until ok is true; warnings mean the UI will not behave as intended.", "inputSchema": { "type": "object", "properties": { "document": { "type": "string" }, "file": { "type": "string" }, "registry": registry } } }
     ])
 }
 
 fn call(name: &str, a: &Value) -> Value {
     let r = match name {
-        "agui_language" => Ok(SKILL.to_string()),
+        "agui_language" => {
+            TOLD.store(true, std::sync::atomic::Ordering::Relaxed); // (the guide to the text is in it)
+            Ok(format!("{SKILL}\n\n{}", crate::text::DSL))
+        }
         "agui_components" => components(a),
         "agui_component" => component(a),
         "agui_read" => read(a),
         "agui_edit" => edit(a),
+        "agui_dsl" => dsl(a),
         "agui_check" => check(a),
         _ => Err(format!("unknown tool '{name}'")),
     };

@@ -52,6 +52,12 @@ const CSS = `
 .pill i { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
 .btn { padding: 5px 9px; border-radius: 4px; border: 1px solid #3a3e45; background: #2b2e33; color: #e5e7eb; font: 500 11px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
 .btn:hover { border-color: #5b8def; }
+.forms { display: flex; flex: none; } .forms .btn { border-radius: 0; } .forms .btn:first-child { border-radius: 4px 0 0 4px; } .forms .btn:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
+.forms .btn.on { background: #e5e7eb; border-color: #e5e7eb; color: #17181b; }
+.src { margin: 0; padding: 12px 14px; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; tab-size: 2; color: #e5e7eb; background: none; max-height: none; overflow: visible; width: max-content; }
+.head .file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; } .head .size { white-space: nowrap; }
+@media (max-width: 700px) { .head:has(.forms) { flex-wrap: wrap; } .head .file { order: 1; flex: 1 1 40%; } .head .size, .head .copy { order: 1; } .ver .v { display: none; } }
+@media (max-width: 370px) { .ic { width: 30px; } .sep { margin: 0 2px; } .head:has(.forms) .title { font-size: 0; gap: 0; } }
 .btn svg { width: 14px; height: 14px; display: block; }
 .body { flex: 1; min-height: 0; display: flex; }
 .list { width: 36%; min-width: 260px; overflow: auto; border-right: 1px solid #34373d; background: #222428; }
@@ -307,6 +313,7 @@ const ICONS = {
   errors: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>', // a stop sign: something did not compile
   server: '<path d="M7 20V5M3.5 8.5 7 5l3.5 3.5"/><path d="M17 4v15M13.5 15.5 17 19l3.5-3.5"/>', // a request goes up, its answer comes down
   graph: '<rect x="2" y="3" width="5" height="5" rx="1"/><rect x="2" y="16" width="5" height="5" rx="1"/><circle cx="12" cy="12" r="2.8"/><rect x="17" y="3" width="5" height="5" rx="1"/><rect x="17" y="16" width="5" height="5" rx="1"/><path d="M7 6.5l2.8 3.6M7 17.5l2.8-3.6M14.2 10.1 17 6.5M14.2 13.9 17 17.5"/>', // writes -> a state -> reads
+  source: '<path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5"/>', // angle brackets: the page's own file
   tree: '<rect x="3" y="3.5" width="18" height="17" rx="1.5"/><rect x="7" y="8" width="10" height="4" rx="1"/><path d="M7 16h6"/>', // a component holding others
   events: '<path d="M5 3.5 18.5 10l-5.8 1.7L10 17.5 5 3.5z"/><path d="m13 12 5 5"/>', // a pointer: what the person did
   edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>', // a pencil: change the page
@@ -372,7 +379,7 @@ export function attach(o) {
   document.documentElement.append(hostEl);
 
   const KEY = "agui-devtools";
-  /** @type {{ open: string | null, big: boolean, hidden: boolean, side: number }} side: the width of the Edit panel */
+  /** @type {{ open: string | null, big: boolean, hidden: boolean, side: number, form?: string }} side: the width of the Edit panel; form: how Page source shows the page */
   let ui = { open: null, big: false, hidden: false, side: 328 };
   try { Object.assign(ui, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { /* start closed */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* no storage */ } };
@@ -515,7 +522,7 @@ export function attach(o) {
   // ---- the windows ----
   /** @param {keyof typeof ICONS} ic @param {string} title @param {(Node | null | false)[]} extra @param {Node} body */
   function frame(ic, title, extra, body) {
-    win.className = "win" + (ui.big ? " big" : "");
+    win.className = "win" + (ui.big ? " big" : ""); delete win.dataset.source;
     win.replaceChildren(
       h("div", { class: "head" }, [h("span", { class: "title" }, [icon(ic), title]), ...extra, h("span", { class: "grow" }),
         h("button", { class: "btn", title: ui.big ? "Smaller" : "Bigger", onclick: () => { ui.big = !ui.big; save(); draw(); } }, [icon("max")]),
@@ -694,6 +701,39 @@ export function attach(o) {
       shown.length ? h("div", { class: "scroll" }, [h("table", {}, [h("tr", {}, [h("th", {}, ["time"]), h("th", {}, ["component"]), h("th", {}, ["event"]), h("th", {}, ["payload"])]),
         ...shown.map(({ t, e }) => h("tr", {}, [h("td", { class: "muted" }, [clock(t)]), h("td", { class: "k" }, [e.component]), h("td", {}, [e.event]), h("td", {}, [short(json(e.payload), 300)])]))])])
         : h("div", { class: "empty" }, ["No events yet. Click, type or change something on the page."]));
+  }
+
+  // the file of the page on the screen, as it is (JSON) or in textDSL, the short form AI agents write and read
+  /** @type {{ at: string, file: string, json: string, dsl: string, why: string, error: string } | null} */
+  let source = null;
+  let asked = 0;
+  async function loadSource() {
+    const at = location.pathname, turn = ++asked;
+    const r = await call({ path: at }, "/__agui/source");
+    if (turn !== asked) return; // a later page or save asked again
+    source = { at, file: r.file || "", json: r.json || "", dsl: r.dsl || "", why: r.why || "", error: r.ok ? "" : r.error };
+    if (ui.open === "source") draw();
+  }
+  /** the page's file may be another one now */
+  const staleSource = () => { if (ui.open === "source") loadSource(); else source = null; };
+  function sourceWin() {
+    if (source?.at !== location.pathname) { source = { at: location.pathname, file: "", json: "", dsl: "", why: "", error: "" }; loadSource(); }
+    const s = /** @type {NonNullable<typeof source>} */ (source), form = ui.form === "dsl" ? "dsl" : "json", text = s[form];
+    const tab = (/** @type {"json" | "dsl"} */ id, /** @type {string} */ name) => h("button", { class: "btn" + (form === id ? " on" : ""), role: "tab", "data-form": id, "aria-selected": form === id ? "true" : "false", tabindex: form === id ? "0" : "-1",
+      onclick: () => { ui.form = id; save(); draw(); /** @type {HTMLElement | null} */ (win.querySelector(`[data-form="${id}"]`))?.focus(); } }, [name]);
+    const copy = h("button", { class: "btn copy", onclick: async () => {
+      let done = true;
+      try { await navigator.clipboard.writeText(text); } catch { done = false; const r = document.createRange(); r.selectNodeContents(/** @type {Node} */ (win.querySelector(".src"))); getSelection()?.removeAllRanges(); getSelection()?.addRange(r); }
+      copy.textContent = done ? "Copied" : "Selected: press Ctrl or Cmd + C"; setTimeout(() => { copy.textContent = "Copy"; }, 1600);
+    } }, ["Copy"]);
+    const tabs = h("div", { class: "forms", role: "tablist", "aria-label": "Show the page as", onkeydown: (/** @type {KeyboardEvent} */ e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); /** @type {HTMLElement | null} */ (win.querySelector(`[data-form="${form === "json" ? "dsl" : "json"}"]`))?.click(); } } }, [tab("json", "JSON"), tab("dsl", "textDSL")]);
+    const note = s.error || (form === "dsl" && s.why) || (!s.file ? "Reading the page's file…" : text.trim() ? "" : "The file is empty.");
+    // the same text again: the window stays as it is, with what is selected in it
+    const same = JSON.stringify([s.file, form, text, note, ui.big]);
+    if (win.dataset.source === same) return;
+    frame("source", "Page source", [tabs, h("span", { class: "muted file" }, [s.file]), text ? h("span", { class: "muted size" }, [`${[...text].length.toLocaleString("en")} characters`]) : null, text ? copy : null],
+      note ? h("div", { class: "empty" }, [note]) : h("div", { class: "scroll", tabindex: "0", role: "tabpanel", "aria-label": form === "dsl" ? "The page in textDSL" : "The page's JSON" }, [h("pre", { class: "src" }, [text])]));
+    win.dataset.source = same;
   }
 
   // ---- the screen editor ----
@@ -886,6 +926,7 @@ export function attach(o) {
   async function call(/** @type {Record<string, any>} */ body, path = "/__agui/edit") {
     try {
       const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", "x-agui-edit": TOKEN }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
+      if (r.status === 403 && !o.editOnly) return { ok: false, error: "agui dev was started again after this page was opened: reload the page" };
       return await r.json();
     } catch (e) { return { ok: false, error: "the dev server did not answer: " + String(e) }; }
   }
@@ -2255,7 +2296,9 @@ export function attach(o) {
     placeSel();
   }
 
-  const TOOLS = /** @type {[keyof typeof ICONS, string][]} */ (o.editOnly ? [["edit", "Edit the page"]] : [...(TOKEN ? [["edit", "Edit the page"]] : []), ["errors", "Errors"], ["server", "Server calls"], ["graph", "Reactivity graph"], ["tree", "Components"], ["events", "Events"]]);
+  const TOOLS = /** @type {[keyof typeof ICONS, string][]} */ (o.editOnly ? [["edit", "Edit the page"]] : [...(TOKEN ? [["edit", "Edit the page"]] : []), ["errors", "Errors"], ["server", "Server calls"], ["graph", "Reactivity graph"], ["tree", "Components"], ["events", "Events"], ...(TOKEN ? [["source", "Page source"]] : [])]);
+  // the tool that was open last time may not be here now (agui start --edit has only Edit, on the same address)
+  if (!TOOLS.some(([id]) => id === ui.open)) ui.open = null;
   /** pressed with the keyboard, and what was pressed is gone now: the focus stays in the panel, at its open tab */
   const byKeys = (/** @type {MouseEvent} */ e) => { if (e.detail === 0) /** @type {HTMLElement | null} */ (win.querySelector('.tabs [aria-selected="true"]'))?.focus({ preventScroll: true }); };
   /** the control that had the focus and cannot have it now */
@@ -2293,7 +2336,7 @@ export function attach(o) {
       return;
     }
     bar.replaceChildren(
-      ...TOOLS.map(([id, title]) => h("button", { class: "ic" + (ui.open === id ? " on" : ""), title, onclick: (/** @type {MouseEvent} */ e) => { ui.open = ui.open === id ? null : id; filter = ""; editing = false; save(); draw(); if (id === "edit" && editing_page()) byKeys(e); } }, [icon(id), badge(id)])),
+      ...TOOLS.map(([id, title]) => h("button", { class: "ic" + (ui.open === id ? " on" : ""), title, onclick: (/** @type {MouseEvent} */ e) => { ui.open = ui.open === id ? null : id; filter = ""; editing = false; source = null; save(); draw(); if (id === "edit" && editing_page()) byKeys(e); } }, [icon(id), badge(id)])),
       h("span", { class: "sep" }), h("span", { class: "ver", title: "AGUI" + (version ? " " + version : "") }, [logo(), version ? h("span", { class: "v" }, ["v" + version]) : null]),
       h("button", { class: "ic x", title: "Hide the toolbar", onclick: () => { ui.hidden = true; ui.open = null; save(); draw(); } }, [icon("close")]));
     win.hidden = !ui.open;
@@ -2304,7 +2347,7 @@ export function attach(o) {
     // between the two would land on the component of another row
     const list = win.querySelector(".pal .items");
     if (list) ed.palTop = list.scrollTop;
-    if (ui.open === "edit" && TOKEN) editWin(); else if (ui.open === "errors") errorsWin(); else if (ui.open === "server") serverWin(); else if (ui.open === "graph") graphWin(); else if (ui.open === "tree") componentsWin(); else eventsWin();
+    if (ui.open === "edit" && TOKEN) editWin(); else if (ui.open === "errors") errorsWin(); else if (ui.open === "server") serverWin(); else if (ui.open === "graph") graphWin(); else if (ui.open === "tree") componentsWin(); else if (ui.open === "source" && TOKEN) sourceWin(); else eventsWin();
     const again = win.querySelector(".scroll, .list, .ed");
     if (again) again.scrollTop = keep;
     const listAgain = win.querySelector(".pal .items");
@@ -2318,13 +2361,14 @@ export function attach(o) {
   draw();
   return {
     /** (agui dev) the page was made again from the files */
-    changed() { readTheme(); },
+    changed() { readTheme(); staleSource(); },
     /** the compiler's report when a save has errors, or null when it is good again @param {string | null} text */
     errors(text) {
       const had = errorText;
       errorText = text;
       if (text && text !== had) { ui.open = "errors"; ui.hidden = false; }
       else if (!text && had && ui.open === "errors") ui.open = null;
+      if (text) staleSource();
       draw();
     },
   };

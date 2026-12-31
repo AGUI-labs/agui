@@ -1,4 +1,4 @@
-//! AGUI as short text, for an AI that reads or changes a page. The file stays JSON: `to_text` writes a document in lines (a node is
+//! textDSL: AGUI as short text, for an AI that reads or changes a page. The file stays JSON: `to_text` writes a document in lines (a node is
 //! one line, its children are indented under it), about 40% of the tokens of the JSON file, and `from_text` reads such lines back
 //! into the same document. See `GUIDE` for the form.
 //!
@@ -14,11 +14,12 @@ spec 1
 state count: number = 0
 state todos: array of {text: string, done: boolean} = [{text: "Buy milk", done: false}]
 state user: object of {name: string} = {name: ""}
-resource users url="/api/users" into=rows auto=true
+state people: array of {id: number, name: string} = []
+resource users url="/api/users" into=people auto=true
 Column gap=lg
   Heading text="Shop" level=1
   Button label="Add" disabled=eq($count, 5)
-    on press: state.update target=count op=inc; nav.go to="/cart"
+    on press: state.update target=count op=inc; nav.go to="/"
   Text text=concat("Items: ", $count) if gt($count, 0)
   each todo in $todos
     Text text=$todo.text
@@ -26,7 +27,12 @@ Column gap=lg
 - $name is { "bind": "state.name" }; inside each, $todo.text and $index; in a handler $event.value.
 - name(arg, arg) is an expression ({ "fn": name, "args": [...] }); there are no operators.
 - "if <condition>" at the end of a line is visible. @key=x, @frame=... are the node's own fields (not props).
-- Text with spaces or symbols is in quotes; lists and objects: ["a", "b"], [{id: a, label: "First"}]."#;
+- Text with spaces or symbols is in quotes; lists and objects: ["a", "b"], [{id: a, label: "First"}].
+- An action has no "if": to switch a button off write disabled=lte($qty, 1); for two behaviours write two buttons, one with if $liked and one with if not($liked).
+- op is inc, dec or toggle. loading= and error= of a resource name states you declared (state busy: boolean = false, state problem: string = "")."#;
+
+/// The skill that teaches an agent to write pages in this form.
+pub const DSL: &str = include_str!("../../../skills/agui/DSL.md");
 
 /// Props that are yes or no: `label=Add disabled` is a mistake to point at, not the text "Add disabled".
 const FLAGS: &[&str] =
@@ -585,7 +591,13 @@ fn shown_if(mut n: N, cond: &Value) -> N {
     n
 }
 /// Puts `n` under its parent (or among the roots).
-fn attach(n: N, parent: &mut Option<&mut N>, roots: &mut Vec<N>) -> R<()> {
+fn attach(mut n: N, parent: &mut Option<&mut N>, roots: &mut Vec<N>) -> R<()> {
+    // "fragment if $a", "each t in $todos if $a": these have no visible of their own, so it goes to what is in them
+    if n.v.get("kind").is_some_and(|k| k == "fragment" || k == "each") && !n.kids.is_empty() {
+        if let Some(cond) = n.v.remove("visible") {
+            n = shown_if(n, &cond);
+        }
+    }
     let mut out = vec![];
     match n.v.get(IF).cloned() {
         None => out.push(n),
@@ -997,9 +1009,9 @@ mod tests {
         let example: String = GUIDE.lines().skip(1).take_while(|l| !l.starts_with("- ")).map(|l| format!("{l}\n")).collect();
         let (doc, lines) = from_text(&example).unwrap_or_else(|e| panic!("line {}: {}", e.line, e.msg));
         assert_eq!(doc["state"]["user"], json!({"type": "object", "fields": {"name": "string"}, "initial": {"name": ""}}));
-        assert_eq!(doc["root"]["children"][1]["on"]["press"][1], json!({"action": "nav.go", "to": "/cart"}));
+        assert_eq!(doc["root"]["children"][1]["on"]["press"][1], json!({"action": "nav.go", "to": "/"}));
         assert_eq!(doc["root"]["children"][3]["children"][0]["props"]["text"], json!({"bind": "todo.text"}));
-        assert!(lines.contains(&("/root/children/1/on/press".into(), 9)), "{lines:?}");
+        assert!(lines.contains(&("/root/children/1/on/press".into(), 10)), "{lines:?}");
         assert_eq!(from_text(&to_text(&doc)).unwrap().0, doc);
     }
 
@@ -1065,6 +1077,9 @@ mod tests {
         assert_eq!(root("Column\n  each t in $todos\n    Text text=Done if t.done")["children"][0]["children"][0]["visible"], json!({"bind": "t.done"}));
         assert_eq!(root("Column\n  if $a\n    each t in $todos\n      Text text=$t.name"), root("Column\n  each t in $todos\n    Text text=$t.name if $a"));
         assert_eq!(root("Button label=a on press:\n  nav.go to=\"/\""), root("Button label=a on press: nav.go to=\"/\""));
+        assert_eq!(root("Column\n  fragment if $a\n    Text text=x\n    Text text=y if $b"), root("Column\n  fragment\n    if $a\n      Text text=x\n      Text text=y if $b"));
+        assert_eq!(root("Column\n  each t in $todos if $a\n    Text text=$t.name"), root("Column\n  each t in $todos\n    Text text=$t.name if $a"));
+        assert_eq!(root("Text text=\"x\" if=$a"), root("Text text=\"x\" if $a"));
         assert_eq!(root("Text text=Hello there,")["props"]["text"], "Hello there,");
         assert_eq!(from_text("@$schema \"https://a/b.json\"\nColumn").unwrap().0["$schema"], "https://a/b.json");
         assert_eq!(root("Input value=state.name")["props"]["value"], json!({"bind": "state.name"}));
@@ -1075,6 +1090,18 @@ mod tests {
             assert_eq!(s(t), user, "{t}");
         }
         assert_eq!(s("state w: object = {city: \"\"}"), json!({"w": {"type": "object", "initial": {"city": ""}}}));
+    }
+
+    #[test]
+    fn the_skill_for_agents_teaches_the_same_form() {
+        assert!(DSL.contains(GUIDE), "skills/agui/DSL.md must hold the text of GUIDE");
+        let mut n = 0;
+        for block in DSL.split("```text\n").skip(1) {
+            let t = block.split("```").next().unwrap();
+            from_text(t).unwrap_or_else(|e| panic!("DSL.md line {}: {}\n{t}", e.line, e.msg));
+            n += 1;
+        }
+        assert!(n >= 1);
     }
 
     #[test]

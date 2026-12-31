@@ -9,19 +9,23 @@ order: 3
 
 This page follows **one request** from start to finish: *"a pricing card with a Choose button"*. Each part of AGUI is explained at the moment it shows up.
 
-**Before 0.3.0** the agent wrote JSON for everything. To change one label it wrote the whole page again:
+## The old flow: JSON only
+
+Before 0.3.0 the agent wrote JSON for everything. To change one label it wrote the whole page again:
 
 ```agui-flow before
 ```
 
-**Since 0.3.0** there are two ways in. A new page is still written as JSON. To change a page, the agent reads it as short text and sends only the lines that differ. The file you keep is JSON in both cases:
+## The new flow: textDSL
+
+Now the agent writes [textDSL](reference-text.md), a short text with one line per component, and AGUI makes the JSON from it. For a new page it writes the whole page (`agui_dsl`). For a change it reads the page and sends only the lines that differ (`agui_edit`). The file you keep is JSON, as before:
 
 ```agui-flow now
 ```
 
-A small change takes about 110 output tokens this way, against about 1,560 for writing the page again. [Text form](reference-text.md) shows how the text is written.
+Everything after the compiler is the same in both flows. The old flow still works: an agent without the `agui` tools writes JSON. [Benchmarks](#/benchmarks) shows what the new one saves.
 
-The agent never picks a framework. It writes AGUI JSON against a registry, the compiler says what is wrong, and the host decides which components draw the result.
+The agent never picks a framework. It writes against a registry, the compiler says what is wrong, and the host decides which components draw the result.
 
 ## What you will learn
 
@@ -51,7 +55,7 @@ The `semantics` line is for the agent: it says what the component is for. The co
 
 ## Step 2: The agent writes a document
 
-The agent receives the person's request, the registry, and a short instruction file called the [skill](agent-skill.md). It answers with a document:
+The agent receives the person's request, the registry, and a short instruction file called the [skill](agent-skill.md). It answers with a document. This is its JSON, the form your project keeps:
 
 ```agui-live title=pricing rows=26
 {
@@ -105,7 +109,7 @@ error[UI2001]: Component 'Buton' is not in registry 'solidui'
 
 Every error has a **code** (`UI2001`), a **place** (a JSON path) and usually a **hint**. The agent reads it, fixes the document and tries again. This is the **fix loop**. It repeats until the document is valid.
 
-The same check runs when the agent changes a page with `agui_edit`. There the answer names the line of the text, and a change that adds a mistake is not saved.
+The same check runs when the agent writes textDSL. There the answer names the line of the textDSL, and a change that adds a mistake is not saved.
 
 When the document is valid, the compiler writes an **artifact**: the same document, flattened and fingerprinted with a hash. Valid means:
 

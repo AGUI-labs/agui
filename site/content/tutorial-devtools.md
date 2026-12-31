@@ -9,7 +9,7 @@ order: 10.7
 
 Run `agui dev` and open a page. At the bottom left there is a toolbar:
 
-![The toolbar: Edit, Errors, Server calls, Reactivity graph, Components, Events, then the AGUI mark and the version](images/devtools-toolbar.webp)
+![The toolbar: Edit, Errors, Server calls, Reactivity graph, Components, Events, Page source, then the AGUI mark and the version](images/devtools-toolbar.webp)
 
 Each icon opens its tool in a window over the page. Click the icon again, or the × at the window's top right, to close it; the button beside the × makes the window fill the screen. Esc closes it too. The × at the end of the toolbar puts the toolbar away: only the AGUI mark stays at the bottom left, and a click on it brings the toolbar back (an error brings it back by itself). The toolbar remembers all this, and which tool was open, so a reload keeps it.
 
@@ -23,6 +23,7 @@ The tools exist only in `agui dev`. A built site (`agui build`, `agui start`) ha
 | Reactivity graph (boxes joined through a circle) | What changes this state, and what on the screen follows it? |
 | Components (a box in a box) | What did the page draw, and with which props? |
 | Events (a pointer) | What did the person do, and with what payload? |
+| Page source (angle brackets) | Which file is this page, and what is in it? |
 
 ## Errors
 
@@ -74,6 +75,19 @@ The tree the page drew: components by name, with their label or text beside them
 What the person did, newest first: the time, the component, the event (`press`, `change`, `submit` ...) and its payload, the value the action gets as `{event.value}`.
 
 ![Events: typing in an Input sends a change for every key, then the Add button sends press](images/devtools-events.webp)
+
+## Page source
+
+The file of the page you are looking at. Two buttons show it in two forms:
+
+- **JSON**: the file as it is in `src/pages`.
+- **textDSL**: the same page in the short form AI agents write and read. See [textDSL](reference-text.md).
+
+![Page source: the users page in textDSL, with the file's name, its length and the Copy button](images/devtools-source.webp)
+
+The number beside the file's name is how many characters the form you see has, so you can compare the two. **Copy** puts the text on the clipboard. The window follows you to the next page, and shows a save at once.
+
+You only read here: to change the page, use Edit or your editor. The file on disk stays JSON, whichever form you look at. A file that is not valid JSON, or has something textDSL has no word for, shows only as JSON, and the window says so.
 
 ## Finding a bug
 

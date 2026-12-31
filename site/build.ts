@@ -71,7 +71,7 @@ type Flow = { height: number; label: string; boxes: [number, number, string, str
 const FLOWS: Record<string, Flow> = {
   before: {
     height: 508,
-    label: "Before 0.3.0: the prompt goes to an AI agent that writes AGUI JSON, the Rust compiler checks it against the registry and sends errors back to the agent, the artifact runs on the Rust runtime, a DOM host applies the changes using the registry's components, and the UI appears.",
+    label: "The old flow, before 0.3.0: the prompt goes to an AI agent that writes AGUI JSON, the Rust compiler checks it against the registry and sends errors back to the agent, the artifact runs on the Rust runtime, a DOM host applies the changes using the registry's components, and the UI appears.",
     boxes: [
       [8, 44, "1", "Prompt", "You describe the UI in words", "plain"], [268, 44, "2", "AI agent", "Writes the whole page, also for a small change", "plain"], [528, 44, "3", "AGUI JSON", "State, nodes, actions. No code", "plain"],
       [268, 164, "", "Registry manifest", "Components, props, events. Pinned by sha256", "host"], [528, 284, "4", "Compiler (Rust)", "Parse, resolve, validate, host policy", "rust"],
@@ -84,17 +84,17 @@ const FLOWS: Record<string, Flow> = {
   },
   now: {
     height: 628,
-    label: "Since 0.3.0: the AI agent writes a new page as AGUI JSON. To change a page it reads the page as short text with agui_read and sends only the lines that differ with agui_edit. The Rust compiler checks both against the registry and sends errors back to the agent. The file that is kept is JSON. The artifact runs on the Rust runtime, a DOM host applies the changes using the registry's components, and the UI appears.",
+    label: "The new flow: the AI agent writes textDSL, a new page with agui_dsl, or only the lines that differ of a page it read with agui_read, with agui_edit. AGUI makes the JSON from it, and the Rust compiler checks it against the registry and sends errors back to the agent. The file that is kept is JSON. The artifact runs on the Rust runtime, a DOM host applies the changes using the registry's components, and the UI appears.",
     boxes: [
       [8, 44, "1", "Prompt", "You describe the UI in words", "plain"], [268, 44, "2", "AI agent", "Reads the AGUI skill or MCP tools", "plain"], [528, 44, "", "Registry manifest", "Components, props, events. Pinned by sha256", "host"],
-      [8, 164, "3b", "Change a page", "As short text: agui_read, then agui_edit", "new"], [268, 164, "3a", "New page", "The whole page as AGUI JSON", "plain"],
-      [8, 284, "5", "JSON file", "The page you keep. The text is never saved", "plain"], [268, 284, "4", "Compiler (Rust)", "Parse, resolve, validate, host policy", "rust"],
+      [8, 164, "3b", "Change a page", "Only what differs, in textDSL: agui_edit", "new"], [268, 164, "3a", "New page", "The whole page in textDSL: agui_dsl", "new"],
+      [8, 284, "5", "JSON file", "The page you keep. textDSL is never saved", "plain"], [268, 284, "4", "Compiler (Rust)", "Makes the JSON, then validates it. Host policy", "rust"],
       [268, 410, "6", "Artifact", "Pinned and hashed. A flat node table", "rust"], [528, 410, "7", "Runtime (Rust, wasm)", "State, each, resources. Says what changed", "rust"],
       [528, 530, "8", "Host (DOM)", "Applies those changes to the page", "plain"], [268, 530, "9", "Components", "solidUI kit now. Plain DOM. Other registries later", "host"], [8, 530, "10", "UI", "What the user sees and clicks", "plain"],
     ],
-    arrows: [["224,89 266,89"], ["376,134 376,162"], ["300,134 300,149 116,149 116,162", "new"], ["376,254 376,282"], ["224,209 246,209 246,314 266,314", "new"], ["268,344 226,344"], ["376,374 376,408"], ["484,455 526,455"], ["636,500 636,528"], ["528,575 486,575"], ["268,575 226,575"],
+    arrows: [["224,89 266,89"], ["376,134 376,162", "new"], ["300,134 300,149 116,149 116,162", "new"], ["376,254 376,282", "new"], ["224,209 246,209 246,314 266,314", "new"], ["268,344 226,344"], ["376,374 376,408"], ["484,455 526,455"], ["636,500 636,528"], ["528,575 486,575"], ["268,575 226,575"],
       ["116,284 116,256", "side"], ["528,89 486,89", "side"], ["636,134 636,314 486,314", "side"], ["484,344 764,344 764,18 376,18 376,42", "loop"]],
-    keys: [["new", "New in 0.3.0"], ["rust", "Made by AGUI"], ["host", "Chosen by your app"], ["loop", "Errors go back to the AI"]],
+    keys: [["new", "textDSL"], ["rust", "Made by AGUI"], ["host", "Chosen by your app"], ["loop", "Errors go back to the AI"]],
   },
 };
 const flowchart = (name: string) => {
@@ -135,7 +135,7 @@ function md(src: string): string {
     // a picture on its own line: ![what it shows](images/name.webp), a file of site/content/images
     { const m = /^!\[([^\]]*)\]\((images\/[\w.-]+\.(?:png|webp|jpg))\)$/.exec(s); if (m) { o += `<figure class="shot"><img src="/${m[2]}" alt="${esc(m[1])}" loading="lazy"><figcaption>${inline(m[1])}</figcaption></figure>`; i++; continue; } }
     if (/^[-*]\s+/.test(s)) { const it: string[] = []; while (i < L.length && /^[-*]\s+/.test(L[i].trim())) it.push(L[i++].trim().replace(/^[-*]\s+/, "")); o += `<ul>${it.map((x) => `<li>${inline(x)}</li>`).join("")}</ul>`; continue; }
-    if (/^\d+\.\s+/.test(s)) { const it: string[] = []; while (i < L.length && /^\d+\.\s+/.test(L[i].trim())) it.push(L[i++].trim().replace(/^\d+\.\s+/, "")); o += `<ol>${it.map((x) => `<li>${inline(x)}</li>`).join("")}</ol>`; continue; }
+    if (/^\d+\.\s+/.test(s)) { const from = parseInt(s), it: string[] = []; while (i < L.length && /^\d+\.\s+/.test(L[i].trim())) it.push(L[i++].trim().replace(/^\d+\.\s+/, "")); o += `<ol${from > 1 ? ` start="${from}"` : ""}>${it.map((x) => `<li>${inline(x)}</li>`).join("")}</ol>`; continue; }
     const p = [s]; i++;
     while (i < L.length && L[i].trim() && !/^(#|```|\||>|[-*]\s|\d+\.\s)/.test(L[i].trim())) p.push(L[i++].trim());
     o += `<p>${inline(p.join(" "))}</p>`;
@@ -330,12 +330,13 @@ const chart = (title: string, better: "lower" | "higher", metrics: { label: stri
     return `<div class="bx-m">${metrics.length > 1 ? `<div class="bx-ml">${m.label}</div>` : ""}${m.rows.map((r) => `<div class="bx-row${r.agui ? " win" : ""}${r.value === best ? " best" : ""}"><span class="bx-name">${esc(r.name)}</span><span class="bx-track"><i style="--w:${Math.max(1.5, r.value / max * 100).toFixed(1)}%"></i></span><span class="bx-val">${esc(r.shown)}</span></div>`).join("")}</div>`;
   }).join("")}${note ? `<p class="bx-note">${note}</p>` : ""}</div>`;
 const A = (value: number, shown: string): Arm => ({ name: "AGUI", value, shown, agui: true });
+const T = (value: number, shown: string): Arm => ({ ...A(value, shown), name: "textDSL" });
 const O = (name: string, value: number, shown: string): Arm => ({ name, value, shown });
 
-const bp = `<section class="page" data-page="benchmarks" data-cat="Get started" data-sec="start" data-title="Benchmarks" data-path="eval/README.md · tools/bench-runtime.ts"><div class="ph"><div class="stats">measured in this repository</div><h1>Benchmarks</h1><p class="d">Does AGUI really save tokens, time and money? And how does the runtime behave in the browser? Every number on this page was measured by a script in this repository. Where AGUI is not better, this page says so.</p></div>
+const bp = `<section class="page" data-page="benchmarks" data-cat="Get started" data-sec="start" data-title="Benchmarks" data-path="eval/README.md · eval/dsl.ts · tools/bench-runtime.ts"><div class="ph"><div class="stats">measured in this repository</div><h1>Benchmarks</h1><p class="d">Does AGUI really save tokens, time and money? And how does the runtime behave in the browser? Every number on this page was measured by a script in this repository. Where AGUI is not better, this page says so.</p></div>
 <div class="prose"><h2 class="rh">In plain words</h2>
 <ul><li><b>Tokens</b> are the pieces of text an AI model reads and writes. You pay for them, and writing them takes time. Fewer tokens means a cheaper and faster answer.</li><li><b>Speed</b> here is how long the browser takes to build a screen and to react to a click. It is measured in milliseconds (1 ms = a thousandth of a second).</li><li><b>Memory</b> is how much of the browser's JavaScript heap the screen uses, in MB.</li></ul>
-<aside class="note" data-hue="green"><b>Short answer.</b> AGUI wins on what an AI agent writes. In the newest run (22 Dec, Sonnet, 30 tasks) AGUI wrote <b>24% fewer output tokens than HTML and 18% fewer than React JSX</b>, and the answer came about 16% sooner. Cost fell less (8% and 5%), because AGUI's prompt carries the list of components. An earlier run (16 Dec, against HTML only, with an older prompt) showed about half the tokens; both are below. The browser runtime is in the <b>same range as a plain JavaScript renderer</b>: a little faster to start, a little slower on huge bursts, and it uses more memory. AGUI does not claim to be a faster UI engine than React or Solid, and no benchmark here compares against them.</aside></div>
+<aside class="note" data-hue="green"><b>Short answer.</b> AGUI wins on what an AI agent writes. In the newest run (22 Dec, Sonnet, 30 tasks) AGUI wrote <b>24% fewer output tokens than HTML and 18% fewer than React JSX</b>, and the answer came about 16% sooner. Cost fell less (8% and 5%), because AGUI's prompt carries the list of components. An earlier run (16 Dec, against HTML only, with an older prompt) showed about half the tokens; both are below. With <b>textDSL</b>, the short way an agent writes AGUI now, the model wrote <b>72% fewer output tokens than with AGUI JSON for a new page and 93% fewer for a change</b> (31 Dec, two small Gemini models), and about as many pages worked. The browser runtime is in the <b>same range as a plain JavaScript renderer</b>: a little faster to start, a little slower on huge bursts, and it uses more memory. AGUI does not claim to be a faster UI engine than React or Solid, and no benchmark here compares against them.</aside></div>
 <div class="gap">
 <div class="prose"><h2 class="rh">1. Tokens, cost and time: AGUI vs React JSX vs HTML (22 Dec 2026)</h2><p>Same 30 UI tasks, same model (Sonnet), one run, all three arms side by side. AGUI answers with an AGUI JSON document (checked by the compiler; all 30 were valid on the first try), JSX with one React component file using hooks and Tailwind classes, HTML with a full page using Tailwind. Nothing compiles the JSX or HTML answers, so for them "valid" only means the right kind of file came back. Command: <code>node eval/run.ts --gens agui,html,jsx --model sonnet</code>.</p></div>
 ${chart("Per task, average", "lower", [
@@ -360,10 +361,37 @@ ${chart("Per task, average", "lower", [
 <tr><td>Seconds per task</td><td>8.7</td><td>12.2</td><td><b>−29%</b></td></tr>
 <tr><td>Input tokens per task (the prompt)</td><td>about 6.0k</td><td>about 4.4k</td><td>+36% (AGUI must describe its components)</td></tr></tbody></table></div>
 <aside class="note" data-hue="amber">AGUI's prompt is longer because the model needs the list of components. That cost is already inside the cost row above. Output is what is slow and expensive, so the saving still wins.</aside>
-<div class="prose"><h2 class="rh">3. Correctness: does the screen actually work?</h2><p>A smaller test with the Haiku model: 15 UI scenarios, 3 runs each, then a script clicks and types in a real browser and checks what happens (source: README, Evidence).</p></div>
+<div class="prose"><h2 class="rh">3. textDSL against JSON: two ways to write the same AGUI page (31 Dec 2026)</h2><p>An agent can write AGUI as JSON, or as <a href="/reference-text">textDSL</a>, which AGUI turns into the same JSON file. Here the same model got the same task and the same list of components, and answered in both. When the compiler refused an answer, the model got the messages and tried again, up to 3 times; those tokens are counted. 24 new pages and 10 changes, with <code>gemini-3.1-flash-lite</code> (every task twice) and <code>gemini-3.5-flash-lite</code> (stopped early by the daily limit of a free key: 42 of 48 new pages and 10 of 20 changes). For a change, the JSON side writes the whole page again and the textDSL side writes only what differs, as <code>agui_edit</code> does.</p></div>
+${chart("A new page, average", "lower", [
+  { label: "Output tokens (what the model writes)", rows: [T(214, "214"), O("JSON", 761, "761")] },
+  { label: "Time until the page compiles", rows: [T(2.65, "2.7 s"), O("JSON", 3.95, "4.0 s")] },
+  { label: "Cost of 1,000 pages", rows: [T(3.0, "$3.00"), O("JSON", 3.92, "$3.92")] },
+], "90 pages for each side, both models together. Retries and the whole prompt are counted.")}
+${chart("A change to a page, average", "lower", [
+  { label: "Output tokens (what the model writes)", rows: [T(102, "102"), O("JSON", 1558, "1,558")] },
+  { label: "Time until the change is accepted", rows: [T(1.16, "1.2 s"), O("JSON", 2.84, "2.8 s")] },
+  { label: "Cost of 1,000 changes", rows: [T(2.34, "$2.34"), O("JSON", 5.13, "$5.13")] },
+], "30 changes for each side, both models together.")}
+<div class="tw"><table><thead><tr><th>Measure</th><th>New page: textDSL</th><th>New page: JSON</th><th>Change: textDSL</th><th>Change: JSON</th></tr></thead><tbody>
+<tr><td>Accepted on the first try</td><td>67 / 90</td><td><b>68 / 90</b></td><td>29 / 30</td><td><b>30 / 30</b></td></tr>
+<tr><td>Accepted in the end</td><td>89 / 90</td><td><b>90 / 90</b></td><td>30 / 30</td><td>30 / 30</td></tr>
+<tr><td>The change is the one that was asked for</td><td>–</td><td>–</td><td>29 / 30</td><td><b>30 / 30</b></td></tr>
+<tr><td>Works when a script clicks it</td><td>73 / 81</td><td>70 / 81</td><td>–</td><td>–</td></tr>
+<tr><td>Output tokens</td><td><b>214</b> (−72%)</td><td>761</td><td><b>102</b> (−93%)</td><td>1,558</td></tr>
+<tr><td>Input tokens</td><td>9,593 (+8%)</td><td><b>8,868</b></td><td><b>8,033</b> (−6%)</td><td>8,537</td></tr>
+<tr><td>Seconds</td><td><b>2.7</b> (−33%)</td><td>4.0</td><td><b>1.2</b> (−59%)</td><td>2.8</td></tr>
+<tr><td>Cost of 1,000</td><td><b>$3.00</b> (−23%)</td><td>$3.92</td><td><b>$2.34</b> (−54%)</td><td>$5.13</td></tr></tbody></table></div>
+<div class="tw"><table><thead><tr><th>Each model alone</th><th>First try: textDSL</th><th>First try: JSON</th><th>Output: textDSL</th><th>Output: JSON</th><th>Cost of 1,000: textDSL</th><th>Cost of 1,000: JSON</th></tr></thead><tbody>
+<tr><td>3.1, new page</td><td>31 / 48</td><td>33 / 48</td><td>224</td><td>746</td><td>$3.05</td><td>$3.47</td></tr>
+<tr><td>3.5, new page</td><td>36 / 42</td><td>35 / 42</td><td>202</td><td>779</td><td>$2.95</td><td>$4.42</td></tr>
+<tr><td>3.1, change</td><td>20 / 20</td><td>20 / 20</td><td>97</td><td>1,558</td><td>$2.09</td><td>$4.47</td></tr>
+<tr><td>3.5, change</td><td>9 / 10</td><td>10 / 10</td><td>111</td><td>1,558</td><td>$2.84</td><td>$6.46</td></tr></tbody></table></div>
+<aside class="note" data-hue="amber"><b>Where textDSL is not better.</b> It does not make the model more correct: about as many pages are accepted on the first try, one page never compiled, and one change put a line in the wrong place. A new page needs a little more input. The saving is in what the model writes, and so in time and cost. The cost falls less than the output because most of it is the prompt.</aside>
+<div class="prose"><p><b>What this test leaves out.</b> Two small models from one company, one or two runs for each task, and a free key whose waiting times go up and down. Each try is one call with the whole prompt, not a real agent that calls tools many times. An agent that edits a JSON file with its own editor writes less than the whole page, so for changes the gap would be smaller there. The click test uses the scenarios of <code>eval/behaviour.json</code> and <code>eval/behaviour.lists.json</code> on pages that compiled in both ways; two tasks (a dialog and a side menu) are left out, because the script cannot see their panel in either. A difference of 3 in 81 is too small to mean anything. Command: <code>node eval/dsl.ts --model gemini-3.1-flash-lite --reps 2</code>, with a Gemini key in <code>GEMINI_API_KEY</code>; <code>--sum</code> prints the table again.</p></div>
+<div class="prose"><h2 class="rh">4. Correctness: does the screen actually work?</h2><p>A smaller test with the Haiku model: 15 UI scenarios, 3 runs each, then a script clicks and types in a real browser and checks what happens (source: README, Evidence).</p></div>
 
 ${chart("Scenarios that behave correctly, out of 45", "higher", [{ label: "Correct behaviour", rows: [A(45, "45 / 45"), O("HTML + JS", 39, "39 / 45")] }], "In this test AGUI used about 27% fewer output tokens as well.")}
-<div class="prose"><h2 class="rh">4. Speed and memory in the browser</h2><p>One screen with 10,000 text nodes and 1,000 pieces of state, in headless Chrome, median of 7 runs, script time only (no layout or painting). It compares the Rust runtime (wasm) with <code>tools/preview/render.js</code>, a <b>simple reference renderer written in JavaScript, not a tuned one</b>. Command: <code>node tools/bench-runtime.ts 10000 7</code>. Measured on this machine today (2026-12-17).</p></div>
+<div class="prose"><h2 class="rh">5. Speed and memory in the browser</h2><p>One screen with 10,000 text nodes and 1,000 pieces of state, in headless Chrome, median of 7 runs, script time only (no layout or painting). It compares the Rust runtime (wasm) with <code>tools/preview/render.js</code>, a <b>simple reference renderer written in JavaScript, not a tuned one</b>. Command: <code>node tools/bench-runtime.ts 10000 7</code>. Measured on this machine today (2026-12-17).</p></div>
 
 ${chart("Browser work", "lower", [
   { label: "Build the 10,000-node screen", rows: [{ ...A(62.3, "62.3 ms"), name: "AGUI (wasm)" }, O("JS reference", 72.6, "72.6 ms")] },
@@ -378,12 +406,13 @@ ${chart("Memory", "lower", [{ label: "JS heap after build and clicks", rows: [{ 
 <tr><td>JS heap</td><td>7.6 MB</td><td>11.3 MB</td><td>AGUI uses more</td></tr>
 <tr><td>Runtime download</td><td>small script</td><td>116 KB gzip (wasm)</td><td>One-time download, cached after that</td></tr></tbody></table></div>
 <div class="prose"><h2 class="rh">What these numbers do not show</h2>
-<ul><li>The speed test compares AGUI with a simple JavaScript renderer, <b>not with React, Solid or Svelte</b>. Those comparisons are planned and not done.</li><li>The memory number is the JS heap only. Wasm memory and the browser's own DOM memory are not included.</li><li>The token test uses one model and one registry (9 components). The harder 20-task set and the Haiku runs are in <code>eval/README.md</code>; read them as evidence, not proof.</li><li>Fewer tokens only matter if the result is as good. That is why section 2 checks behaviour, and the compiler checks every document before it runs.</li><li>"Valid" for the HTML arm only means an HTML page came back. Nothing can check it the way the AGUI compiler checks AGUI.</li></ul>
+<ul><li>The speed test compares AGUI with a simple JavaScript renderer, <b>not with React, Solid or Svelte</b>. Those comparisons are planned and not done.</li><li>The memory number is the JS heap only. Wasm memory and the browser's own DOM memory are not included.</li><li>The token tests against JSX and HTML use one model and one registry (9 components). The harder 20-task set and the Haiku runs are in <code>eval/README.md</code>; read them as evidence, not proof.</li><li>Fewer tokens only matter if the result is as good. That is why sections 3 and 4 check behaviour, and the compiler checks every document before it runs.</li><li>"Valid" for the HTML arm only means an HTML page came back. Nothing can check it the way the AGUI compiler checks AGUI.</li></ul>
 <h2 class="rh">Run it yourself</h2></div>
 <div class="code"><div class="cb"><button class="cbtn" type="button">Copy</button></div><pre><code>cargo build --release
 ./packages/web/build.sh
 node tools/bench-runtime.ts 10000 7      # speed + memory in Chrome
-node eval/run.ts --limit 3               # tokens, cost, time (needs the claude CLI)</code></pre></div>
+node eval/run.ts --limit 3               # tokens, cost, time (needs the claude CLI)
+GEMINI_API_KEY=... node eval/dsl.ts --model gemini-3.1-flash-lite --reps 2   # textDSL against JSON</code></pre></div>
 </div></section>`;
 
 html += bp;
@@ -570,6 +599,7 @@ for (const p of pages) p.body = p.body.replace(/\]\(#\/([\w/-]*)\)/g, (_, to: st
 for (const p of pages) fs.writeFileSync(path.join(dist, "docs", `${p.slug}.md`), `# ${p.title}\n\n${p.desc ? `> ${p.desc}\n\n` : ""}${p.body.replace(/^\s*# .*\n+/, "")}`);
 fs.copyFileSync(path.join(root, "skills/agui/SKILL.md"), path.join(dist, "SKILL.md"));
 fs.copyFileSync(path.join(root, "skills/agui/IMAGES.md"), path.join(dist, "IMAGES.md"));
+fs.copyFileSync(path.join(root, "skills/agui/DSL.md"), path.join(dist, "DSL.md"));
 fs.copyFileSync(path.join(root, "skills/agui/LAYOUT.md"), path.join(dist, "LAYOUT.md"));
 fs.copyFileSync(path.join(root, "skills/agui/SEO.md"), path.join(dist, "SEO.md"));
 fs.copyFileSync(path.join(root, "registry/core/components.json"), path.join(dist, "core.json"));
@@ -581,6 +611,7 @@ To write AGUI, read the skill first: ${abs("/SKILL.md")}
 
 ## Agent
 - [Agent skill (SKILL.md)](${abs("/SKILL.md")}): the exact instructions for writing AGUI JSON
+- [textDSL (DSL.md)](${abs("/DSL.md")}): the short way to write a page; agui dsl (or the MCP tool agui_dsl) makes the JSON file from it
 - [Registry: solidUI (manifest)](${abs("/manifest.json")}): the components an agent may use (solidUI kit)
 - [Registry: Native (manifest)](${abs("/manifest-native.json")}): the components of the small plain-DOM kit
 

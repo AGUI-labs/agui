@@ -186,6 +186,24 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<Page>) -> Result<(), String> {
     Ok(())
 }
 
+/// The address a new page's file will have, or why the site could not be built with it. (`file` starts with the project's folder)
+pub fn route_of_new(project: &Path, file: &Path) -> Result<String, String> {
+    let (root, name) = (dir(project), dir_name(project));
+    let shown = file.strip_prefix(project).unwrap_or(file);
+    let rel = file.strip_prefix(&root).map_err(|_| format!("{} is not in {name}/, where the pages are", shown.display()))?.with_extension("");
+    let mut segs: Vec<String> = rel.components().map(|c| c.as_os_str().to_string_lossy().to_string()).collect();
+    if segs.len() == 1 && format!("{}.json", segs[0]) == LAYOUT {
+        return Err(format!("{} is not a page but the frame around every page: write its JSON", shown.display()));
+    }
+    if segs.last().is_some_and(|s| s == "index") {
+        segs.pop();
+    }
+    for s in &segs {
+        check_segment(s, shown)?;
+    }
+    Ok(format!("/{}", segs.join("/")))
+}
+
 fn check_segment(s: &str, p: &Path) -> Result<(), String> {
     if s.starts_with('[') {
         return Err(format!("{}: pages with a [parameter] in the name are not supported yet; make one page per route", p.display()));

@@ -736,7 +736,7 @@ fn mcp_in_a_project_lists_the_tools_and_checks_with_the_project_registry() {
     assert_eq!(r.len(), 8, "the notification gets no reply: {out}");
     let text = |i: usize| r[i]["result"]["content"][0]["text"].as_str().unwrap().to_string();
     let tools: Vec<&str> = r[1]["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!(tools, ["agui_language", "agui_components", "agui_component", "agui_read", "agui_edit", "agui_check"]);
+    assert_eq!(tools, ["agui_language", "agui_components", "agui_component", "agui_read", "agui_edit", "agui_dsl", "agui_check"]);
     let ok: serde_json::Value = serde_json::from_str(&text(2)).unwrap();
     assert_eq!(ok["ok"], true, "the starter checks clean: {ok}");
     assert_eq!(ok["registry"]["id"], "solidui", "it uses the project's registry");
@@ -772,7 +772,7 @@ fn mcp_reads_a_page_as_text_and_changes_only_what_differs_in_its_json() {
     let file = app.join("src/pages/index.json");
     let was = std::fs::read_to_string(&file).unwrap();
     let (bad, text) = call("agui_read", serde_json::json!({"file": "src/pages/index.json"}));
-    assert!(!bad && text.starts_with("HOW THE TEXT IS WRITTEN") && text.contains("\n  "), "{text}");
+    assert!(!bad && text.starts_with("HOW TEXTDSL IS WRITTEN") && text.contains("\n  "), "{text}");
     let page = text.split("(the file is JSON; change it with agui_edit)\n\n").nth(1).unwrap();
     assert!(page.len() * 2 < was.len(), "{} against {}", page.len(), was.len());
     let button = page.lines().find(|l| l.trim_start().starts_with("Button ")).unwrap();
@@ -847,6 +847,99 @@ fn mcp_reads_a_page_as_text_and_changes_only_what_differs_in_its_json() {
 }
 
 #[test]
+fn a_page_written_in_textdsl_becomes_its_json_file() {
+    let d = tmp("dsl");
+    assert_eq!(agui_in(&d, &["init", "app", "--yes"]).0, 0);
+    let app = d.join("app");
+    let run = |args: &[&str], input: &str| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args(args).current_dir(&app)
+            .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn().unwrap();
+        let _ = std::io::Write::write_all(&mut child.stdin.take().unwrap(), input.as_bytes());
+        let o = child.wait_with_output().unwrap();
+        (o.status.code().unwrap(), String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap())
+    };
+    let call = |name: &str, args: serde_json::Value| {
+        let msg = serde_json::json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}});
+        let v: serde_json::Value = serde_json::from_str(&run(&["mcp"], &format!("{msg}\n")).1).unwrap();
+        (v["result"]["isError"] == true, v["result"]["content"][0]["text"].as_str().unwrap().to_string())
+    };
+    let read = |f: &str| std::fs::read_to_string(app.join(f)).unwrap();
+    // the example the skill gives agents
+    let skill = std::fs::read_to_string(app.join(".agents/skills/agui/DSL.md")).unwrap();
+    let page = skill.split("```text\n").nth(1).unwrap().split("```").next().unwrap();
+    assert!(page.contains("\nLayout\n"));
+
+    // a page that is not there: agui_read says how to make it, agui_dsl makes it (and its folder)
+    let (bad, said) = call("agui_read", serde_json::json!({"file": "src/pages/shop/tasks.json"}));
+    assert!(bad && said.contains("does not exist yet: make it with agui_dsl"), "{said}");
+    let (bad, said) = call("agui_dsl", serde_json::json!({"text": page, "file": "src/pages/shop/tasks.json"}));
+    assert!(!bad && said.contains("is made, no errors and no warnings"), "{said}");
+    let made = read("src/pages/shop/tasks.json");
+    assert!(made.starts_with("{\n  \"specVersion\": \"1\",\n  \"meta\"") && made.ends_with("}\n"), "{made}");
+    assert_eq!(agui_in(&app, &["test"]).0, 0);
+    // a second time it is refused: what is there is changed with agui_edit
+    let (bad, said) = call("agui_dsl", serde_json::json!({"text": "spec 1\nText text=x", "file": "src/pages/shop/tasks.json"}));
+    assert!(bad && said.contains("agui_edit") && read("src/pages/shop/tasks.json") == made, "{said}");
+    // with a mistake nothing is written and the line is named, for a word of the language and for the compiler
+    for (text, line) in [(page.replace("variant=ghost", "variant=ghst"), "line 17 (Button label=Remove variant=ghst)"), (page.replace("value=$draft", "value=$draft + 1"), "line 9 (Input")] {
+        let (bad, said) = call("agui_dsl", serde_json::json!({"text": text, "file": "src/pages/bad.json"}));
+        assert!(bad && said.contains(line) && said.contains("Nothing was written") && !app.join("src/pages/bad.json").exists(), "{said}");
+    }
+    // only a .json file inside src, and neither or both of text and document is an error
+    let mut out = vec!["../x.json".to_string(), "src/../x.json".into(), "agui2.json".into(), "src/pages/x.txt".into(), d.join("x.json").to_string_lossy().into_owned()];
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(&d, app.join("src/link")).unwrap();
+        out.push("src/link/x.json".into());
+    }
+    for f in &out {
+        let (bad, said) = call("agui_dsl", serde_json::json!({"text": page, "file": f}));
+        assert!(bad && said.contains("is not a .json file in the project's src folder"), "{f}: {said}");
+    }
+    #[cfg(unix)]
+    std::fs::remove_file(app.join("src/link")).unwrap();
+    assert!(!d.join("x.json").exists() && !app.join("x.json").exists() && !app.join("agui2.json").exists());
+    // a name the site could not be built with, a place where no page is, a page's own address, a file from Windows
+    for f in ["src/pages/Pricing.json", "src/pages/a b.json", "src/pages/_x.json", "src/pages/[id].json", "src/pages/__agui/x.json", "src/state/s.json", "src/components/foo.json", "src/pages/layout.json"] {
+        let (bad, said) = call("agui_dsl", serde_json::json!({"text": page, "file": f}));
+        assert!(bad && said.contains("Nothing was written"), "{f}: {said}");
+        assert!(f.ends_with("layout.json") || !d.join("app").join(f).exists(), "{f} was made");
+    }
+    assert!(!d.join("app/src/pages/__agui").exists());
+    assert!(call("agui_dsl", serde_json::json!({"text": page, "file": 5})).0);
+    let (bad, said) = call("agui_dsl", serde_json::json!({"text": "\u{feff}spec 1\nLayout\n  a href=\"/me\"\n    text me", "file": "src/pages/me.json"}));
+    assert!(!bad, "{said}");
+    let (bad, said) = call("agui_dsl", serde_json::json!({"text": "spec 1\nLayout\n  a href=\"/nowhere\"\n    text no", "file": "src/pages/me2.json"}));
+    assert!(bad && said.contains("UI4010"), "{said}");
+    // the example every agent reads first
+    let guide = include_str!("../../../skills/agui/DSL.md").split("under their parent:\n").nth(1).unwrap().split("\n- ").next().unwrap();
+    let (bad, said) = call("agui_dsl", serde_json::json!({"text": guide}));
+    assert!(!bad, "{said}");
+    assert!(call("agui_dsl", serde_json::json!({})).0 && call("agui_dsl", serde_json::json!({"text": page, "document": made})).0);
+
+    // without a file: text to JSON, JSON to text, and back to the same document
+    let (bad, json) = call("agui_dsl", serde_json::json!({"text": page}));
+    assert!(!bad && json == made, "{json}");
+    let (bad, text) = call("agui_dsl", serde_json::json!({"document": made}));
+    assert!(!bad && text.contains("each task in $tasks"), "{text}");
+    assert_eq!(call("agui_dsl", serde_json::json!({"text": text})).1, made);
+
+    // the same in the shell
+    assert_eq!(run(&["dsl", "-"], page), (0, made.clone(), String::new()));
+    assert_eq!(run(&["dsl", "src/pages/shop/tasks.json"], "").1, text);
+    assert_eq!(run(&["dsl", "-", "-o", "src/pages/two.json"], page).0, 0);
+    assert_eq!(read("src/pages/two.json"), made);
+    // -o on a page that is there changes only what differs
+    let (code, said, _) = run(&["dsl", "-", "-o", "src/pages/two.json"], &page.replace("label=Add ", "label=\"Add it\" "));
+    assert!(code == 0 && said.contains("src/pages/two.json is saved"), "{said}");
+    assert_eq!(read("src/pages/two.json"), made.replace("\"Add\"", "\"Add it\""));
+    let (code, out, err) = run(&["dsl", "-", "-o", "src/pages/bad.json"], "spec 1\nButon label=x");
+    assert!(code == 1 && out.is_empty() && err.contains("line 2") && err.contains("Button") && !app.join("src/pages/bad.json").exists(), "{err}");
+    assert_ne!(run(&["dsl", "-", "-o", "src/pages/bad.json"], &made).0, 0);
+    assert_ne!(run(&["dsl"], "").0, 0);
+}
+
+#[test]
 fn every_template_inits_tests_and_builds() {
     for t in ["basic", "base", "tailwind", "landing", "server"] {
         let d = tmp(&format!("tpl-{t}"));
@@ -866,7 +959,7 @@ fn every_template_inits_tests_and_builds() {
         assert!(!app.join("package.json").is_file(), "{t}: no template needs Node");
         // the skill for AI agents, whole, and the notes that point to its parts
         let notes = std::fs::read_to_string(app.join("AGENTS.md")).unwrap();
-        for f in ["SKILL.md", "LAYOUT.md", "IMAGES.md", "SEO.md"] {
+        for f in ["SKILL.md", "DSL.md", "LAYOUT.md", "IMAGES.md", "SEO.md"] {
             assert!(app.join(".agents/skills/agui").join(f).is_file() && notes.contains(f), "{t}: {f}");
         }
         assert!(notes.contains("`.agents/skills/agui/SKILL.md`"), "{t}");
@@ -1153,6 +1246,41 @@ fn the_screen_editor_changes_the_files_only_from_its_page_and_only_when_the_comp
         assert!(req(port, "POST", "/__agui/edit", &[], r#"{"op":"undo"}"#).0.contains("403"));
         assert!(req(port, "POST", "/__agui/edit", &[("x-agui-edit", "nope")], r#"{"op":"undo"}"#).0.contains("403"));
         assert!(req(port, "POST", "/__agui/edit", &[("x-agui-edit", &token), ("Host", "evil.example")], r#"{"op":"undo"}"#).0.contains("403"));
+        // Page source: the file of the page at an address, as it is and in textDSL
+        let source = |path: &str| -> serde_json::Value { serde_json::from_str(&req(port, "POST", "/__agui/source", &[("x-agui-edit", &token)], &serde_json::json!({ "path": path }).to_string()).2).unwrap() };
+        assert!(req(port, "POST", "/__agui/source", &[], r#"{"path":"/about"}"#).0.contains("403"));
+        assert!(req(port, "POST", "/__agui/source", &[("x-agui-edit", &token), ("Host", "evil.example")], r#"{"path":"/about"}"#).0.contains("403"));
+        assert!(!req(port, "GET", "/__agui/source", &[("x-agui-edit", &token)], "").0.contains("200"), "POST only");
+        let seen = source("/about");
+        assert_eq!((seen["ok"].as_bool(), seen["file"].as_str(), seen["json"].as_str()), (Some(true), Some("src/pages/about.json"), Some(original.as_str())), "{seen}");
+        assert!(seen["dsl"].as_str().is_some_and(|t| t.len() * 2 < original.len() && !t.contains("\"kind\"")), "{seen}");
+        assert_eq!(source("/about/"), seen, "a slash at the end is the same page");
+        assert_eq!(source("/")["file"], "src/pages/index.json");
+        for no in ["/nowhere", "/../agui", "/pages/about", "/about.json"] {
+            let a = source(no);
+            assert!(a["ok"] == false && a["json"].is_null() && a["error"].as_str().unwrap().contains("no page at"), "{no}: {a}");
+        }
+        assert_eq!(source("/index.html")["file"], "src/pages/index.json");
+        for body in ["", "hello", "null", "{}", r#"{"path":5}"#] {
+            let a: serde_json::Value = serde_json::from_str(&req(port, "POST", "/__agui/source", &[("x-agui-edit", &token)], body).2).unwrap();
+            assert!(a["ok"] == false && a["json"].is_null() && a["error"].as_str().unwrap().contains("give path"), "{body}: {a}");
+        }
+        #[cfg(unix)]
+        {
+            // links among the pages do not show the project's other files
+            std::fs::write(app.join(".env"), "KEY=hidden-value").unwrap();
+            for (link, to, at) in [("envlink.json", "../../.env", "/envlink"), ("conf.json", "../../agui.json", "/conf"), ("linked", "../..", "/linked/agui")] {
+                let here = app.join("src/pages").join(link);
+                std::os::unix::fs::symlink(to, &here).unwrap();
+                let a = source(at);
+                std::fs::remove_file(&here).unwrap();
+                assert!(a["ok"] == false && a["json"].is_null() && !a.to_string().contains("hidden-value"), "{link}: {a}");
+            }
+        }
+        std::fs::write(&about, "{ not json").unwrap();
+        let broken = source("/about");
+        assert!(broken["ok"] == true && broken["json"] == "{ not json" && broken["dsl"].is_null() && broken["why"].as_str().unwrap().contains("not valid JSON"), "{broken}");
+        std::fs::write(&about, &original).unwrap();
         // what can be added, and whether the AI is there (no key here)
         let info: serde_json::Value = serde_json::from_str(&req(port, "POST", "/__agui/editor", &[("x-agui-edit", &token)], "{}").2).unwrap();
         assert!(info["registry"]["components"]["Button"].is_object() && info["registry"]["components"]["Box"].is_object(), "{info}");
