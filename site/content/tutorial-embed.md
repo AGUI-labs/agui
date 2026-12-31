@@ -24,7 +24,7 @@ cargo install wasm-bindgen-cli --version 0.2.130
 ./packages/web/build.sh
 ```
 
-This produces the runtime as WebAssembly (about 116 KB gzipped) in `packages/web/pkg-esm`. The `packages/web` folder is the package `@agui/web`. It is not on npm yet: copy the folder or import it by path.
+This produces the runtime as WebAssembly (about 116 KB gzipped) in `packages/web/pkg-esm`. A second build, `pkg-esm/full` (about 160 KB), also knows the function `matches`; `mount` loads it by itself for a document that uses it. `packages/web/min` has the same JavaScript without comments and spaces (making it needs [Bun](https://bun.sh)). The `packages/web` folder is the package `@agui/web`. It is not on npm yet: copy the folder or import it by path.
 
 ## 2. Mount
 
@@ -64,7 +64,7 @@ How to write one is in [Components: use and create](tutorial-components.md).
 
 ## 4. Check in the browser too
 
-The compiler also ships as wasm (`packages/web/compiler-esm`, about 166 KB gzipped). That is how the [playground](#/playground) works: the same Rust code as the CLI runs in your tab. Use it to validate a document before mounting when it comes from an untrusted or AI source.
+The compiler also ships as wasm (`packages/web/compiler-esm`, about 315 KB gzipped). That is how the [playground](#/playground) works: the same Rust code as the CLI runs in your tab. Use it to validate a document before mounting when it comes from an untrusted or AI source.
 
 ## SSR and CSR
 

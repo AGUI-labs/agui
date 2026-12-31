@@ -407,7 +407,7 @@ The notes `agui init` writes (`AGENTS.md`) and the AGUI skill tell the agent the
 - *"Put a Contact link in the footer of every page."* It changes only `src/pages/layout.json`.
 - *"Show the products from our API on a shop page, with a cart that stays when I move between pages."* It writes `src/api/products.json`, the cart in `src/state/cart.json`, and `src/pages/shop.json`, and adds the server to `allowHosts`.
 
-The MCP tool `agui_check` does the same checks: give it `file: "src/pages/pricing.json"`.
+The MCP tool `agui_check` does the same checks: give it `file: "src/pages/pricing.json"`. For a small change to a page an agent can use `agui_read` and `agui_edit`, which need far fewer tokens: see [Read and change a page as short text](ai-agents.md#read-and-change-a-page-as-short-text).
 
 ## A project with one document
 

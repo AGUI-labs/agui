@@ -4,7 +4,7 @@ members = ["crates/agui-types", "crates/agui-registry", "crates/agui-compiler", 
 exclude = ["bench/spike"]
 
 [workspace.package]
-version = "0.2.2"
+version = "0.3.0"
 edition = "2021"
 license = "Apache-2.0"
 
