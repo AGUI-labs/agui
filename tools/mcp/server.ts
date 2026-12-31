@@ -19,7 +19,7 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
-import { describeRegistry } from "../../eval/prompt.ts";
+import { describeRegistryShort, SHORT_LEGEND } from "../../eval/prompt.ts";
 import { describeComponent, exampleFor, indexOf, type Manifest } from "./describe.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -109,7 +109,7 @@ async function callTool(name: string, a: ToolArgs = {}) {
       if (src.file.startsWith("https://")) throw new Error("agui_components reads bundled registries only");
       const manifest: Manifest = JSON.parse(fs.readFileSync(src.file, "utf8"));
       if (a.index === true) return text(`REGISTRY ${manifest.id}@${manifest.version} [${src.note}] (index; call agui_component for the details of any of these)\n\n${indexOf(manifest)}`);
-      return text(`REGISTRY ${manifest.id}@${manifest.version} [${src.note}]\n\n${describeRegistry(manifest)}`);
+      return text(`REGISTRY ${manifest.id}@${manifest.version} [${src.note}]\n\n${SHORT_LEGEND}\n\n${describeRegistryShort(manifest)}`);
     }
     if (name === "agui_component") {
       const src = await sourceFor(a.registry);

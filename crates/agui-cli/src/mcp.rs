@@ -103,11 +103,12 @@ fn components(a: &Value) -> Result<String, String> {
         let lines: Vec<String> = comps.iter().map(|(n, c)| format!("{n}: {}", first_sentence(c["semantics"].as_str().unwrap_or("")))).collect();
         return Ok(format!("{} ({} components; call agui_component for the details of the ones you use)\n\n{}", head(&m, &src), comps.len(), lines.join("\n")));
     }
-    let mut out = json!({ "components": comps });
-    if let Some(classes) = m.pointer("/styles/classes") {
-        out["styles"] = json!({ "classes": classes, "note": "class names this registry has CSS for. In an agui project any Tailwind class works too (agui writes its CSS), and the classes of src/styles.css" });
+    let mut out = format!("{} ({} components; agui_component gives one in full, with a sentence about each prop)\n\n{}\n\n{}", head(&m, &src), comps.len(), crate::describe::LEGEND, crate::describe::short(&m));
+    if let Some(classes) = m.pointer("/styles/classes").and_then(Value::as_array) {
+        out.push_str("\n\nClass names this registry has CSS for (in an agui project any Tailwind class works too, agui writes its CSS, and the classes of src/styles.css): ");
+        out.push_str(&classes.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(" "));
     }
-    Ok(format!("{}\n\n{}", head(&m, &src), out))
+    Ok(out)
 }
 
 fn component(a: &Value) -> Result<String, String> {
@@ -169,7 +170,7 @@ fn tools() -> Value {
     let registry = json!({ "type": "string", "description": "Optional: a bundled registry (solidui or minimal-ui). Default: the registry in the project's agui.json, or solidui." });
     json!([
         { "name": "agui_language", "description": "The guide to writing AGUI, a JSON UI language: document shape, nodes, state, expressions, events and actions, lists (each), resources, layout, common mistakes. Read it once before writing a document.", "inputSchema": { "type": "object", "properties": {} } },
-        { "name": "agui_components", "description": "The components of the project's AGUI registry (its design system): what each is for, its props (types, enums, defaults), events and children. Only these can be used. index:true gives only names and one line each (short); then ask agui_component for the ones you use.", "inputSchema": { "type": "object", "properties": { "index": { "type": "boolean" }, "registry": registry } } },
+        { "name": "agui_components", "description": "The components of the project's AGUI registry (its design system), one line each: what it is for, its props (types, enums, defaults), events and children. Only these can be used. index:true gives only names and one line each (short); then ask agui_component for the ones you use.", "inputSchema": { "type": "object", "properties": { "index": { "type": "boolean" }, "registry": registry } } },
         { "name": "agui_component", "description": "One or more components in full: every prop (type, enum values, default), events, the children rule. Use it for the components you are about to put in a document.", "inputSchema": { "type": "object", "properties": { "name": { "description": "A component name, or an array of up to 10 names.", "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" }, "maxItems": 10 }] }, "registry": registry }, "required": ["name"] } },
         { "name": "agui_check", "description": "Check an AGUI document against the registry. Give document (the JSON text) or file (a path in the project, like src/pages/about.json; a page is checked with src/pages/layout.json and the shared src/components, src/state and src/api added and its links against the pages that exist). Returns {ok, errors, warnings, diagnostics:[{code, message, pointer, hint}]}: pointer is a JSON Pointer to the problem, hint can hold didYouMean or allowed values. Fix every error and call again until ok is true; warnings mean the UI will not behave as intended.", "inputSchema": { "type": "object", "properties": { "document": { "type": "string" }, "file": { "type": "string" }, "registry": registry } } }
     ])

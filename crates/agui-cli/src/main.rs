@@ -4,6 +4,7 @@ use agui_types::Diagnostic;
 mod banner;
 mod ai;
 mod data;
+mod describe;
 mod edit;
 mod jsonedit;
 mod preload;

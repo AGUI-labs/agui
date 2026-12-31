@@ -4,8 +4,10 @@
 import fs from "node:fs";
 import path from "node:path";
 
-type PropSpec = { type?: string; enum?: unknown[]; required?: boolean; default?: unknown; description?: string };
-type ComponentSpec = { semantics?: string; props?: Record<string, PropSpec>; events?: Record<string, unknown>; children?: { allow?: string | string[] } };
+type PropSpec = { type?: string; enum?: unknown[]; required?: boolean; default?: unknown; description?: string; items?: ItemSpec };
+/** What a list holds: a plain type, an object with these fields, or an object with free keys (`values`). */
+type ItemSpec = string | { type?: string; fields?: Record<string, PropSpec>; values?: string };
+type ComponentSpec = { semantics?: string; deprecated?: unknown; props?: Record<string, PropSpec>; events?: Record<string, { payload?: unknown } | null>; children?: { allow?: string | string[] } };
 /** The parts of a registry manifest the prompt reads. */
 export type RegistryManifest = { id: string; version?: string; components: Record<string, ComponentSpec> };
 
@@ -26,10 +28,50 @@ export function describeRegistry(m: RegistryManifest): string {
   }).join("\n\n");
 }
 
-/** Which prompt to build: the repo root, the registry, the arm of the experiment (base | terse | skill) and whether to ask for indented JSON. */
-export type SystemOptions = { root: string; reg?: string; arm?: string; indent?: boolean };
+/** How to read the short list (describeRegistryShort). Said once, above it. */
+export const SHORT_LEGEND = `One line per component: Name(props) {children} on events - what it is for.
+Props: name! must be given; name alone is a string; name=x has the default x (leave the prop out to get it); name: a|b|c is one of these (1|2|3: a number); name: T[] is a list, written out in props; {a!, b} is an object with these fields.
+{any}: takes children; without it, none. on change(value): the event's payload, read with { "bind": "event.value" }.`;
 
-export function buildAguiSystem({ root, reg = "minimal-ui", arm = "base", indent = false }: SystemOptions): string {
+/** Always the same order, so the binary's list is the same text: what must be given first, then by name. */
+const byName = <T,>(o: Record<string, T> | undefined): [string, T][] => Object.entries(o || {}).sort(([a], [b]) => (a < b ? -1 : 1));
+const requiredFirst = (o: Record<string, PropSpec> | undefined) => { const all = byName(o); return [...all.filter(([, s]) => s.required), ...all.filter(([, s]) => !s.required)]; };
+
+const shortProp = (name: string, s: PropSpec): string => {
+  const n = `${name}${s.required ? "!" : ""}`;
+  const d = "default" in s && s.default !== "" ? `=${typeof s.default === "string" ? s.default : JSON.stringify(s.default)}` : "";
+  // a default of true or 16 says the type by itself
+  const plain = !s.enum && (s.type === "string" || (d !== "" && (s.type === "boolean" || s.type === "number")));
+  return `${n}${plain ? "" : `: ${shortType(s)}`}${d}`;
+};
+const shortType = (s: PropSpec): string => {
+  if (s.enum) return s.enum.map(String).join("|");
+  if (s.type !== "array" || !s.items) return s.type ?? "any";
+  if (typeof s.items === "string") return `${s.items}[]`;
+  if (s.items.fields) return `{${requiredFirst(s.items.fields).map(([n, f]) => shortProp(n, f)).join(", ")}}[]`;
+  return "{<key>: value}[]";
+};
+/** What a component is for, without the sentences the short form says in signs ("No children.", "written in props"). */
+const shortPurpose = (s: string) => s.split(/(?<=\.) /).filter((x) => !/^(No children( and no events)?\.|No events and no children|Give \w+( and \w+)? as a literal array)/.test(x)).join(" ").replace(/\s+/g, " ").trim();
+
+/** The registry in one line per component: every prop with its type and default, events with their payload, what it is for. The
+ *  sentences about single props are left out. */
+export function describeRegistryShort(m: RegistryManifest): string {
+  return byName(m.components).filter(([, c]) => !c.deprecated).map(([name, c]) => {
+    const props = requiredFirst(c.props).map(([p, s]) => shortProp(p, s));
+    const ch = c.children?.allow ?? "any";
+    const events = byName(c.events).map(([e, d]) => {
+      const pay = byName((d?.payload ?? {}) as Record<string, unknown>).map(([k, v]) => (v === "string" ? k : `${k}: ${typeof v === "string" ? v : "object"}`));
+      return e + (pay.length ? `(${pay.join(", ")})` : "");
+    });
+    return `${name}(${props.join(", ")})${ch === "none" ? "" : ` {${Array.isArray(ch) ? ch.join(", ") : ch}}`}${events.length ? ` on ${events.join(", ")}` : ""} - ${shortPurpose(c.semantics ?? "")}`;
+  }).join("\n");
+}
+
+/** Which prompt to build: the repo root, the registry, the arm of the experiment (base | terse | skill) and whether to ask for indented JSON. */
+export type SystemOptions = { root: string; reg?: string; arm?: string; indent?: boolean; /** the short component list */ short?: boolean };
+
+export function buildAguiSystem({ root, reg = "minimal-ui", arm = "base", indent = false, short = false }: SystemOptions): string {
 const manifestFile = ["registry", "vendor"].map((d) => path.join(root, d, reg, "manifest.json")).find((f) => fs.existsSync(f));
 if (!manifestFile) throw new Error(`no manifest for registry '${reg}' in registry/ or vendor/`);
 const manifest: RegistryManifest = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
@@ -87,7 +129,7 @@ RULES
 - Keys are optional; if you give one it must be unique.
 
 REGISTRY "${manifest.id}"
-${describeRegistry(manifest)}
+${short ? `${SHORT_LEGEND}\n${describeRegistryShort(manifest)}` : describeRegistry(manifest)}
 
 EXAMPLE (a counter)
 ${example.trim()}
