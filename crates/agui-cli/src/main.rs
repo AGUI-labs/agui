@@ -37,8 +37,10 @@ USAGE:
              Also read from AGUI_ALLOW_HOSTS (comma separated). Without any, every https host is allowed (UI4006 otherwise).
 
 mcp     AGUI as an MCP server on stdio (tools agui_language, agui_components, agui_component, agui_read, agui_edit,
-        agui_check), for Claude Code, Codex, Cursor, Gemini CLI and other MCP clients. It uses the registry of the nearest agui.json;
+        agui_dsl, agui_check), for Claude Code, Codex, Cursor, Gemini CLI and other MCP clients. It uses the registry of the nearest agui.json;
         `agui init` writes the config that starts it.
+dsl     agui dsl <page.txt | page.json | -> [-o src/pages/<name>.json]: textDSL is a short text form of a page, for AI agents.
+        Text becomes JSON (with -o the page's file in the project, once it compiles); JSON becomes text.
 check   validate only; prints diagnostics (human readable, or JSON with --json)
         '-' as the path reads the document from stdin (for agents and scripts that hold the text, not a file).
 --json  one JSON object on stdout: {ok, errors, warnings, specVersion, registry: {id, version, hash}, diagnostics: [...]}
@@ -153,6 +155,9 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     if cmd == "mcp" {
         return mcp::serve(&args[1..]);
     }
+    if cmd == "dsl" {
+        return mcp::dsl_command(&args[1..]);
+    }
     if cmd == "init" {
         return scaffold::init(&args[1..]);
     }
@@ -232,7 +237,9 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
         m.explain(&mut result.diagnostics);
     }
     if let Some(dir) = &site {
-        let routes: Vec<String> = pages::discover(dir).map(|v| v.into_iter().map(|p| p.route).collect()).unwrap_or_default();
+        let mut routes: Vec<String> = pages::discover(dir).map(|v| v.into_iter().map(|p| p.route).collect()).unwrap_or_default();
+        // a page agui_dsl is about to make may link to itself
+        routes.extend(std::env::var("AGUI_NEW_PAGE").ok());
         result.diagnostics.extend(pages::check_links(&original, &routes, &pages::dir_name(dir)));
     }
     if let Some(dir) = &home {

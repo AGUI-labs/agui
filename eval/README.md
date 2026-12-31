@@ -196,3 +196,35 @@ haiku, 20 stretch tasks, 3 runs, indented skill prompt. Behaviour scenarios in h
 | cost per task | $0.0011 | $0.0013 (+20%) |
 
 Where HTML lost: `stepper-wizard` 0/3 (it added name validation nobody asked for, which blocks Next), `qty-min` 1/3 (the number sits in an `<input value>`, which the scenario's page-text check cannot read: a harness limit), `modal` 2/3. Take away the `qty-min` artifact and the gap is still 5 of 45. AGUI does not lose here because the compiler gave a better answer than the model could; it wins on tasks where the model adds behaviour that was not asked for, and on size. One model, one author wrote both the scenarios and the skill, scenario wording favours text-visible state. Round 1 (13/15 vs 15/15) and round 2 point the same way, so the direction is probably real, the size of it is not known.
+
+## textDSL against JSON (31 Dec 2026)
+
+```sh
+cargo build --release
+GEMINI_API_KEY=... node eval/dsl.ts --model gemini-3.1-flash-lite --reps 2
+node eval/dsl.ts --model gemini-3.1-flash-lite --sum     # only the table again
+```
+
+The same 24 new pages (the 15 stretch tasks that have a click scenario, and the 9 list and resource tasks) and 10 changes, with the same short component list. `json`: the model writes the whole page as JSON, checked by `agui check`. `dsl`: it writes a new page in textDSL (`agui dsl`), and a change as `agui_edit` takes it. A refused answer goes back with the compiler's messages, up to 3 times; those tokens are counted. "Right" is a check of the changed document: the change is there and the number of parts fits.
+
+| | first try | valid | right | input | output | seconds | $ per 1,000 |
+|---|---|---|---|---|---|---|---|
+| 3.1-flash-lite, new, JSON | 33/48 | 48 | - | 9,407 | 746 | 4.31 | 3.47 |
+| 3.1-flash-lite, new, textDSL | 31/48 | 47 | - | 10,849 | 224 | 2.57 | 3.05 |
+| 3.1-flash-lite, change, JSON | 20/20 | 20 | 20 | 8,537 | 1,558 | 2.64 | 4.47 |
+| 3.1-flash-lite, change, textDSL | 20/20 | 20 | 19 | 7,778 | 97 | 1.14 | 2.09 |
+| 3.5-flash-lite, new, JSON | 35/42 | 42 | - | 8,253 | 779 | 3.54 | 4.42 |
+| 3.5-flash-lite, new, textDSL | 36/42 | 42 | - | 8,158 | 202 | 2.74 | 2.95 |
+| 3.5-flash-lite, change, JSON | 10/10 | 10 | 10 | 8,537 | 1,558 | 3.26 | 6.46 |
+| 3.5-flash-lite, change, textDSL | 9/10 | 10 | 10 | 8,543 | 111 | 1.21 | 2.84 |
+| both, new, JSON | 68/90 | 90 | - | 8,868 | 761 | 3.95 | 3.92 |
+| both, new, textDSL | 67/90 | 89 | - | 9,593 | 214 | 2.65 | 3.00 |
+| both, change, JSON | 30/30 | 30 | 30 | 8,537 | 1,558 | 2.84 | 5.13 |
+| both, change, textDSL | 29/30 | 30 | 29 | 8,033 | 102 | 1.16 | 2.34 |
+
+Click test of the new pages that were valid in both arms (`behaviour.json` and `behaviour.lists.json`, headless Chrome): JSON 70/81, textDSL 73/81. `modal` and `sidebar-nav` are left out: the check cannot see their panel in either arm. The one task that never became valid in textDSL is not in the 81.
+
+- **The run with 3.5-flash-lite is not complete.** The daily limit of the free key (500 calls) stopped it after 105 of 136 rows; the table has the 104 rows that are done in both arms. Missing: 6 of 48 new pages and 10 of 20 changes for each arm.
+- **textDSL saves output, not mistakes.** First-try rates are the same within noise. New pages used 8% more input, because the second model call carries the whole prompt again and textDSL needed 8 more calls (120 against 112).
+- The changes compare a whole page with a small edit. An agent that edits the JSON file with its own editor writes less than a whole page.
+- Two small models from one company, one or two runs for each task, one call per try and no real agent. Prices are the list prices in December 2026.

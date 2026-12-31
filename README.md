@@ -35,14 +35,28 @@
 
 AGUI lets an AI agent build user interfaces, safely.
 
-The AI does not write React or HTML. It writes a small JSON file that describes the screen: which components to show, what they say, and what happens on a click. Then AGUI:
+The AI does not write React or HTML. It writes a small description of the screen: which components to show, what they say, and what happens on a click. Then AGUI:
 
-1. **checks** the file. If something is wrong, it says exactly **where** and **how to fix it**, so the AI can fix its own mistake;
+1. **checks** it. If something is wrong, it says exactly **where** and **how to fix it**, so the AI can fix its own mistake;
 2. **runs** it in the browser, drawn with **your** components.
+
+### Before: the AI writes JSON
+
+The first way, and it still works. For a small change the AI writes the whole page again.
 
 <p align="center">
   <img src="docs/assets/pipeline.svg" alt="A person asks an AI agent. The agent writes AGUI JSON. AGUI checks it against your list of components and sends errors back until it is right. Then the browser runs it with your own components." width="100%"/>
 </p>
+
+### Now: the AI writes textDSL
+
+The AI writes [textDSL](site/content/reference-text.md), a short text with one line per component. AGUI makes the JSON file from it. For a change the AI sends only the lines that differ. Your project holds only JSON, as before.
+
+<p align="center">
+  <img src="docs/assets/pipeline-dsl.svg" alt="A person asks an AI agent. The agent writes textDSL. AGUI makes the JSON from it and checks it against your list of components; errors go back with the line until it is right. Then the browser runs it with your own components." width="100%"/>
+</p>
+
+### Try it
 
 Everything happens with one command, `agui`:
 
@@ -53,7 +67,7 @@ agui test          # make sure everything is correct
 agui build         # make a folder you can put on any web host
 ```
 
-A screen is plain JSON. This is a counter with a button:
+In your project a screen is plain JSON. This is a counter with a button:
 
 ```json
 {
@@ -69,6 +83,17 @@ A screen is plain JSON. This is a counter with a button:
     ]
   }
 }
+```
+
+And this is what the AI writes for it, in textDSL:
+
+```text
+spec 1
+state count: number = 0
+Column
+  Text text=concat("Count: ", $count)
+  Button label=Add
+    on press: state.update target=count op=inc
 ```
 
 Why not let the AI write React or HTML directly?
@@ -179,7 +204,7 @@ Stuck? The [step-by-step guide](site/content/getting-started.md) has every step 
   - [Document format](site/content/reference-document.md)
   - [State and actions](site/content/reference-actions.md)
   - [Functions (expressions)](site/content/reference-expressions.md)
-  - [Text form, for AI agents](site/content/reference-text.md)
+  - [textDSL, what AI agents write](site/content/reference-text.md)
 
 - Components
   - [Use and create components](site/content/tutorial-components.md)

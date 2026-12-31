@@ -338,7 +338,7 @@ impl Doc {
 }
 
 /// The order a node's keys are written in; other keys follow in their own order.
-const ORDER: &[&str] = &["specVersion", "kind", "name", "tag", "key", "as", "of", "visible", "value", "props", "on", "children", "action", "target", "event"];
+const ORDER: &[&str] = &["specVersion", "kind", "name", "tag", "key", "as", "of", "visible", "action", "target", "op", "fn", "args", "type", "value", "props", "on", "children", "event"];
 
 fn ordered(m: &serde_json::Map<String, Value>) -> Vec<(&String, &Value)> {
     let mut v: Vec<(&String, &Value)> = m.iter().collect();

@@ -31,7 +31,7 @@ This page lists what works today and what is planned. Plans can change, and the 
 - The compiler, with stable error codes, JSON paths and hints, as a command and as wasm.
 - Safe `element` nodes: presentation and accessibility attributes, with checked `style`.
 - The AI Playground, which runs the fix loop with your own key.
-- The agent skill and an MCP server, with tools that read and change a page as short text.
+- The agent skill and an MCP server, with tools that make, read and change a page in [textDSL](reference-text.md).
 
 **On the roadmap**
 

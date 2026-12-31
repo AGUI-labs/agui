@@ -11,6 +11,8 @@ AGUI is JSON, not JavaScript. A UI is one document: some **state**, a tree of **
 
 Always reply with ONE JSON document, no markdown fences, no commentary. Check it with `agui check doc.json --registry <manifest>` when you can run commands, and fix errors using the hints (`didYouMean`, `allowed`).
 
+When you can run the `agui` command or have its MCP tools, do not write the JSON yourself: write the page in textDSL, a short text form of the same document (`DSL.md`, next to this file), and let agui make the JSON file. What this guide says about nodes, state, actions and lists holds there too.
+
 ## The document
 
 ```json

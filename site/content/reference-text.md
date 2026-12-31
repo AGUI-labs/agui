@@ -1,28 +1,26 @@
 ---
-title: Text form
-description: A page as short text, for AI agents that read and change it. The file stays JSON.
+title: textDSL
+description: The short text AI agents write pages in. AGUI makes the JSON file from it.
 group: Reference
 order: 26
 ---
 
-# Text form
+# textDSL
 
-The **text form** (also called text DSL) is a second way to write the same AGUI document: one line per component, children indented under their parent. It exists for AI agents. A page in text takes about 60% fewer tokens than its JSON file, so an agent reads and changes it faster and for less money.
+**textDSL** is a second way to write the same AGUI document: one line per component, children indented under their parent. It exists for AI agents. An agent writes far fewer tokens this way than in JSON, so it answers sooner and costs less ([measured](#/benchmarks)).
 
-You do not have to learn it. Your files are JSON, and the text is never saved.
+You do not have to learn it. Your files are JSON, and textDSL is never saved.
 
-| | JSON | Text |
+| | JSON | textDSL |
 |---|---|---|
 | **Where it is** | In `src/pages/*.json`, in git, in the screen editor | Only between AGUI and the AI agent |
-| **New page** | Yes | No, agents write JSON |
+| **New page** | Works too | Yes, with `agui_dsl` |
 | **Change to a page** | Works too | Yes, with `agui_read` and `agui_edit` |
 | **Who checks it** | The compiler | The same compiler |
 
-New pages are written as JSON because small models made fewer mistakes with it in our tests.
-
 ## One page, both ways
 
-As text:
+In textDSL:
 
 ```text
 spec 1
@@ -37,7 +35,7 @@ Column gap=sm
 
 The same page in its file:
 
-```agui-live title=text-form rows=30
+```agui-live title=textdsl rows=30
 {
   "specVersion": "1",
   "state": { "count": { "type": "number", "initial": 0 } },
@@ -59,23 +57,32 @@ The same page in its file:
 
 ## The first time
 
-A new project has no text anywhere, and you do nothing to turn it on:
+A new project has no textDSL anywhere, and you do nothing to turn it on:
 
-1. `agui init my-app` makes the first pages as JSON files, and sets up the tools for your AI agent.
-2. You ask for a new page: *"Make a pricing page."* The agent writes it as JSON in `src/pages/pricing.json`, checks it and mends its mistakes.
-3. You ask for a change: *"Make the Pro plan 12 dollars."* Now the file is there, so the agent reads it as text and sends only that change.
+1. `agui init my-app` makes the first pages as JSON files, and sets up the skill and the tools for your AI agent.
+2. You ask for a new page: *"Make a pricing page."* The agent writes it in textDSL and hands it to `agui_dsl`. AGUI makes the JSON, checks it, and saves it as `src/pages/pricing.json`. With a mistake nothing is saved: the agent gets the line and tries again.
+3. You ask for a change: *"Make the Pro plan 12 dollars."* Now the file is there, so the agent reads it with `agui_read` and sends only that change with `agui_edit`.
 
-The pages `agui init` made are files already, so a change to one of them goes the short way from the first day. `agui_read` and `agui_edit` cannot make a new file: for a page that does not exist they answer `cannot read`.
+`agui_dsl` makes new files only, so it can never write over a page. For a page that does not exist, `agui_read` and `agui_edit` answer that `agui_dsl` makes it.
 
 ## Who turns one into the other
 
-AGUI does, never the AI. `agui_read` makes the text from the JSON file, and `agui_edit` makes JSON from the text again. The agent learns the text from a short guide that comes with the first page it reads in a session, so there is no skill to install. An agent without the MCP server works on the JSON file, as before.
+AGUI does, never the AI, so it costs no tokens. The agent learns textDSL from the skill `DSL.md`, which `agui init` puts next to the AGUI skill, and from `agui_language`.
+
+An agent that can run commands but has no MCP tools uses the same thing in the shell:
+
+```sh
+agui dsl page.txt -o src/pages/pricing.json   # textDSL to a page of the project, once it compiles
+agui dsl src/pages/pricing.json               # a page as textDSL
+```
+
+With `-` in place of `page.txt` it reads what is piped in. An agent with neither works on the JSON files, as before.
 
 ## How a change works
 
 You ask: *"Call the button Add one."*
 
-1. The agent calls `agui_read` with `file: "src/pages/counter.json"` and gets the text above, with the guide when it is the first page of the session.
+1. The agent calls `agui_read` with `file: "src/pages/counter.json"` and gets the textDSL above.
 2. It calls `agui_edit` with only the piece that changes:
 
 ```json
@@ -85,14 +92,14 @@ You ask: *"Call the button Add one."*
 }
 ```
 
-3. AGUI puts the change in the text, turns it into a document and compiles it.
+3. AGUI puts the change in, turns the page into a document and compiles it.
 4. If the change adds no mistake, the JSON file is saved. Only what differs changes in it, so the git diff is one line.
 
-`old` must be in the page's text exactly once. For a larger change the agent can send `text`, the whole page as text, in place of `changes`. The tools are part of the [MCP server](ai-agents.md#claude-desktop-cursor-and-other-mcp-clients), which `agui init` sets up.
+`old` must be in the page's textDSL exactly once. For a larger change the agent can send `text`, the whole page in textDSL, in place of `changes`. The tools are part of the [MCP server](ai-agents.md#claude-desktop-cursor-and-other-mcp-clients), which `agui init` sets up.
 
-## How the text is written
+## How it is written
 
-| Text | Meaning | In JSON |
+| textDSL | Meaning | In JSON |
 |---|---|---|
 | `spec 1` | The version of the language | `"specVersion": "1"` |
 | `state count: number = 0` | A state, its type and first value | `"state": { "count": ... }` |
@@ -102,13 +109,14 @@ You ask: *"Call the button Add one."*
 | `main`, `h1` | An HTML element (small letters) | `"kind": "element"` |
 | `text "Hello"` | A piece of text in an element | A text node |
 | `fragment` | A group without an element of its own | `"kind": "fragment"` |
+| `meta {title: "Pricing"}` | The page's title and description | `"meta"` |
 | `each todo in $todos` | Its children, once per item | `"kind": "each"` |
 | `on press: state.set target=count value=0` | What an event does; join actions with `;` | `"on": { "press": [...] }` |
 | `if $open` at the end of a line | Shown only when it is true | `"visible"` |
 
 Values:
 
-| Text | Meaning |
+| textDSL | Meaning |
 |---|---|
 | `Add`, `5`, `true` | One word, a number, yes or no |
 | `"Add one"` | Text with spaces or symbols, in quotes |
@@ -131,10 +139,11 @@ The reader accepts small slips where the meaning is clear, such as text without 
 
 ## Limits
 
-- Only pages in the project's `src/` folder can be read or changed this way.
+- Only pages in the project's `src/` folder can be made, read or changed this way. `layout.json` and the files in `src/components/`, `src/state/` and `src/api/` are no pages: agents write those as JSON.
+- An action has no condition of its own. `if` shows or hides a component; to switch a button off write `disabled=lte($qty, 1)`.
 - An unquoted value loses a comma at its end: `text=Hello,` becomes `Hello`. Put such text in quotes.
-- In a project made before 0.3.0 the agent may ask before it uses these tools, because the project's settings do not name them yet.
-- There is no command that turns a file into text; the tools of `agui mcp` do it.
+- Claude Code asks before it uses `agui_dsl` and `agui_edit`, because they write files. In a project made with an older version the notes for agents do not name the new tools yet, but `agui_language` explains textDSL there too.
+- The loop script and the AI Playground still ask the model for JSON.
 
 ## Next
 
