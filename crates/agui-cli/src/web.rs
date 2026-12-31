@@ -254,17 +254,25 @@ async function show() {{
   if (!url) {{ clear(); root.textContent = `No page for ${{location.pathname}}. The pages are: ${{Object.keys(routes).join(", ")}}`; return true; }}
   const r = await fetch(url, {{ cache: DEV ? "no-store" : "no-cache" }});
   if (!r.ok) return false;
-  const artifact = await r.json();
+  // the text as it is: the runtime reads it. Only the values of shared states need the object
+  let artifact = await r.text();
   // global state (src/state): keep its values while moving between pages, and across a save in agui dev
   if (app) for (const n of SHARED) {{ const v = app.state(n); if (v !== undefined) kept[n] = v; }}
   // but a state whose own file changed since (the editor, a save) starts from the file again
-  for (const n of SHARED) if (artifact.state?.[n]) {{
-    const now = JSON.stringify(artifact.state[n].initial);
-    if (base[n] !== undefined && base[n] !== now) delete kept[n];
-    base[n] = now;
-    if (n in kept) artifact.state[n].initial = kept[n];
+  if (SHARED.length) {{
+    const doc = JSON.parse(artifact);
+    let put = false;
+    for (const n of SHARED) if (doc.state?.[n]) {{
+      const now = JSON.stringify(doc.state[n].initial);
+      if (base[n] !== undefined && base[n] !== now) delete kept[n];
+      base[n] = now;
+      if (n in kept) {{ doc.state[n].initial = kept[n]; put = true; }}
+    }}
+    if (put) artifact = JSON.stringify(doc);
   }}
-  const reg = Object.keys(artifact.pins?.registry ?? {{}})[0];
+  const reg = /"registry"\s*:\s*\{{\s*"([^"]+)"/.exec(artifact)?.[1];
+  // not a built file (a host that answers a missing file with a web page): stop here, the page before stays
+  if (!reg || !artifact.trimEnd().endsWith("}}")) JSON.parse(artifact);
   // solidui: the real solidUI components and their CSS; minimal-ui: the plain-DOM Native kit
   const kit = reg === "solidui" ? (await css("{ab}kit/agui-kit.css"), (await import("{ab}kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("{ab}native.css"), (await import("{ab}index.mjs")).minimalUi) : null;
   await styles();

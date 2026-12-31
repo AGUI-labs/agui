@@ -7,14 +7,17 @@
 //!
 //! Ops are u32 words (see `op`). Strings are interned: `take_strings` returns the ones the host has not seen yet.
 use agui_types::Artifact;
+use read::{Art, Json};
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
+use std::rc::Rc;
 
 #[cfg(feature = "wasm")]
 mod wasm;
 
 #[cfg(feature = "layout")]
 pub mod layout;
+mod read;
 pub mod ssr;
 
 /// Op codes of the command buffer. Layouts (u32 words after the code):
@@ -30,6 +33,24 @@ pub mod op {
     pub const LISTEN: u32 = 6;
     pub const NONE: u32 = u32::MAX;
 }
+
+/// The hash of the runtime's tables of names (FNV-1a over 4 bytes at a time): short words, looked up thousands of times while a page opens.
+#[derive(Default, Clone, Copy)]
+struct NameHash(u64);
+impl std::hash::Hasher for NameHash {
+    fn write(&mut self, bytes: &[u8]) {
+        for c in bytes.chunks(4) {
+            let mut w = [0; 4];
+            w[..c.len()].copy_from_slice(c);
+            self.0 = (self.0 ^ u32::from_le_bytes(w) as u64).wrapping_mul(0x100_0000_01b3);
+        }
+    }
+    fn finish(&self) -> u64 {
+        // the table takes its slot from the low bits and a tag from the high ones: mix them
+        (self.0 ^ (self.0 >> 32)).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+    }
+}
+type HashMap<K, V> = std::collections::HashMap<K, V, std::hash::BuildHasherDefault<NameHash>>;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Val {
@@ -51,6 +72,12 @@ impl Val {
             Value::Number(n) => Val::Num(n.as_f64().unwrap_or(f64::NAN)),
             Value::String(s) => Val::Str(s.clone()),
             other => Val::Json(other.to_string()),
+        }
+    }
+    fn of(v: &Json) -> Val {
+        match v {
+            Json::Str(s) => Val::Str(s.0.to_string()),
+            other => Val::from_json(&other.to_value()),
         }
     }
     /// The value as JSON, for a request body.
@@ -248,16 +275,24 @@ struct Proto {
     uses_item: bool,
 }
 
-/// A node of the compiled artifact.
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Component,
+    Element,
+    Text,
+    Each,
+}
+
+/// A node of the compiled artifact. Names are shared: a page with 1,000 `Text` nodes holds the word once.
 struct Stat {
-    kind: String,
-    name: Option<String>,
+    kind: Kind,
+    name: Option<Rc<str>>,
     parent: Option<usize>,
     kids: Vec<usize>,
-    prop_names: Vec<String>,
+    prop_names: Vec<Rc<str>>,
     protos: Vec<Proto>,
-    on: HashMap<String, Vec<Action>>,
-    event_names: Vec<String>,
+    /// the handlers, in the order of the events' names
+    on: Vec<(Rc<str>, Vec<Action>)>,
     /// the `each` this node is a template of (directly or deeper)
     template_of: Option<usize>,
     depth: u32,
@@ -403,7 +438,8 @@ enum BodySrc {
 }
 
 pub struct Runtime {
-    art: Artifact,
+    /// the states as declared, in the order of their numbers
+    state_decl: BTreeMap<String, Value>,
     muts: Vec<Mutation>,
     stat: Vec<Stat>,
     roots: Vec<usize>,
@@ -437,12 +473,15 @@ pub struct Runtime {
 
 impl Runtime {
     pub fn from_json(src: &str) -> Result<Runtime, String> {
-        let art: Artifact = serde_json::from_str(src).map_err(|e| format!("invalid artifact: {e}"))?;
-        Runtime::new(art)
+        Runtime::open(serde_json::from_str(src).map_err(|e| format!("invalid artifact: {e}"))?)
     }
 
     pub fn new(art: Artifact) -> Result<Runtime, String> {
-        let mut state_idx: HashMap<String, usize> = HashMap::new();
+        Runtime::from_json(&serde_json::to_string(&art).map_err(|e| e.to_string())?)
+    }
+
+    fn open(art: Art) -> Result<Runtime, String> {
+        let mut state_idx: HashMap<String, usize> = HashMap::default();
         let (mut state, mut state_ty, mut state_items) = (vec![], vec![], vec![]);
         for (name, d) in &art.state {
             let ty = d.get("type").and_then(|t| t.as_str()).unwrap_or("string").to_string();
@@ -473,19 +512,33 @@ impl Runtime {
             state.push(init);
             state_ty.push(ty);
         }
+        let mut names: HashMap<String, Rc<str>> = HashMap::default();
+        let mut share = |s: &str| -> Rc<str> {
+            if let Some(r) = names.get(s) {
+                return r.clone();
+            }
+            let r: Rc<str> = s.into();
+            names.insert(s.to_string(), r.clone());
+            r
+        };
         let n = art.nodes.len();
         let mut stat: Vec<Stat> = Vec::with_capacity(n);
         let mut roots = vec![];
         for (i, node) in art.nodes.iter().enumerate() {
             let (template_of, depth) = match node.parent {
-                Some(p) if p < i => (if art.nodes[p].kind == "each" { Some(p) } else { stat[p].template_of }, stat[p].depth + 1),
+                Some(p) if p < i => (if stat[p].kind == Kind::Each { Some(p) } else { stat[p].template_of }, stat[p].depth + 1),
                 Some(p) => return Err(format!("node {i} has parent {p}, which must come before it")),
                 None => (None, 0),
             };
-            let scope_name = template_of.map(|e| art.nodes[e].props.get("as").and_then(|a| a.as_str()).unwrap_or("item").to_string());
-            let sn = scope_name.as_deref();
+            let sn = template_of.map(|e| art.nodes[e].props.get("as").and_then(|a| a.as_str()).unwrap_or("item"));
+            let kind = match &*node.kind.0 {
+                "component" => Kind::Component,
+                "element" => Kind::Element,
+                "each" => Kind::Each,
+                _ => Kind::Text,
+            };
             let mut protos = vec![];
-            let mut proto = |kind: SiteKind, v: &Value| -> Result<(), String> {
+            let mut proto = |kind: SiteKind, v: &Json| -> Result<(), String> {
                 let expr = compile(v, &state_idx, sn)?;
                 let mut deps = vec![];
                 expr.deps(&mut deps);
@@ -493,35 +546,29 @@ impl Runtime {
                 Ok(())
             };
             if let Some(v) = &node.visible {
-                if !matches!(v, Value::Bool(true)) {
+                if !matches!(v, Json::Bool(true)) {
                     proto(SiteKind::Visible, v)?;
                 }
             }
-            if node.kind == "text" {
+            if &*node.kind.0 == "text" {
                 if let Some(t) = &node.text {
                     proto(SiteKind::Text, t)?;
                 }
             }
-            if node.kind == "each" {
+            if kind == Kind::Each {
                 proto(SiteKind::Each, node.props.get("of").ok_or("each without 'of'")?)?;
             } else {
                 for (k, (_, v)) in node.props.iter().enumerate() {
                     proto(SiteKind::Prop(k), v)?;
                 }
             }
-            let mut on = HashMap::new();
-            for (ev, list) in &node.on {
-                let acts = list.as_array().ok_or("`on` handlers must be arrays")?;
-                let mut v = vec![];
-                for a in acts {
-                    v.push(compile_action(a, &state_idx, &state_ty, &state_items, sn)?);
-                }
-                on.insert(ev.clone(), v);
+            let mut on = vec![];
+            for (ev, list) in node.on.iter() {
+                let acts = list.as_list().ok_or("`on` handlers must be arrays")?;
+                on.push((share(ev), acts.iter().map(|a| compile_action(a, &state_idx, &state_items, sn)).collect::<Result<_, _>>()?));
             }
-            let mut event_names: Vec<String> = on.keys().cloned().collect();
-            event_names.sort_unstable();
-            let prop_names = if node.kind == "each" { vec![] } else { node.props.keys().cloned().collect() };
-            stat.push(Stat { kind: node.kind.clone(), name: node.name.clone(), parent: node.parent, kids: vec![], prop_names, protos, on, event_names, template_of, depth });
+            let prop_names = if kind == Kind::Each { vec![] } else { node.props.iter().map(|(k, _)| share(k)).collect() };
+            stat.push(Stat { kind, name: node.name.as_ref().map(|n| share(&n.0)), parent: node.parent, kids: vec![], prop_names, protos, on, template_of, depth });
             match node.parent {
                 Some(p) => stat[p].kids.push(i),
                 None => roots.push(i),
@@ -529,10 +576,10 @@ impl Runtime {
         }
         let mut rt = Runtime {
             by_state: vec![vec![]; state.len()], state, state_ty, state_items, sites: vec![], free_sites: vec![], dead_sites: 0,
-            nodes: vec![], free_nodes: vec![], scopes: vec![], free_scopes: vec![], dirty: vec![], ops: vec![],
-            strings: vec![], string_ids: HashMap::new(), sent_strings: 0, json_live: vec![], json_prev: vec![], json_free: vec![], reused: vec![], effects: vec![], res: vec![], muts: vec![], ops_total: 0, roots, stat, art,
+            nodes: Vec::with_capacity(n), free_nodes: vec![], scopes: vec![], free_scopes: vec![], dirty: vec![], ops: vec![],
+            strings: vec![], string_ids: HashMap::default(), sent_strings: 0, json_live: vec![], json_prev: vec![], json_free: vec![], reused: vec![], effects: vec![], res: vec![], muts: vec![], ops_total: 0, roots, stat, state_decl: art.state,
         };
-        for (name, d) in &rt.art.resources {
+        for (name, d) in &art.resources {
             let st = |f: &str| -> Result<Option<usize>, String> {
                 match d.get(f).and_then(|v| v.as_str()) {
                     None => Ok(None),
@@ -562,7 +609,7 @@ impl Runtime {
                 snapshot: None,
             });
         }
-        for (name, d) in &rt.art.mutations.clone() {
+        for (name, d) in &art.mutations {
             let st = |f: &str| -> Result<Option<usize>, String> {
                 match d.get(f).and_then(|v| v.as_str()) {
                     None => Ok(None),
@@ -591,7 +638,7 @@ impl Runtime {
             }
             let mut then = vec![];
             for a in d.get("then").and_then(|t| t.as_array()).map(|v| v.as_slice()).unwrap_or(&[]) {
-                then.push(compile_action(a, &state_idx, &rt.state_ty, &rt.state_items, None)?);
+                then.push(compile_action(&Json::of(a), &state_idx, &rt.state_items, None)?);
             }
             rt.muts.push(Mutation {
                 name: name.clone(),
@@ -609,7 +656,9 @@ impl Runtime {
         // artifact nodes: ids 0..n. Template nodes are placeholders (never mounted); everything else gets live sites now.
         for i in 0..n {
             let (parent, depth, template) = (rt.stat[i].parent, rt.stat[i].depth, rt.stat[i].template_of.is_some());
-            rt.nodes.push(NodeRt { src: i, parent, kids: rt.stat[i].kids.clone(), scope: None, depth, mounted: false, alive: true, sites: vec![], visible_site: None, insts: vec![] });
+            // a template keeps its list of children: every copy is made from it
+            let kids = if template || rt.stat[i].kind == Kind::Each { rt.stat[i].kids.clone() } else { std::mem::take(&mut rt.stat[i].kids) };
+            rt.nodes.push(NodeRt { src: i, parent, kids, scope: None, depth, mounted: false, alive: true, sites: vec![], visible_site: None, insts: vec![] });
             if !template {
                 rt.make_sites(i);
             }
@@ -633,7 +682,7 @@ impl Runtime {
                     self.sites.len() - 1
                 }
             };
-            for d in self.stat[src].protos[pi].deps.clone() {
+            for &d in &self.stat[src].protos[pi].deps {
                 self.by_state[d].push(sid);
             }
             self.nodes[id].sites.push(sid);
@@ -796,7 +845,7 @@ impl Runtime {
     }
 
     fn is_each(&self, n: usize) -> bool {
-        self.stat[self.nodes[n].src].kind == "each"
+        self.stat[self.nodes[n].src].kind == Kind::Each
     }
 
     /// The children of a DOM parent in order, with every `each` replaced by the roots of its instances.
@@ -853,12 +902,12 @@ impl Runtime {
     fn mount_tree(&mut self, n: usize) {
         self.nodes[n].mounted = true;
         let src = self.nodes[n].src;
-        let (kind, name) = match self.stat[src].kind.as_str() {
-            "component" => (0, self.stat[src].name.clone().unwrap_or_default()),
-            "element" => (1, self.stat[src].name.clone().unwrap_or_default()),
-            _ => (2, String::new()),
+        let (kind, name) = match self.stat[src].kind {
+            Kind::Component => (0, self.stat[src].name.clone()),
+            Kind::Element => (1, self.stat[src].name.clone()),
+            _ => (2, None),
         };
-        let nid = self.intern(&name);
+        let nid = self.intern(name.as_deref().unwrap_or(""));
         self.ops.extend([op::CREATE, n as u32, kind, nid]);
         for si in 0..self.nodes[n].sites.len() {
             let s = self.nodes[n].sites[si];
@@ -870,7 +919,8 @@ impl Runtime {
             self.sites[s].last = Some(v);
             self.sites[s].dirty = false;
         }
-        for ev in self.stat[src].event_names.clone() {
+        for i in 0..self.stat[src].on.len() {
+            let ev = self.stat[src].on[i].0.clone();
             let eid = self.intern(&ev);
             self.ops.extend([op::LISTEN, n as u32, eid]);
         }
@@ -1313,7 +1363,7 @@ impl Runtime {
         let many = targets.len() > 1;
         let mut out = vec![];
         for (into, path) in targets {
-            let v = self.extract_one(*into, path, &whole).map_err(|e| if many { format!("{}: {e}", self.art.state.keys().nth(*into).cloned().unwrap_or_default()) } else { e })?;
+            let v = self.extract_one(*into, path, &whole).map_err(|e| if many { format!("{}: {e}", self.state_decl.keys().nth(*into).cloned().unwrap_or_default()) } else { e })?;
             out.push((*into, v));
         }
         Ok(out)
@@ -1353,11 +1403,12 @@ impl Runtime {
         }
         let payload: Value = serde_json::from_str(payload).unwrap_or(Value::Null);
         let (src, scope) = (self.nodes[node].src, self.nodes[node].scope);
-        let Some(acts) = self.stat[src].on.get_mut(event).map(std::mem::take) else { return };
+        let Some(at) = self.stat[src].on.iter().position(|(e, _)| **e == *event) else { return };
+        let acts = std::mem::take(&mut self.stat[src].on[at].1);
         for a in &acts {
             self.run_action(a, &payload, scope);
         }
-        self.stat[src].on.insert(event.to_string(), acts);
+        self.stat[src].on[at].1 = acts;
         self.flush();
     }
 
@@ -1581,7 +1632,7 @@ impl Runtime {
         std::mem::take(&mut self.effects)
     }
     pub fn state_value(&self, name: &str) -> Option<Val> {
-        let i = self.art.state.keys().position(|k| k == name)?;
+        let i = self.state_decl.keys().position(|k| k == name)?;
         self.state.get(i).cloned()
     }
     /// The current value of a state as JSON (a host reads it, for example to keep a shared state when it shows another page).
@@ -1592,17 +1643,17 @@ impl Runtime {
     /// on: the state's name, the live node, the artifact node it was made from, what it drives (a prop's name, "text",
     /// "visible" or "each") and whether the node is on screen.
     pub fn debug_reads(&self) -> Value {
-        let names: Vec<&String> = self.art.state.keys().collect();
+        let names: Vec<&String> = self.state_decl.keys().collect();
         let mut out = vec![];
         for (sid, site) in self.sites.iter().enumerate() {
             if site.dead || !self.nodes.get(site.node).is_some_and(|n| n.alive) {
                 continue;
             }
             let what = match site.kind {
-                SiteKind::Prop(k) => self.stat[site.src].prop_names.get(k).cloned().unwrap_or_default(),
-                SiteKind::Text => "text".into(),
-                SiteKind::Visible => "visible".into(),
-                SiteKind::Each => "each".into(),
+                SiteKind::Prop(k) => self.stat[site.src].prop_names.get(k).map_or("", |n| n),
+                SiteKind::Text => "text",
+                SiteKind::Visible => "visible",
+                SiteKind::Each => "each",
             };
             for &d in &self.stat[site.src].protos[site.pi].deps {
                 out.push(serde_json::json!({ "state": names.get(d), "node": site.node, "src": site.src, "what": what, "shown": self.nodes[site.node].mounted, "site": sid }));
@@ -1617,10 +1668,10 @@ impl Runtime {
     /// Sets a state from outside the document (the developer tools): the value must be of the state's type, as for a resource
     /// answer (an object is fitted to its fields). What shows the state updates; take the ops after.
     pub fn set_state_json(&mut self, name: &str, json: &str) -> Result<(), String> {
-        let i = self.art.state.keys().position(|k| k == name).ok_or_else(|| format!("there is no state '{name}'"))?;
+        let i = self.state_decl.keys().position(|k| k == name).ok_or_else(|| format!("there is no state '{name}'"))?;
         let v: Value = serde_json::from_str(json).map_err(|e| format!("not JSON: {e}"))?;
         let val = if self.state_ty[i] == "object" {
-            let fields = self.art.state.values().nth(i).and_then(|d| d.get("fields")).cloned().unwrap_or(Value::Null);
+            let fields = self.state_decl.values().nth(i).and_then(|d| d.get("fields")).cloned().unwrap_or(Value::Null);
             match &v {
                 Value::Object(_) => Val::Json(coerce_shape(&serde_json::json!({ "type": "object", "fields": fields }), &v).to_string()),
                 other => return Err(format!("'{name}' is an object, not {}", kind_of(other))),
@@ -1745,7 +1796,7 @@ fn strict_item(it: &ItemTy, v: &Value) -> Result<Value, String> {
     }
 }
 
-fn compile(v: &Value, st: &HashMap<String, usize>, scope: Option<&str>) -> Result<Expr, String> {
+fn compile(v: &Json, st: &HashMap<String, usize>, scope: Option<&str>) -> Result<Expr, String> {
     if let Some(path) = v.get("bind").and_then(|b| b.as_str()) {
         let mut parts = path.split('.');
         let head = parts.next();
@@ -1775,16 +1826,16 @@ fn compile(v: &Value, st: &HashMap<String, usize>, scope: Option<&str>) -> Resul
         }
         #[cfg(feature = "matches")]
         if name == "matches" {
-            let args = v.get("args").and_then(|a| a.as_array()).filter(|a| a.len() == 2).ok_or("matches needs 2 args")?;
+            let args = v.get("args").and_then(|a| a.as_list()).filter(|a| a.len() == 2).ok_or("matches needs 2 args")?;
             let pat = args[1].as_str().ok_or("the pattern of matches must be text")?;
             let re = regex_lite::Regex::new(&format!("^(?:{pat})$")).map_err(|e| format!("bad pattern: {e}"))?;
             return Ok(Expr::Matches(Box::new(compile(&args[0], st, scope)?), re));
         }
         let f = func(name).ok_or_else(|| format!("unknown function '{name}'"))?;
-        let args = v.get("args").and_then(|a| a.as_array()).ok_or("expression without args")?;
+        let args = v.get("args").and_then(|a| a.as_list()).ok_or("expression without args")?;
         return Ok(Expr::Call(f, args.iter().map(|a| compile(a, st, scope)).collect::<Result<_, _>>()?));
     }
-    Ok(Expr::Lit(Val::from_json(v)))
+    Ok(Expr::Lit(Val::of(v)))
 }
 
 /// The text to show for a failed request: a JSON `message` or `error` field of the answer, else the text itself (cut to 200 characters).
@@ -1800,7 +1851,7 @@ fn server_message(text: &str) -> String {
     if t.is_empty() { "request failed".to_string() } else { t.chars().take(200).collect() }
 }
 
-fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items: &[Option<ItemTy>], scope: Option<&str>) -> Result<Action, String> {
+fn compile_action(a: &Json, st: &HashMap<String, usize>, items: &[Option<ItemTy>], scope: Option<&str>) -> Result<Action, String> {
     let name = a.get("action").and_then(|x| x.as_str()).ok_or("action without a name")?;
     // `target` is a state name, or `state.field` for one field of an object state
     let target_full = || -> Result<(usize, Option<String>), String> {
@@ -1816,8 +1867,8 @@ fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items:
     let at = || -> Result<At, String> {
         match a.get("where") {
             Some(w) => {
-                let m = w.as_object().ok_or("where must be an object")?;
-                Ok(At::Where(m.iter().map(|(k, v)| Ok((k.clone(), compile(v, st, scope)?))).collect::<Result<_, String>>()?))
+                let m = w.as_obj().ok_or("where must be an object")?;
+                Ok(At::Where(m.iter().map(|(k, v)| Ok((k.to_string(), compile(v, st, scope)?))).collect::<Result<_, String>>()?))
             }
             None => Ok(At::Index(expr("index")?)),
         }
@@ -1865,12 +1916,11 @@ fn compile_action(a: &Value, st: &HashMap<String, usize>, tys: &[String], items:
             let t = target()?;
             let v = a.get("value").ok_or("list.append without value")?;
             let value = match items[t] {
-                Some(ItemTy::Object(_)) if v.is_object() && v.get("bind").is_none() && v.get("fn").is_none() => {
-                    ListVal::Object(v.as_object().unwrap().iter().map(|(k, x)| Ok((k.clone(), compile(x, st, scope)?))).collect::<Result<_, String>>()?)
+                Some(ItemTy::Object(_)) if v.as_obj().is_some() && v.get("bind").is_none() && v.get("fn").is_none() => {
+                    ListVal::Object(v.as_obj().unwrap().iter().map(|(k, x)| Ok((k.to_string(), compile(x, st, scope)?))).collect::<Result<_, String>>()?)
                 }
                 _ => ListVal::Scalar(compile(v, st, scope)?),
             };
-            let _ = tys;
             Action::Append { target: t, value }
         }
         "list.remove" => Action::Remove { target: target()?, at: at()? },

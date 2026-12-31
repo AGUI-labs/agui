@@ -1,6 +1,7 @@
 // @agui/web/early: record clicks and typing that happen on server-rendered HTML before the wasm has loaded.
 // Put it inline in the page, right after the server HTML. mount(..., { hydrate: true }) replays what was recorded.
-//   <div id="app">…server HTML…</div><script>AguiEarly(document.getElementById("app"))</script>
+//   right after <div id="app">…server HTML…</div>, in a script element: AguiEarly(document.getElementById("app"))
+//   (no closing script tag may stand in this file, also not in a comment: it would end the element it is pasted into)
 (function (g) {
   g.AguiEarly = function (root) {
     const q = (root.__aguiEarly = []);

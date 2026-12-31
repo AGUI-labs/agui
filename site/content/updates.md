@@ -11,12 +11,16 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
-## Next version
+## v0.3.2 pre-alpha
 
-Not released yet.
+**31 December 2026.** Installing takes seconds and needs no Rust, and big pages open faster.
 
-- The install line downloads the ready `agui` in a few seconds and needs no Rust. Before, it built `agui` on your computer, which took minutes. This works already.
+Run `agui update`. Your files need no change.
+
+- A page reads its built file once. Before, the browser read it two or three times. (A site with shared state still reads it twice.) A screen of 10,000 parts is built in 70 ms instead of 83 ms; a small page is as fast as before. See [Benchmarks](#/benchmarks).
+- The install line downloads the ready `agui` in a few seconds and needs no Rust. Before, it built `agui` on your computer, which took minutes.
 - `agui update` shows one line with the percentage. It no longer builds the code again with cargo when you have the newest version already, and what cargo prints is shown only when a build fails.
+- `early.js` works when you paste it into a page, as [Embed AGUI](tutorial-embed.md) says. Before, a comment in it ended the script early, and clicks made before the page was ready were lost.
 
 ## v0.3.1 pre-alpha
 

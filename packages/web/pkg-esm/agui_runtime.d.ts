@@ -26,6 +26,10 @@ export class AguiRuntime {
     mutation_result(mutation: string, id: number, ok: boolean, text: string): Uint32Array;
     constructor(artifact_json: string);
     /**
+     * The same from the UTF-8 bytes of the text (a host gives a long text faster this way).
+     */
+    static open(artifact_json: Uint8Array | number[]): AguiRuntime;
+    /**
      * The host's answer to a fetch effect. Returns the ops for what changed.
      */
     resource_result(resource: string, id: number, ok: boolean, body: string): Uint32Array;
@@ -62,6 +66,7 @@ export interface InitOutput {
     readonly aguiruntime_mount: (a: number, b: number) => void;
     readonly aguiruntime_mutation_result: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly aguiruntime_new: (a: number, b: number, c: number) => void;
+    readonly aguiruntime_open: (a: number, b: number, c: number) => void;
     readonly aguiruntime_resource_result: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly aguiruntime_set_state_json: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly aguiruntime_state_json: (a: number, b: number, c: number, d: number) => void;

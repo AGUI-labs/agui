@@ -24,7 +24,7 @@ cargo install wasm-bindgen-cli --version 0.2.130
 ./packages/web/build.sh
 ```
 
-This produces the runtime as WebAssembly (about 116 KB gzipped) in `packages/web/pkg-esm`. A second build, `pkg-esm/full` (about 160 KB), also knows the function `matches`; `mount` loads it by itself for a document that uses it. `packages/web/min` has the same JavaScript without comments and spaces (making it needs [Bun](https://bun.sh)). The `packages/web` folder is the package `@agui/web`. It is not on npm yet: copy the folder or import it by path.
+This produces the runtime as WebAssembly (about 114 KB gzipped) in `packages/web/pkg-esm`. A second build, `pkg-esm/full` (about 159 KB), also knows the function `matches`; `mount` loads it by itself for a document that uses it. `packages/web/min` has the same JavaScript without comments and spaces (making it needs [Bun](https://bun.sh)). The `packages/web` folder is the package `@agui/web`. It is not on npm yet: copy the folder or import it by path.
 
 ## 2. Mount
 
@@ -33,7 +33,7 @@ This produces the runtime as WebAssembly (about 116 KB gzipped) in `packages/web
 <script type="module">
   import { mount, solidUi } from "./packages/web/index.mjs";
 
-  const artifact = await (await fetch("/counter.artifact.json")).json();
+  const artifact = await (await fetch("/counter.artifact.json")).text();
   const app = await mount(document.getElementById("app"), artifact, solidUi, {
     onNavigate: (to) => router.push(to),   // optional: handle nav.go yourself
   });
@@ -83,7 +83,7 @@ agui ssr screen.artifact.json -o screen.html      # the HTML for <div id="app">
 <div id="app"><!-- contents of screen.html --></div>
 <script type="module">
   import { mount, minimalUi } from "@agui/web";
-  const artifact = await (await fetch("/screen.artifact.json")).json();
+  const artifact = await (await fetch("/screen.artifact.json")).text();
   // hydrate: build the live UI off-page, keep what the user already did, then swap in one step
   await mount(document.getElementById("app"), artifact, minimalUi, { hydrate: true });
 </script>
@@ -113,7 +113,7 @@ From Node, call the CLI (`agui ssr -`, artifact on stdin, HTML on stdout) while 
 Fetch the artifact in the browser and mount it. Use this for screens an agent writes while the user is on the page, or per-user screens.
 
 ```js
-const artifact = await (await fetch("/screens/dashboard.artifact.json")).json();
+const artifact = await (await fetch("/screens/dashboard.artifact.json")).text();
 const app = await mount(root, artifact, myKit);
 // a new artifact arrives:
 app.dispose();
