@@ -299,7 +299,7 @@ This site is written in AGUI: a JSON UI language that a compiler checks. It is n
 3. After every change run `agui check src/pages/<page>.json` and fix every error with its hint (`did you mean`, `allowed`). The path in the error (like `/root/children/0/children/3/name`) says where the mistake is. The layout and the classes in `src/styles.css` are taken into account by themselves.
 4. When the user is happy, `agui test` must pass: every page compiles with no errors and no warnings and runs, and every link reaches a page.
 
-If your tools include the AGUI MCP server (`agui mcp`, set up in `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json` and `.codex/config.toml`), you can also use `agui_components` (the design system), `agui_component` (one component in full) and `agui_check` (give it `file: \"src/pages/about.json\"`).
+If your tools include the AGUI MCP server (`agui mcp`, set up in `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json` and `.codex/config.toml`), you can also use `agui_components` (the design system), `agui_component` (one component in full), `agui_read` and `agui_edit` (a page as short text, and small changes to it: the file stays JSON and is only written when it compiles) and `agui_check` (give it `file: \"src/pages/about.json\"`).
 
 `agui dev` shows the site at http://localhost:4400 and updates it on every save. `agui build` writes the site to `dist/`.
 ";
@@ -313,7 +313,7 @@ const CLAUDE_SETTINGS: &str = r#"{
   "permissions": {
     "allow": [
       "Bash(agui check:*)", "Bash(agui test:*)", "Bash(agui build:*)",
-      "mcp__agui__agui_language", "mcp__agui__agui_components", "mcp__agui__agui_component", "mcp__agui__agui_check"
+      "mcp__agui__agui_language", "mcp__agui__agui_components", "mcp__agui__agui_component", "mcp__agui__agui_read", "mcp__agui__agui_check"
     ]
   }
 }

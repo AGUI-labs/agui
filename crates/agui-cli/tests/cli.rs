@@ -736,7 +736,7 @@ fn mcp_in_a_project_lists_the_tools_and_checks_with_the_project_registry() {
     assert_eq!(r.len(), 8, "the notification gets no reply: {out}");
     let text = |i: usize| r[i]["result"]["content"][0]["text"].as_str().unwrap().to_string();
     let tools: Vec<&str> = r[1]["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!(tools, ["agui_language", "agui_components", "agui_component", "agui_check"]);
+    assert_eq!(tools, ["agui_language", "agui_components", "agui_component", "agui_read", "agui_edit", "agui_check"]);
     let ok: serde_json::Value = serde_json::from_str(&text(2)).unwrap();
     assert_eq!(ok["ok"], true, "the starter checks clean: {ok}");
     assert_eq!(ok["registry"]["id"], "solidui", "it uses the project's registry");
@@ -754,6 +754,97 @@ fn mcp_in_a_project_lists_the_tools_and_checks_with_the_project_registry() {
     assert_eq!(link["diagnostics"][0]["hint"]["didYouMean"], "/about", "{link}");
 }
 
+
+#[test]
+fn mcp_reads_a_page_as_text_and_changes_only_what_differs_in_its_json() {
+    let d = tmp("mcp-text");
+    assert_eq!(agui_in(&d, &["init", "app", "--yes"]).0, 0);
+    let app = d.join("app");
+    std::fs::write(d.join("out.json"), "{}").unwrap();
+    // a session of its own for each call, so every read starts with how the text is written
+    let call = |name: &str, args: serde_json::Value| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).arg("mcp").current_dir(&app).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
+        let msg = serde_json::json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}});
+        std::io::Write::write_all(&mut child.stdin.take().unwrap(), format!("{msg}\n").as_bytes()).unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&child.wait_with_output().unwrap().stdout).unwrap();
+        (v["result"]["isError"] == true, v["result"]["content"][0]["text"].as_str().unwrap().to_string())
+    };
+    let file = app.join("src/pages/index.json");
+    let was = std::fs::read_to_string(&file).unwrap();
+    let (bad, text) = call("agui_read", serde_json::json!({"file": "src/pages/index.json"}));
+    assert!(!bad && text.starts_with("HOW THE TEXT IS WRITTEN") && text.contains("\n  "), "{text}");
+    let page = text.split("(the file is JSON; change it with agui_edit)\n\n").nth(1).unwrap();
+    assert!(page.len() * 2 < was.len(), "{} against {}", page.len(), was.len());
+    let button = page.lines().find(|l| l.trim_start().starts_with("Button ")).unwrap();
+
+    // one button more: the file gets that button, every other line stays
+    let new = format!("{button}\n{}Button label=\"Brand new\" disabled=true", &button[..button.len() - button.trim_start().len()]);
+    let at_end = page.contains(&format!("{button}\n{}  on ", &button[..button.len() - button.trim_start().len()]));
+    let new = if at_end { format!("{}Button label=\"Brand new\" disabled=true\n{button}", &button[..button.len() - button.trim_start().len()]) } else { new };
+    let (bad, said) = call("agui_edit", serde_json::json!({"file": "src/pages/index.json", "changes": [{"old": button, "new": new}]}));
+    assert!(!bad && said.contains("is saved"), "{said}");
+    let now = std::fs::read_to_string(&file).unwrap();
+    assert!(now.contains("Brand new"));
+    let kept = was.lines().filter(|l| now.lines().any(|n| n.trim_end_matches(',') == l.trim_end_matches(','))).count();
+    assert_eq!(kept, was.lines().count(), "every line of before is still there:\n{now}");
+    assert!(now.lines().count() <= was.lines().count() + 8, "{now}");
+
+    // refused, and the file stays: a component that does not exist (with its line), text that is not there, a syntax mistake
+    let edit = |old: &str, new: &str| call("agui_edit", serde_json::json!({"file": "src/pages/index.json", "changes": [{"old": old, "new": new}]}));
+    let (bad, said) = edit("label=\"Brand new\"", "label=\"Brand new\"\n      Buton label=x");
+    assert!(bad && said.contains("UI2001") && said.contains("(Buton label=x)"), "{said}");
+    let (bad, said) = edit("no such line", "x");
+    assert!(bad && said.contains("Nothing was changed"), "{said}");
+    let (bad, said) = edit("label=\"Brand new\"", "label=\"Brand new");
+    assert!(bad && said.starts_with("line "), "{said}");
+    let (bad, said) = edit("a", "b");
+    assert!(bad && said.contains("times"), "{said}");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), now);
+
+    // what the reader understands is never half of what was written: a handler under an 'if' is refused, not dropped
+    let (bad, said) = edit("label=\"Brand new\"", "label=\"Brand new\"\n      if true\n        on press: nav.go to=\"/about\"");
+    assert!(bad && said.contains("cannot depend on a condition"), "{said}");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), now);
+
+    // an empty list of children is no obstacle, Windows line ends stay, a page with a mistake does not end the server
+    let small = app.join("src/pages/small.json");
+    std::fs::write(&small, "{\r\n  \"specVersion\": \"1\",\r\n  \"root\": { \"kind\": \"component\", \"name\": \"Column\", \"children\": [\r\n    { \"kind\": \"component\", \"name\": \"Row\", \"children\": [] },\r\n    { \"kind\": \"component\", \"name\": \"Text\", \"props\": { \"text\": \"one\" } }\r\n  ] }\r\n}\r\n").unwrap();
+    let on_small = |old: &str, new: &str| call("agui_edit", serde_json::json!({"file": "src/pages/small.json", "changes": [{"old": old, "new": new}]}));
+    let (bad, said) = on_small("  Text text=one", "  Text text=one\n  Card title=Two\n    Text text=\"in it\"");
+    assert!(!bad, "{said}");
+    let s = std::fs::read_to_string(&small).unwrap();
+    assert!(s.contains("in it") && s.matches('\n').count() == s.matches("\r\n").count(), "{s:?}");
+    // eight changes at the same moment, each from a server of its own: all are kept
+    std::thread::scope(|sc| {
+        for i in 0..8 {
+            let on_small = &on_small;
+            sc.spawn(move || {
+                let (bad, said) = on_small("Column\n", &format!("Column\n  Text text=\"new {i}\"\n"));
+                assert!(!bad, "{said}");
+            });
+        }
+    });
+    let s = std::fs::read_to_string(&small).unwrap();
+    assert!((0..8).all(|i| s.contains(&format!("new {i}"))), "{s}");
+    for broken in [r#"{"root":{"kind":"text"}}"#, r#"{"root":{"kind":"each"}}"#, r#"{"state":{"a":[1]},"resources":{"a":1},"root":{"kind":"component","name":"Column","on":{"press":[{"target":"a"}]}}}"#, r#"{"specVersion":"1","root":{"kind":"component","name":"Text","props":{"text":"a","text":"b"}}}"#] {
+        std::fs::write(&small, broken).unwrap();
+        call("agui_read", serde_json::json!({"file": "src/pages/small.json"}));
+        assert!(call("agui_edit", serde_json::json!({"file": "src/pages/small.json", "text": "spec 1\nText text=changed"})).1.len() > 5);
+    }
+    assert!(std::fs::read_to_string(&small).unwrap().contains("\"a\""), "a key written twice: refused, the file stays");
+
+    // only the pages of the project
+    for f in ["../out.json", "agui.json", "src/../../out.json", "/etc/hosts", "src/styles.css", "src/pages/nope.json"] {
+        assert!(call("agui_edit", serde_json::json!({"file": f, "text": "Column"})).0, "{f}");
+        assert!(call("agui_read", serde_json::json!({"file": f})).0, "{f}");
+    }
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(d.join("out.json"), app.join("src/pages/link.json")).unwrap();
+        assert!(call("agui_edit", serde_json::json!({"file": "src/pages/link.json", "text": "Column"})).0, "a link that leads out of src");
+        assert_eq!(std::fs::read_to_string(d.join("out.json")).unwrap(), "{}");
+    }
+}
 
 #[test]
 fn every_template_inits_tests_and_builds() {
