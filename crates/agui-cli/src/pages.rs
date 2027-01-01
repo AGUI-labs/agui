@@ -238,17 +238,28 @@ pub fn root_of(start: &Path) -> Option<PathBuf> {
 /// The registry with the project's own CSS classes and the Tailwind classes it uses added to the classes it lists (when it lists any: a registry without a
 /// list does not check classes at all).
 pub fn add_style_classes(project: &Path, manifest: &mut agui_registry::Manifest, doc: &str) {
+    if let Some(used) = add_project_classes(project, manifest) {
+        add_classes(manifest, used.in_doc(doc));
+    }
+}
+
+/// The same without a document at hand. Returns what each document is asked against (None: classes are not checked, or Tailwind is off).
+pub fn add_project_classes(project: &Path, manifest: &mut agui_registry::Manifest) -> Option<crate::tailwind::Used> {
     if manifest.styles.classes.is_empty() {
-        return;
+        return None;
     }
     // and every Tailwind class the pages use, and the document at hand (it may not be saved yet): agui writes its CSS (see tailwind.rs)
     // (a project with one screen has no src/styles.css: only pages load it)
     let own = if active(project) { style_classes(project) } else { vec![] };
-    for c in own.into_iter().chain(crate::tailwind::used(project)).chain(crate::tailwind::used_in(project, doc)) {
-        if !manifest.styles.classes.contains(&c) {
-            manifest.styles.classes.push(c);
-        }
-    }
+    let used = crate::tailwind::Used::of(project);
+    add_classes(manifest, own.into_iter().chain(used.iter().flat_map(|u| u.classes())).collect());
+    used
+}
+
+/// Adds the classes the registry does not list yet, in their order.
+pub fn add_classes(manifest: &mut agui_registry::Manifest, classes: Vec<String>) {
+    let mut listed: std::collections::HashSet<String> = manifest.styles.classes.iter().cloned().collect();
+    manifest.styles.classes.extend(classes.into_iter().filter(|c| listed.insert(c.clone())));
 }
 
 /// The registry agui.json names, as a path from here (or a link), for a page that names none itself.
@@ -443,6 +454,31 @@ fn used_names(doc: &Value) -> (Vec<String>, Vec<String>, Vec<String>) {
 ///   resources or mutations.
 /// - a global state (`src/state/*.json`): when the page (or an API it uses) uses it.
 pub fn with_shared(project: &Path, src: &str) -> Merged {
+    Shared::read(project).merge(src)
+}
+
+/// What the pages of a project share, read once for all of them.
+pub struct Shared {
+    layout: Option<SharedFile>,
+    components: Vec<SharedFile>,
+    apis: Vec<SharedFile>,
+    states: Vec<SharedFile>,
+}
+
+impl Shared {
+    pub fn read(project: &Path) -> Shared {
+        let path = dir(project).join(LAYOUT);
+        let json = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
+        Shared {
+            layout: json.map(|json| SharedFile { label: label(project, &path), json }),
+            components: read_shared(project, "components"),
+            apis: read_shared(project, "api"),
+            states: read_shared(project, "state"),
+        }
+    }
+
+    /// One page (or the layout) with what it uses of them: see `with_shared`.
+    pub fn merge(&self, src: &str) -> Merged {
     let unchanged = || Merged { text: src.to_string(), from: vec![] };
     let Ok(mut doc) = serde_json::from_str::<Value>(src) else { return unchanged() };
     if !doc.is_object() {
@@ -461,22 +497,19 @@ pub fn with_shared(project: &Path, src: &str) -> Merged {
         from.push((format!("/{key}/{}", name.replace('~', "~0").replace('/', "~1")), label.to_string()));
         true
     };
-    let layout_path = dir(project).join(LAYOUT);
-    let layout_label = label(project, &layout_path);
-    if let Some(layout) = std::fs::read_to_string(&layout_path).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
+    if let Some(f) = &self.layout {
         for key in ["components", "state"] {
-            for (k, v) in layout.get(key).and_then(Value::as_object).into_iter().flatten() {
-                changed |= put(&mut doc, key, k, v, &layout_label, &mut from);
+            for (k, v) in f.json.get(key).and_then(Value::as_object).into_iter().flatten() {
+                changed |= put(&mut doc, key, k, v, &f.label, &mut from);
             }
         }
     }
-    for f in read_shared(project, "components") {
+    for f in &self.components {
         for (k, v) in f.json.get("components").and_then(Value::as_object).into_iter().flatten() {
             changed |= put(&mut doc, "components", k, v, &f.label, &mut from);
         }
     }
-    let apis = read_shared(project, "api");
-    let states = read_shared(project, "state");
+    let (apis, states) = (&self.apis, &self.states);
     let mut taken = vec![false; apis.len()];
     loop {
         let (st, res, mu) = used_names(&doc);
@@ -496,7 +529,7 @@ pub fn with_shared(project: &Path, src: &str) -> Merged {
                 }
             }
         }
-        for f in &states {
+        for f in states {
             for (k, v) in f.json.get("state").and_then(Value::as_object).into_iter().flatten() {
                 if st.contains(k) && put(&mut doc, "state", k, v, &f.label, &mut from) {
                     changed = true;
@@ -512,6 +545,7 @@ pub fn with_shared(project: &Path, src: &str) -> Merged {
         return unchanged();
     }
     Merged { text: serde_json::to_string_pretty(&doc).unwrap_or_else(|_| src.to_string()), from }
+    }
 }
 
 /// Every link in the document that points at a page of this site (`/something`, no file extension, not `//host`):
