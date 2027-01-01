@@ -528,16 +528,44 @@ fn listed_hosts() -> Option<Vec<String>> {
 }
 
 fn compile_src(p: &Project, src: &str) -> Result<(CompileResult, String), String> {
-    let mut loaded = crate::source::load(&p.registry, false)?;
-    let label = format!("{}@{}", loaded.manifest.id, loaded.manifest.version);
-    crate::pages::add_style_classes(Path::new("."), &mut loaded.manifest, src);
-    // agui.json's list, and --allow-host and --deny-external of the command itself (agui build, agui test, agui dev)
-    let args: Vec<String> = std::env::args().collect();
-    // (read again each time: agui dev runs on while the list is edited; a half-saved file keeps the list it had)
-    let mut hosts = listed_hosts().unwrap_or_else(|| p.hosts.clone());
-    hosts.extend(crate::allowed_hosts(&args));
-    let options = CompileOptions { allowed_hosts: hosts, deny_external: crate::deny_external(&args) };
-    Ok((compile_with(src, &InMemory(loaded.manifest), &options), label))
+    let ready = Ready::of(p)?;
+    Ok((ready.compile(src), ready.label))
+}
+
+/// What every document of a project is compiled with, read once for a build: the registry with the project's classes, and the hosts.
+struct Ready {
+    registry: InMemory,
+    used: Option<crate::tailwind::Used>,
+    options: CompileOptions,
+    /// `id@version` of the registry
+    label: String,
+}
+
+impl Ready {
+    fn of(p: &Project) -> Result<Ready, String> {
+        let mut loaded = crate::source::load(&p.registry, false)?;
+        let label = format!("{}@{}", loaded.manifest.id, loaded.manifest.version);
+        let used = crate::pages::add_project_classes(Path::new("."), &mut loaded.manifest);
+        // agui.json's list, and --allow-host and --deny-external of the command itself (agui build, agui test, agui dev)
+        let args: Vec<String> = std::env::args().collect();
+        // (read again for each build: agui dev runs on while the list is edited; a half-saved file keeps the list it had)
+        let mut hosts = listed_hosts().unwrap_or_else(|| p.hosts.clone());
+        hosts.extend(crate::allowed_hosts(&args));
+        let options = CompileOptions { allowed_hosts: hosts, deny_external: crate::deny_external(&args) };
+        Ok(Ready { registry: InMemory(loaded.manifest), used, options, label })
+    }
+
+    fn compile(&self, src: &str) -> CompileResult {
+        // a document with classes the project's files do not have gets a registry of its own
+        let mut more = self.used.as_ref().map(|u| u.in_doc(src)).unwrap_or_default();
+        more.retain(|c| !self.registry.0.styles.classes.contains(c));
+        if more.is_empty() {
+            return compile_with(src, &self.registry, &self.options);
+        }
+        let mut manifest = self.registry.0.clone();
+        crate::pages::add_classes(&mut manifest, more);
+        compile_with(src, &InMemory(manifest), &self.options)
+    }
 }
 
 /// One compiled file of a site: the layout (route None) or a page.
@@ -554,30 +582,29 @@ fn compile_site(p: &Project) -> Result<(Vec<Compiled>, String, Vec<crate::pages:
     let pages = crate::pages::discover(here)?;
     let routes: Vec<String> = pages.iter().map(|pg| pg.route.clone()).collect();
     let mut out = vec![];
-    let mut label = String::new();
+    // read once, not for every page again
+    let (ready, shared) = (Ready::of(p)?, crate::pages::Shared::read(here));
     let pdir = crate::pages::dir_name(here);
     let layout = crate::pages::dir(here).join(crate::pages::LAYOUT);
     if layout.is_file() {
         let src = std::fs::read_to_string(&layout).map_err(|e| format!("cannot read {}: {e}", layout.display()))?;
-        let merged = crate::pages::with_shared(here, &src);
-        let (mut result, l) = compile_src(p, &merged.text)?;
+        let merged = shared.merge(&src);
+        let mut result = ready.compile(&merged.text);
         merged.explain(&mut result.diagnostics);
         result.diagnostics.extend(crate::pages::check_links(&src, &routes, &pdir));
         result.diagnostics.extend(crate::pages::check_head(here, &src));
-        label = l;
         out.push(Compiled { label: crate::pages::label(Path::new("."), &layout), page: None, result });
     }
     for pg in &pages {
         let src = std::fs::read_to_string(&pg.file).map_err(|e| format!("cannot read {}: {e}", pg.file.display()))?;
-        let merged = crate::pages::with_shared(here, &src);
-        let (mut result, l) = compile_src(p, &merged.text)?;
+        let merged = shared.merge(&src);
+        let mut result = ready.compile(&merged.text);
         merged.explain(&mut result.diagnostics);
         result.diagnostics.extend(crate::pages::check_links(&src, &routes, &pdir));
         result.diagnostics.extend(crate::pages::check_head(here, &src));
         if result.diagnostics.iter().any(|d| d.is_error()) {
             result.artifact = None;
         }
-        label = l;
         out.push(Compiled { label: format!("{} ({})", crate::pages::label(Path::new("."), &pg.file), pg.route), page: Some(pg.clone()), result });
     }
     // links in the shared folders (a component's template, an API's nav.go) must reach a page too; checked once per file
@@ -590,7 +617,7 @@ fn compile_site(p: &Project) -> Result<(Vec<Compiled>, String, Vec<crate::pages:
             }
         }
     }
-    Ok((out, label, pages))
+    Ok((out, ready.label, pages))
 }
 
 /// Held while the screen editor writes and checks a file, and while `agui dev` builds: a build never sees a change the

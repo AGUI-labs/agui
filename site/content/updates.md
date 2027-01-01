@@ -11,6 +11,10 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
+## Next version
+
+- `agui build` is fast for a site with many pages: 400 pages take 0.6 seconds instead of 9. It reads the project's files once, not again for every page. `agui dev`, `agui test` and the screen editor check the pages in the same way. The built files are the same, byte for byte.
+
 ## v0.3.3 pre-alpha
 
 **1 January 2027.** Pages show at once, before their script has run, and Select, DatePicker, TimePicker and Kanban work as they should.

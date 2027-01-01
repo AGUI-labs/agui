@@ -125,39 +125,84 @@ fn docs(project: &Path) -> Vec<Value> {
     files(project).iter().filter_map(|f| serde_json::from_str(&std::fs::read_to_string(f).ok()?).ok()).collect()
 }
 
-/// The words of the props a component uses as a class (`"class": {"bind": "props.look"}`): what every `look` says, and its
-/// default. Too many is fine: only the words that are classes count.
-fn passed_words(docs: &[&Value], out: &mut BTreeSet<String>) {
-    fn binds(v: &Value, out: &mut BTreeSet<String>) {
-        match v {
-            Value::Object(m) => {
-                if let Some(p) = m.get("bind").and_then(Value::as_str).and_then(|b| b.strip_prefix("props.")) {
-                    out.insert(p.split('.').next().unwrap_or(p).to_string());
-                }
-                m.values().for_each(|x| binds(x, out));
+fn binds(v: &Value, out: &mut BTreeSet<String>) {
+    match v {
+        Value::Object(m) => {
+            if let Some(p) = m.get("bind").and_then(Value::as_str).and_then(|b| b.strip_prefix("props.")) {
+                out.insert(p.split('.').next().unwrap_or(p).to_string());
             }
-            Value::Array(a) => a.iter().for_each(|x| binds(x, out)),
-            _ => {}
+            m.values().for_each(|x| binds(x, out));
         }
+        Value::Array(a) => a.iter().for_each(|x| binds(x, out)),
+        _ => {}
     }
-    /// the props the wanted keys are made from, and their words
-    fn walk(v: &Value, want: &BTreeSet<String>, props: &mut BTreeSet<String>, out: &mut BTreeSet<String>) {
-        match v {
-            Value::Object(m) => {
-                for (k, x) in m {
-                    if let (true, Some(p)) = (k == "props", x.as_object()) {
-                        for (_, y) in p.iter().filter(|(n, _)| want.contains(*n)) {
-                            binds(y, props);
-                            class_words(&serde_json::json!({ "class": y }), out);
-                        }
+}
+/// the props the wanted keys are made from, and their words
+fn walk(v: &Value, want: &BTreeSet<String>, props: &mut BTreeSet<String>, out: &mut BTreeSet<String>) {
+    match v {
+        Value::Object(m) => {
+            for (k, x) in m {
+                if let (true, Some(p)) = (k == "props", x.as_object()) {
+                    for (_, y) in p.iter().filter(|(n, _)| want.contains(*n)) {
+                        binds(y, props);
+                        class_words(&serde_json::json!({ "class": y }), out);
                     }
-                    walk(x, want, props, out);
                 }
+                walk(x, want, props, out);
             }
-            Value::Array(a) => a.iter().for_each(|x| walk(x, want, props, out)),
-            _ => {}
         }
+        Value::Array(a) => a.iter().for_each(|x| walk(x, want, props, out)),
+        _ => {}
     }
+}
+
+/// The words in the classes of a project's files, read once: a build asks for the classes of each of its pages, and reading every
+/// file again for every page is what made a big site slow.
+pub struct Used {
+    docs: Vec<Value>,
+    words: BTreeSet<String>,
+    /// the props a component uses as a class (`"class": {"bind": "props.look"}`), also through a prop passed on from another component
+    want: BTreeSet<String>,
+}
+
+impl Used {
+    /// None when agui.json turns Tailwind off.
+    pub fn of(project: &Path) -> Option<Used> {
+        enabled(project).then(|| Used::of_docs(docs(project)))
+    }
+
+    fn of_docs(docs: Vec<Value>) -> Used {
+        let mut words = BTreeSet::new();
+        docs.iter().for_each(|v| class_words(v, &mut words));
+        let want = passed_words(&docs.iter().collect::<Vec<_>>(), &mut words);
+        Used { docs, words, want }
+    }
+
+    /// The Tailwind classes the project uses.
+    pub fn classes(&self) -> Vec<String> {
+        known(self.words.clone())
+    }
+
+    /// The Tailwind classes of one document, which may not be saved yet (`agui check -`, MCP's agui_check), next to the project's.
+    pub fn in_doc(&self, doc: &str) -> Vec<String> {
+        let Ok(v) = serde_json::from_str::<Value>(doc) else { return vec![] };
+        let mut words = BTreeSet::new();
+        class_words(&v, &mut words);
+        // what every prop used as a class says here; when this document uses one more prop so, the project's files are asked again
+        let (mut props, mut said) = (self.want.clone(), BTreeSet::new());
+        walk(&v, &self.want, &mut props, &mut said);
+        if props != self.want {
+            passed_words(&self.docs.iter().chain([&v]).collect::<Vec<_>>(), &mut words);
+        } else if self.want.len() > 1 {
+            words.extend(said);
+        }
+        known(words)
+    }
+}
+
+/// The words of the props a component uses as a class (`"class": {"bind": "props.look"}`): what every `look` says, and its
+/// default. Too many is fine: only the words that are classes count. Returns those props, with `class` itself.
+fn passed_words(docs: &[&Value], out: &mut BTreeSet<String>) -> BTreeSet<String> {
     // from "class" on, then through a prop passed on from another component, until nothing new comes
     let mut want = BTreeSet::from(["class".to_string()]);
     loop {
@@ -167,33 +212,10 @@ fn passed_words(docs: &[&Value], out: &mut BTreeSet<String>) {
             if want.len() > 1 {
                 out.extend(words);
             }
-            return;
+            return want;
         }
         want = props;
     }
-}
-
-/// The Tailwind classes the project uses.
-pub fn used(project: &Path) -> Vec<String> {
-    if !enabled(project) {
-        return vec![];
-    }
-    let mut words = BTreeSet::new();
-    let docs = docs(project);
-    docs.iter().for_each(|v| class_words(v, &mut words));
-    passed_words(&docs.iter().collect::<Vec<_>>(), &mut words);
-    known(words)
-}
-
-/// The Tailwind classes of a document that may not be saved yet (`agui check -`, MCP's agui_check).
-pub fn used_in(project: &Path, doc: &str) -> Vec<String> {
-    let mut words = BTreeSet::new();
-    if let (true, Ok(v)) = (enabled(project), serde_json::from_str::<Value>(doc)) {
-        class_words(&v, &mut words);
-        let docs = docs(project);
-        passed_words(&docs.iter().chain([&v]).collect::<Vec<_>>(), &mut words);
-    }
-    known(words)
 }
 
 fn known(words: BTreeSet<String>) -> Vec<String> {
@@ -344,7 +366,7 @@ fn kit_own_css(classes: &[String]) -> String {
 
 /// /tailwind.css: the CSS of the Tailwind classes the project uses that the kit does not have (empty when there are none).
 pub fn css(project: &Path) -> String {
-    let classes: Vec<String> = used(project).into_iter().filter(|c| !kit_classes().contains(c)).collect();
+    let classes: Vec<String> = Used::of(project).map(|u| u.classes()).unwrap_or_default().into_iter().filter(|c| !kit_classes().contains(c)).collect();
     let mut own = BTreeSet::new();
     let docs = docs(project);
     docs.iter().for_each(|v| on_components(v, &mut own));
@@ -487,8 +509,22 @@ mod tests {
     #[test]
     fn a_document_not_saved_yet_may_use_any_tailwind_class() {
         let d = std::env::temp_dir().join("agui-tw-none");
-        assert_eq!(used_in(&d, r#"{"root": {"props": {"class": "rotate-12 nope"}}}"#), ["rotate-12"]);
-        assert!(used_in(&d, "not json").is_empty());
+        assert_eq!(Used::of(&d).unwrap().in_doc(r#"{"root": {"props": {"class": "rotate-12 nope"}}}"#), ["rotate-12"]);
+        assert!(Used::of(&d).unwrap().in_doc("not json").is_empty());
+    }
+
+    #[test]
+    fn a_document_is_asked_as_if_its_project_were_read_with_it() {
+        // `look` is used as a class by a component of the project, `mood` only by one in the document itself
+        let card = serde_json::json!({"components": {"Card": {"template": {"kind": "element", "tag": "div", "props": {"class": {"bind": "props.look"}}}}}});
+        let page = serde_json::json!({"root": {"kind": "component", "name": "Face", "props": {"mood": "rotate-45"}}});
+        let u = Used::of_docs(vec![card.clone(), page.clone()]);
+        assert!(u.classes().is_empty(), "nothing says look yet: {:?}", u.classes());
+        assert_eq!(u.in_doc(r#"{"root": {"kind": "component", "name": "Card", "props": {"look": "rotate-12 nope"}}}"#), ["rotate-12"]);
+        // one more prop used as a class: the project's own pages say it too
+        let face = r#"{"components": {"Face": {"template": {"kind": "component", "name": "Card", "props": {"look": {"bind": "props.mood"}}}}}}"#;
+        assert_eq!(u.in_doc(face), ["rotate-45"]);
+        assert_eq!(Used::of_docs(vec![card, page, serde_json::from_str(face).unwrap()]).classes(), ["rotate-45"]);
     }
 
     #[test]
@@ -516,7 +552,7 @@ mod tests {
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(d.join("agui.json"), r#"{"document": "screen.json"}"#).unwrap();
         std::fs::write(d.join("screen.json"), r#"{"root": {"kind": "element", "tag": "div", "props": {"class": "rotate-12"}}}"#).unwrap();
-        assert_eq!(used(&d), ["rotate-12"]);
+        assert_eq!(Used::of(&d).map(|u| u.classes()).unwrap_or_default(), ["rotate-12"]);
         let _ = std::fs::remove_dir_all(&d);
     }
 
