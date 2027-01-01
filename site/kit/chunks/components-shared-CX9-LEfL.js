@@ -1,1 +1,0 @@
-var e=e=>e==null?``:String(e),t=e=>String(e).padStart(2,`0`),n=t=>{let n=/^(\d{4})-(\d{2})-(\d{2})$/.exec(e(t));return n?new Date(Number(n[1]),Number(n[2])-1,Number(n[3])):null},r=e=>e?`${e.getFullYear()}-${t(e.getMonth()+1)}-${t(e.getDate())}`:``,i=e=>Array.isArray(e)?e.filter(e=>e&&typeof e==`object`):[];export{e as a,i,t as n,n as r,r as t};

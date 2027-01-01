@@ -11,12 +11,16 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
-## Next version
+## v0.3.3 pre-alpha
 
-Pages show at once, before their script has run, and Select, DatePicker and Kanban work as they should.
+**1 January 2027.** Pages show at once, before their script has run, and Select, DatePicker, TimePicker and Kanban work as they should.
 
-- `agui build` puts every page in its HTML as it looks, drawn by the page's own components. The browser shows it as soon as the HTML and the CSS are there, and the script takes over without a jump or an empty moment. What a visitor types or presses before that is kept. See [Pages](tutorial-pages.md#the-page-is-there-before-its-script). Run `agui build` again to get it; your files need no change.
+Run `agui update`, then `agui build` again. Your files need no change.
+
+- `agui build` puts every page in its HTML as it looks, drawn by the page's own components. The browser shows it as soon as the HTML and the CSS are there, and the script takes over without a jump or an empty moment. What a visitor types or presses before that is kept. See [Pages](tutorial-pages.md#the-page-is-there-before-its-script).
 - Select and DatePicker work with the keyboard alone: arrows, Home, End, Enter, Space and Escape; letters in a Select; Page Up and Page Down for the month in a DatePicker.
+- TimePicker works with the keyboard alone too: the arrows move in and between the columns, Enter picks, Escape closes, Delete clears.
+- A component that is joined to no state keeps what a visitor does with it: a DatePicker shows the chosen date, a Modal closes, a file leaves the FileUpload list. Before, such a component went back to how it was. Join it to a state when the page has to know the value.
 - A Kanban card can go back into an empty column, and a fast drop no longer stops the board.
 - A click on the label of a Switch turns it.
 - A built page file that was cut off (a broken upload) no longer empties the page: the page before it stays.

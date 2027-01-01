@@ -3,7 +3,7 @@
 // Component contract (what a registry's web implementation provides), one function per component name:
 //   (ctx) => ({ el, mount?, set(name, value), dispose?() })
 //   ctx.props   initial props, all of them, available at construction (so a Heading can pick h1/h2/h3)
-//   ctx.emit(event, payload)   report a user event; ignored unless the document handles that event
+//   ctx.emit(event, payload)   report a user event; ignored (and the answer is false) unless the document handles that event
 //   el      the DOM node for this component; mount  where children go (defaults to el)
 //   set     called when one prop changes later
 //   dispose called once when the component is removed for good (or the app is disposed): release what it holds (framework roots, listeners)
@@ -311,12 +311,14 @@
      * @param {number} id
      * @param {string} ev
      * @param {Record<string, unknown>} [payload]
+     * @returns {boolean} whether the document handles that event: a component keeps a value itself when nobody else does
      */
     function emit(id, ev, payload) {
       const n = nodes.get(id);
-      if (!n || !n.listens.has(ev)) return;
+      if (!n || !n.listens.has(ev)) return false;
       if (watchers.size) tell({ kind: "event", id, component: n.name, event: ev, payload: payload || {} });
       run(rt.dispatch(id, ev, JSON.stringify(payload || {})));
+      return true;
     }
     // a component is built the first time something needs its DOM node: all its initial props are known by then
     /**

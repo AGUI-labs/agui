@@ -150,7 +150,7 @@ async function handle(msg: RpcMessage) {
   if (id === undefined) return; // notifications (notifications/initialized, cancelled...) get no reply
   switch (method) {
     case "initialize":
-      return send({ id, result: { protocolVersion: params?.protocolVersion || "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "agui", version: "0.3.2" }, instructions: "AGUI is a JSON UI language. Call agui_language once, agui_components to see what exists, write the document, then agui_check until ok." } });
+      return send({ id, result: { protocolVersion: params?.protocolVersion || "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "agui", version: "0.3.3" }, instructions: "AGUI is a JSON UI language. Call agui_language once, agui_components to see what exists, write the document, then agui_check until ok." } });
     case "ping": return send({ id, result: {} });
     case "tools/list": return send({ id, result: { tools: TOOLS } });
     case "tools/call": return send({ id, result: await callTool(params?.name as string, params?.arguments) });

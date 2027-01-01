@@ -1,4 +1,4 @@
-export type Ctx = { props: Record<string, unknown>; emit(event: string, payload?: Record<string, unknown>): void };
+export type Ctx = { props: Record<string, unknown>; emit(event: string, payload?: Record<string, unknown>): /* false when the document does not handle the event */ unknown };
 export type Component = { el: Node; mount?: Node; set?(name: string, value: unknown): void; dispose?(): void };
 export type Implementation = Record<string, (ctx: Ctx) => Component> & {
   /** optional, not enumerable: load the code of these components before a page that uses them is drawn (mount calls it) */

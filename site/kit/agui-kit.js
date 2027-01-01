@@ -1,8 +1,9 @@
 import { D as e, I as t, M as n, p as r, t as i } from "./chunks/web-xPzp5dZ2.js";
-import { n as a } from "./chunks/lazy-part-CUHL0Zh9.js";
-import { t as o } from "./chunks/first-drawing-B-zcfgEu.js";
+import { n as a } from "./chunks/components-shared-D21q572W.js";
+import { n as o } from "./chunks/lazy-part-CUHL0Zh9.js";
+import { t as s } from "./chunks/first-drawing-B-zcfgEu.js";
 // \0virtual:agui-kit-index
-var s = {
+var c = {
 	plans: {
 		Button: {
 			plan: {
@@ -1121,7 +1122,7 @@ var s = {
 	}
 };
 // src/agui/web/src/mapping.js
-function c(e, t) {
+function l(e, t) {
 	if (t != null) {
 		if (e === "boolean") return t === !0;
 		if (e === "number") {
@@ -1131,7 +1132,7 @@ function c(e, t) {
 		return e === "string" ? String(t) : t;
 	}
 }
-function l(e, t) {
+function u(e, t) {
 	if (!e.length) return;
 	let n = t[0], r = n && typeof n == "object" && "target" in n && "type" in n;
 	if (e.length === 1) {
@@ -1142,35 +1143,47 @@ function l(e, t) {
 	for (let t of e) i[t] = n?.[t];
 	return i;
 }
-function u(e, t) {
+function d(e, t) {
 	return String(t).split(".").reduce((e, t) => e == null ? e : e[t], e);
 }
 // src/agui/mapped-core.tsx
-function d(n, r, a) {
-	let o = n && u(n, r.export);
-	if (!o) throw Error(`${r.name}: '${r.export}' not found in ${r.module}`);
+var f = {
+	dismiss: ["open", !1],
+	close: ["open", !1],
+	approve: ["state", "approved"],
+	deny: ["state", "denied"]
+}, p = { dismiss: "items" };
+function m(n, r, o) {
+	let s = n && d(n, r.export);
+	if (!s) throw Error(`${r.name}: '${r.export}' not found in ${r.module}`);
 	return (n) => {
-		let s = { ...r.fixed };
-		for (let e of r.props) Object.defineProperty(s, e.to, {
+		let c = { ...r.fixed }, d = (e) => r.props.map((e) => e.agui).find((t) => e.fields.includes(t) || f[e.agui]?.[0] === t || p[e.agui] === t), m = new Map(r.events.flatMap((e) => d(e) ?? []).map((e) => [e, a(n, e)]));
+		for (let e of r.props) Object.defineProperty(c, e.to, {
 			enumerable: !0,
-			get: () => c(e.type, n.p(e.agui))
+			get: () => l(e.type, m.has(e.agui) ? m.get(e.agui).value() : n.p(e.agui))
 		});
-		for (let e of r.events) s[e.callback] = (...t) => n.emit(e.agui, l(e.fields, t));
+		for (let e of r.events) c[e.callback] = (...t) => {
+			let r = u(e.fields, t), i = d(e);
+			if (i && i === p[e.agui]) {
+				let t = m.get(i), n = t.value();
+				t.send(e.agui, r, Array.isArray(n) ? n.filter((e) => String(e?.id) !== String(r?.id)) : n, !0);
+			} else i ? m.get(i).send(e.agui, r, r && i in r ? r[i] : f[e.agui][1]) : n.emit(e.agui, r);
+		};
 		if (r.childrenFrom) {
 			let e = r.childrenFrom;
-			Object.defineProperty(s, "children", {
+			Object.defineProperty(c, "children", {
 				enumerable: !0,
-				get: () => c("string", n.p(e)) ?? ""
+				get: () => l("string", n.p(e)) ?? ""
 			});
-		} else a && Object.defineProperty(s, "children", {
+		} else o && Object.defineProperty(c, "children", {
 			enumerable: !0,
 			get: () => n.children
 		});
-		return e(i, t({ component: o }, s));
+		return e(i, t({ component: s }, c));
 	};
 }
 // src/agui/solidAdapt.tsx
-function f(e) {
+function h(e) {
 	return (t) => {
 		let i = { ...t.props }, a = /* @__PURE__ */ new Map(), o = (e) => {
 			let t = a.get(e);
@@ -1209,7 +1222,7 @@ function f(e) {
 	};
 }
 // src/agui/kit-lazy.ts
-var p = /* #__PURE__ */ Object.assign({
+var g = /* #__PURE__ */ Object.assign({
 	"../components/_common/a11y/index.tsx": () => import("./chunks/a11y-BGmHL-dD.js"),
 	"../components/_common/accordion/index.tsx": () => import("./chunks/accordion-C8RnJypQ.js"),
 	"../components/_common/activity/index.tsx": () => import("./chunks/activity-BUcf9FSj.js"),
@@ -1228,7 +1241,7 @@ var p = /* #__PURE__ */ Object.assign({
 	"../components/_common/container/index.tsx": () => import("./chunks/container-B6h9lntf.js").then((e) => e.n),
 	"../components/_common/contextMenu/index.tsx": () => import("./chunks/contextMenu-C8XHB6A9.js"),
 	"../components/_common/copyable/index.tsx": () => import("./chunks/copyable-eM3gYncC.js"),
-	"../components/_common/datePicker/index.tsx": () => import("./chunks/datePicker-CzM5Tvlm.js"),
+	"../components/_common/datePicker/index.tsx": () => import("./chunks/datePicker-COB8rxrl.js"),
 	"../components/_common/diffViewer/index.tsx": () => import("./chunks/diffViewer-BFNY_PPD.js"),
 	"../components/_common/draggable/index.tsx": () => import("./chunks/draggable-C6VbTHu_.js"),
 	"../components/_common/drawer/index.tsx": () => import("./chunks/drawer-DQd43YAp.js"),
@@ -1272,7 +1285,7 @@ var p = /* #__PURE__ */ Object.assign({
 	"../components/_common/tabs/index.tsx": () => import("./chunks/tabs-D31BuL-t.js"),
 	"../components/_common/text/index.tsx": () => import("./chunks/text-DczgOXvS.js"),
 	"../components/_common/textEditor/index.tsx": () => import("./chunks/textEditor-CJ0VdCtk.js"),
-	"../components/_common/timePicker/index.tsx": () => import("./chunks/timePicker-BTTFnHRW.js"),
+	"../components/_common/timePicker/index.tsx": () => import("./chunks/timePicker-DE1SDzk1.js"),
 	"../components/_common/tooltip/index.tsx": () => import("./chunks/tooltip-BjE19o6v.js"),
 	"../components/_common/unicodeSpinner/index.tsx": () => import("./chunks/unicodeSpinner-D6SAXOR-.js"),
 	"../components/_common/uploadMedia/index.tsx": () => import("./chunks/uploadMedia-CqdP_WFS.js"),
@@ -1281,48 +1294,48 @@ var p = /* #__PURE__ */ Object.assign({
 	"../components/_common/voiceRecorder/index.tsx": () => import("./chunks/voiceRecorder-BhUGHIiK.js"),
 	"../components/_common/wasm/index.tsx": () => import("./chunks/wasm-DTNucn-y.js"),
 	"../components/_common/webgpu/index.tsx": () => import("./chunks/webgpu-Bq3CQKz6.js")
-}), m = {
-	basic: () => import("./chunks/components-basic-C0TP6wNw.js").then((e) => e.BASIC),
-	forms: () => import("./chunks/components-forms-BABVsaWI.js").then((e) => e.FORMS),
-	overlays: () => import("./chunks/components-overlays-4AkxVCNm.js").then((e) => e.OVERLAYS),
-	core: () => import("./chunks/components-core-CzQy9fi-.js").then((e) => e.CORE),
-	extra: () => import("./chunks/components-extra-C5v8kFlX.js").then((e) => e.EXTRA),
-	landing: () => import("./chunks/components-landing-CuT--wVq.js").then((e) => e.LANDING)
-}, h = s.plans, g = s.hand, _ = (e) => p[`../components/_common/${e}/index.tsx`] ? `../components/_common/${e}/index.tsx` : `../components/_common/${e}/index.ts`, v = /* @__PURE__ */ new Map();
-async function y(e) {
-	let t = [...new Set(e)].filter((e) => !v.has(e) && (e in g || e in h)), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map(), i = [];
-	for (let e of t) if (e in g) {
-		let { file: t, mods: r } = g[e];
-		n.has(t) || n.set(t, m[t]());
-		for (let e of r) p[_(e)] && i.push(a(e, p[_(e)]));
+}), _ = {
+	basic: () => import("./chunks/components-basic-Bi7CQ7Ca.js").then((e) => e.BASIC),
+	forms: () => import("./chunks/components-forms-D4jjnPzr.js").then((e) => e.FORMS),
+	overlays: () => import("./chunks/components-overlays-C9m4hkYB.js").then((e) => e.OVERLAYS),
+	core: () => import("./chunks/components-core-FfvZh7n7.js").then((e) => e.CORE),
+	extra: () => import("./chunks/components-extra-CkzHXWcx.js").then((e) => e.EXTRA),
+	landing: () => import("./chunks/components-landing-CcvGhV-b.js").then((e) => e.LANDING)
+}, v = c.plans, y = c.hand, b = (e) => g[`../components/_common/${e}/index.tsx`] ? `../components/_common/${e}/index.tsx` : `../components/_common/${e}/index.ts`, x = /* @__PURE__ */ new Map();
+async function S(e) {
+	let t = [...new Set(e)].filter((e) => !x.has(e) && (e in y || e in v)), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map(), i = [];
+	for (let e of t) if (e in y) {
+		let { file: t, mods: r } = y[e];
+		n.has(t) || n.set(t, _[t]());
+		for (let e of r) g[b(e)] && i.push(o(e, g[b(e)]));
 	} else {
-		let t = `../${h[e].plan.module}/index.tsx`;
-		if (!p[t]) throw Error(`${e}: no library module ${h[e].plan.module}`);
-		r.has(t) || r.set(t, p[t]());
+		let t = `../${v[e].plan.module}/index.tsx`;
+		if (!g[t]) throw Error(`${e}: no library module ${v[e].plan.module}`);
+		r.has(t) || r.set(t, g[t]());
 	}
 	await Promise.all(i);
-	let [o, s] = await Promise.all([Promise.all([...n].map(async ([e, t]) => [e, await t])), Promise.all([...r].map(async ([e, t]) => [e, await t]))]), c = Object.fromEntries(o), l = Object.fromEntries(s);
-	for (let e of t) if (!v.has(e)) {
-		if (e in g) {
-			let t = c[g[e].file]?.[e];
-			if (!t) throw Error(`${e}: not in the hand-written file '${g[e].file}'`);
-			v.set(e, f(t));
+	let [a, s] = await Promise.all([Promise.all([...n].map(async ([e, t]) => [e, await t])), Promise.all([...r].map(async ([e, t]) => [e, await t]))]), c = Object.fromEntries(a), l = Object.fromEntries(s);
+	for (let e of t) if (!x.has(e)) {
+		if (e in y) {
+			let t = c[y[e].file]?.[e];
+			if (!t) throw Error(`${e}: not in the hand-written file '${y[e].file}'`);
+			x.set(e, h(t));
 		} else {
-			let { plan: t, children: n } = h[e];
-			v.set(e, f(d(l[`../${t.module}/index.tsx`], t, n)));
+			let { plan: t, children: n } = v[e];
+			x.set(e, h(m(l[`../${t.module}/index.tsx`], t, n)));
 		}
 	}
 }
-var b = /* @__PURE__ */ new Set([...Object.keys(h), ...Object.keys(g)]), x = Object.fromEntries([...b].sort().map((e) => [e, (t) => {
-	let n = v.get(e);
+var C = /* @__PURE__ */ new Set([...Object.keys(v), ...Object.keys(y)]), w = Object.fromEntries([...C].sort().map((e) => [e, (t) => {
+	let n = x.get(e);
 	if (!n) throw Error(`solidKit: ${e} is not loaded yet; await solidKit.load([...names]) first (the AGUI host does)`);
 	return n(t);
 }]));
-Object.defineProperty(x, "load", {
-	value: y,
+Object.defineProperty(w, "load", {
+	value: S,
 	enumerable: !1
-}), Object.defineProperty(x, "first", {
-	value: o,
+}), Object.defineProperty(w, "first", {
+	value: s,
 	enumerable: !1
 });
-export { x as solidKit };
+export { w as solidKit };
