@@ -11,7 +11,11 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
-## Next version
+## v0.3.4 pre-alpha
+
+**1 January 2027.** `agui build` is fast for a site with many pages.
+
+Run `agui update`. Your files need no change.
 
 - `agui build` is fast for a site with many pages: 400 pages take 0.6 seconds instead of 9. It reads the project's files once, not again for every page. `agui dev`, `agui test` and the screen editor check the pages in the same way. The built files are the same, byte for byte.
 
