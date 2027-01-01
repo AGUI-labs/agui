@@ -11,6 +11,10 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
+## Next version
+
+- The screen editor: the fields of a part you just added stay where they are. Before, they moved down a moment later, so a quick click on a field could close its section instead.
+
 ## v0.3.4 pre-alpha
 
 **1 January 2027.** `agui build` is fast for a site with many pages.

@@ -66,6 +66,15 @@ try {
       ok(names === "Text,Image,VideoPlayer,Button", `${n}: a text, a picture, a video and a button inside, the text shows`);
     } catch (e) { ok(false, `${n}: ${/** @type {Error} */ (e).message}`); }
   }
+  // a part is added: its fields are where they stay, so a press on one lands on it, not on what was there a moment before
+  await root(); await press(`[data-kid="${holders.indexOf("Grid") + 1}"]`); await until(async () => await name() === "Grid"); await press('[data-add="Text"]');
+  const tops = /** @type {number[]} */ (await p.evaluate(() => new Promise((done) => {
+    const r = /** @type {ShadowRoot} */ (document.querySelector("agui-devtools")?.shadowRoot), tops = new Set(), t0 = performance.now(); let first = 0;
+    const look = () => { const f = r.querySelector(".ed .nm")?.textContent === "Text" && r.querySelector('[data-prop="text"]'); if (f) { first ||= performance.now(); tops.add(Math.round(f.getBoundingClientRect().top)); } if (first ? performance.now() - first > 1500 : performance.now() - t0 > 8000) done([...tops]); else requestAnimationFrame(look); };
+    look();
+  })));
+  ok(tops.length === 1, "the fields of a part just added do not move: " + tops.join());
+  ok(await sh(`return root.querySelector(".crumbs")?.textContent`) === "divGrid", "and the parts around it are named");
   // what a state opened is closed again, and nothing of it is in the file
   await sh(`root.activeElement?.blur()`); await p.keyboard.press("Escape"); await sleep(700);
   ok(!await seen("Words in Modal") && !await seen("Words in Drawer") && !await seen("Words in Popover"), "what was opened to edit it is closed again");
