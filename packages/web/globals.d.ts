@@ -13,6 +13,8 @@ export interface RuntimeApi {
   readonly AguiRuntime: (new (...args: any[]) => AguiRuntimeLike) & { open(artifactJson: Uint8Array): AguiRuntimeLike };
 }
 export interface MountedApp {
+  /** Where the UI is: the root given to mount, or with takeOver the element that took its place. */
+  root: Element;
   dispatch(id: number, event: string, payload?: Record<string, unknown>): void;
   /** The current value of a state, or undefined when the document has none. */
   state(name: string): unknown;

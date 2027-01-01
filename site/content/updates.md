@@ -11,6 +11,16 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
+## Next version
+
+Pages show at once, before their script has run, and Select, DatePicker and Kanban work as they should.
+
+- `agui build` puts every page in its HTML as it looks, drawn by the page's own components. The browser shows it as soon as the HTML and the CSS are there, and the script takes over without a jump or an empty moment. What a visitor types or presses before that is kept. See [Pages](tutorial-pages.md#the-page-is-there-before-its-script). Run `agui build` again to get it; your files need no change.
+- Select and DatePicker work with the keyboard alone: arrows, Home, End, Enter, Space and Escape; letters in a Select; Page Up and Page Down for the month in a DatePicker.
+- A Kanban card can go back into an empty column, and a fast drop no longer stops the board.
+- A click on the label of a Switch turns it.
+- A built page file that was cut off (a broken upload) no longer empties the page: the page before it stays.
+
 ## v0.3.2 pre-alpha
 
 **31 December 2026.** Installing takes seconds and needs no Rust, and big pages open faster.

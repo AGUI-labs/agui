@@ -356,7 +356,7 @@ fn build_in_a_project_writes_a_site_and_needs_no_arguments() {
     assert!(page.contains(&format!("\"/agui/{v}/mount.mjs\"")) && page.contains("/routes.json") && !page.contains("__agui/"), "the built page has no dev part");
     // every route has the same page, but for what it asks for at once: its own artifact and the components it draws
     let about = std::fs::read_to_string(d.join("dist/about/index.html")).unwrap();
-    let no_preload = |p: &str| p.lines().filter(|l| !l.starts_with("<link rel=\"preload\"") && !l.starts_with("<link rel=\"modulepreload\"") && !l.starts_with("<div id=\"app\">")).collect::<Vec<_>>().join("\n");
+    let no_preload = |p: &str| p.lines().filter(|l| !l.starts_with("<link rel=\"preload\"") && !l.starts_with("<link rel=\"modulepreload\"") && !l.starts_with("<div id=\"app\"") && !l.starts_with("<noscript>")).collect::<Vec<_>>().join("\n");
     let body = |p: &str| p.split_once("<link rel=\"icon\"").map(|(_, b)| no_preload(b)).unwrap();
     assert_eq!(body(&about), body(&page), "every route has the same page");
     // but for its own title, description and words
@@ -562,7 +562,8 @@ fn a_built_page_says_its_words_and_the_site_has_a_map() {
     assert_eq!(code, 0, "{err}");
     let page = |f: &str| std::fs::read_to_string(d.join("dist").join(f)).unwrap();
     let about = page("about/index.html");
-    assert!(about.contains("<h1>About</h1>") && about.contains("<a href=\"/todos\">Todos</a>") && about.contains("dataset.wait"), "{about}");
+    // the page as its components draw it, on the screen before any script has run
+    assert!(about.contains("<div id=\"app\" class=\"site\" data-first>") && about.contains(">About</h1>") && about.contains("href=\"/todos\"") && about.contains("AguiEarly(") && !about.contains("dataset.wait=\"\""), "{about}");
     // no address, no map; an address that is no page has its own file, left out of search results
     assert!(!d.join("dist/sitemap.xml").exists() && !d.join("dist/robots.txt").exists());
     let none = page("404.html");

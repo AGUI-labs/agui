@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 const web = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../packages/web"), out = path.join(web, "min");
-const FILES = ["index.mjs", "mount.mjs", "src/host.js", "src/impl-minimal.js", "src/impl-solidui.js", "src/mapping.js", "src/attrs.js", "pkg-esm/agui_runtime.js", "pkg-esm/full/agui_runtime.js"];
+const FILES = ["index.mjs", "mount.mjs", "early.js", "src/host.js", "src/impl-minimal.js", "src/impl-solidui.js", "src/mapping.js", "src/attrs.js", "pkg-esm/agui_runtime.js", "pkg-esm/full/agui_runtime.js"];
 const hashes = () => Object.fromEntries(FILES.map((f) => [f, crypto.createHash("sha256").update(fs.readFileSync(path.join(web, f))).digest("hex")]));
 const list = path.join(out, "sources.json");
 if (process.argv.includes("--check")) {

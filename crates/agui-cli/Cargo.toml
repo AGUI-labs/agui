@@ -19,3 +19,8 @@ ureq = "2"
 encre-css = "0.21"
 flate2 = "1.1.11"
 brotli = "9.1.6"
+# runs the kit's own code to write a page's first HTML (look.rs); no Node, no browser
+rquickjs = "0.15"
+
+[build-dependencies]
+flate2 = "1.1.11"

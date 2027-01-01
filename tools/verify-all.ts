@@ -31,6 +31,7 @@ const steps: Step[] = [
   // the docs site's browser code stays JS too: site/tsconfig.json checks its JSDoc (with the tools' tsc)
   ["site: browser code type check (strict tsc, JSDoc)", "tools/node_modules/.bin/tsc", ["-p", "site"]],
   ["web: server render", ...node("packages/web/test-ssr.mjs")],
+  ["web: the page is on the screen before its script and the live one takes its place unseen, every component and template (Chrome)", ...node("packages/web/test-first-html.mjs")],
   ["web: the words of a page in its HTML, against the real components; JavaScript off; 404 and sitemap (browser)", ...node("packages/web/test-words.mjs")],
   ["web: component mapping", ...node("packages/web/test-mapping.mjs")],
   ["web: host and runtime", ...node("packages/web/test.mjs")],

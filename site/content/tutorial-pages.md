@@ -389,9 +389,23 @@ dist/
 
 The page reads `routes.json`, finds the page for the address and shows it. Each page is compiled on its own, so a broken page does not stop the others in `agui dev` (it keeps its last good version on screen), but `agui build` writes nothing until every page is clean.
 
+## The page is there before its script
+
+`agui build` runs the first screen of every page once, with the page's own components, and puts it in the page's HTML file. The browser shows it as soon as the HTML and the CSS are there. Then the script draws the live page out of sight and puts it in the same place in one step: nothing moves, and there is no empty moment.
+
+What a visitor does before the script is ready is kept: text that was typed, a ticked box, the focus and the scroll place stay, and a click on a button is done as soon as the page is live. Links work at once.
+
+A few things only the visitor's browser knows, so they can change when the script is ready:
+
+- What comes from an API. The page shows its loading state until the answer is there.
+- Dates and long numbers of the components that write them (DatePicker, AIContext, VirtualizedTable): the build writes them the American way, and the browser the visitor's way.
+- A Modal, Drawer or Toast that is open when the page starts: it comes with the script.
+
+When a page cannot be drawn this way, its HTML has only its words, and the components come with the script. `AGUI_DEBUG=1 agui build` says which page and why. `agui dev` shows a page when its script is ready, as before.
+
 ## Search engines and readers without JavaScript
 
-`agui build` runs the first screen of every page once and writes what it says in the page's HTML: headings, texts, links, pictures and tables. Search engines, AI crawlers and people with JavaScript off read that. Everybody else sees only the real components, which take its place when the page starts; when they cannot load, the words are shown after five seconds.
+The HTML of every page has what its first screen says: headings, texts, links, pictures and tables. Search engines, AI crawlers and people with JavaScript off read that. When something on the screen is closed (an Accordion, the menu of a small screen), its words are not in the look, so the build adds all the words of the page once more in a `<noscript>`, for readers with no script.
 
 What comes from an API is not in it, because the build fetches nothing. A closed Modal or Drawer is left out too.
 

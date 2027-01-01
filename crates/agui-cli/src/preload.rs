@@ -120,6 +120,12 @@ fn uses_matches(v: &Value) -> bool {
     }
 }
 
+/// The `<link>` lines of a project with one screen: its files lie next to the page, wherever that is, and it has no routes and no
+/// CSS file of its own.
+pub fn links_one(artifact_url: &str, artifact: Option<&Value>) -> String {
+    links(Some(artifact_url), artifact).lines().filter(|l| !l.contains("\"/routes.json\"") && !l.contains("\"/styles.css\"")).map(|l| l.replace("href=\"/", "href=\"./") + "\n").collect::<String>().replace("\"./tailwind.css\"", "\"tailwind.css\"").trim_end().to_string()
+}
+
 /// The `<link>` lines for a page of a built site, for the page whose artifact is at `/artifact_url` (its text: `artifact`).
 pub fn links(artifact_url: Option<&str>, artifact: Option<&Value>) -> String {
     let mut modules = BTreeSet::new();
@@ -131,6 +137,8 @@ pub fn links(artifact_url: Option<&str>, artifact: Option<&Value>) -> String {
     lines.push(r#"<link rel="stylesheet" href="/styles.css" data-user-css>"#.to_string());
     if solid {
         lines.push(format!(r#"<link rel="stylesheet" href="/{}">"#, asset_path("agui/kit/agui-kit.css")));
+    } else if artifact.is_some_and(|a| a.pointer("/pins/registry/minimal-ui").is_some()) {
+        lines.push(format!(r#"<link rel="stylesheet" href="/{}">"#, asset_path("agui/native.css")));
     }
     lines.push(r#"<link rel="stylesheet" href="/tailwind.css" data-tw-css>"#.to_string());
     if artifact.is_some() && !solid {
