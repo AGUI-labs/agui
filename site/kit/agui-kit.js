@@ -1,7 +1,9 @@
 import { D as e, I as t, M as n, p as r, t as i } from "./chunks/web-xPzp5dZ2.js";
-import { n as a } from "./chunks/lazy-part-CUHL0Zh9.js";
+import { n as a } from "./chunks/components-shared-D21q572W.js";
+import { n as o } from "./chunks/lazy-part-CUHL0Zh9.js";
+import { t as s } from "./chunks/first-drawing-B-zcfgEu.js";
 // \0virtual:agui-kit-index
-var o = {
+var c = {
 	plans: {
 		Button: {
 			plan: {
@@ -1120,7 +1122,7 @@ var o = {
 	}
 };
 // src/agui/web/src/mapping.js
-function s(e, t) {
+function l(e, t) {
 	if (t != null) {
 		if (e === "boolean") return t === !0;
 		if (e === "number") {
@@ -1130,7 +1132,7 @@ function s(e, t) {
 		return e === "string" ? String(t) : t;
 	}
 }
-function c(e, t) {
+function u(e, t) {
 	if (!e.length) return;
 	let n = t[0], r = n && typeof n == "object" && "target" in n && "type" in n;
 	if (e.length === 1) {
@@ -1141,35 +1143,47 @@ function c(e, t) {
 	for (let t of e) i[t] = n?.[t];
 	return i;
 }
-function l(e, t) {
+function d(e, t) {
 	return String(t).split(".").reduce((e, t) => e == null ? e : e[t], e);
 }
 // src/agui/mapped-core.tsx
-function u(n, r, a) {
-	let o = n && l(n, r.export);
-	if (!o) throw Error(`${r.name}: '${r.export}' not found in ${r.module}`);
+var f = {
+	dismiss: ["open", !1],
+	close: ["open", !1],
+	approve: ["state", "approved"],
+	deny: ["state", "denied"]
+}, p = { dismiss: "items" };
+function m(n, r, o) {
+	let s = n && d(n, r.export);
+	if (!s) throw Error(`${r.name}: '${r.export}' not found in ${r.module}`);
 	return (n) => {
-		let l = { ...r.fixed };
-		for (let e of r.props) Object.defineProperty(l, e.to, {
+		let c = { ...r.fixed }, d = (e) => r.props.map((e) => e.agui).find((t) => e.fields.includes(t) || f[e.agui]?.[0] === t || p[e.agui] === t), m = new Map(r.events.flatMap((e) => d(e) ?? []).map((e) => [e, a(n, e)]));
+		for (let e of r.props) Object.defineProperty(c, e.to, {
 			enumerable: !0,
-			get: () => s(e.type, n.p(e.agui))
+			get: () => l(e.type, m.has(e.agui) ? m.get(e.agui).value() : n.p(e.agui))
 		});
-		for (let e of r.events) l[e.callback] = (...t) => n.emit(e.agui, c(e.fields, t));
+		for (let e of r.events) c[e.callback] = (...t) => {
+			let r = u(e.fields, t), i = d(e);
+			if (i && i === p[e.agui]) {
+				let t = m.get(i), n = t.value();
+				t.send(e.agui, r, Array.isArray(n) ? n.filter((e) => String(e?.id) !== String(r?.id)) : n, !0);
+			} else i ? m.get(i).send(e.agui, r, r && i in r ? r[i] : f[e.agui][1]) : n.emit(e.agui, r);
+		};
 		if (r.childrenFrom) {
 			let e = r.childrenFrom;
-			Object.defineProperty(l, "children", {
+			Object.defineProperty(c, "children", {
 				enumerable: !0,
-				get: () => s("string", n.p(e)) ?? ""
+				get: () => l("string", n.p(e)) ?? ""
 			});
-		} else a && Object.defineProperty(l, "children", {
+		} else o && Object.defineProperty(c, "children", {
 			enumerable: !0,
 			get: () => n.children
 		});
-		return e(i, t({ component: o }, l));
+		return e(i, t({ component: s }, c));
 	};
 }
 // src/agui/solidAdapt.tsx
-function d(e) {
+function h(e) {
 	return (t) => {
 		let i = { ...t.props }, a = /* @__PURE__ */ new Map(), o = (e) => {
 			let t = a.get(e);
@@ -1208,117 +1222,120 @@ function d(e) {
 	};
 }
 // src/agui/kit-lazy.ts
-var f = /* #__PURE__ */ Object.assign({
+var g = /* #__PURE__ */ Object.assign({
 	"../components/_common/a11y/index.tsx": () => import("./chunks/a11y-BGmHL-dD.js"),
-	"../components/_common/accordion/index.tsx": () => import("./chunks/accordion-D-663gVm.js"),
-	"../components/_common/activity/index.tsx": () => import("./chunks/activity--fwf9Wxw.js"),
-	"../components/_common/ai/index.tsx": () => import("./chunks/ai-ClPLUI2_.js"),
+	"../components/_common/accordion/index.tsx": () => import("./chunks/accordion-C8RnJypQ.js"),
+	"../components/_common/activity/index.tsx": () => import("./chunks/activity-BUcf9FSj.js"),
+	"../components/_common/ai/index.tsx": () => import("./chunks/ai-DIwwpLlE.js"),
 	"../components/_common/avatar/index.tsx": () => import("./chunks/avatar-jSq86YL6.js"),
-	"../components/_common/bottomActionBar/index.tsx": () => import("./chunks/bottomActionBar-B6xwg8oa.js"),
-	"../components/_common/bottomNavbar/index.tsx": () => import("./chunks/bottomNavbar-BGeCv59w.js"),
-	"../components/_common/bottomSheet/index.tsx": () => import("./chunks/bottomSheet-BmzXPmCu.js"),
+	"../components/_common/bottomActionBar/index.tsx": () => import("./chunks/bottomActionBar-CWU-XVEe.js"),
+	"../components/_common/bottomNavbar/index.tsx": () => import("./chunks/bottomNavbar-BWMd9svd.js"),
+	"../components/_common/bottomSheet/index.tsx": () => import("./chunks/bottomSheet-Wlkr1Sjp.js"),
 	"../components/_common/breadcrumb/index.tsx": () => import("./chunks/breadcrumb-Dubip3vF.js"),
-	"../components/_common/button/index.tsx": () => import("./chunks/button-RHzgnfe8.js").then((e) => e.n),
-	"../components/_common/canvas/index.tsx": () => import("./chunks/canvas-B0dHVJIz.js"),
-	"../components/_common/card/index.tsx": () => import("./chunks/card-zZHU5CbG.js"),
-	"../components/_common/carousel/index.tsx": () => import("./chunks/carousel-DN-yw1mi.js"),
-	"../components/_common/checkbox/index.tsx": () => import("./chunks/checkbox-PdNs8Q9l.js"),
+	"../components/_common/button/index.tsx": () => import("./chunks/button-DuqsAUog.js").then((e) => e.n),
+	"../components/_common/canvas/index.tsx": () => import("./chunks/canvas-BpijOWMp.js"),
+	"../components/_common/card/index.tsx": () => import("./chunks/card-CGppq6iw.js"),
+	"../components/_common/carousel/index.tsx": () => import("./chunks/carousel-sAZ1UxoE.js"),
+	"../components/_common/checkbox/index.tsx": () => import("./chunks/checkbox-DUKeLiY4.js"),
 	"../components/_common/codeBlock/index.tsx": () => import("./chunks/codeBlock-CadbSSzl.js"),
 	"../components/_common/container/index.tsx": () => import("./chunks/container-B6h9lntf.js").then((e) => e.n),
-	"../components/_common/contextMenu/index.tsx": () => import("./chunks/contextMenu-AjD9j8se.js"),
-	"../components/_common/copyable/index.tsx": () => import("./chunks/copyable-CtPvrToF.js"),
-	"../components/_common/datePicker/index.tsx": () => import("./chunks/datePicker-CLanvWtS.js"),
-	"../components/_common/diffViewer/index.tsx": () => import("./chunks/diffViewer-Ch2cfBBi.js"),
+	"../components/_common/contextMenu/index.tsx": () => import("./chunks/contextMenu-C8XHB6A9.js"),
+	"../components/_common/copyable/index.tsx": () => import("./chunks/copyable-eM3gYncC.js"),
+	"../components/_common/datePicker/index.tsx": () => import("./chunks/datePicker-COB8rxrl.js"),
+	"../components/_common/diffViewer/index.tsx": () => import("./chunks/diffViewer-BFNY_PPD.js"),
 	"../components/_common/draggable/index.tsx": () => import("./chunks/draggable-C6VbTHu_.js"),
-	"../components/_common/drawer/index.tsx": () => import("./chunks/drawer-Cr7d2h8-.js"),
-	"../components/_common/dropdown/index.tsx": () => import("./chunks/dropdown-aU0QA3qf.js"),
-	"../components/_common/emptyState/index.tsx": () => import("./chunks/emptyState-D1tHpSZ-.js"),
-	"../components/_common/errorBoundary/index.tsx": () => import("./chunks/errorBoundary-BpOSDugh.js"),
-	"../components/_common/expand/index.tsx": () => import("./chunks/expand-Dme9HZek.js"),
-	"../components/_common/fileTree/index.tsx": () => import("./chunks/fileTree-C0mDlU4G.js"),
+	"../components/_common/drawer/index.tsx": () => import("./chunks/drawer-DQd43YAp.js"),
+	"../components/_common/dropdown/index.tsx": () => import("./chunks/dropdown-DSq0fLIq.js"),
+	"../components/_common/emptyState/index.tsx": () => import("./chunks/emptyState-BQLQRMAe.js"),
+	"../components/_common/errorBoundary/index.tsx": () => import("./chunks/errorBoundary-DhysswDX.js"),
+	"../components/_common/expand/index.tsx": () => import("./chunks/expand-B0QX8vaX.js"),
+	"../components/_common/fileTree/index.tsx": () => import("./chunks/fileTree-DZwSnNfI.js"),
 	"../components/_common/footer/index.tsx": () => import("./chunks/footer-lyUflHkg.js"),
 	"../components/_common/form/index.tsx": () => import("./chunks/form-DGP7AENH.js"),
-	"../components/_common/highlighter/index.tsx": () => import("./chunks/highlighter-Cu0Jy5iy.js"),
-	"../components/_common/horizontalSlider/index.tsx": () => import("./chunks/horizontalSlider-DE9yXqB1.js").then((e) => e.n),
-	"../components/_common/image/index.tsx": () => import("./chunks/image-BVckbKni.js"),
-	"../components/_common/inlineCitation/index.tsx": () => import("./chunks/inlineCitation-DmznV0ph.js"),
+	"../components/_common/highlighter/index.tsx": () => import("./chunks/highlighter-DS3iBCaN.js"),
+	"../components/_common/horizontalSlider/index.tsx": () => import("./chunks/horizontalSlider-D-rgT9Hy.js").then((e) => e.n),
+	"../components/_common/image/index.tsx": () => import("./chunks/image-DGSXxesT.js"),
+	"../components/_common/inlineCitation/index.tsx": () => import("./chunks/inlineCitation-C8Rux_BG.js"),
 	"../components/_common/inputField/index.tsx": () => import("./chunks/inputField-BbNrrMUl.js"),
-	"../components/_common/kanban/index.tsx": () => import("./chunks/kanban-DUY8zOjZ.js"),
+	"../components/_common/kanban/index.tsx": () => import("./chunks/kanban-Ft_7RSBs.js"),
 	"../components/_common/label/index.tsx": () => import("./chunks/label-fh0mu44y.js"),
 	"../components/_common/loader/index.tsx": () => import("./chunks/loader-DtfHiBvf.js"),
-	"../components/_common/modal/index.ts": () => import("./chunks/modal-D3_ewVre.js"),
-	"../components/_common/motion/index.tsx": () => import("./chunks/motion-DMksQbhL.js"),
-	"../components/_common/multiSelect/index.tsx": () => import("./chunks/multiSelect-BE3W23Vq.js"),
+	"../components/_common/modal/index.ts": () => import("./chunks/modal-Bl55o9px.js"),
+	"../components/_common/motion/index.tsx": () => import("./chunks/motion-BgAdn4Wk.js"),
+	"../components/_common/multiSelect/index.tsx": () => import("./chunks/multiSelect-CyH74snk.js"),
 	"../components/_common/otpInput/index.tsx": () => import("./chunks/otpInput-B3Lc3xUm.js"),
 	"../components/_common/pills/index.tsx": () => import("./chunks/pills-ClMNN3xG.js"),
-	"../components/_common/popover/index.tsx": () => import("./chunks/popover-C7hDSLlv.js"),
+	"../components/_common/popover/index.tsx": () => import("./chunks/popover-zKDf7L63.js"),
 	"../components/_common/progress/index.tsx": () => import("./chunks/progress-BGp-KMUc.js"),
-	"../components/_common/promptInput/index.tsx": () => import("./chunks/promptInput-Df3EbaKK.js"),
+	"../components/_common/promptInput/index.tsx": () => import("./chunks/promptInput-UNyx4WBR.js"),
 	"../components/_common/resizable/index.tsx": () => import("./chunks/resizable-C6YMEJxZ.js"),
-	"../components/_common/select/index.tsx": () => import("./chunks/select-CIkZlxzf.js"),
-	"../components/_common/sidebar/index.tsx": () => import("./chunks/sidebar--RGlGrcK.js"),
-	"../components/_common/sidebarPanel/index.tsx": () => import("./chunks/sidebarPanel-BzSGK9Sf.js"),
-	"../components/_common/signature/index.tsx": () => import("./chunks/signature-2FzfTzlX.js"),
+	"../components/_common/select/index.tsx": () => import("./chunks/select-DOdDY5Tf.js"),
+	"../components/_common/sidebar/index.tsx": () => import("./chunks/sidebar-BRXNccEP.js"),
+	"../components/_common/sidebarPanel/index.tsx": () => import("./chunks/sidebarPanel-C_ddsjeu.js"),
+	"../components/_common/signature/index.tsx": () => import("./chunks/signature-sJtQMLoq.js"),
 	"../components/_common/skeleton/index.tsx": () => import("./chunks/skeleton-CP9r_O8j.js"),
 	"../components/_common/slot/index.tsx": () => import("./chunks/slot-A9IvYNMv.js"),
 	"../components/_common/sooner/index.tsx": () => import("./chunks/sooner-CjJB6mAu.js").then((e) => e.n),
 	"../components/_common/spinner/index.tsx": () => import("./chunks/spinner-8zcdaqez.js").then((e) => e.n),
 	"../components/_common/statusDot/index.tsx": () => import("./chunks/statusDot-Cvr354Y4.js"),
-	"../components/_common/stepper/index.tsx": () => import("./chunks/stepper-DY_dlWf3.js"),
-	"../components/_common/stickyNotes/index.tsx": () => import("./chunks/stickyNotes-5TLDHeZ4.js"),
-	"../components/_common/switch/index.tsx": () => import("./chunks/switch-DikWtpAK.js"),
-	"../components/_common/table/index.tsx": () => import("./chunks/table-DsCc8yzE.js"),
-	"../components/_common/tabs/index.tsx": () => import("./chunks/tabs-K_eOv8s2.js"),
+	"../components/_common/stepper/index.tsx": () => import("./chunks/stepper-V1I87Afd.js"),
+	"../components/_common/stickyNotes/index.tsx": () => import("./chunks/stickyNotes-BHJCfWV_.js"),
+	"../components/_common/switch/index.tsx": () => import("./chunks/switch-B0Td8bIc.js"),
+	"../components/_common/table/index.tsx": () => import("./chunks/table-dKNy1C3K.js"),
+	"../components/_common/tabs/index.tsx": () => import("./chunks/tabs-D31BuL-t.js"),
 	"../components/_common/text/index.tsx": () => import("./chunks/text-DczgOXvS.js"),
-	"../components/_common/textEditor/index.tsx": () => import("./chunks/textEditor-DgOsDGSY.js"),
-	"../components/_common/timePicker/index.tsx": () => import("./chunks/timePicker-BTTFnHRW.js"),
+	"../components/_common/textEditor/index.tsx": () => import("./chunks/textEditor-CJ0VdCtk.js"),
+	"../components/_common/timePicker/index.tsx": () => import("./chunks/timePicker-DE1SDzk1.js"),
 	"../components/_common/tooltip/index.tsx": () => import("./chunks/tooltip-BjE19o6v.js"),
 	"../components/_common/unicodeSpinner/index.tsx": () => import("./chunks/unicodeSpinner-D6SAXOR-.js"),
-	"../components/_common/uploadMedia/index.tsx": () => import("./chunks/uploadMedia-D3RQIZqI.js"),
-	"../components/_common/videoPlayer/index.tsx": () => import("./chunks/videoPlayer-xJDa3nEu.js"),
+	"../components/_common/uploadMedia/index.tsx": () => import("./chunks/uploadMedia-CqdP_WFS.js"),
+	"../components/_common/videoPlayer/index.tsx": () => import("./chunks/videoPlayer-BjCeHcmK.js"),
 	"../components/_common/virtualizedTable/index.tsx": () => import("./chunks/virtualizedTable-CO5AxOPr.js"),
-	"../components/_common/voiceRecorder/index.tsx": () => import("./chunks/voiceRecorder-Cj76NyJn.js"),
-	"../components/_common/wasm/index.tsx": () => import("./chunks/wasm--elVnswC.js"),
-	"../components/_common/webgpu/index.tsx": () => import("./chunks/webgpu-srRuPehK.js")
-}), p = {
-	basic: () => import("./chunks/components-basic-B1C49Iic.js").then((e) => e.BASIC),
-	forms: () => import("./chunks/components-forms-CfV0hx7H.js").then((e) => e.FORMS),
-	overlays: () => import("./chunks/components-overlays-12tOqf6j.js").then((e) => e.OVERLAYS),
-	core: () => import("./chunks/components-core-D3RxsZM2.js").then((e) => e.CORE),
-	extra: () => import("./chunks/components-extra-DKYJK8TS.js").then((e) => e.EXTRA),
-	landing: () => import("./chunks/components-landing-DdSfQ5pU.js").then((e) => e.LANDING)
-}, m = o.plans, h = o.hand, g = (e) => f[`../components/_common/${e}/index.tsx`] ? `../components/_common/${e}/index.tsx` : `../components/_common/${e}/index.ts`, _ = /* @__PURE__ */ new Map();
-async function v(e) {
-	let t = [...new Set(e)].filter((e) => !_.has(e) && (e in h || e in m)), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map(), i = [];
-	for (let e of t) if (e in h) {
-		let { file: t, mods: r } = h[e];
-		n.has(t) || n.set(t, p[t]());
-		for (let e of r) f[g(e)] && i.push(a(e, f[g(e)]));
+	"../components/_common/voiceRecorder/index.tsx": () => import("./chunks/voiceRecorder-BhUGHIiK.js"),
+	"../components/_common/wasm/index.tsx": () => import("./chunks/wasm-DTNucn-y.js"),
+	"../components/_common/webgpu/index.tsx": () => import("./chunks/webgpu-Bq3CQKz6.js")
+}), _ = {
+	basic: () => import("./chunks/components-basic-Bi7CQ7Ca.js").then((e) => e.BASIC),
+	forms: () => import("./chunks/components-forms-D4jjnPzr.js").then((e) => e.FORMS),
+	overlays: () => import("./chunks/components-overlays-C9m4hkYB.js").then((e) => e.OVERLAYS),
+	core: () => import("./chunks/components-core-FfvZh7n7.js").then((e) => e.CORE),
+	extra: () => import("./chunks/components-extra-CkzHXWcx.js").then((e) => e.EXTRA),
+	landing: () => import("./chunks/components-landing-CcvGhV-b.js").then((e) => e.LANDING)
+}, v = c.plans, y = c.hand, b = (e) => g[`../components/_common/${e}/index.tsx`] ? `../components/_common/${e}/index.tsx` : `../components/_common/${e}/index.ts`, x = /* @__PURE__ */ new Map();
+async function S(e) {
+	let t = [...new Set(e)].filter((e) => !x.has(e) && (e in y || e in v)), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map(), i = [];
+	for (let e of t) if (e in y) {
+		let { file: t, mods: r } = y[e];
+		n.has(t) || n.set(t, _[t]());
+		for (let e of r) g[b(e)] && i.push(o(e, g[b(e)]));
 	} else {
-		let t = `../${m[e].plan.module}/index.tsx`;
-		if (!f[t]) throw Error(`${e}: no library module ${m[e].plan.module}`);
-		r.has(t) || r.set(t, f[t]());
+		let t = `../${v[e].plan.module}/index.tsx`;
+		if (!g[t]) throw Error(`${e}: no library module ${v[e].plan.module}`);
+		r.has(t) || r.set(t, g[t]());
 	}
 	await Promise.all(i);
-	let [o, s] = await Promise.all([Promise.all([...n].map(async ([e, t]) => [e, await t])), Promise.all([...r].map(async ([e, t]) => [e, await t]))]), c = Object.fromEntries(o), l = Object.fromEntries(s);
-	for (let e of t) if (!_.has(e)) {
-		if (e in h) {
-			let t = c[h[e].file]?.[e];
-			if (!t) throw Error(`${e}: not in the hand-written file '${h[e].file}'`);
-			_.set(e, d(t));
+	let [a, s] = await Promise.all([Promise.all([...n].map(async ([e, t]) => [e, await t])), Promise.all([...r].map(async ([e, t]) => [e, await t]))]), c = Object.fromEntries(a), l = Object.fromEntries(s);
+	for (let e of t) if (!x.has(e)) {
+		if (e in y) {
+			let t = c[y[e].file]?.[e];
+			if (!t) throw Error(`${e}: not in the hand-written file '${y[e].file}'`);
+			x.set(e, h(t));
 		} else {
-			let { plan: t, children: n } = m[e];
-			_.set(e, d(u(l[`../${t.module}/index.tsx`], t, n)));
+			let { plan: t, children: n } = v[e];
+			x.set(e, h(m(l[`../${t.module}/index.tsx`], t, n)));
 		}
 	}
 }
-var y = /* @__PURE__ */ new Set([...Object.keys(m), ...Object.keys(h)]), b = Object.fromEntries([...y].sort().map((e) => [e, (t) => {
-	let n = _.get(e);
+var C = /* @__PURE__ */ new Set([...Object.keys(v), ...Object.keys(y)]), w = Object.fromEntries([...C].sort().map((e) => [e, (t) => {
+	let n = x.get(e);
 	if (!n) throw Error(`solidKit: ${e} is not loaded yet; await solidKit.load([...names]) first (the AGUI host does)`);
 	return n(t);
 }]));
-Object.defineProperty(b, "load", {
-	value: v,
+Object.defineProperty(w, "load", {
+	value: S,
+	enumerable: !1
+}), Object.defineProperty(w, "first", {
+	value: s,
 	enumerable: !1
 });
-export { b as solidKit };
+export { w as solidKit };

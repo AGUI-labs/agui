@@ -96,7 +96,7 @@ To also keep clicks and typing that happen **before** the wasm has loaded, recor
 <script>/* contents of @agui/web/early.js */ AguiEarly(document.getElementById("app"))</script>
 ```
 
-`hydrate: true` then does four things: it keeps text the user typed, a toggled checkbox and an opened section, it keeps focus and the caret, it swaps the DOM in one step, and it replays the recorded clicks and typing on the live UI. If the server HTML does not match the artifact (an old page against a new artifact), it is replaced and the recorded events are dropped, never replayed onto the wrong element. `replace: true` does only the swap.
+`hydrate: true` then does four things: it keeps text the user typed, a toggled checkbox and an opened section, it keeps focus and the caret, it swaps the DOM in one step, and it replays the recorded clicks and typing on the live UI. Where the server HTML does not match the artifact (an old page against a new artifact), it is replaced and what was recorded there is dropped, never replayed onto another kind of element. `replace: true` does only the swap.
 
 From Node, call the CLI (`agui ssr -`, artifact on stdin, HTML on stdout) while you build or in your server.
 
@@ -105,8 +105,8 @@ From Node, call the CLI (`agui ssr -`, artifact on stdin, HTML on stdout) while 
 - It matches the browser. A test mounts 29 Native components in Chrome and compares the DOM with the server HTML.
 - It never fetches. A resource that starts on mount shows its loading state in the HTML, and the browser fetches after mounting. The CLI lists those on stderr.
 - Text and attributes are escaped, and unsafe image sources are dropped, even from a hand-edited artifact.
-- That match is for the Native kit. With solidUI the HTML is what the components say (headings, texts, links, pictures), for search engines and readers with no script; it does not look like the components, so keep it out of sight until they are there, as `agui build` does.
-- Hydration swaps the DOM instead of reusing the server's elements. State, focus and early input are carried over, but a pointer that is half-way through a click, a text selection and CSS animations on the server elements restart.
+- That match is for the Native kit. With solidUI the HTML is what the components say (headings, texts, links, pictures), for search engines and readers with no script; it does not look like the components, so keep it out of sight until they are there. The pages `agui build` writes do have solidUI's look: `agui` draws them with the kit's own code (see [Pages](tutorial-pages.md#the-page-is-there-before-its-script)). They use `takeOver: true`: like `hydrate`, but the live UI is drawn in a hidden copy of the root, which then takes the root's place. It is `root` of what `mount` answers.
+- Hydration swaps the DOM instead of reusing the server's elements. State, focus and early input are carried over, but a click that is half done or a text selection starts again.
 
 ### CSR: the browser gets everything
 

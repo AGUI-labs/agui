@@ -1,0 +1,1 @@
+var e=!1,t=[],n=()=>e,r=n=>{e&&t.push(n)};function i(){return e=!0,async()=>{for(;t.length;)await Promise.allSettled(t.splice(0));e=!1}}export{n,r,i as t};

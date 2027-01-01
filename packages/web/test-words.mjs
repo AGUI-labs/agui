@@ -45,18 +45,17 @@ try {
   await off.goto(at + "/about");
   const plain = await off.evaluate(() => ({ h1: [...document.querySelectorAll("h1")].map((e) => e.textContent), text: document.body.innerText, links: [...document.querySelectorAll("nav a")].map((a) => a.getAttribute("href")) }));
   ok(plain.h1.join() === "About" && /How this site is made|src\/pages/.test(plain.text) && plain.links.includes("/todos"), `with JavaScript off /about says what it is and links to the other pages (${plain.h1}, ${plain.links})`);
-  // with JavaScript on: the plain words are never on the screen, not even while the script loads slowly
+  // with JavaScript on: the page as it looks is on the screen while the script loads slowly (test-first-html.mjs), never the plain words
   const on = await browser.newPage(); await on.setViewport({ width: 1300, height: 900 });
   await on.evaluateOnNewDocument(() => { const w = /** @type {any} */ (window); w.plain = 0; const look = () => { const a = document.getElementById("app"); if (a && a.querySelector("nav > p") && getComputedStyle(a).display !== "none") w.plain++; requestAnimationFrame(look); }; requestAnimationFrame(look); });
   await on.setRequestInterception(true); on.on("request", (r) => { setTimeout(() => r.continue().catch(() => {}), /agui-kit\.js|wasm/.test(r.url()) ? 700 : 0); });
   await on.goto(at); await on.waitForSelector("#app button[data-variant]", { timeout: 20000 });
   const shown = await on.evaluate(() => ({ plain: /** @type {any} */ (window).plain, h1: document.querySelectorAll("h1").length, wait: document.documentElement.hasAttribute("data-wait") }));
   ok(shown.plain === 0 && shown.h1 === 1 && !shown.wait, `with JavaScript the real components come, the plain words are not seen before them (${JSON.stringify(shown)})`);
-  // the script does not load: after five seconds the words are shown
+  // the script does not load: the page is on the screen at once and stays
   const broken = await browser.newPage(); await broken.setRequestInterception(true); broken.on("request", (r) => { void (/mount\.mjs/.test(r.url()) ? r.abort() : r.continue()); });
-  await broken.goto(at + "/about"); const early = await broken.evaluate(() => getComputedStyle(/** @type {Element} */ (document.getElementById("app"))).display);
-  await broken.waitForFunction(() => /About/.test(document.getElementById("app")?.innerText || ""), { timeout: 9000 }).catch(() => {});
-  ok(early === "none" && /About/.test(await broken.evaluate(() => document.getElementById("app")?.innerText || "")), "when the script cannot load, the words are shown after five seconds");
+  await broken.goto(at + "/about");
+  ok(await broken.evaluate(() => /About/.test(document.getElementById("app")?.innerText || "")), "when the script cannot load, the page is on the screen all the same");
   // an address that is no page: 404, out of the search results, and the page says so
   const res = await on.goto(at + "/nope"); await on.waitForFunction(() => /No page for/.test(document.body.innerText), { timeout: 20000 });
   ok(res?.status() === 404 && await on.evaluate(() => document.querySelector('meta[name="robots"]')?.getAttribute("content") === "noindex" && document.title === "AGUI app"), `an address that is no page answers ${res?.status()}`);

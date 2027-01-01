@@ -143,7 +143,7 @@ html[data-theme=dark],html[data-theme=dark] body{{background:#0e0a0c}}
 #app .figure figcaption:empty{{display:none}}
 /* the AGUI logo of the starter page: no picture frame, logo-sized */
 #app figure:has(img[src$="/logo.png"])>div{{border:0;background:none}}
-#app img[src$="/logo.png"]{{width:96px;height:auto;margin:0 auto 8px;border:0;border-radius:0;background:none}}
+#app img[src$="/logo.png"]{{width:96px;height:auto;aspect-ratio:auto 1;margin:0 auto 8px;border:0;border-radius:0;background:none}}
 /* a site: the layout fills the window's height, so a Box with grow around the page keeps the footer at the bottom */
 #app.site{{display:flex;flex-direction:column}}#app.site>*{{flex:1 0 auto;display:flex;flex-direction:column}}#app.site>*>*{{flex:1 0 auto}}
 #agui-note{{max-width:520px;margin:40px auto;padding:0 20px;color:var(--n-mut)}}
@@ -154,8 +154,9 @@ html[data-theme=dark],html[data-theme=dark] body{{background:#0e0a0c}}
 <div id="app"></div>
 <script type="module">
 import {{ mount, createQueryCache }} from "{ab}mount.mjs";
-const root = document.getElementById("app");
-let app;
+let root = document.getElementById("app"), app;
+// the page is on the screen already, as `agui build` drew it: the live one takes its place in one step (see look.rs)
+let drawn = root.hasAttribute("data-first");
 const css = (href) => document.querySelector(`link[href="${{href}}"]`) ? Promise.resolve() : new Promise((ok) => {{ const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.onload = l.onerror = ok; document.head.append(l); }});
 const MULTI = {multi}, DEV = {dev_js};
 let fresh = DEV; // the CSS is loaded again each time the page is shown (agui dev, and an editor in agui start --edit)
@@ -246,9 +247,12 @@ if (MULTI) {{
   }});
 }}
 // takes away what is shown now: the page before, or the words the page was served with
-function clear() {{ app?.dispose(); app = undefined; root.replaceChildren(); delete document.documentElement.dataset.wait; }}
+function clear() {{ drawn = false; app?.dispose(); app = undefined; root.replaceChildren(); delete document.documentElement.dataset.wait; }}
+// one page at a time: a second address that is asked for while a page is being drawn waits for it
+let turn = Promise.resolve();
+const show = () => {{ const t = turn.then(showNow); turn = t.catch(() => {{}}); return t; }};
 // shows the artifact; the components follow the registry it was built for
-async function show() {{
+async function showNow() {{
   const url = await artifactUrl();
   head();
   if (!url) {{ clear(); root.textContent = `No page for ${{location.pathname}}. The pages are: ${{Object.keys(routes).join(", ")}}`; return true; }}
@@ -271,20 +275,25 @@ async function show() {{
     if (put) artifact = JSON.stringify(doc);
   }}
   const reg = /"registry"\s*:\s*\{{\s*"([^"]+)"/.exec(artifact)?.[1];
-  // not a built file (a host that answers a missing file with a web page): stop here, the page before stays
-  if (!reg || !artifact.trimEnd().endsWith("}}")) JSON.parse(artifact);
+  // a built file ends with its hash. Another text is a web page (a host's answer to a missing file) or a file that was cut off:
+  // this throws then, before anything is cleared, so the page before stays
+  if (!reg || !/"contentHash"\s*:\s*"[^"]*"\s*\}}\s*$/.test(artifact)) JSON.parse(artifact);
   // solidui: the real solidUI components and their CSS; minimal-ui: the plain-DOM Native kit
   const kit = reg === "solidui" ? (await css("{ab}kit/agui-kit.css"), (await import("{ab}kit/agui-kit.js")).solidKit) : reg === "minimal-ui" ? (await css("{ab}native.css"), (await import("{ab}index.mjs")).minimalUi) : null;
   await styles();
-  clear();
+  const takeOver = drawn && !!kit;
+  if (takeOver) drawn = false; else clear();
   if (!kit) {{ root.textContent = `This page has components for the registries solidui and minimal-ui; the document uses "${{reg}}". Mount the artifact in your own app with that registry's components (see packages/web in the AGUI repository).`; return true; }}
   const page = routeOf(location.pathname) + location.search;
-  app = await mount(root, artifact, kit, {{ onNavigate: go, queryCache }});
+  app = await mount(root, artifact, kit, {{ onNavigate: go, queryCache, takeOver }});
+  root = app.root; root.removeAttribute("data-first");
   shown = page;
   return true;
 }}
 await show();
-toPart();
+// (a page that was on the screen is at its part already, see PART: not once more when the person has moved since)
+if (!window.aguiMoved) toPart();
+{{ const free = () => setTimeout(() => {{ document.documentElement.style.scrollPaddingTop = ""; }}, 300); if (document.readyState === "complete") free(); else addEventListener("load", free, {{ once: true }}); }}
 {dev_part}
 </script>
 </body>
@@ -337,16 +346,28 @@ fn head_at(routes_json: &str, path: &str) -> (crate::pages::Head, Option<String>
     (crate::pages::Head::from_json(meta.unwrap_or(&serde_json::Value::Null)), meta.map(|_| route.to_string()))
 }
 
-/// The page with what its first screen says inside `#app`, for a reader with no script: a search engine, an AI crawler, a person
-/// with JavaScript off. With a script it stays out of sight and the real components take its place; if they have not come after
-/// five seconds (a slow or broken connection) the words are shown.
-fn with_words(html: &str, artifact: Option<&str>) -> String {
-    let words = artifact.and_then(|a| agui_runtime::ssr::render_words(a).ok()).map(|s| s.html).unwrap_or_default();
-    if words.is_empty() {
+/// The page with its first screen inside `#app`. As its components draw it, it is on the screen at once and the script puts the live
+/// page in its place (`early.js` keeps what a person presses before that). When it could not be drawn, only what it says is there,
+/// for a reader with no script: a search engine, an AI crawler, a person with JavaScript off. With a script that stays out of
+/// sight and the real components take its place; if they have not come after five seconds (a slow or broken connection) the
+/// words are shown.
+fn with_first(html: &str, first: &crate::look::First) -> String {
+    if !first.look.is_empty() {
+        // a closed part (a dialog, an accordion) is not in the look: a reader with no script gets the words of the whole page
+        let words = if first.words.is_empty() { String::new() } else { format!("\n<noscript><style>#app{{display:none!important}}</style><main>{}</main></noscript>", first.words) };
+        return html.replacen(APP, &format!("<div id=\"app\"{} data-first>{}</div>\n<script>{}AguiEarly(document.getElementById(\"app\"));{PART}</script>{words}", if html.contains("const MULTI = true") { " class=\"site\"" } else { "" }, first.look, EARLY.trim_end().trim_end_matches(';').to_string() + ";"), 1);
+    }
+    if first.words.is_empty() {
         return html.to_string();
     }
-    html.replacen(APP, &format!("<script>document.documentElement.dataset.wait=\"\";setTimeout(()=>delete document.documentElement.dataset.wait,5000)</script>\n<div id=\"app\">{words}</div>"), 1)
+    html.replacen(APP, &format!("<script>document.documentElement.dataset.wait=\"\";setTimeout(()=>delete document.documentElement.dataset.wait,5000)</script>\n<div id=\"app\">{}</div>", first.words), 1)
 }
+/// A page that is on the screen before its script: the part its address names (`/about#team`), under a bar that stays at the top, also
+/// for a link to a part that is pressed then. The browser goes to the part once more by itself when everything has loaded: the padding
+/// keeps it under the bar then too, and goes away after that. It notes that the person has moved, so the live page does not go there again,
+/// and the browser's own move is taken back.
+const PART: &str = r#"(()=>{const go=()=>{const app=document.querySelector("[data-first]");let e;try{e=app&&location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch{}if(!e)return;e.scrollIntoView();const bar=Math.max(0,...document.elementsFromPoint(innerWidth/2,1).map((x)=>{for(;x&&x!==app;x=x.parentElement)if(/sticky|fixed/.test(getComputedStyle(x).position)){const r=x.getBoundingClientRect();return r.height<innerHeight/3?r.bottom:0}return 0})),h=bar-e.getBoundingClientRect().top;if(h>0){scrollBy(0,-h);document.documentElement.style.scrollPaddingTop=bar+"px"}};go();addEventListener("hashchange",go);for(const t of["wheel","touchstart","keydown","mousedown"])addEventListener(t,()=>{window.aguiMoved=true},{once:true,passive:true});let y;addEventListener("scroll",()=>{y=scrollY},{passive:true});addEventListener("load",()=>{if(window.aguiMoved&&y!==undefined&&y!==scrollY)scrollTo({left:scrollX,top:y,behavior:"instant"})},{once:true})})()"#;
+const EARLY: &str = include_str!("../../../packages/web/min/early.js");
 const APP: &str = "<div id=\"app\"></div>";
 
 /// In the files a build adds by itself (404.html, sitemap.xml, robots.txt), so the next build knows them from the project's own.
@@ -704,15 +725,12 @@ if (document.cookie.split("; ").includes("agui_editing=1")) {
   (await import("/__agui/devtools.js")).attach({ getApp: () => app, editOnly: true, token: "session", reload: () => { fresh = true; return show(); } });
 }"#;
 
-/// A page of the site as `agui start --edit` serves it: the built page, with the editor's loader.
+/// A page of the site as `agui start --edit` serves it: the built page (a save builds it again), with the editor's loader.
 fn page_edit(out: &std::path::Path, path: &str) -> String {
     let routes = std::fs::read_to_string(out.join("routes.json")).unwrap_or_default();
     let (head, route) = head_at(&routes, path);
-    let url = crate::pages::site_url(std::path::Path::new(".")).ok().flatten();
-    let html = with_head(&page(ROUTES, false), &head, url.as_deref().zip(route.as_deref()));
-    let table: serde_json::Value = serde_json::from_str(&routes).unwrap_or_default();
-    let artifact = route.and_then(|r| table["routes"][r.as_str()].as_str().and_then(|a| std::fs::read_to_string(out.join(a)).ok()));
-    let html = with_words(&html, artifact.as_deref());
+    let built = route.as_deref().and_then(|r| std::fs::read_to_string(out.join(r.trim_start_matches('/')).join("index.html")).ok());
+    let html = built.unwrap_or_else(|| with_head(&page(ROUTES, false), &head, None));
     match html.rfind("</script>\n</body>") {
         Some(i) => format!("{}{EDIT_SCRIPT}\n{}", &html[..i], &html[i..]),
         None => html,
@@ -1086,7 +1104,9 @@ pub fn write_site(dir: &std::path::Path, artifact_name: &str, artifact: &str, he
     // public/ first, so the files AGUI writes win over one with the same name
     let mut total = add_public(here, dir)?;
     let html = with_head(&page(artifact_name, false), head, url.as_deref().map(|u| (u, "/")));
-    total += w("index.html", with_words(&html, Some(artifact)).as_bytes())?;
+    let first = crate::look::first_html(&[artifact]).pop().unwrap_or_default();
+    let page_html = crate::preload::with_links(&with_first(&html, &first), &crate::preload::links_one(artifact_name, serde_json::from_str(artifact).ok().as_ref()));
+    total += w("index.html", page_html.as_bytes())?;
     total += w(artifact_name, artifact.as_bytes())?;
     total += w("tailwind.css", crate::tailwind::css(here).as_bytes())?;
     total += write_assets(dir)?;
@@ -1225,13 +1245,14 @@ pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &
     // each route's page asks at once for what it needs (see preload.rs): its artifact, the runtime, the components it draws
     let table: serde_json::Value = serde_json::from_str(routes_json).unwrap_or_default();
     let url = crate::pages::site_url(here)?;
+    let text_of = |r: &String| table["routes"][r.as_str()].as_str().and_then(|a| artifacts.iter().find(|(n, _)| n == a)).map(|(_, t)| t.as_str());
+    let mut first = crate::look::first_html(&routes.iter().map(|r| text_of(r).unwrap_or("")).collect::<Vec<_>>()).into_iter();
     for r in routes {
         let rel = if r == "/" { "index.html".to_string() } else { format!("{}/index.html", r.trim_start_matches('/')) };
         let art_rel = table["routes"][r.as_str()].as_str();
-        let text = art_rel.and_then(|a| artifacts.iter().find(|(n, _)| n == a)).map(|(_, t)| t.as_str());
-        let art = text.and_then(|t| serde_json::from_str::<serde_json::Value>(t).ok());
+        let art = text_of(r).and_then(|t| serde_json::from_str::<serde_json::Value>(t).ok());
         let own = with_head(&html, &crate::pages::Head::from_json(&table["meta"][r.as_str()]), url.as_deref().map(|u| (u, r.as_str())));
-        let page_html = crate::preload::with_links(&with_words(&own, text), &crate::preload::links(art_rel, art.as_ref()));
+        let page_html = crate::preload::with_links(&with_first(&own, &first.next().unwrap_or_default()), &crate::preload::links(art_rel, art.as_ref()));
         total += w(&rel, page_html.as_bytes())?;
     }
     if !routes.iter().any(|r| r == "/") {

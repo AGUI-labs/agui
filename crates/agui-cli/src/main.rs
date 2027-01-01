@@ -7,6 +7,7 @@ mod data;
 mod describe;
 mod edit;
 mod jsonedit;
+mod look;
 mod preload;
 mod tailwind;
 mod theme;

@@ -1,5 +1,6 @@
 //! Lists site/kit/chunks (solidUI's components, one chunk each, loaded when a page uses them) for web.rs, which serves and copies them
 //! with the other assets. The names have hashes and change with every kit build, so the list is made here, not written by hand.
+//! Packs vendor/solidui/kit-ssr.js and kit-icons.txt (the same components as HTML text, see look.rs), which stay in the program.
 use std::{env, fs, path::Path};
 
 fn main() {
@@ -14,4 +15,12 @@ fn main() {
     }
     out.push_str("];\n");
     fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("kit_chunks.rs"), out).unwrap();
+
+    for name in ["kit-ssr.js", "kit-icons.txt"] {
+        let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vendor/solidui").join(name);
+        println!("cargo:rerun-if-changed={}", from.display());
+        let mut z = flate2::write::GzEncoder::new(fs::File::create(Path::new(&env::var("OUT_DIR").unwrap()).join(format!("{name}.gz"))).unwrap(), flate2::Compression::best());
+        std::io::copy(&mut fs::File::open(&from).unwrap_or_else(|_| panic!("vendor/solidui/{name}: run node tools/sync-site.ts")), &mut z).unwrap();
+        z.finish().unwrap();
+    }
 }

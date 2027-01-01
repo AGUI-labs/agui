@@ -182,9 +182,9 @@ ok: built dist/ (4 page(s): /, /about, /todos, /users; 3046 KB): an index.html p
   Ctrl-C to stop` },
   { cmd: "agui update", title: "Get the newest AGUI", href: "/updates", text: "Download the newest version, check it and put it in place of the old one. No Rust needed on macOS, Linux (x64) and Windows (x64).",
     out: `$ agui update
-Updating agui to 0.3.2... 100%
-agui 0.3.1 -> 0.3.2. Start agui dev again if it is running.
-What is new: https://github.com/Frame-Square/agui/releases/tag/v0.3.2` },
+Updating agui to 0.3.3... 100%
+agui 0.3.2 -> 0.3.3. Start agui dev again if it is running.
+What is new: https://github.com/Frame-Square/agui/releases/tag/v0.3.3` },
   { cmd: "agui ssr", title: "First screen as HTML", href: "/reference-cli", text: "Run a built document once and write its first screen as HTML, so the page shows something before any script loads. For now it works with the Native components (registry minimal-ui), not yet with solidUI.",
     out: `$ agui ssr native.artifact.json -o first.html
 ok: 458 bytes of HTML -> first.html` },

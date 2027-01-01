@@ -3,7 +3,7 @@
 // Component contract (what a registry's web implementation provides), one function per component name:
 //   (ctx) => ({ el, mount?, set(name, value), dispose?() })
 //   ctx.props   initial props, all of them, available at construction (so a Heading can pick h1/h2/h3)
-//   ctx.emit(event, payload)   report a user event; ignored unless the document handles that event
+//   ctx.emit(event, payload)   report a user event; ignored (and the answer is false) unless the document handles that event
 //   el      the DOM node for this component; mount  where children go (defaults to el)
 //   set     called when one prop changes later
 //   dispose called once when the component is removed for good (or the app is disposed): release what it holds (framework roots, listeners)
@@ -95,46 +95,88 @@
    */
 
   // ---- hydration: the server HTML in `target`, the live UI in `stage` (same shape when the server rendered the same artifact) ----
-  /** @type {(n: Node) => string} */
-  const shape = (n) => n.nodeType === 3 ? "#" : /** @type {Element} */ (n).localName + "(" + [...n.childNodes].map(shape).join(",") + ")";
-  /** @type {(a: Node, b: Node, out: [any, any][]) => [any, any][]} the matching nodes of two trees of the same shape */
-  const pairs = (a, b, out) => { for (let i = 0; i < a.childNodes.length; i++) { out.push([a.childNodes[i], b.childNodes[i]]); pairs(a.childNodes[i], b.childNodes[i], out); } return out; };
+  /** @type {(a: Element, b: Element, out: Map<Element, Element>) => Map<Element, Element>} the elements of two trees that stand in the same place: a part of another shape is left out */
+  const pairs = (a, b, out) => {
+    if (a.children.length === b.children.length && [...a.children].every((c, i) => c.localName === b.children[i].localName)) for (let i = 0; i < a.children.length; i++) { out.set(a.children[i], b.children[i]); pairs(a.children[i], b.children[i], out); }
+    return out;
+  };
   /** @type {(root: Node, path: number[]) => any} */
   const at = (root, path) => path.reduce((/** @type {Node | undefined} */ n, i) => n && n.childNodes[i], root);
   /**
+   * What the person did to the server HTML in `target` goes to the live UI in `stage`; `swap` then puts the live one in its place.
    * @param {EarlyRoot} target
    * @param {HTMLElement} stage
+   * @param {() => void} swap
    */
-  function hydrate(target, stage) {
+  function carry(target, stage, swap) {
     const early = target.__aguiEarly || []; if (target.__aguiEarlyStop) target.__aguiEarlyStop();
-    const same = [...target.childNodes].map(shape).join() === [...stage.childNodes].map(shape).join();
+    const same = pairs(target, stage, new Map());
+    // a part the live page draws outside its root (a bar at the bottom of the window): the element there that is just the same; of several, the one at the same place among them
+    /** @type {(s: any) => any} */
+    const twin = (s) => {
+      if (!s?.outerHTML) return undefined;
+      const alike = (/** @type {Element} */ x) => x.className === s.className && x.textContent === s.textContent;
+      const here = [...target.getElementsByTagName(s.localName)].filter((x) => alike(x) && !same.has(x)), there = [...document.body.getElementsByTagName(s.localName)].filter((x) => alike(x) && !target.contains(x) && !stage.contains(x));
+      return here.length === there.length ? there[here.indexOf(s)] : undefined;
+    };
+    const froms = early.map((e) => at(target, e.path)), active = document.activeElement;
+    /** @type {[any, any][]} */ const outside = [...new Set([...froms, target.contains(active) ? active : null])].filter((s) => s && !same.has(s)).map((s) => [s, twin(s)]);
+    for (const [s, l] of outside) if (l) same.set(s, l);
+    // the live element for what was pressed or typed in, found while the server HTML still stands; the last entry of a field has what stands in it now, also when early.js had stopped recording
+    // (a box counts once, as it stands now, and not at all when it stands as it did: a Switch turned twice is not turned)
+    const box = (/** @type {any} */ s) => s?.localName === "input" && (s.type === "checkbox" || s.type === "radio");
+    const replay = early.filter((e, i) => {
+      const from = froms[i]; if (!box(from) || e.type === "click") return true;
+      return from.checked !== from.defaultChecked && !early.some((x, j) => j > i && x.type === e.type && froms[j] === from);
+    }).map((e) => {
+      const i = early.indexOf(e);
+      const from = froms[i], last = e.type !== "click" && froms.lastIndexOf(from) === i && "value" in (from || {});
+      return { e: last && from.type !== "file" ? { ...e, value: box(from) ? from.checked : from.value } : e, from, to: /** @type {any} */ (same.get(from)) };
+    });
     /** @type {[any, number | null, number | null] | null} */
     let focus = null;
-    if (same) {
-      const active = document.activeElement;
-      for (const [s, l] of pairs(target, stage, [])) {
-        if (s.nodeType !== 1) continue;
-        // what the user changed in the server HTML (value, checked, open) survives; untouched fields keep the live value
-        if (s.localName === "input" && s.type !== "checkbox" && s.value !== s.defaultValue) l.value = s.value;
-        else if (s.localName === "input" && s.type === "checkbox" && s.checked !== s.defaultChecked) l.checked = s.checked;
-        else if (s.localName === "select" && s.selectedIndex !== [...s.options].findIndex((o) => o.defaultSelected)) l.selectedIndex = s.selectedIndex;
-        else if (s.localName === "details" && s.open !== s.hasAttribute("open")) l.open = s.open;
-        if (s === active) focus = [l, s.selectionStart, s.selectionEnd];
-      }
+    /** @type {(() => void)[]} what only works on an element that is on the page and seen */
+    const after = [];
+    for (const [a, b] of same) {
+      const s = /** @type {any} */ (a), l = /** @type {any} */ (b);
+      // what the user changed in the server HTML (value, checked, open) survives; untouched fields keep the live value
+      if (s.localName === "input" && (s.type === "checkbox" || s.type === "radio")) { if (s.checked !== s.defaultChecked) l.checked = s.checked; }
+      else if ((s.localName === "input" && s.type !== "file") || s.localName === "textarea") { if (s.value !== s.defaultValue) l.value = s.value; }
+      else if (s.localName === "select" && s.selectedIndex !== [...s.options].findIndex((o) => o.defaultSelected)) l.selectedIndex = s.selectedIndex;
+      else if (s.localName === "details" && s.open !== l.open) l.open = s.open;
+      else if (s.isContentEditable && s.hasAttribute("contenteditable") && early.some((e) => e.type === "input" && at(target, e.path) === s)) l.innerHTML = s.innerHTML;
+      if (s.scrollTop || s.scrollLeft) { const [y, x] = [s.scrollTop, s.scrollLeft]; after.push(() => { l.scrollTop = y; l.scrollLeft = x; }); }
+      if (s === active) focus = [l, s.selectionStart, s.selectionEnd];
     }
-    const y = window.scrollY;
-    target.replaceChildren(...stage.childNodes);
-    window.scrollTo(window.scrollX, y);
-    if (focus) { try { focus[0].focus({ preventScroll: true }); if (focus[1] != null) focus[0].setSelectionRange(focus[1], focus[2]); } catch {} }
-    if (same) {
-      for (const e of early) {
-        const n = at(target, e.path); if (!n) continue;
-        if (e.type === "click") n.click();
-        else { if (n.type === "checkbox") n.checked = e.value; else n.value = e.value; n.dispatchEvent(new Event(e.type, { bubbles: true })); }
-      }
+    // CSS animations go on where they are: one that is over does not play again
+    /** @type {(root: Element) => Map<Element, Animation[]>} */
+    const moving = (root) => { const m = new Map(); for (const a of root.getAnimations?.({ subtree: true }) || []) { const e = /** @type {any} */ (a.effect); if (e?.target && !e.pseudoElement && "animationName" in a) m.set(e.target, [...(m.get(e.target) || []), a]); } return m; };
+    const was = moving(target), now = moving(stage);
+    for (const [s, l] of same) for (const a of now.get(l) || []) {
+      const before = (was.get(s) || []).find((x) => /** @type {any} */ (x).animationName === /** @type {any} */ (a).animationName);
+      try { if (before) a.currentTime = before.currentTime; else if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); } catch { /* it plays from its start */ }
     }
+    const x = window.scrollX, y = window.scrollY;
+    swap();
+    if (window.scrollX !== x || window.scrollY !== y) window.scrollTo({ left: x, top: y, behavior: "instant" });
+    for (const f of after) f();
+    if (focus) { try { focus[0].focus({ preventScroll: true }); if (focus[1] != null) focus[0].setSelectionRange(focus[1], focus[2]); else if (focus[0].isContentEditable) { const r = document.createRange(); r.selectNodeContents(focus[0]); r.collapse(false); getSelection()?.removeAllRanges(); getSelection()?.addRange(r); } } catch {} }
+    for (const { e, from, to } of replay) {
+      if (!to) continue;
+      if (e.type === "click") {
+        // the browser did its own part already: it followed the link, ticked the box, opened the details
+        if (!from.closest("a[href],label,summary,select,option,input[type=checkbox],input[type=radio],input[type=file]")) to.click();
+      } else if (to.isContentEditable) to.dispatchEvent(new Event(e.type, { bubbles: true }));
+      else if (to.type !== "file") { if (to.type === "checkbox" || to.type === "radio") to.checked = e.value; else to.value = e.value; to.dispatchEvent(new Event(e.type, { bubbles: true })); }
+    }
+    // a value that was put in again has the caret at its end
+    if (focus && focus[1] != null && document.activeElement === focus[0]) { try { focus[0].setSelectionRange(focus[1], focus[2]); } catch {} }
     target.__aguiEarly = null;
   }
+  /** The next frame, or 100 ms in a tab that is not seen. */
+  const frame = () => new Promise((ok) => { const t = setTimeout(ok, 100); requestAnimationFrame(() => { clearTimeout(t); ok(undefined); }); });
+  /** The pictures that are on the screen already are ready in the live UI too (a new <img> is empty for a frame). @param {Element} target @param {Element} stage */
+  const pictures = (target, stage) => Promise.race([new Promise((ok) => setTimeout(ok, 500)), Promise.all([...pairs(target, stage, new Map())].filter(([s]) => s.localName === "img" && /** @type {HTMLImageElement} */ (s).complete && /** @type {HTMLImageElement} */ (s).naturalWidth).map(([, l]) => /** @type {HTMLImageElement} */ (l).decode().catch(() => {})))]);
   // ---- the resource cache, like TanStack Query: answers are kept by their URL ----
   // A resource's `keep` ("30s", "5m", "1h"; default 0) is how long an answer stays fresh. When a page opens a resource whose URL
   // was fetched before, the last answer shows at once (no loading), and if it is no longer fresh it is fetched again behind it.
@@ -237,7 +279,8 @@
   async function mountWith(api, target, artifactJson, impl, opts = {}) {
     // opts.hydrate: build the live UI off-page, carry over what the user already did to the server HTML, swap, replay early events
     /** @type {Element} */
-    let root = opts.hydrate ? document.createElement("div") : target;
+    let root = opts.hydrate && !opts.takeOver ? document.createElement("div") : target;
+    // opts.takeOver: the same, but the live UI is drawn in the page, out of sight and at its real size, in a copy of `target` that then stands in its place
     const T = opts.timings || {}; let t = performance.now(); const lap = (/** @type {string} */ k) => { const n = performance.now(); T[k] = (T[k] || 0) + n - t; t = n; };
     // a kit that loads each component's code when a page needs it (solidUI's) has load(names): fetch this page's, next to the wasm
     // The runtime reads the artifact itself. Here it is only parsed when something asks for the object (the developer tools).
@@ -268,12 +311,14 @@
      * @param {number} id
      * @param {string} ev
      * @param {Record<string, unknown>} [payload]
+     * @returns {boolean} whether the document handles that event: a component keeps a value itself when nobody else does
      */
     function emit(id, ev, payload) {
       const n = nodes.get(id);
-      if (!n || !n.listens.has(ev)) return;
+      if (!n || !n.listens.has(ev)) return false;
       if (watchers.size) tell({ kind: "event", id, component: n.name, event: ev, payload: payload || {} });
       run(rt.dispatch(id, ev, JSON.stringify(payload || {})));
+      return true;
     }
     // a component is built the first time something needs its DOM node: all its initial props are known by then
     /**
@@ -508,8 +553,21 @@
     const ops0 = rt.mount(); lap("rt.mount");
     // opts.replace: the root holds server-rendered HTML (agui ssr). Swap it for the live UI in one step, so nothing flashes.
     if (opts.replace && !opts.hydrate) target.textContent = "";
-    run(ops0, lap);
-    if (opts.hydrate) { hydrate(/** @type {EarlyRoot} */ (target), /** @type {HTMLElement} */ (root)); root = target; }
+    if (opts.takeOver) {
+      const stage = /** @type {HTMLElement} */ (target.cloneNode(false)); root = stage;
+      stage.style.cssText += ";position:absolute;top:0;left:0;width:100%;visibility:hidden;opacity:0;pointer-events:none;z-index:-1";
+      const drawn = typeof impl.first === "function" ? impl.first() : undefined;
+      target.after(stage);
+      try {
+        run(ops0, lap);
+        // a component may measure itself or place its parts after it is drawn
+        await frame(); await frame();
+        await drawn?.();
+        await pictures(target, stage); await frame();
+        carry(/** @type {EarlyRoot} */ (target), stage, () => { const own = target.getAttribute("style"); if (own === null) stage.removeAttribute("style"); else stage.setAttribute("style", own); target.replaceWith(stage); });
+      } catch (e) { if (target.isConnected) stage.remove(); throw e; }
+    } else run(ops0, lap);
+    if (opts.hydrate && !opts.takeOver) { const stage = root; carry(/** @type {EarlyRoot} */ (target), /** @type {HTMLElement} */ (stage), () => target.replaceChildren(...stage.childNodes)); root = target; }
     /** the live tree for the developer tools: kind, name (a component or a tag), props, the DOM node, children */
     /** @param {number} id @returns {any} */
     const treeOf = (id) => {
@@ -527,7 +585,7 @@
       /** @param {(e: Record<string, unknown>) => void} f */
       on(f) { watchers.add(f); cache.log.add(f); return () => { watchers.delete(f); cache.log.delete(f); }; },
     };
-    return { debug, dispatch: emit, state(/** @type {string} */ name) { /* the current value of a state (undefined when there is none) */ const v = JSON.parse(rt.state_json(name)); return v === null ? undefined : v; }, dispose() { alive = false; cache.mounts.delete(onInvalidate); if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onBack); if (typeof window !== "undefined") window.removeEventListener("online", onBack); rt.free(); for (const n of nodes.values()) if (n.dispose) { try { n.dispose(); } catch (e) { console.error(e); } } nodes.clear(); target.textContent = ""; } };
+    return { debug, root, dispatch: emit, state(/** @type {string} */ name) { /* the current value of a state (undefined when there is none) */ const v = JSON.parse(rt.state_json(name)); return v === null ? undefined : v; }, dispose() { alive = false; cache.mounts.delete(onInvalidate); if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onBack); if (typeof window !== "undefined") window.removeEventListener("online", onBack); rt.free(); for (const n of nodes.values()) if (n.dispose) { try { n.dispose(); } catch (e) { console.error(e); } } nodes.clear(); target.textContent = ""; } };
   }
   /** @type {RuntimeApi} */
   const classic = { init: (w) => wasm_bindgen({ module_or_path: w }), get AguiRuntime() { return wasm_bindgen.AguiRuntime; } };

@@ -34,7 +34,7 @@ struct Node {
 mod words;
 
 /// How a component is written: (name, props, its children).
-type Draw = fn(&str, &Props, &dyn Fn() -> String) -> String;
+type Draw<'a> = &'a dyn Fn(&str, &Props, &dyn Fn() -> Vec<String>) -> String;
 
 /// Renders a compiled artifact (JSON text) to HTML with the Native kit.
 pub fn render_html(artifact_json: &str) -> Result<Ssr, String> {
@@ -46,7 +46,7 @@ pub fn render_html(artifact_json: &str) -> Result<Ssr, String> {
             if regs.is_empty() { "no registry".to_string() } else { regs.join(", ") }
         ));
     }
-    render(artifact_json, |name, props, kids| dress(component(name, props, kids), props))
+    render(artifact_json, &|name, props, kids| dress(component(name, props, &|| kids().concat()), props))
 }
 
 /// What the first screen says, as plain HTML, for a reader with no script: with the Native kit the same as `render_html`, with
@@ -55,11 +55,71 @@ pub fn render_words(artifact_json: &str) -> Result<Ssr, String> {
     let doc: Value = serde_json::from_str(artifact_json).map_err(|e| format!("invalid artifact: {e}"))?;
     if doc.pointer("/pins/registry/minimal-ui").is_some() {
         // a closed dialog is in the kit's HTML, hidden by its CSS, which a reader with no script does not have
-        return render(artifact_json, |name, props, kids| {
-            if name == "Modal" && !p(props, "open").is_some_and(truthy) { String::new() } else { dress(component(name, props, kids), props) }
+        return render(artifact_json, &|name, props, kids| {
+            if name == "Modal" && !p(props, "open").is_some_and(truthy) { String::new() } else { dress(component(name, props, &|| kids().concat()), props) }
         });
     }
-    render(artifact_json, words::component)
+    render(artifact_json, &|name, props, kids| words::component(name, props, &|| kids().concat()))
+}
+
+/// Where the children of a component go in what `render_look`'s `draw` answers: all of them, and the one with number `i`.
+pub const KIDS: &str = "\u{1}*\u{2}";
+pub fn kid(i: usize) -> String {
+    format!("\u{1}{i}\u{2}")
+}
+
+/// The first screen as the components of the page's own kit draw it. `draw` (a component's name, its props as JSON, how many children
+/// it has) answers the component's HTML, with `KIDS` or `kid(i)` where its children go. The first component it cannot draw is
+/// the error: half a page is no page.
+pub fn render_look(artifact_json: &str, draw: &dyn Fn(&str, &str, usize) -> Result<String, String>) -> Result<Ssr, String> {
+    let problem = std::cell::RefCell::new(None);
+    let out = render(artifact_json, &|name, props, kids| {
+        if problem.borrow().is_some() {
+            return String::new();
+        }
+        let kids = kids();
+        // `$class` and `$style` are the document's, not the component's; the marks of a child's place cannot come from a text
+        let own: serde_json::Map<String, Value> = props.iter().filter(|(k, _)| !k.starts_with('$')).map(|(k, v)| (k.clone(), unmarked(v))).collect();
+        let json = Value::Object(own).to_string();
+        match draw(name, &json, kids.len()) {
+            Ok(html) => fill(&dress(html, props), &kids),
+            Err(e) => {
+                *problem.borrow_mut() = Some(format!("{name}: {e}"));
+                String::new()
+            }
+        }
+    })?;
+    match problem.into_inner() {
+        Some(e) => Err(e),
+        None => Ok(out),
+    }
+}
+
+/// The value without the sign that starts the mark of a child's place.
+fn unmarked(v: &Value) -> Value {
+    match v {
+        Value::String(s) => Value::String(s.replace('\u{1}', "")),
+        Value::Array(a) => a.iter().map(unmarked).collect(),
+        Value::Object(o) => Value::Object(o.iter().map(|(k, v)| (k.replace('\u{1}', ""), unmarked(v))).collect()),
+        other => other.clone(),
+    }
+}
+
+/// The children in their places.
+fn fill(html: &str, kids: &[String]) -> String {
+    let mut out = String::with_capacity(html.len() + kids.iter().map(String::len).sum::<usize>());
+    let mut rest = html;
+    while let Some((before, after)) = rest.split_once('\u{1}') {
+        out.push_str(before);
+        let Some((which, next)) = after.split_once('\u{2}') else { break };
+        match which.parse::<usize>() {
+            Ok(i) => out.push_str(kids.get(i).map(String::as_str).unwrap_or("")),
+            Err(_) => kids.iter().for_each(|k| out.push_str(k)),
+        }
+        rest = next;
+    }
+    out.push_str(rest);
+    out
 }
 
 fn render(artifact_json: &str, draw: Draw) -> Result<Ssr, String> {
@@ -243,7 +303,7 @@ fn flag(name: &str, v: Option<&Value>) -> String {
 
 fn render_node(nodes: &HashMap<u32, Node>, id: u32, draw: Draw) -> String {
     let Some(n) = nodes.get(&id) else { return String::new() };
-    let kids = || n.kids.iter().map(|k| render_node(nodes, *k, draw)).collect::<String>();
+    let kids = || n.kids.iter().map(|k| render_node(nodes, *k, draw)).collect::<Vec<String>>();
     match n.kind {
         2 => esc(&n.text),
         1 => {
@@ -269,20 +329,25 @@ fn render_node(nodes: &HashMap<u32, Node>, id: u32, draw: Draw) -> String {
             if ["br", "hr", "img"].contains(&tag.as_str()) {
                 format!("<{tag}{a}>")
             } else {
-                format!("<{tag}{a}>{}</{tag}>", kids())
+                format!("<{tag}{a}>{}</{tag}>", kids().concat())
             }
         }
         _ => draw(&n.name, &n.props, &kids),
     }
 }
 
-/// The document's class and style ($class, $style) on a component's outermost element, as the browser host does (dress in host.js).
+/// The document's class and style ($class, $style) on a component's outermost element, as the browser host does (dress in host.js):
+/// the wrapper a kit puts around a component is `display: contents`, so it is the first element inside that has a box.
 fn dress(html: String, props: &Props) -> String {
-    let class = p(props, "$class").and_then(|v| v.as_str()).unwrap_or("");
-    let style = p(props, "$style").and_then(|v| v.as_str()).filter(|s| agui_types::attrs::style_problem(s).is_none()).unwrap_or("");
-    let Some(end) = html.find('>').filter(|_| html.starts_with('<') && !(class.is_empty() && style.is_empty())) else { return html };
-    let (mut tag, rest) = (html[..end].to_string(), &html[end..]);
-    for (name, value, sep) in [("class", if class.is_empty() { String::new() } else { format!("agui-own {class}") }, " "), ("style", style.to_string(), "; ")] {
+    // without the signs of a child's place (KIDS): a child's HTML put into an attribute would end it
+    let plain = |k: &str| p(props, k).and_then(|v| v.as_str()).unwrap_or("").replace(['\u{1}', '\u{2}'], "");
+    let (class, style) = (plain("$class"), Some(plain("$style")).filter(|s| agui_types::attrs::style_problem(s).is_none()).unwrap_or_default());
+    if class.is_empty() && style.is_empty() {
+        return html;
+    }
+    let Some((start, end)) = outer_tag(&html) else { return html };
+    let (mut tag, rest) = (html[start..end].to_string(), &html[end..]);
+    for (name, value, sep) in [("class", if class.is_empty() { String::new() } else { format!("agui-own {class}") }, " "), ("style", style, "; ")] {
         if value.is_empty() {
             continue;
         }
@@ -292,7 +357,28 @@ fn dress(html: String, props: &Props) -> String {
             None => tag.push_str(&format!("{open}{}\"", esc(&value))),
         }
     }
-    tag + rest
+    format!("{}{tag}{rest}", &html[..start])
+}
+
+/// The first tag that is not a wrapper, from its `<` to before its `>` (a `>` in a quoted value does not end it: `[&>svg]:size-4`).
+fn outer_tag(html: &str) -> Option<(usize, usize)> {
+    let mut at = 0;
+    loop {
+        let start = at + html[at..].find('<')?;
+        if html[start..].starts_with("<!--") {
+            at = start + html[start..].find("-->")? + 3;
+            continue;
+        }
+        if html[start..].starts_with("</") {
+            return None;
+        }
+        let mut quoted = false;
+        let end = start + html[start..].find(|c| { quoted ^= c == '"'; c == '>' && !quoted })?;
+        if !html[start..end].contains("display: contents") {
+            return Some((start, end));
+        }
+        at = end + 1;
+    }
 }
 
 fn toggle(props: &Props, kind: &str) -> String {
@@ -647,6 +733,24 @@ mod tests {
         let doc = |open: bool| artifact(&format!(r#"{{"specVersion":"1","meta":{{"registry":"minimal-ui"}},"root":{{"kind":"component","name":"Modal","props":{{"title":"Sure?","open":{open}}},"children":[{{"kind":"text","value":"Body"}}]}}}}"#));
         assert_eq!(render_words(&doc(false)).unwrap().html, "");
         assert!(render_words(&doc(true)).unwrap().html.contains("Sure?"));
+    }
+
+    #[test]
+    fn a_kit_s_components_are_put_together_with_their_children_class_and_style() {
+        let doc = artifact(r#"{"specVersion":"1","meta":{"registry":"minimal-ui"},"root":{"kind":"component","name":"Card","props":{"title":"T","class":"mt-4","style":"color: red"},"children":[{"kind":"component","name":"Text","props":{"content":"a"}},{"kind":"text","value":"<b>"}]}}"#);
+        let draw = |name: &str, props: &str, n: usize| -> Result<String, String> {
+            assert!(!props.contains("$class"), "{props}");
+            Ok(if name == "Card" { format!("<div style=\"display: contents;\"><p class=\"[&>svg]:x\">{n}{KIDS}|{}</p></div>", kid(1)) } else { format!("<i>{props}</i>") })
+        };
+        let out = render_look(&doc, &draw).unwrap().html;
+        assert_eq!(out, "<div style=\"display: contents;\"><p class=\"[&>svg]:x agui-own mt-4\" style=\"color: red\">2<i>{\"content\":\"a\",\"size\":\"md\"}</i>&lt;b&gt;|&lt;b&gt;</p></div>");
+        // the sign of a child's place in a style puts nothing into the attribute
+        let sly = artifact(r#"{"specVersion":"1","meta":{"registry":"minimal-ui"},"root":{"kind":"component","name":"Card","props":{"title":"\u0001*\u0002","style":"color:red;--x:\u0001*\u0002"},"children":[{"kind":"element","tag":"div","props":{"title":" onclick=alert(1) x"}}]}}"#);
+        let out = render_look(&sly, &|_, props, _| Ok(format!("<p>{props}</p>{KIDS}"))).unwrap().html;
+        assert!(out.starts_with("<p style=\"color:red;--x:*\">") && out.matches("onclick").count() == 1, "{out}");
+        // one component that cannot be drawn: no page, and its name
+        let err = render_look(&doc, &|name, _, _| if name == "Text" { Err("no".into()) } else { Ok(String::new()) }).unwrap_err();
+        assert_eq!(err, "Text: no");
     }
 
     #[test]
