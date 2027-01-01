@@ -111,6 +111,18 @@ fn allow_host_blocks_other_servers() {
     assert!(String::from_utf8_lossy(&blocked.stdout).contains("UI4006"));
 }
 
+/// A port nobody uses now. Never the same one twice: the tests run side by side, and one could reach the server of another.
+fn free_port() -> u16 {
+    static GIVEN: std::sync::Mutex<Vec<u16>> = std::sync::Mutex::new(Vec::new());
+    let mut given = GIVEN.lock().unwrap();
+    loop {
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        if !given.contains(&port) {
+            given.push(port);
+            return port;
+        }
+    }
+}
 fn tmp(name: &str) -> std::path::PathBuf {
     let d = std::env::temp_dir().join(format!("agui-cli-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
@@ -622,7 +634,7 @@ fn get(port: u16, path: &str) -> (String, String) {
 #[test]
 fn dev_serves_the_page_and_rebuilds_on_save() {
     let d = project("dev");
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let port = free_port();
     let mut child = Command::new(env!("CARGO_BIN_EXE_agui"))
         .args(["dev", "--port", &port.to_string()])
         .current_dir(&d)
@@ -1033,7 +1045,7 @@ fn a_page_calls_its_own_server_and_dev_passes_it_on() {
     let mut cfg: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(app.join("agui.json")).unwrap()).unwrap();
     cfg["proxy"] = serde_json::json!({ "/ext": format!("http://127.0.0.1:{bport}") });
     std::fs::write(app.join("agui.json"), cfg.to_string()).unwrap();
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let port = free_port();
     let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args(["dev", "--port", &port.to_string()]).current_dir(&app).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
     let start = std::time::Instant::now();
     while std::net::TcpStream::connect(("127.0.0.1", port)).is_err() && start.elapsed().as_secs() < 10 {
@@ -1065,6 +1077,9 @@ fn a_page_calls_its_own_server_and_dev_passes_it_on() {
         }
         assert!(got.contains("text/event-stream") && got.contains("\"ok\":true"), "{got}");
     });
+    if result.is_err() {
+        eprintln!("agui dev on port {port}: {}", child.try_wait().ok().flatten().map_or("still running".into(), |c| format!("it had stopped, {c}")));
+    }
     let _ = child.kill();
     let _ = child.wait();
     if let Err(e) = result {
@@ -1097,7 +1112,7 @@ fn the_data_api_saves_to_its_file_in_dev_and_start_serves_the_site_with_it() {
         }
     };
     // agui dev
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let port = free_port();
     let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args(["dev", "--port", &port.to_string()]).current_dir(&app).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
     wait(port);
     let result = std::panic::catch_unwind(|| {
@@ -1124,7 +1139,7 @@ fn the_data_api_saves_to_its_file_in_dev_and_start_serves_the_site_with_it() {
     let (code, _, err) = agui_in(&app, &["start"]);
     assert!(code != 0 && err.contains("agui build"), "{err}");
     assert_eq!(agui_in(&app, &["build"]).0, 0);
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let port = free_port();
     let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args(["start"]).env("PORT", port.to_string()).current_dir(&app).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
     wait(port);
     let result = std::panic::catch_unwind(|| {
@@ -1236,7 +1251,7 @@ fn the_screen_editor_changes_the_files_only_from_its_page_and_only_when_the_comp
             std::thread::sleep(std::time::Duration::from_millis(100));
         }
     };
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let port = free_port();
     let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args(["dev", "--port", &port.to_string()]).current_dir(&app).env_remove("GEMINI_API_KEY").env_remove("GOOGLE_API_KEY").stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
     wait(port);
     let result = std::panic::catch_unwind(|| {
@@ -1344,7 +1359,7 @@ fn the_screen_editor_changes_the_files_only_from_its_page_and_only_when_the_comp
     assert!(code != 0 && err.contains("AGUI_EDIT_PASSWORD"), "{err}");
     let cfg = std::fs::read_to_string(app.join("agui.json")).unwrap();
     std::fs::write(app.join("agui.json"), cfg.replacen('{', r#"{ "url": "https://shop.example.com","#, 1)).unwrap();
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let port = free_port();
     let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args(["start", "--edit", "--port", &port.to_string()]).env("AGUI_EDIT_PASSWORD", "a-test-password").current_dir(&app).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
     wait(port);
     let result = std::panic::catch_unwind(|| {

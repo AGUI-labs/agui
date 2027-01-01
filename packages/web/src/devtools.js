@@ -2210,7 +2210,13 @@ export function attach(o) {
     const crumbs = [], can = !ed.busy, X = a.templateOf || name;
     for (let p = findLive(ed.sel, ed.occ)?.parent; p; p = p.parent) if (p.kind !== "text" && p.source) crumbs.unshift(p);
     // (not on the page now, like what is inside a closed dialog: what is around it is known from the file)
-    if (!crumbs.length) for (let p = around(ed.sel)[1]; p; p = around(p.source)[1]) crumbs.unshift(p);
+    if (!crumbs.length) {
+      let near = around(ed.sel).slice(1);
+      // (just added: the page does not have it yet, but it has what it was put in. Shown at once, or this line would come a
+      // moment later and push the fields down, under the mouse)
+      if (!around(ed.sel).length) for (let at = ed.sel; at && !near.length;) { at = at.slice(0, at.lastIndexOf("/")); near = around(at); }
+      crumbs.push(...near.reverse());
+    }
     /** @type {(Node | null)[]} */ const kids = [h("div", { class: "nm", title: (n.kind === "element" ? name + " in " : "") + a.file }, [inWords]),
       crumbs.length ? h("div", { class: "crumbs", "data-help": "The parts around this one, the outer first. Press one to select it." }, crumbs.slice(-3).flatMap((p, i) => [i ? icon("chev") : null, h("button", { title: `Select the ${label(p)} around it`, onclick: () => select(p.source, occOf(p)) }, [label(p)])])) : null];
     if (repeats(a) && !ed.design) {
