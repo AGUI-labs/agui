@@ -28,6 +28,8 @@ my-app/
 ├── registry/manifest.json       the components the pages may use
 ├── public/
 │   └── logo.png                 served as it is, at /logo.png
+├── content/
+│   └── blog/first-post.md       Markdown files: the list /api/blog
 └── src/
     ├── styles.css               your CSS, on every page
     ├── components/
@@ -44,7 +46,7 @@ my-app/
         ├── about.json           /about
         └── docs/
             ├── index.json       /docs
-            └── start.json       /docs/start
+            └── start.md         /docs/start (a page in Markdown)
 ```
 
 | File | Route |
@@ -595,6 +597,26 @@ Every post needs each field the list declares (`date` here), as in [A static sit
 - `agui dev` makes the pages again when a `.md` file is saved. In the screen editor the Markdown part says to change its `.md` file.
 - The folder is `agui.json` `"content"`, else `content`. A name is used once: `data/blog.json` and `content/blog/` together are an error.
 - Not yet: code is not coloured, and footnotes and HTML are plain text.
+
+### A Markdown file as a page
+
+A `.md` file in `src/pages/` is a page of its own, with no JSON: `src/pages/about.md` is `/about`, `src/pages/docs/start.md` is `/docs/start`, and `src/pages/index.md` is `/`.
+
+```markdown
+---
+title: About | My site
+description: Who we are
+---
+# About us
+
+We make things.
+```
+
+- The words are in the component `Layout` of `src/pages/layout.json`, when it has one, so the page has the site's top bar and footer. `layout: Other` puts them in another component, `layout: none` in none.
+- `title`, `description` and `image` of the front matter are the page's own; other keys are not used. Without `title`, the first `# heading` is the title.
+- The rules of [Markdown pages](#markdown-pages) hold: HTML is text, a link to a missing page stops the build.
+- `about.md` and `about.json` together are an error: one address, one file.
+- The page has no state and no buttons of its own. For those, write the page in JSON.
 
 ## The page is there before its script
 

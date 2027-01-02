@@ -848,6 +848,9 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
     let at = req.get("at").and_then(Value::as_str).unwrap_or("/root");
     let place = resolve(project, route, at).map_err(fail)?;
     let old = std::fs::read_to_string(&place.file).map_err(|e| fail(format!("cannot read {}: {e}", rel(project, &place.file))))?;
+    if place.file.extension().is_some_and(|x| x == "md") {
+        return Err(fail(format!("this page is written in Markdown: change {}", rel(project, &place.file))));
+    }
     let mut doc = Doc::new(&old).map_err(|e| fail(format!("{}: {e}", rel(project, &place.file))))?;
     // a page made for each Markdown file: what is in its {"kind": "slot"} is written in that file
     let segs: Vec<&str> = place.ptr.split('/').collect();

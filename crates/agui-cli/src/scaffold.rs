@@ -592,8 +592,10 @@ fn compile_site(p: &Project, some: bool) -> Result<(Vec<Compiled>, String, Vec<c
         .into_iter()
         .map(|(file, e)| {
             let label = crate::pages::label(here, &file);
-            let why = format!("{}. Its pages are left out; save a file to try again", e.strip_prefix(&format!("{label}: ")).unwrap_or(&e));
-            Compiled { label, page: None, result: CompileResult { diagnostics: vec![agui_types::Diagnostic::error("UI4011", why, UNREAD)], artifact: None } }
+            let e = e.strip_prefix(&format!("{label}: ")).unwrap_or(&e).to_string();
+            // a page in Markdown is one page; a list's file makes many
+            let (code, why) = if file.extension().is_some_and(|x| x == "md") { ("UI1001", e) } else { ("UI4011", format!("{e}. Its pages are left out; save a file to try again")) };
+            Compiled { label, page: None, result: CompileResult { diagnostics: vec![agui_types::Diagnostic::error(code, why, UNREAD)], artifact: None } }
         })
         .collect();
     // read once, not for every page again
@@ -764,7 +766,7 @@ fn site_files(p: &Project) -> Vec<String> {
             let path = e.path();
             if path.is_dir() {
                 walk(&path, out);
-            } else if path.extension().is_some_and(|x| x == "json") {
+            } else if path.extension().is_some_and(|x| x == "json" || x == "md") {
                 out.push(path.display().to_string());
             }
         }

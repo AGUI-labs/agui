@@ -739,6 +739,29 @@ fn a_site_is_made_from_markdown_files() {
     fails("rename one");
     std::fs::remove_file(d.join("data/blog.json")).unwrap();
     assert_eq!(agui_in(&d, &["build"]).0, 0);
+    // a Markdown file in the pages folder is a page of its own, in the layout
+    w("src/pages/notes.md", "---\ntitle: Notes | Site\nlayout: Layout\n---\n# Notes\n\nSee [the blog](/blog/second).\n");
+    w("src/pages/docs/start.md", "---\nlayout: none\n---\nPlain <b>words</b>.\n");
+    for cmd in [&["check", "src/pages/notes.md"][..], &["build"]] {
+        let (code, out, err) = agui_in(&d, cmd);
+        assert_eq!(code, 0, "{cmd:?}: {out}{err}");
+    }
+    let notes = page("notes/index.html");
+    assert!(notes.contains("<title>Notes | Site</title>") && notes.contains(r#"<h1 id="notes">Notes</h1>"#) && notes.contains(r#"href="/blog/second""#), "{notes}");
+    assert!(page("docs/start/index.html").contains("Plain &lt;b&gt;words&lt;/b&gt;.") && page("routes.json").contains("/docs/start"));
+    w("src/pages/notes.json", r#"{"specVersion": "1", "root": {"kind": "text", "value": "x"}}"#);
+    fails("both make the page /notes");
+    std::fs::remove_file(d.join("src/pages/notes.json")).unwrap();
+    w("src/pages/notes.md", "---\ntitle: [a\n---\n");
+    fails("src/pages/notes.md line 2");
+    let (code, out, err) = agui_in(&d, &["check", "src/pages/notes.md", "--json"]);
+    assert!(code == 1 && out.contains("\"UI1001\"") && out.contains("line 2"), "{out}{err}");
+    std::fs::remove_file(d.join("src/pages/notes.md")).unwrap();
+    // the page for a wrong address may be Markdown too
+    let _ = std::fs::remove_file(d.join("src/pages/404.json"));
+    w("src/pages/404.md", "# Not here\n");
+    assert_eq!(agui_in(&d, &["build"]).0, 0);
+    assert!(page("404.html").contains("Not here"));
 }
 
 #[test]
