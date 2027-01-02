@@ -11,7 +11,11 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 
 > **Limits:** AGUI is pre-alpha. Before 1.0 anything can change from one version to the next.
 
-## Next version
+## v0.3.5 pre-alpha
+
+**2 January 2027.** Static sites from your data and from Markdown files.
+
+Run `agui update`. Your files need no change; only a page named `src/pages/404.json` now also shows at every wrong address.
 
 - Static sites from your data: one page for each item of a list (`src/pages/blog/[slug].json`), and `"build": true` on a resource writes its answer in the page when the site is built. See [Pages](tutorial-pages.md#a-static-site-from-your-data).
 - A Markdown file in `src/pages/` is a page: `src/pages/about.md` is `/about`, in the site's layout. See [Pages](tutorial-pages.md#a-markdown-file-as-a-page).
@@ -23,6 +27,7 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 - `agui build` writes `search.json`, what every page says, for [a search box](tutorial-pages.md#a-search-box-for-your-site).
 - A Markdown page with `layout: Name` that is no component now says so about its front matter, with the names of your components. In the screen editor, a part of a Markdown page says where to change it, instead of "Reading the selected part…".
 - A link to the page that is open already (the same address) no longer draws the page again: it only goes to the top, and what was typed or opened on the page stays. A link with another `?query` still draws the page again.
+- A built page's CSS animations keep running when the page comes to life, instead of starting again.
 - The screen editor: the fields of a part you just added stay where they are. Before, they moved down a moment later, so a quick click on a field could close its section instead.
 
 ## v0.3.4 pre-alpha

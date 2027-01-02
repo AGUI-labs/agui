@@ -35,7 +35,7 @@ irm https://raw.githubusercontent.com/Frame-Square/agui/main/install.ps1 | iex
 The script downloads the ready `agui` of the latest release (about 10 MB), checks it against its checksum and puts it in `~/.cargo/bin`. This takes a few seconds and needs no Rust. When there is no ready one for your computer, it builds `agui` instead, which takes a few minutes, and installs Rust first if it is missing (with [rustup](https://rustup.rs), or winget on Windows). When it is done it shows the AGUI banner, where `agui` went and what to run next:
 
 ```
-  agui v0.3.4 pre-alpha was installed successfully to ~/.cargo/bin/agui
+  agui v0.3.5 pre-alpha was installed successfully to ~/.cargo/bin/agui
 
   To get started, run:
 
