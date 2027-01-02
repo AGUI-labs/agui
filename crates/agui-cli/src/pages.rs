@@ -263,10 +263,26 @@ pub fn discover_some(project: &Path) -> Result<(Vec<Page>, Vec<(PathBuf, String)
     if let Some(p) = out.iter().find(|p| p.route == "/index") {
         return Err(format!("{}: a page cannot have the address /index, because index is the home page's own name", label(project, &p.file)));
     }
-    if let Some(p) = out.iter().find(|p| p.made.is_some() && p.route == MISSING) {
+    if let Some(p) = out.iter().find(|p| p.made.as_ref().is_some_and(|m| !m.into.is_empty()) && p.route == MISSING) {
         return Err(format!("{}: an item of the list has the address {MISSING}, which is the page for a wrong address: give it another one", label(project, &p.file)));
     }
     Ok((out, unread))
+}
+
+/// The route and the artifact of a page's file (`about.json` and `about.md` are `/about`, `pages/about.artifact.json`).
+fn route_of(root: &Path, p: &Path) -> (String, String) {
+    let rel = p.strip_prefix(root).unwrap_or(p).with_extension("");
+    let parts: Vec<String> = rel.components().map(|c| c.as_os_str().to_string_lossy().to_string()).collect();
+    let mut segs: Vec<&str> = parts.iter().map(String::as_str).collect();
+    if segs.last() == Some(&"index") {
+        segs.pop();
+    }
+    (format!("/{}", segs.join("/")), format!("pages/{}.artifact.json", if segs.is_empty() { "index".to_string() } else { segs.join("/") }))
+}
+
+/// A JSON file, or `None` when it is not there or not JSON.
+pub fn read_json_file(f: &Path) -> Option<Value> {
+    serde_json::from_str(&std::fs::read_to_string(f).ok()?).ok()
 }
 
 fn walk(project: &Path, root: &Path, dir: &Path, out: &mut Vec<Page>, unread: &mut Vec<(PathBuf, String)>) -> Result<(), String> {
@@ -280,6 +296,18 @@ fn walk(project: &Path, root: &Path, dir: &Path, out: &mut Vec<Page>, unread: &m
         if p.is_dir() {
             check_segment(&name, &p)?;
             walk(project, root, &p, out, unread)?;
+            continue;
+        }
+        // a Markdown file is a page too: about.md is /about
+        if let Some(stem) = name.strip_suffix(".md") {
+            if stem != "index" {
+                check_segment(stem, &p)?;
+            }
+            let (route, artifact) = route_of(root, &p);
+            match crate::markdown::page(project, &p) {
+                Ok(doc) => out.push(Page { route, file: p, artifact, made: Some(Made { doc, into: String::new() }.into()) }),
+                Err(e) => unread.push((p, e)),
+            }
             continue;
         }
         let Some(stem) = name.strip_suffix(".json") else { continue };
@@ -319,6 +347,10 @@ pub fn route_of_new(project: &Path, file: &Path) -> Result<String, String> {
     let mut segs: Vec<String> = rel.components().map(|c| c.as_os_str().to_string_lossy().to_string()).collect();
     if segs.len() == 1 && format!("{}.json", segs[0]) == LAYOUT {
         return Err(format!("{} is not a page but the frame around every page: write its JSON", shown.display()));
+    }
+    // one address, one file
+    if file.with_extension("md").is_file() {
+        return Err(format!("{} is a page in Markdown already: change that file, or take it away first", file.with_extension("md").strip_prefix(project).unwrap_or(file).display()));
     }
     if segs.last().is_some_and(|s| s == "index") {
         segs.pop();

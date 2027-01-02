@@ -71,13 +71,61 @@ pub fn items(project: &Path, name: &str) -> Result<Vec<Value>, String> {
     files.iter().map(|p| item(project, p)).collect()
 }
 
-fn item(project: &Path, file: &Path) -> Result<Value, String> {
+/// The front matter and the Markdown of a file.
+fn read(project: &Path, file: &Path) -> Result<(Map<String, Value>, String), String> {
     let shown = crate::pages::label(project, file);
     if std::fs::metadata(file).map(|m| m.len()).unwrap_or(0) > MAX_FILE {
         return Err(format!("{shown}: larger than {} MB", MAX_FILE >> 20));
     }
     let text = std::fs::read_to_string(file).map_err(|e| format!("{shown}: {e}"))?;
-    let (mut fields, body) = front(&text).map_err(|e| format!("{shown} {e}"))?;
+    front(&text).map_err(|e| format!("{shown} {e}"))
+}
+
+/// The page of a Markdown file in the pages folder (`src/pages/about.md` is `/about`): its words in the layout's component
+/// `Layout` (front matter `layout: Other`, or `layout: none` for none), and `title`, `description` and `image` as its meta.
+pub fn page(project: &Path, file: &Path) -> Result<Value, String> {
+    let (fields, body) = read(project, file)?;
+    let shown = crate::pages::label(project, file);
+    let mut meta = Map::new();
+    for k in ["title", "description", "image"] {
+        match fields.get(k) {
+            None => {}
+            Some(Value::String(s)) if !s.is_empty() => {
+                meta.insert(k.into(), json!(s));
+            }
+            Some(Value::String(_)) => {}
+            Some(_) => return Err(format!("{shown}: {k} is written in the page's HTML, so write a text, like {k}: My page")),
+        }
+    }
+    let layout = crate::pages::dir(project).join(crate::pages::LAYOUT);
+    let has_layout = crate::pages::read_json_file(&layout).is_some_and(|v| v.pointer("/components/Layout").is_some()) || crate::pages::own_components(project).iter().any(|(n, _)| n == "Layout");
+    let words = nodes(&body, &crate::pages::host_options(project));
+    // no title in the front matter: the first heading
+    if !meta.contains_key("title") {
+        if let Some(h) = words["children"].as_array().into_iter().flatten().find(|n| n["tag"] == "h1") {
+            let t = self::words(h["children"].as_array().map(Vec::as_slice).unwrap_or(&[]));
+            if !t.trim().is_empty() {
+                meta.insert("title".into(), json!(t.trim()));
+            }
+        }
+    }
+    let root = match fields.get("layout") {
+        Some(Value::String(s)) if s == "none" => words,
+        Some(Value::String(s)) if !s.is_empty() => json!({"kind": "component", "name": s, "children": [words]}),
+        Some(Value::String(_)) | None if has_layout => json!({"kind": "component", "name": "Layout", "children": [words]}),
+        None | Some(Value::String(_)) => words,
+        Some(_) => return Err(format!("{shown}: layout is the name of a component, like layout: Layout, or none")),
+    };
+    let mut doc = json!({"specVersion": "1", "root": root});
+    if !meta.is_empty() {
+        doc["meta"] = Value::Object(meta);
+    }
+    Ok(doc)
+}
+
+fn item(project: &Path, file: &Path) -> Result<Value, String> {
+    let shown = crate::pages::label(project, file);
+    let (mut fields, body) = read(project, file)?;
     let stem = file.file_stem().unwrap_or_default().to_string_lossy().to_string();
     let slug = match fields.get("slug") {
         None => stem,

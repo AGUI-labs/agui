@@ -700,7 +700,7 @@ fn page_source(artifact_name: &str, path: &str) -> serde_json::Value {
     if let (Ok(real), Ok(home)) = (file.canonicalize(), crate::pages::dir(here).canonicalize().or_else(|_| here.canonicalize())) {
         let elsewhere = artifact_name == ROUTES && !real.starts_with(&home);
         if elsewhere || real.extension().is_none_or(|x| x != "json") || real.file_name().is_some_and(|f| f == "agui.json") {
-            return no(format!("{name} is not a page of this project (a link to another file?): it is not shown here."));
+            return no(if real.extension().is_some_and(|x| x == "md") && !elsewhere { format!("{name} is written in Markdown: open it in your editor.") } else { format!("{name} is not a page of this project (a link to another file?): it is not shown here.") });
         }
     }
     match std::fs::read_to_string(&file) {

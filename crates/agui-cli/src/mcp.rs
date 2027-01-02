@@ -144,7 +144,11 @@ fn check(a: &Value) -> Result<String, String> {
         (_, Some(f)) if !f.is_empty() => {
             let base = src.project.clone().unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
             let p = base.join(f);
-            std::fs::read_to_string(&p).map_err(|e| format!("cannot read {}: {e}", p.display()))?
+            // a page in Markdown: the page it makes is checked
+            match src.project.as_ref().filter(|_| f.ends_with(".md")) {
+                Some(dir) => crate::markdown::page(dir, &p)?.to_string(),
+                None => std::fs::read_to_string(&p).map_err(|e| format!("cannot read {}: {e}", p.display()))?,
+            }
         }
         _ => return Err("give document (the JSON text) or file (a path in the project, like src/pages/about.json; a page is checked with src/pages/layout.json and the shared src/components, src/state and src/api added and its links against the pages that exist)".into()),
     };
@@ -468,7 +472,7 @@ fn tools() -> Value {
         { "name": "agui_read", "description": "A page of the project in TextDSL, short text of less than half the length of its JSON: one line per component, children indented. Use it to look at a page before you change it.", "inputSchema": { "type": "object", "properties": { "file": { "type": "string", "description": "like src/pages/about.json" } }, "required": ["file"] } },
         { "name": "agui_edit", "description": "Change a page in TextDSL, as agui_read shows it; the project's file stays JSON and only what differs changes in it. The page is checked first: with an error nothing is written and the answer says the line. changes: small replacements (old must be in the text exactly once), the shortest way; or text: the whole page.", "inputSchema": { "type": "object", "properties": { "file": { "type": "string", "description": "like src/pages/about.json" }, "changes": { "type": "array", "items": { "type": "object", "properties": { "old": { "type": "string" }, "new": { "type": "string" } }, "required": ["old", "new"] } }, "text": { "type": "string" } }, "required": ["file"] } },
         { "name": "agui_dsl", "description": "Make a new page from TextDSL, a short text form with about a quarter of the output of JSON (agui_language teaches it). Give text and file: the text is compiled and saved as the page's JSON file; with an error nothing is written and the answer says the line. Without file the JSON comes back. Or give document (JSON) to turn it into TextDSL. To change a page that exists use agui_edit.", "inputSchema": { "type": "object", "properties": { "text": { "type": "string", "description": "the page in TextDSL" }, "file": { "type": "string", "description": "a new file, like src/pages/pricing.json" }, "document": { "type": "string", "description": "JSON to turn into TextDSL" } } } },
-        { "name": "agui_check", "description": "Check an AGUI document against the registry. Give document (the JSON text) or file (a path in the project, like src/pages/about.json; a page is checked with src/pages/layout.json and the shared src/components, src/state and src/api added and its links against the pages that exist). Returns {ok, errors, warnings, diagnostics:[{code, message, pointer, hint}]}: pointer is a JSON Pointer to the problem, hint can hold didYouMean or allowed values. Fix every error and call again until ok is true; warnings mean the UI will not behave as intended.", "inputSchema": { "type": "object", "properties": { "document": { "type": "string" }, "file": { "type": "string" }, "registry": registry } } }
+        { "name": "agui_check", "description": "Check an AGUI document against the registry. Give document (the JSON text) or file (a path in the project, like src/pages/about.json or a page in Markdown, src/pages/terms.md; a page is checked with src/pages/layout.json and the shared src/components, src/state and src/api added and its links against the pages that exist). Returns {ok, errors, warnings, diagnostics:[{code, message, pointer, hint}]}: pointer is a JSON Pointer to the problem, hint can hold didYouMean or allowed values. Fix every error and call again until ok is true; warnings mean the UI will not behave as intended.", "inputSchema": { "type": "object", "properties": { "document": { "type": "string" }, "file": { "type": "string" }, "registry": registry } } }
     ])
 }
 

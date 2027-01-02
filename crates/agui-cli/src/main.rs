@@ -89,7 +89,7 @@ fn main() -> ExitCode {
         Ok(code) => code,
         Err(msg) => {
             // what is wrong in the project's own files, or with a server they name, is the whole message: the commands' help would bury it
-            if msg.starts_with("agui.json") || msg.contains(".json: ") || msg.starts_with("resource '") {
+            if msg.starts_with("agui.json") || msg.contains(".json: ") || msg.contains(".md: ") || msg.contains(".md line ") || msg.contains(" both make the page ") || msg.starts_with("resource '") {
                 eprintln!("agui: {msg}");
             } else {
                 eprintln!("agui: {msg}\n\n{USAGE}");
@@ -199,6 +199,16 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     } else {
         std::fs::read_to_string(doc_path).map_err(|e| format!("cannot read {doc_path}: {e}"))?
     };
+    // a Markdown page of a site (src/pages/about.md): the page it makes; what is wrong in its front matter is the one error
+    let in_pages = |dir: &std::path::Path| std::path::Path::new(doc_path).canonicalize().ok().zip(pages::dir(dir).canonicalize().ok()).is_some_and(|(f, d)| f.starts_with(d));
+    let mut md_error = None;
+    let original = match pages::project_of(std::path::Path::new(doc_path)).filter(|d| doc_path.ends_with(".md") && in_pages(d)) {
+        Some(dir) => markdown::page(&dir, std::path::Path::new(doc_path)).unwrap_or_else(|e| {
+            md_error = Some(e);
+            serde_json::json!({"specVersion": "1", "root": {"kind": "text", "value": ""}})
+        }).to_string(),
+        None => original,
+    };
     // a page of a site (a project with src/pages/): checked with the layout and the shared components, state and APIs, and its links against the routes
     let site = pages::project_of(std::path::Path::new(if doc_path == "-" { "." } else { doc_path }));
     // a page made for each item of a list: where the item's Markdown goes is empty here
@@ -240,6 +250,10 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
         deny_external: deny_external(args),
     };
     let mut result = compile_with(&src, &InMemory(loaded.manifest), &options);
+    if let Some(e) = md_error {
+        result.diagnostics = vec![agui_types::Diagnostic::error("UI1001", e, "")];
+        result.artifact = None;
+    }
     if let Some(m) = &merged {
         m.explain(&mut result.diagnostics);
     }
