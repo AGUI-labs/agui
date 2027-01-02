@@ -20,6 +20,7 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 - Your own scripts on every page, for visitor counts or a chat window: `"scripts": ["/chat.js"]` in `agui.json`. See [Pages](tutorial-pages.md#your-own-scripts).
 - Your own page for a wrong address: `src/pages/404.json`. **If you have a page with this name already**, it now shows at every wrong address, and `/404` itself is answered with the status 404.
 - `agui build` writes `search.json`, what every page says, for [a search box](tutorial-pages.md#a-search-box-for-your-site).
+- A link to the page that is open already (the same address) no longer draws the page again: it only goes to the top, and what was typed or opened on the page stays. A link with another `?query` still draws the page again.
 - The screen editor: the fields of a part you just added stay where they are. Before, they moved down a moment later, so a quick click on a field could close its section instead.
 
 ## v0.3.4 pre-alpha

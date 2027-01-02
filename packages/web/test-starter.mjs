@@ -93,6 +93,30 @@ try {
   await dp.waitForFunction(() => /^About$/.test(document.querySelector("#app h1")?.textContent ?? ""), { timeout: 10000 });
   ok((await dp.title()) === "About | My Shop" && (await dp.evaluate(() => /How this site is made/.test(document.querySelector('meta[name="description"]')?.content || ""))), `the tab's title and the description follow the page (${await dp.title()})`);
   ok(new URL(dp.url()).pathname === "/about" && (await dp.evaluate(() => window.__still)) === 1 && /My Shop/.test(await text()), `the About link opens /about inside the same layout, without a reload (${new URL(dp.url()).pathname})`);
+  // a link to the page that is shown: the page is not drawn again (its elements stay, nothing is fetched, no new step back); another ?query is drawn again
+  const again = await dp.evaluate(async () => {
+    const wait = (ms) => new Promise((x) => setTimeout(x, ms)), h1 = document.querySelector("#app h1"), steps = history.length;
+    const link = (href) => { const a = document.createElement("a"); a.href = href; a.textContent = href; document.querySelector("#app main").append(a); a.click(); };
+    performance.clearResourceTimings(); link("/about"); await wait(600);
+    const same = [document.querySelector("#app h1") === h1, performance.getEntriesByType("resource").map((r) => r.name).filter((n) => /routes\.json|artifact/.test(n)).length, history.length - steps];
+    link("/about?x=1"); await wait(1500);
+    return [...same, document.querySelector("#app h1") !== h1, location.search];
+  });
+  ok(again.join() === "true,0,0,true,?x=1", `a link to the page that is shown keeps it as it is; another ?query draws it again (${again.join(", ")})`);
+  await dp.evaluate(() => { history.replaceState(null, "", "/about"); });
+  // while another page loads, or after it failed, a link to the page on the screen draws it again: the page, its title and the address agree
+  const late = await dp.evaluate(async () => {
+    const wait = (ms) => new Promise((x) => setTimeout(x, ms)), of = window.fetch, link = (href) => { const a = document.createElement("a"); a.href = href; document.querySelector("#app main").append(a); a.click(); };
+    const got = () => [location.pathname, document.querySelector("#app h1")?.textContent, document.title].join("|");
+    window.fetch = async (u, o) => { if (String(u).includes("users.artifact")) await wait(1200); return of(u, o); };
+    link("/users"); await wait(300); link("/about"); await wait(2500);
+    const slow = got();
+    window.fetch = async (u, o) => (String(u).includes("users.artifact") ? new Response("", { status: 500 }) : of(u, o));
+    link("/users"); await wait(800); link("/about"); await wait(1200);
+    window.fetch = of;
+    return [slow, got()];
+  });
+  ok(late.every((x) => x === "/about|About|About | My Shop"), `a link to the page on the screen while another loads, or after it failed, draws it with its own title (${late.join(", ")})`);
   const short = await dp.evaluate(() => { const f = document.querySelector("#app footer"); return [Math.round(f.getBoundingClientRect().bottom), innerHeight, document.documentElement.scrollHeight]; });
   ok(short[0] === short[1] && short[2] === short[1], `on a short page (/about) the footer is at the bottom of the window, no scroll (${short.join(", ")})`);
   // nav.go from a button goes back to /
