@@ -1023,9 +1023,10 @@ export function attach(o) {
     return mine;
   }
   const saved = () => turn;
-  /** the page as it is now (only `agui start --edit`: agui dev shows it by itself) @returns {Promise<string>} what to add to the message */
-  async function showPage() {
+  /** the page as it is now (only `agui start --edit`: agui dev shows it by itself) @param {any} a the answer to the change @returns {Promise<string>} what to add to the message */
+  async function showPage(a) {
     if (!o.reload) return "";
+    if (a.notBuilt) return ` But the site could not be built again, so visitors do not see it yet: ${String(a.notBuilt).split("\n")[0]}`;
     try { await o.reload(); bind(); return ""; } catch { return " Reload the page to see it."; }
   }
   /** another page is open: a pointer of the page before names a different part here, so nothing is selected @returns {boolean} */
@@ -1091,7 +1092,7 @@ export function attach(o) {
       a = await call({ route: on, at: from, ...(value ? {} : { sel }), ...body });
     } catch (e) { a = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
     if (!value) land?.(!!a.ok, a.at, body.op === "insert" || body.op === "duplicate");
-    if (a.ok) more = await showPage();
+    if (a.ok) more = await showPage(a);
     // (together with the part selected below: what is drawn before this still has the old places)
     if (a.ok && !value) {
       const at = body.at ?? from;
@@ -1104,7 +1105,7 @@ export function attach(o) {
       ed.saved++; if (!value) ed.adding = null; ed.json = false; ed.draft = null;
       // the new part is shown, to fill it in
       if (body.op === "insert" && ed.tab === "insert") ed.tab = "design";
-      ed.msg = `Saved in ${a.file}.${more}`; ed.kind = "good";
+      ed.msg = `Saved in ${a.file}.${more}`; ed.kind = a.notBuilt ? "warn" : "good";
       // the panel keeps showing the part until it is read again (no flash): the same part for a change made elsewhere (an
       // item of a list, the component's prop on the page), else the part where it is now (moved, added)
       // (or another part was selected while it was saved)
@@ -1136,13 +1137,13 @@ export function attach(o) {
     noteDone = 0; ed.busy = "Undoing…"; ed.moving = true; draw();
     const back = glide(), a = await call({ op: "undo" });
     back(!!a.ok);
-    const more = a.ok ? await showPage() : "";
+    const more = a.ok ? await showPage(a) : "";
     if (a.ok && a.sel) shift({ from: null, to: null });
     if (a.ok && a.page) showTheme(a);
     if (a.ok && ed.info && "own" in a) ed.info.own = a.own;
     // (a value given next is for the part as the file has it now)
     if (a.ok && !a.sel && ed.sel) await loadNode(ed.sel, true);
-    ed.busy = ""; ed.msg = a.ok ? `Undone in ${a.file}.${more}` : a.error; ed.kind = a.ok ? "good" : "bad"; ed.report = "";
+    ed.busy = ""; ed.msg = a.ok ? `Undone in ${a.file}.${more}` : a.error; ed.kind = a.notBuilt ? "warn" : a.ok ? "good" : "bad"; ed.report = "";
     if (a.ok && a.sel) {
       // parts were moved, added or removed: what was selected before that change is selected again, not what has its place now
       const [m, k] = [ed.msg, ed.kind], here = a.sel.route === route() && a.sel.at;
@@ -2073,7 +2074,7 @@ export function attach(o) {
     const tall = /** @type {HTMLElement | null} */ (win.querySelector(".own-c"))?.offsetHeight || 0;
     ed.moving = false; ed.busy = "Saving…"; ed.msg = ""; ed.report = ""; pageChanged(); draw();
     const a = await call({ op: "themeColors" });
-    const more = a.ok ? await showPage() : "";
+    const more = a.ok ? await showPage(a) : "";
     if (a.ok) { ed.saved++; if (ed.info) ed.info.own = a.own; }
     ed.busy = ""; ed.msg = !a.ok ? a.error : a.colors.length ? `The theme's colours show now. Undo puts yours back in ${a.file}.${more}` : `Nothing to change: ${a.file} has no such colours now.`; ed.kind = a.ok ? "good" : "bad";
     if (a.ok) noteDone = tall;

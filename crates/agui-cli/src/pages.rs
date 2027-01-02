@@ -133,6 +133,85 @@ pub struct Page {
     pub route: String,
     pub file: PathBuf,
     pub artifact: String,
+    /// a page made from one item of a list (`blog/[slug].json`)
+    pub made: Option<std::sync::Arc<Made>>,
+}
+
+/// The document with the item in it, and the state that has the item.
+#[derive(Debug)]
+pub struct Made {
+    doc: Value,
+    into: String,
+}
+
+impl Page {
+    /// Takes out what is no mistake here: the state with the item never changes (UI3010).
+    pub fn explain(&self, diags: &mut Vec<Diagnostic>) {
+        if let Some(m) = &self.made {
+            item_never_changes(diags, &m.into);
+        }
+    }
+
+    /// The page's document, as it is compiled.
+    pub fn source(&self) -> Result<String, String> {
+        match &self.made {
+            Some(m) => Ok(m.doc.to_string()),
+            None => std::fs::read_to_string(&self.file).map_err(|e| format!("cannot read {}: {e}", self.file.display())),
+        }
+    }
+}
+
+/// The field in the name of a file like `[slug].json`.
+fn field_name(stem: &str) -> Option<&str> {
+    stem.strip_prefix('[')?.strip_suffix(']').filter(|f| !f.is_empty() && f.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-'))
+}
+
+fn item_never_changes(diags: &mut Vec<Diagnostic>, state: &str) {
+    diags.retain(|d| !(d.code == "UI3010" && d.pointer == format!("/state/{state}")));
+}
+
+/// Checks the `meta.pages` of a file like `blog/[slug].json` (UI4011); `name` is its path or its address.
+pub fn check_made(name: &str, src: &str, diags: &mut Vec<Diagnostic>) {
+    if name.rsplit(['/', '\\']).next().and_then(|n| field_name(n.trim_end_matches(".json"))).is_none() {
+        return;
+    }
+    let Ok(doc) = serde_json::from_str::<Value>(src) else { return };
+    match crate::baked::Many::of(&doc) {
+        Ok(m) => item_never_changes(diags, &m.into),
+        Err(e) => diags.push(Diagnostic::error("UI4011", e, "/meta/pages")),
+    }
+}
+
+/// Does the project have a page that is made for each item of a list?
+pub fn any_made(project: &Path) -> bool {
+    json_files(&dir(project)).iter().any(|f| f.file_stem().and_then(|s| s.to_str()).and_then(field_name).is_some())
+}
+
+/// The pages of one file `[slug].json`: one for each item of its list, at the address the item's field gives.
+fn made_pages(project: &Path, file: &Path, field: &str, folder: &[String], out: &mut Vec<Page>) -> Result<(), String> {
+    let name = label(project, file);
+    let fail = |e: String| format!("{name}: {e}");
+    let doc: Value = serde_json::from_str(&std::fs::read_to_string(file).map_err(|e| fail(e.to_string()))?).map_err(|e| fail(format!("not valid JSON: {e}")))?;
+    let many = crate::baked::Many::of(&doc).map_err(fail)?;
+    let all = many.items(project).map_err(fail)?;
+    for (i, item) in all.iter().enumerate() {
+        let seg = match item.get(field) {
+            Some(Value::String(s)) => s.clone(),
+            Some(Value::Number(n)) => n.to_string(),
+            _ => return Err(fail(format!("item {} of the list has no '{field}', which is the page's address", i + 1))),
+        };
+        if check_segment(&seg, file).is_err() {
+            return Err(fail(format!("item {} of the list has the {field} '{seg}', which is the page's address: use lower-case letters, digits and '-' only (like my-first-post)", i + 1)));
+        }
+        // a file's name has at most 255 letters, and ours has .artifact.json after it
+        if seg.len() > 200 {
+            return Err(fail(format!("item {} of the list has a {field} of {} letters, which is the page's address: use at most 200", i + 1, seg.len())));
+        }
+        let at = folder.iter().cloned().chain([seg]).collect::<Vec<_>>().join("/");
+        let filled = many.fill(&doc, item, &all).map_err(|e| fail(format!("{e} (the page /{at})")))?;
+        out.push(Page { route: format!("/{at}"), file: file.to_path_buf(), artifact: format!("pages/{at}.artifact.json"), made: Some(Made { doc: filled, into: many.into.clone() }.into()) });
+    }
+    Ok(())
 }
 
 pub fn active(project: &Path) -> bool {
@@ -142,18 +221,36 @@ pub fn active(project: &Path) -> bool {
 /// Every page under `pages/` (sorted by route), without layout.json. A file or folder name is a route segment:
 /// lower-case letters, digits and dashes. `index.json` is the folder's own route.
 pub fn discover(project: &Path) -> Result<Vec<Page>, String> {
+    let (pages, mut unread) = discover_some(project)?;
+    if unread.is_empty() { Ok(pages) } else { Err(unread.remove(0).1) }
+}
+
+/// The pages there are, and each `[slug].json` whose list cannot be read now, with the reason: `agui dev` and the editor go on
+/// without its pages.
+pub fn discover_some(project: &Path) -> Result<(Vec<Page>, Vec<(PathBuf, String)>), String> {
     let root = dir(project);
     let name = dir_name(project);
-    let mut out = vec![];
-    walk(&root, &root, &mut out)?;
-    if out.is_empty() {
+    let (mut out, mut unread) = (vec![], vec![]);
+    walk(project, &root, &root, &mut out, &mut unread)?;
+    if out.is_empty() && unread.is_empty() {
         return Err(format!("{name}/ has no pages: add {name}/index.json (the page at /)"));
     }
     out.sort_by(|a, b| a.route.cmp(&b.route));
-    Ok(out)
+    if let Some(w) = out.windows(2).find(|w| w[0].route == w[1].route) {
+        let (a, b) = (label(project, &w[0].file), label(project, &w[1].file));
+        return Err(if a == b { format!("{a}: two items of the list have the address {}: each needs its own", w[0].route) } else { format!("{a} and {b} both make the page {}", w[0].route) });
+    }
+    // its files would be those of the home page
+    if let Some(p) = out.iter().find(|p| p.route == "/index") {
+        return Err(format!("{}: a page cannot have the address /index, because index is the home page's own name", label(project, &p.file)));
+    }
+    if let Some(p) = out.iter().find(|p| p.made.is_some() && p.route == MISSING) {
+        return Err(format!("{}: an item of the list has the address {MISSING}, which is the page for a wrong address: give it another one", label(project, &p.file)));
+    }
+    Ok((out, unread))
 }
 
-fn walk(root: &Path, dir: &Path, out: &mut Vec<Page>) -> Result<(), String> {
+fn walk(project: &Path, root: &Path, dir: &Path, out: &mut Vec<Page>, unread: &mut Vec<(PathBuf, String)>) -> Result<(), String> {
     let mut entries: Vec<PathBuf> = std::fs::read_dir(dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?.filter_map(|e| e.ok().map(|e| e.path())).collect();
     entries.sort();
     for p in entries {
@@ -163,11 +260,20 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<Page>) -> Result<(), String> {
         }
         if p.is_dir() {
             check_segment(&name, &p)?;
-            walk(root, &p, out)?;
+            walk(project, root, &p, out, unread)?;
             continue;
         }
         let Some(stem) = name.strip_suffix(".json") else { continue };
         if stem.ends_with(".artifact") || (dir == root && name == LAYOUT) {
+            continue;
+        }
+        if let Some(field) = field_name(stem) {
+            let folder: Vec<String> = dir.strip_prefix(root).unwrap_or(Path::new("")).components().map(|c| c.as_os_str().to_string_lossy().to_string()).collect();
+            let had = out.len();
+            if let Err(e) = made_pages(project, &p, field, &folder, out) {
+                out.truncate(had);
+                unread.push((p, e));
+            }
             continue;
         }
         if stem != "index" {
@@ -181,7 +287,7 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<Page>) -> Result<(), String> {
         }
         let route = format!("/{}", segs.join("/"));
         let artifact = format!("pages/{}.artifact.json", if segs.is_empty() { "index".to_string() } else { segs.join("/") });
-        out.push(Page { route, file: p, artifact });
+        out.push(Page { route, file: p, artifact, made: None });
     }
     Ok(())
 }
@@ -198,15 +304,17 @@ pub fn route_of_new(project: &Path, file: &Path) -> Result<String, String> {
     if segs.last().is_some_and(|s| s == "index") {
         segs.pop();
     }
-    for s in &segs {
-        check_segment(s, shown)?;
+    for (i, s) in segs.iter().enumerate() {
+        if i + 1 < segs.len() || field_name(s).is_none() {
+            check_segment(s, shown)?;
+        }
     }
     Ok(format!("/{}", segs.join("/")))
 }
 
 fn check_segment(s: &str, p: &Path) -> Result<(), String> {
     if s.starts_with('[') {
-        return Err(format!("{}: pages with a [parameter] in the name are not supported yet; make one page per route", p.display()));
+        return Err(format!("{}: only a file may have a [field] in its name, like blog/[slug].json, and the field is letters, digits, '_' and '-'", p.display()));
     }
     if s.is_empty() || !s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
         return Err(format!("{}: a page or folder name is a part of the address, so use lower-case letters, digits and '-' only (like about-us)", p.display()));
@@ -704,29 +812,34 @@ pub fn site_url(project: &Path) -> Result<Option<String>, String> {
     Ok(Some(u.to_string()))
 }
 
-/// Why `meta.image` cannot be shown, when it cannot. The file's name is compared letter by letter: a Mac finds `Share.PNG`
-/// for `share.png`, the server the site goes to does not.
+/// Why `meta.image` cannot be shown, when it cannot.
 fn picture_problem(project: &Path, s: &str) -> Option<String> {
+    file_problem(project, "meta.image", "/share.png", s)
+}
+
+/// Why `what` (a setting whose value is a file of public/ or an https:// address) cannot be used, when it cannot. The file's name is compared letter by letter: a Mac finds `Share.PNG`
+/// for `share.png`, the server the site goes to does not.
+fn file_problem(project: &Path, what: &str, like: &str, s: &str) -> Option<String> {
     if web_address(s, false) {
         return None;
     }
     if !s.starts_with('/') || s.starts_with("//") {
-        return Some(format!("meta.image is '{s}': use a file of public/, like \"/share.png\", or an https:// address"));
+        return Some(format!("{what} is '{s}': use a file of public/, like \"{like}\", or an https:// address"));
     }
     if s.contains(|c: char| c.is_whitespace() || c.is_control() || c == '#') {
-        return Some(format!("meta.image is '{s}': an address has no spaces and no '#'"));
+        return Some(format!("{what} is '{s}': an address has no spaces and no '#'"));
     }
     let public = public_dir(project);
-    let missing = || Some(format!("meta.image is '{s}', but there is no such file in {}/", label(project, &public)));
+    let missing = || Some(format!("{what} is '{s}', but there is no such file in {}/", label(project, &public)));
     let mut at = public.clone();
     for part in s[1..].split('?').next().unwrap_or("").split('/') {
         if part.is_empty() || part.starts_with('.') || part.contains(|c: char| c.is_whitespace() || matches!(c, '\\' | '%' | '#')) {
-            return Some(format!("meta.image is '{s}': the path of a file in public/ has no '..', no hidden files and no spaces, '%', '#' or '\\'"));
+            return Some(format!("{what} is '{s}': the path of a file in public/ has no '..', no hidden files and no spaces, '%', '#' or '\\'"));
         }
         let Some(names) = std::fs::read_dir(&at).ok().map(|d| d.flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect::<Vec<_>>()) else { return missing() };
         if !names.iter().any(|n| n == part) {
             let near = names.iter().find(|n| n.to_lowercase() == part.to_lowercase());
-            return near.map(|n| format!("meta.image is '{s}', but the name in {}/ is '{n}': capital and small letters must be the same", label(project, &public))).or_else(missing);
+            return near.map(|n| format!("{what} is '{s}', but the name in {}/ is '{n}': capital and small letters must be the same", label(project, &public))).or_else(missing);
         }
         at.push(part);
     }
@@ -734,6 +847,50 @@ fn picture_problem(project: &Path, s: &str) -> Option<String> {
     let inside = std::fs::canonicalize(&at).ok().zip(std::fs::canonicalize(&public).ok()).is_some_and(|(f, p)| f.starts_with(p));
     if at.is_file() && inside { None } else { missing() }
 }
+
+/// The servers this project may use: `allowHosts` of agui.json, and those of the command line and the environment.
+pub fn host_options(project: &Path) -> agui_compiler::CompileOptions {
+    let args: Vec<String> = std::env::args().collect();
+    let mut hosts: Vec<String> = config(project).get("allowHosts").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+    hosts.extend(crate::allowed_hosts(&args));
+    agui_compiler::CompileOptions { allowed_hosts: hosts, deny_external: crate::deny_external(&args) }
+}
+
+/// The project's own scripts, on every page (agui.json "scripts": ["/chat.js", "https://plausible.io/js/script.js"]): files of public/
+/// and https:// addresses. With `allowHosts` a script's server must be in that list too: a script can do anything on the page.
+pub fn scripts(project: &Path) -> Result<Vec<String>, String> {
+    let cfg = config(project);
+    let list = match cfg.get("scripts") {
+        None => return Ok(vec![]),
+        Some(Value::Array(a)) => a,
+        Some(v) => return Err(format!("agui.json: \"scripts\" must be a list, like [\"/chat.js\"] (got {v})")),
+    };
+    let options = host_options(project);
+    let mut out: Vec<String> = vec![];
+    for v in list {
+        let Some(s) = v.as_str() else { return Err(format!("agui.json: \"scripts\" has {v}: each one is a text, like \"/chat.js\"")) };
+        if let Some(problem) = file_problem(project, "a script", "/chat.js", s) {
+            return Err(format!("agui.json: {problem}"));
+        }
+        if !agui_compiler::address_allowed(s, &options) {
+            return Err(format!("agui.json: the script '{s}' is on a server that is not allowed here. If the site's owner wants it, add its server to \"allowHosts\""));
+        }
+        if !out.iter().any(|x| x == s) {
+            out.push(s.to_string());
+        }
+    }
+    Ok(out)
+}
+
+/// The project's own icon for the browser's tab, when public/ has one: its address.
+pub fn icon(project: &Path) -> Option<&'static str> {
+    let public = public_dir(project);
+    let names: Vec<String> = std::fs::read_dir(&public).ok()?.flatten().filter(|e| e.path().is_file()).map(|e| e.file_name().to_string_lossy().to_string()).collect();
+    ["/icon.svg", "/icon.png", "/favicon.svg", "/favicon.png", "/favicon.ico"].into_iter().find(|n| names.iter().any(|x| *x == n[1..]) && file_problem(project, "the icon", "/icon.png", n).is_none())
+}
+
+/// The page for an address that is no page: src/pages/404.json. It has no address of its own on the built site.
+pub const MISSING: &str = "/404";
 
 /// The key of `meta` that `k` was probably meant to be: other letter case, one letter wrong, missing or too many, or two
 /// letters swapped. Not more, and not a longer word made from it, because every other key is the author's own (`time`, `site`,
@@ -770,6 +927,10 @@ pub fn check_head(project: &Path, src: &str) -> Vec<Diagnostic> {
             out.push(Diagnostic::error("UI4011", format!("meta.{k} must be a text that is not empty: it is written in the page's HTML, so it cannot be a binding"), ptr));
             continue;
         };
+        // (a page for each item of a list: its picture is a field of the item, checked on the pages made from it)
+        if meta.contains_key("pages") && s.contains('{') {
+            continue;
+        }
         if let Some(problem) = (k == "image").then(|| picture_problem(project, s)).flatten() {
             out.push(Diagnostic::error("UI4011", problem, ptr));
         }
@@ -790,7 +951,7 @@ pub fn note_picture(project: &Path, files: &[PathBuf]) -> Result<(), String> {
 /// keeps while the person moves between pages, and each page's title and description.
 pub fn routes_json(project: &Path, pages: &[Page], shared: &[String]) -> String {
     let layout = read_json(&dir(project).join(LAYOUT));
-    let meta: serde_json::Map<String, Value> = pages.iter().map(|p| (p.route.clone(), Head::of(&[&read_json(&p.file), &layout]).json())).collect();
+    let meta: serde_json::Map<String, Value> = pages.iter().map(|p| (p.route.clone(), Head::of(&[&p.made.as_ref().map(|m| m.doc.clone()).unwrap_or_else(|| read_json(&p.file)), &layout]).json())).collect();
     let m: serde_json::Map<String, Value> = pages.iter().map(|p| (p.route.clone(), json!(p.artifact))).collect();
     let mut table = json!({ "routes": m, "sharedState": shared, "meta": meta });
     if let Ok(Some(url)) = site_url(project) {

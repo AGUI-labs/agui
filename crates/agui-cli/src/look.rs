@@ -104,6 +104,8 @@ pub struct First {
     pub look: String,
     /// what it says, for a reader with no script; empty when the look says all of it
     pub words: String,
+    /// all it says, with the tags of its headings, lists and links (see search.rs)
+    pub said: String,
 }
 
 /// The first HTML of each artifact, in their order.
@@ -111,13 +113,13 @@ pub fn first_html(artifacts: &[&str]) -> Vec<First> {
     let one = |a: &&str| {
         let words = render_words(a).map(|s| s.html).unwrap_or_default();
         match look(a) {
-            Ok(look) if !look.is_empty() => First { words: if says_all(&look, &words) { String::new() } else { words }, look },
-            Ok(_) => First { look: String::new(), words },
+            Ok(look) if !look.is_empty() => First { words: if says_all(&look, &words) { String::new() } else { words.clone() }, look, said: words },
+            Ok(_) => First { look: String::new(), words: words.clone(), said: words },
             Err(e) => {
                 if std::env::var_os("AGUI_DEBUG").is_some() {
                     eprintln!("note: a page is written with its words only: {e}");
                 }
-                First { look: String::new(), words }
+                First { look: String::new(), words: words.clone(), said: words }
             }
         }
     };

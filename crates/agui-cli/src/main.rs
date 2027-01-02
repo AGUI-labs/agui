@@ -3,6 +3,7 @@ use agui_registry::InMemory;
 use agui_types::Diagnostic;
 mod banner;
 mod ai;
+mod baked;
 mod data;
 mod describe;
 mod edit;
@@ -16,6 +17,7 @@ mod mcp;
 mod pages;
 mod prompt;
 mod scaffold;
+mod search;
 mod source;
 mod text;
 mod web;
@@ -85,8 +87,8 @@ fn main() -> ExitCode {
     match run(&args) {
         Ok(code) => code,
         Err(msg) => {
-            // what is wrong in the project's own file is the whole message: the commands' help would bury it
-            if msg.starts_with("agui.json") {
+            // what is wrong in the project's own files, or with a server they name, is the whole message: the commands' help would bury it
+            if msg.starts_with("agui.json") || msg.contains(".json: ") || msg.starts_with("resource '") {
                 eprintln!("agui: {msg}");
             } else {
                 eprintln!("agui: {msg}\n\n{USAGE}");
@@ -216,6 +218,7 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
         theme::check(dir)?;
         pages::site_url(dir)?;
         pages::check_allow_hosts(dir)?;
+        pages::scripts(dir)?;
     }
     if source::is_url(&reg_src) && !loaded.pinned {
         eprintln!("note: registry link is not pinned; add #sha256={} to pin it", loaded.manifest.hash);
@@ -238,10 +241,17 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
         m.explain(&mut result.diagnostics);
     }
     if let Some(dir) = &site {
-        let mut routes: Vec<String> = pages::discover(dir).map(|v| v.into_iter().map(|p| p.route).collect()).unwrap_or_default();
+        let found = if pages::json_files(&pages::dir(dir)).is_empty() { Ok(vec![]) } else { pages::discover(dir) };
         // a page agui_dsl is about to make may link to itself
-        routes.extend(std::env::var("AGUI_NEW_PAGE").ok());
-        result.diagnostics.extend(pages::check_links(&original, &routes, &pages::dir_name(dir)));
+        match found {
+            Ok(all) => {
+                let routes: Vec<String> = all.into_iter().map(|p| p.route).chain(std::env::var("AGUI_NEW_PAGE").ok()).collect();
+                result.diagnostics.extend(pages::check_links(&original, &routes, &pages::dir_name(dir)));
+            }
+            // which pages there are is not known (a list's server is down), so no link can be called wrong
+            Err(e) => result.diagnostics.push(agui_types::Diagnostic::warning("UI4010", format!("The links of this page were not checked, and agui build will stop: {e}"), "")),
+        }
+        pages::check_made(&std::env::var("AGUI_NEW_PAGE").unwrap_or_else(|_| doc_path.to_string()), &original, &mut result.diagnostics);
     }
     if let Some(dir) = &home {
         result.diagnostics.extend(pages::check_head(dir, &original));

@@ -274,7 +274,7 @@ pub fn page_file(project: &Path, route: &str) -> Result<PathBuf, String> {
         "" => "/",
         r => r,
     };
-    let pages = crate::pages::discover(project)?;
+    let pages = crate::pages::discover_some(project)?.0;
     pages.into_iter().find(|p| p.route == want).map(|p| p.file).ok_or_else(|| format!("no page at {want}"))
 }
 
@@ -754,16 +754,22 @@ pub fn write_checked(project: &Path, file: &Path, old: &str, text: &str, step: S
     }
     let (before, _) = errors_now().map_err(fail)?;
     std::fs::write(file, text).map_err(|e| fail(format!("cannot write {}: {e}", rel(project, file))))?;
+    // (a save made elsewhere while this was checked stays: only what was written here is taken back)
+    let put_back = || {
+        if std::fs::read_to_string(file).is_ok_and(|now| now == text) {
+            let _ = std::fs::write(file, old);
+        }
+    };
     let (after, report) = match errors_now() {
         Ok(r) => r,
         Err(e) => {
-            let _ = std::fs::write(file, old);
+            put_back();
             return Err(fail(e));
         }
     };
     let new: Vec<&String> = after.iter().filter(|e| !before.contains(e)).collect();
     if !new.is_empty() {
-        let _ = std::fs::write(file, old);
+        put_back();
         let lines: Vec<String> = report.lines().filter(|l| !l.trim().is_empty()).map(String::from).collect();
         return Err(json!({"ok": false, "error": format!("the compiler refused the change, so {} was not changed", rel(project, file)), "report": lines.join("\n")}));
     }

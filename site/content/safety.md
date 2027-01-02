@@ -37,6 +37,8 @@ agui check doc.json --registry ... --deny-external        # no external server a
 
 In a project the list is `allowHosts` in `agui.json`, and an empty list means any server. The check reads what is written in the document. It does not see an address that arrives while the page runs, for example in a server's answer, typed by a person or picked from a list of options, or one that an expression puts together from pieces. Each page is checked on its own, so an address that one page puts in global state (`src/state/`) and another page's link reads is not seen either.
 
+The scripts named in `agui.json` (`scripts`) are your own code: AGUI checks where they come from (a file of `public/`, or an `https://` server that is in `allowHosts` when that list is not empty), not what they do.
+
 In the browser the same check is `check_with_hosts(doc, manifest, strip, "api.example.com")`.
 
 ## Switch 2: secrets never go into a URL

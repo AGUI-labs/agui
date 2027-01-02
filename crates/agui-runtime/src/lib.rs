@@ -1353,6 +1353,12 @@ impl Runtime {
         self.flush();
     }
 
+    /// Why this answer cannot be used for the resource, when it cannot (`resource_result` says it only in the resource's error state).
+    pub fn answer_problem(&self, resource: &str, body: &str) -> Option<String> {
+        let r = self.res.iter().position(|r| r.name == resource)?;
+        self.extract(r, body).err()
+    }
+
     /// Reads every target out of the answer. Nothing is written unless all of them convert.
     fn extract(&self, r: usize, body: &str) -> Result<Vec<(usize, Val)>, String> {
         self.extract_targets(&self.res[r].targets, body)

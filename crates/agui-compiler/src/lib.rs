@@ -1733,10 +1733,7 @@ impl<'a> Ctx<'a> {
             return;
         }
         let Some(host) = outside_host(url) else { return };
-        let allowed = !self.deny_external && self.allowed_hosts.iter().any(|a| match a.strip_prefix("*.") {
-            Some(suffix) => host.len() > suffix.len() + 1 && host.ends_with(&format!(".{suffix}")) && host.chars().all(|c| c.is_alphanumeric() || "-._".contains(c)),
-            None => *a == host,
-        });
+        let allowed = !self.deny_external && host_listed(&host, &self.allowed_hosts);
         // the same address can be reached twice (a template used twice, a prop and its item): one message for each place
         if !allowed && !self.diags.iter().any(|d| d.code == "UI4006" && d.pointer == ptr) {
             let list = self.allowed_hosts.clone();
@@ -2392,7 +2389,7 @@ impl<'a> Ctx<'a> {
             return;
         };
         let mutation = self.owner == "Mutation";
-        self.check_fields(obj, &rp, if mutation { &["method", "url", "body", "into", "path", "fields", "loading", "error", "then"] } else { &["url", "into", "path", "fields", "loading", "error", "auto", "mergeBy", "keep"] });
+        self.check_fields(obj, &rp, if mutation { &["method", "url", "body", "into", "path", "fields", "loading", "error", "then"] } else { &["url", "into", "path", "fields", "loading", "error", "auto", "mergeBy", "keep", "build"] });
         match obj.get("url").and_then(|u| u.as_str()) {
             None => self.err_hint("UI3014", format!("{owner} '{name}' needs a 'url' (string)"), format!("{rp}/url"), json!({"fix": "\"url\": \"https://...\""})),
             Some(u) if !u.starts_with("https://") && !same_site(u) => self.err_hint("UI4004", format!("{owner} '{name}' url must start with https:// (another server) or / (this site, like /api/users)"), format!("{rp}/url"), json!({"allowedSchemes": ["https:", "/same-site"]})),
@@ -2436,6 +2433,14 @@ impl<'a> Ctx<'a> {
         if let Some(a) = obj.get("auto") {
             if !a.is_boolean() {
                 self.err("UI3014", format!("{owner} '{name}' auto must be true or false"), format!("{rp}/auto"));
+            }
+        }
+        // the answer is fetched by `agui build` and written in the page: the page that is open asks for nothing
+        if let Some(b) = obj.get("build").filter(|_| !mutation) {
+            if !b.is_boolean() {
+                self.err("UI3014", format!("{owner} '{name}' build must be true or false"), format!("{rp}/build"));
+            } else if b == &json!(true) && obj.get("auto") == Some(&json!(false)) {
+                self.err_hint("UI3014", format!("{owner} '{name}' has \"build\": true (fetched when the site is built) and \"auto\": false (fetched only on resource.refetch): use one"), format!("{rp}/build"), json!({"fix": "leave out auto"}));
             }
         }
         // one target (`into` + optional `path`) or several (`fields`: state -> path in the same answer)
@@ -3031,6 +3036,21 @@ fn is_script(s: &str) -> bool {
 fn has_address_field(items: &Value) -> bool {
     let fields = items.get("fields").and_then(|f| f.as_object());
     fields.is_some_and(|f| f.iter().any(|(k, d)| is_address_name(k) || d.get("items").is_some_and(has_address_field)))
+}
+
+fn host_listed(host: &str, list: &[String]) -> bool {
+    list.iter().any(|a| match a.strip_prefix("*.") {
+        Some(suffix) => host.len() > suffix.len() + 1 && host.ends_with(&format!(".{suffix}")) && host.chars().all(|c| c.is_alphanumeric() || "-._".contains(c)),
+        None => *a == host,
+    })
+}
+
+/// Whether an address may be used with these options, by the same rules as the addresses in a document (UI4006). With no list every
+/// server may.
+pub fn address_allowed(url: &str, options: &CompileOptions) -> bool {
+    let Some(host) = outside_host(url) else { return true };
+    let list: Vec<String> = options.allowed_hosts.iter().map(|h| host_entry(h)).filter(|h| !h.is_empty()).collect();
+    !options.deny_external && (options.allowed_hosts.is_empty() || host_listed(&host, &list))
 }
 
 /// An entry of the allow list as people write it (`https://Example.com:8080/`): only its host counts.
