@@ -142,11 +142,13 @@ fn check(a: &Value) -> Result<String, String> {
     let doc = match (a["document"].as_str(), a["file"].as_str()) {
         (Some(d), _) if !d.trim().is_empty() => d.to_string(),
         (_, Some(f)) if !f.is_empty() => {
-            let base = src.project.clone().unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
+            // (with a registry named in the call, the project is still the one that is open)
+            let project = src.project.clone().or_else(find_project);
+            let base = project.clone().unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
             let p = base.join(f);
             // a page in Markdown: the page it makes is checked
-            match src.project.as_ref().filter(|_| f.ends_with(".md")) {
-                Some(dir) => crate::markdown::page(dir, &p)?.to_string(),
+            match project.filter(|_| f.ends_with(".md")) {
+                Some(dir) => crate::markdown::page_with(&dir, &p, Some(&src.path.display().to_string()))?.to_string(),
                 None => std::fs::read_to_string(&p).map_err(|e| format!("cannot read {}: {e}", p.display()))?,
             }
         }

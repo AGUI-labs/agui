@@ -203,7 +203,7 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     let in_pages = |dir: &std::path::Path| std::path::Path::new(doc_path).canonicalize().ok().zip(pages::dir(dir).canonicalize().ok()).is_some_and(|(f, d)| f.starts_with(d));
     let mut md_error = None;
     let original = match pages::project_of(std::path::Path::new(doc_path)).filter(|d| doc_path.ends_with(".md") && in_pages(d)) {
-        Some(dir) => markdown::page(&dir, std::path::Path::new(doc_path)).unwrap_or_else(|e| {
+        Some(dir) => markdown::page_with(&dir, std::path::Path::new(doc_path), flag(args, "--registry").as_deref()).unwrap_or_else(|e| {
             md_error = Some(e);
             serde_json::json!({"specVersion": "1", "root": {"kind": "text", "value": ""}})
         }).to_string(),
@@ -250,6 +250,7 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
         deny_external: deny_external(args),
     };
     let mut result = compile_with(&src, &InMemory(loaded.manifest), &options);
+    let is_md_error = md_error.is_some();
     if let Some(e) = md_error {
         result.diagnostics = vec![agui_types::Diagnostic::error("UI1001", e, "")];
         result.artifact = None;
@@ -266,6 +267,8 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
                 result.diagnostics.extend(pages::check_links(&original, &routes, &pages::dir_name(dir)));
             }
             // which pages there are is not known (a list's server is down), so no link can be called wrong
+            // (a Markdown page whose front matter is wrong has that one error)
+            Err(_) if is_md_error => {}
             Err(e) => result.diagnostics.push(agui_types::Diagnostic::warning("UI4010", format!("The links of this page were not checked, and agui build will stop: {e}"), "")),
         }
         pages::check_made(&std::env::var("AGUI_NEW_PAGE").unwrap_or_else(|_| doc_path.to_string()), &original, &mut result.diagnostics);

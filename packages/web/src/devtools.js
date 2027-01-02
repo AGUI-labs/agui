@@ -404,8 +404,8 @@ export function attach(o) {
   // while the part is selected); looks: the style values being saved, shown before the file has them
   // sel: the source pointer of the selected part; occ: which of the parts with that pointer (the 3rd card of a list), so the
   // outline stays on the one clicked; design: changes to a part that repeats (a component's template, a list's item) are on
-  /** @type {{ sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, ref: string, palTop: number, tab: "design" | "insert" | "theme", open: Record<string, boolean>, more: boolean, first: { key: string, names: Set<string> } | null, looks: { at: string, page: string, k: string, v: string, done: boolean }[], wrong: { at: string, k: string, v: string, msg: string } | null, json: boolean, item: Record<string, number>, draft: string | null, saved: number, moving: boolean }} */
-  const ed = { sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", ref: "", palTop: 0, tab: "design", open: { inside: true, content: true, text: true, layout: true, fill: true, border: true, advanced: false }, more: false, first: null, looks: [], wrong: null, json: false, item: {}, draft: null, saved: 0, moving: false };
+  /** @type {{ nodeWhy: { at: string, why: string } | null, sel: string | null, occ: number, design: boolean, where: Record<string, any>, info: any, node: any, busy: string, msg: string, kind: string, report: string, adding: string | null, q: string, ref: string, palTop: number, tab: "design" | "insert" | "theme", open: Record<string, boolean>, more: boolean, first: { key: string, names: Set<string> } | null, looks: { at: string, page: string, k: string, v: string, done: boolean }[], wrong: { at: string, k: string, v: string, msg: string } | null, json: boolean, item: Record<string, number>, draft: string | null, saved: number, moving: boolean }} */
+  const ed = { nodeWhy: null, sel: null, occ: 0, design: false, where: {}, info: null, node: null, busy: "", msg: "", kind: "", report: "", adding: null, q: "", ref: "", palTop: 0, tab: "design", open: { inside: true, content: true, text: true, layout: true, fill: true, border: true, advanced: false }, more: false, first: null, looks: [], wrong: null, json: false, item: {}, draft: null, saved: 0, moving: false };
   const DISABLED = ':disabled, [aria-disabled="true"]';
   const editing_page = () => ui.open === "edit" && !ui.hidden && !!TOKEN;
 
@@ -962,7 +962,7 @@ export function attach(o) {
     // a part of a component's template: the component on the page too, whose props the template shows ({"bind": "props.title"})
     if (a.ok && a.instance) { const i = await call({ op: "node", route: route(), at: a.instance }); if (i.ok) a.inst = i.node; }
     if (ed.sel !== src) return;
-    if (a.ok) { ed.node = a; ed.sel = a.at; ed.looks = ed.looks.filter((x) => !known.includes(x)); given = given.filter((x) => !seen.includes(x)); } else if (quiet) { ed.node = null; ed.sel = null; } else { ed.node = null; ed.msg = a.error; ed.kind = "bad"; }
+    if (a.ok) { ed.node = a; ed.sel = a.at; ed.looks = ed.looks.filter((x) => !known.includes(x)); given = given.filter((x) => !seen.includes(x)); } else if (quiet) { ed.node = null; ed.sel = null; } else { ed.node = null; ed.msg = a.error; ed.kind = "bad"; ed.nodeWhy = { at: src, why: a.error }; }
     draw(); placeSel();
   }
   function select(/** @type {string | null} */ src, occ = 0) {
@@ -2109,7 +2109,8 @@ export function attach(o) {
   /** where a new component goes: next to or inside the selected part, after the component it is a part of (its own design
    *  stays as it is), or at the end of the page. `null`: nowhere, with `why` */
   function placeFor(/** @type {any} */ a, /** @type {boolean} */ locked) {
-    if (!a) return ed.sel ? { why: "Reading the selected part…" } : { at: "/root", places: ["inside"], where: "inside", text: "at the end of the page" };
+    // (a part that cannot be read, of a page written in Markdown: why)
+    if (!a) return ed.sel ? { why: ed.nodeWhy?.at === ed.sel ? ed.nodeWhy.why : "Reading the selected part…" } : { at: "/root", places: ["inside"], where: "inside", text: "at the end of the page" };
     if (locked) {
       if (a.templateOf && !instanceRepeats(a)) return { at: a.instance, places: ["after"], where: "after", text: `after this ${a.templateOf}` };
       return { why: `This part repeats: to add to it, press "Change every ${a.templateOf || a.node?.name || a.node?.tag || "item"}" in Design first.` };

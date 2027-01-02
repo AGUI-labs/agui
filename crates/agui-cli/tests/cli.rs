@@ -752,6 +752,14 @@ fn a_site_is_made_from_markdown_files() {
     w("src/pages/notes.json", r#"{"specVersion": "1", "root": {"kind": "text", "value": "x"}}"#);
     fails("both make the page /notes");
     std::fs::remove_file(d.join("src/pages/notes.json")).unwrap();
+    // layout: a component of the registry may hold the words too; a name that is no component is the front matter's error
+    w("src/pages/notes.md", "---\nlayout: Section\n---\nIn a section.\n");
+    assert_eq!(agui_in(&d, &["check", "src/pages/notes.md"]).0, 0);
+    w("src/pages/notes.md", "---\nlayout: Nope\n---\nx\n");
+    fails("src/pages/notes.md: layout: Nope is no component. Your components: Layout");
+    let (code, out, _) = agui_in(&d, &["check", "src/pages/notes.md", "--json"]);
+    let j: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert!(code == 1 && j["diagnostics"].as_array().unwrap().len() == 1, "the front matter's error is the one error: {out}");
     w("src/pages/notes.md", "---\ntitle: [a\n---\n");
     fails("src/pages/notes.md line 2");
     let (code, out, err) = agui_in(&d, &["check", "src/pages/notes.md", "--json"]);

@@ -84,6 +84,11 @@ fn read(project: &Path, file: &Path) -> Result<(Map<String, Value>, String), Str
 /// The page of a Markdown file in the pages folder (`src/pages/about.md` is `/about`): its words in the layout's component
 /// `Layout` (front matter `layout: Other`, or `layout: none` for none), and `title`, `description` and `image` as its meta.
 pub fn page(project: &Path, file: &Path) -> Result<Value, String> {
+    page_with(project, file, None)
+}
+
+/// `page`, with the registry it is checked with when that is not agui.json's (agui check --registry, the MCP tools).
+pub fn page_with(project: &Path, file: &Path, registry: Option<&str>) -> Result<Value, String> {
     let (fields, body) = read(project, file)?;
     let shown = crate::pages::label(project, file);
     let mut meta = Map::new();
@@ -107,6 +112,22 @@ pub fn page(project: &Path, file: &Path) -> Result<Value, String> {
             if !t.trim().is_empty() {
                 meta.insert("title".into(), json!(t.trim()));
             }
+        }
+    }
+    // layout: Name must be a component: the project's own, or one of the registry's (a registry from a link is not fetched for it)
+    if let Some(Value::String(name)) = fields.get("layout").filter(|l| l.as_str().is_some_and(|s| !s.is_empty() && s != "none")) {
+        let mut own: Vec<String> = crate::pages::read_json_file(&layout).and_then(|v| v.get("components").and_then(Value::as_object).map(|m| m.keys().cloned().collect())).unwrap_or_default();
+        own.extend(crate::pages::own_components(project).into_iter().map(|(n, _)| n));
+        let in_registry = || match registry.map(String::from).or_else(|| crate::pages::registry_of(project)) {
+            Some(r) if crate::source::is_url(&r) => true,
+            Some(r) => agui_registry::Manifest::load(Path::new(&r)).map_or(true, |m| m.components.contains_key(name.as_str())),
+            None => true,
+        };
+        if !own.contains(name) && !in_registry() {
+            own.sort();
+            own.dedup();
+            let yours = if own.is_empty() { String::new() } else { format!(" Your components: {}.", own.join(", ")) };
+            return Err(format!("{shown}: layout: {name} is no component.{yours} Or write layout: none"));
         }
     }
     let root = match fields.get("layout") {
