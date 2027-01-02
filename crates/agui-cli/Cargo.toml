@@ -21,6 +21,8 @@ flate2 = "1.1.11"
 brotli = "9.1.6"
 # runs the kit's own code to write a page's first HTML (look.rs); no Node, no browser
 rquickjs = "0.15"
+# Markdown pages (markdown.rs): only the parser, no HTML writer
+pulldown-cmark = { version = "0.13", default-features = false }
 
 [build-dependencies]
 flate2 = "1.1.11"

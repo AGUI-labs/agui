@@ -9,6 +9,7 @@ mod describe;
 mod edit;
 mod jsonedit;
 mod look;
+mod markdown;
 mod preload;
 mod tailwind;
 mod theme;
@@ -200,6 +201,8 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, String> {
     };
     // a page of a site (a project with src/pages/): checked with the layout and the shared components, state and APIs, and its links against the routes
     let site = pages::project_of(std::path::Path::new(if doc_path == "-" { "." } else { doc_path }));
+    // a page made for each item of a list: where the item's Markdown goes is empty here
+    let original = if pages::is_made(&std::env::var("AGUI_NEW_PAGE").unwrap_or_else(|_| doc_path.to_string())) { pages::without_body(&original) } else { original };
     let merged = site.as_ref().map(|dir| pages::with_shared(dir, &original));
     let src = merged.as_ref().map(|m| m.text.clone()).unwrap_or_else(|| original.clone());
     let reg_src = match flag(args, "--registry") {

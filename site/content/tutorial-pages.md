@@ -514,6 +514,88 @@ The page shows it at once, with no loading, and search engines, `search.json` an
 - `agui dev` writes its own, live pages into `dist/` too: run `agui build` last, before you upload the folder.
 - A page whose item or file is gone is taken out of `dist/` by the next build.
 
+## Markdown pages
+
+Write a blog or docs in Markdown: one `.md` file for each page, in a folder of `content/`.
+
+`content/blog/first-post.md`:
+
+```markdown
+---
+title: My first post
+description: How this blog began
+date: 2027-01-01
+tags: [news, agui]
+---
+## Why I started
+
+Some **bold** words, a [link](/about) and a list:
+
+- one
+- two
+```
+
+The lines between the two `---` at the top are the front matter: one `key: value` on each line. A value is a text (in quotes when it has ` #` in it), a number, `true` or `false`, or a list: `[a, b]`, `[]`, or lines of `- a` under the key. A date like `2027-01-01` stays a text, so it sorts as a date. It is not all of YAML: there are no nested values, and `null`, `~` and `True` are texts. `body` and `id` are made by AGUI, so they are no keys of yours.
+
+A folder of `content/` is a list of the data API, read only: `content/blog/` is `/api/blog`. Each file is one item, with the fields of its front matter, `slug` (the file's name, or `slug:` in the front matter), `id` (the slug) and `body` (the Markdown). So the pages are made as in [A static site from your data](#a-static-site-from-your-data), with `{"kind": "slot"}` where the Markdown goes. `src/pages/blog/[slug].json`:
+
+```json
+{
+  "specVersion": "1",
+  "meta": {
+    "title": "{title} | Blog",
+    "description": "{description}",
+    "pages": { "from": "/api/blog", "into": "post" }
+  },
+  "state": {
+    "post": { "type": "object", "fields": { "title": "string", "date": "string" }, "initial": {} }
+  },
+  "root": {
+    "kind": "component", "name": "Layout",
+    "children": [
+      { "kind": "component", "name": "Heading", "props": { "text": { "bind": "state.post.title" }, "level": 1 } },
+      { "kind": "component", "name": "Text", "props": { "text": { "bind": "state.post.date" } } },
+      { "kind": "slot" }
+    ]
+  }
+}
+```
+
+The list of all posts, newest first, built into the page `src/pages/blog/index.json`:
+
+```json
+{
+  "specVersion": "1",
+  "meta": { "title": "Blog" },
+  "state": {
+    "posts": { "type": "array", "items": { "fields": { "slug": "string", "title": "string", "date": "string" } }, "initial": [] }
+  },
+  "resources": { "posts": { "url": "/api/blog?sort=-date", "into": "posts", "build": true } },
+  "root": {
+    "kind": "component", "name": "Layout",
+    "children": [
+      { "kind": "component", "name": "Heading", "props": { "text": "Blog", "level": 1 } },
+      { "kind": "each", "of": { "bind": "state.posts" }, "as": "p", "children": [
+        { "kind": "element", "tag": "a", "props": { "href": { "fn": "concat", "args": ["/blog/", { "bind": "p.slug" }] } },
+          "children": [{ "kind": "text", "value": { "bind": "p.title" } }] }
+      ] }
+    ]
+  }
+}
+```
+
+Every post needs each field the list declares (`date` here), as in [A static site from your data](#a-static-site-from-your-data).
+
+- Headings, paragraphs, **bold**, *italic*, ~~struck~~, `code`, lists, task lists, links, pictures, tables (with the alignment of their columns), quotes, code blocks and lines are AGUI elements, in the theme's colours, in light and dark. A heading with words gets an `id` for a link to it (`## Why I started` is `#why-i-started`; a second `## Why I started` is `#why-i-started-1`).
+- HTML in the Markdown is shown as text, never run. A link goes to `https:`, `mailto:`, `tel:`, `#a-heading` or a place of the site that starts with `/`, and a picture to `https:` or `/`; when `agui.json` has `allowHosts`, the server must be in it. Another link (`other-post`, `http:`) shows only its words. Put pictures in `public/` and write `/pic.png`.
+- A file is `name.md` in lower-case letters, digits and `-`, because its name is the page's address; it is at most 2 MB. Files whose name starts with `.`, other files and folders inside are left out. A folder of `content/` is named with letters, digits, `-` and `_`.
+- Quotes and lists inside each other deeper than 24 levels are shown one level up.
+- `agui dev` and `agui start` answer `/api/blog` with every field of the front matter. A site built for a static host has only the fields a page declares, and the Markdown of each page.
+- A link to a page of the site that does not exist stops the build, as in a page.
+- `agui dev` makes the pages again when a `.md` file is saved. In the screen editor the Markdown part says to change its `.md` file.
+- The folder is `agui.json` `"content"`, else `content`. A name is used once: `data/blog.json` and `content/blog/` together are an error.
+- Not yet: code is not coloured, and footnotes and HTML are plain text.
+
 ## The page is there before its script
 
 `agui build` runs the first screen of every page once, with the page's own components, and puts it in the page's HTML file. The browser shows it as soon as the HTML and the CSS are there. Then the script draws the live page out of sight and puts it in the same place in one step: nothing moves, and there is no empty moment.

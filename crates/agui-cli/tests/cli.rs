@@ -696,6 +696,52 @@ fn a_site_has_its_own_icon_scripts_404_page_and_search_list() {
 }
 
 #[test]
+fn a_site_is_made_from_markdown_files() {
+    let d = project("markdown");
+    let w = |f: &str, v: &str| {
+        std::fs::create_dir_all(d.join(f).parent().unwrap()).unwrap();
+        std::fs::write(d.join(f), v).unwrap();
+    };
+    w("content/blog/first-post.md", "---\ntitle: First post\ndate: 2027-01-01\n---\n## Part one\n\nWords with <script>alert(1)</script> and [home](/).\n\n| A | B |\n|---|---|\n| 1 | 2 |\n");
+    w("content/blog/second.md", "---\ntitle: \"Second: more\"\ndate: 2027-01-02\n---\nJust text.\n");
+    w("src/pages/blog/[slug].json", &serde_json::json!({
+        "specVersion": "1", "meta": {"title": "{title} | Blog", "pages": {"from": "/api/blog", "into": "post"}},
+        "state": {"post": {"type": "object", "fields": {"title": "string"}, "initial": {}}},
+        "root": {"kind": "component", "name": "Layout", "children": [{"kind": "component", "name": "Heading", "props": {"text": {"bind": "state.post.title"}, "level": 1}}, {"kind": "slot"}]}}).to_string());
+    w("src/pages/blog/index.json", &serde_json::json!({
+        "specVersion": "1", "meta": {"title": "Blog"},
+        "state": {"posts": {"type": "array", "items": {"fields": {"slug": "string", "title": "string"}}, "initial": []}},
+        "resources": {"posts": {"url": "/api/blog?sort=-date", "into": "posts", "build": true}},
+        "root": {"kind": "component", "name": "Layout", "children": [{"kind": "component", "name": "Heading", "props": {"text": "Blog", "level": 1}}, {"kind": "each", "of": {"bind": "state.posts"}, "as": "p", "children": [{"kind": "element", "tag": "a", "props": {"href": {"fn": "concat", "args": ["/blog/", {"bind": "p.slug"}]}}, "children": [{"kind": "text", "value": {"bind": "p.title"}}]}]}]}}).to_string());
+    let page = |f: &str| std::fs::read_to_string(d.join("dist").join(f)).unwrap();
+    for cmd in [&["check", "src/pages/blog/[slug].json"][..], &["test"], &["build"]] {
+        let (code, out, err) = agui_in(&d, cmd);
+        assert_eq!(code, 0, "{cmd:?}: {out}{err}");
+    }
+    // the Markdown is in the page as HTML; HTML in it is text
+    let first = page("blog/first-post/index.html");
+    assert!(first.contains("<title>First post | Blog</title>") && first.contains(r#"<h2 id="part-one">Part one</h2>"#) && first.contains("&lt;script&gt;alert(1)&lt;/script&gt;") && !first.contains("<script>alert") && first.contains("<td>2</td>"), "{first}");
+    assert!(page("blog/second/index.html").contains("<title>Second: more | Blog</title>"));
+    let blog = page("blog/index.html");
+    assert!(blog.find(">Second: more<").unwrap() < blog.find(">First post<").unwrap(), "{blog}");
+    assert!(page("search.json").contains("Just text."));
+    // what is wrong is said
+    let fails = |why: &str| {
+        let (code, out, err) = agui_in(&d, &["build"]);
+        assert!(code != 0 && format!("{out}{err}").contains(why), "{why}: {out}{err}");
+    };
+    w("content/blog/second.md", "---\ntitle: x\nnope\n---\n");
+    fails("content/blog/second.md line 3: write key: value");
+    w("content/blog/second.md", "---\ntitle: Second\ndate: 2027-01-02\n---\nSee [the page](/nope).\n");
+    fails("Link to '/nope'");
+    w("content/blog/second.md", "---\ntitle: Second\ndate: 2027-01-02\n---\nok\n");
+    w("data/blog.json", "[]");
+    fails("rename one");
+    std::fs::remove_file(d.join("data/blog.json")).unwrap();
+    assert_eq!(agui_in(&d, &["build"]).0, 0);
+}
+
+#[test]
 fn a_site_is_built_from_its_data() {
     let d = project("static");
     let w = |f: &str, v: serde_json::Value| {

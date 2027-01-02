@@ -155,6 +155,18 @@ html[data-theme=dark],html[data-theme=dark] body{{background:#0e0a0c}}
 #app img[src$="/logo.png"]{{width:96px;height:auto;aspect-ratio:auto 1;margin:0 auto 8px;border:0;border-radius:0;background:none}}
 /* a site: the layout fills the window's height, so a Box with grow around the page keeps the footer at the bottom */
 #app.site{{display:flex;flex-direction:column}}#app.site>*{{flex:1 0 auto;display:flex;flex-direction:column}}#app.site>*>*{{flex:1 0 auto}}
+/* Markdown pages (content/): the theme's colours, with the kit and without it */
+[data-agui-md]{{line-height:1.7;overflow-wrap:break-word;color:var(--color-text-primary,inherit)}}
+[data-agui-md]>*{{margin:0 0 1em}}[data-agui-md]>*:last-child{{margin-bottom:0}}
+[data-agui-md] :is(h1,h2,h3,h4,h5,h6){{line-height:1.25;font-weight:700;margin:1.6em 0 .6em;scroll-margin-top:80px}}[data-agui-md]>:is(h1,h2,h3,h4,h5,h6):first-child{{margin-top:0}}
+[data-agui-md] h1{{font-size:2em}}[data-agui-md] h2{{font-size:1.5em}}[data-agui-md] h3{{font-size:1.25em}}[data-agui-md] h4{{font-size:1.1em}}[data-agui-md] :is(h5,h6){{font-size:1em}}
+[data-agui-md] a{{color:var(--color-text-link,var(--color-primary,#2563eb));text-decoration:underline;text-underline-offset:2px}}
+[data-agui-md] :is(ul,ol){{padding-left:1.6em}}[data-agui-md] ul{{list-style:disc}}[data-agui-md] ol{{list-style:decimal}}[data-agui-md] li+li{{margin-top:.3em}}[data-agui-md] li>:is(ul,ol){{margin-top:.3em}}
+[data-agui-md] blockquote{{border-left:3px solid var(--color-border-strong,var(--n-line,#d4d4d8));padding-left:1em;color:var(--color-text-secondary,inherit)}}
+[data-agui-md] code{{font-family:var(--font-mono);font-size:.9em;background:var(--color-code-bg,rgba(127,127,127,.14));color:var(--color-code-text,inherit);padding:.1em .35em;border-radius:4px}}
+[data-agui-md] pre{{font-family:var(--font-mono);background:var(--color-code-bg,rgba(127,127,127,.14));padding:1em;border-radius:4px;overflow-x:auto;line-height:1.5}}[data-agui-md] pre code{{background:none;padding:0;font-size:.9em}}
+[data-agui-md] img{{max-width:100%;height:auto}}[data-agui-md] hr{{border:0;border-top:1px solid var(--color-border,var(--n-line,#d4d4d8));margin:2em 0}}
+[data-agui-md] table{{border-collapse:collapse;display:block;overflow-x:auto}}[data-agui-md] :is(th,td){{border:1px solid var(--color-border,var(--n-line,#d4d4d8));padding:.4em .8em;text-align:left}}[data-agui-md] th{{font-weight:600}}
 #agui-note{{max-width:520px;margin:40px auto;padding:0 20px;color:var(--n-mut)}}
 </style>
 <style id="agui-theme">{theme_css}</style>
@@ -542,7 +554,7 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, artifact_name: &str) -> std::
         s.flush()
     };
     // the data API: data/users.json is /api/users (GET, POST, PUT, PATCH, DELETE), saved to the file; the same in agui start
-    if artifact_name == ROUTES && path.starts_with(crate::data::PREFIX) && crate::data::serves(std::path::Path::new("."), path) {
+    if artifact_name == ROUTES && path.starts_with(crate::data::PREFIX) && (crate::data::serves(std::path::Path::new("."), path) || crate::markdown::serves(std::path::Path::new("."), path)) {
         let body = read_body(&mut s, &buf, &head)?;
         if let Some((code, bytes)) = crate::data::handle(std::path::Path::new("."), method, target, &body) {
             return send(&mut s, code, "application/json", &bytes);
@@ -928,7 +940,7 @@ fn answer_one(mut s: TcpStream, project: &std::path::Path, out: &std::path::Path
         kept.set(keep);
         send_start(s, &head, &method, code, ctype, body, cache, keep)
     };
-    if path.starts_with(crate::data::PREFIX) && crate::data::serves(project, &path) {
+    if path.starts_with(crate::data::PREFIX) && (crate::data::serves(project, &path) || crate::markdown::serves(project, &path)) {
         let body = read_body(&mut s, &buf, &head)?;
         if let Some((code, bytes)) = crate::data::handle(project, &method, &target, &body) {
             return send(&mut s, code, "application/json", &bytes, "no-store");
