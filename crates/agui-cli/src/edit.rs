@@ -849,6 +849,11 @@ fn run(project: &Path, req: &Value) -> Result<Value, Value> {
     let place = resolve(project, route, at).map_err(fail)?;
     let old = std::fs::read_to_string(&place.file).map_err(|e| fail(format!("cannot read {}: {e}", rel(project, &place.file))))?;
     let mut doc = Doc::new(&old).map_err(|e| fail(format!("{}: {e}", rel(project, &place.file))))?;
+    // a page made for each Markdown file: what is in its {"kind": "slot"} is written in that file
+    let segs: Vec<&str> = place.ptr.split('/').collect();
+    if (2..=segs.len()).any(|i| doc.get(&segs[..i].join("/")).is_some_and(|n| n.get("kind").and_then(Value::as_str) == Some("slot"))) {
+        return Err(fail(format!("this part is the page's Markdown: change it in its .md file in {}/", rel(project, &crate::markdown::dir(project)))));
+    }
     if op == "node" {
         let node = doc.get(&place.ptr).ok_or_else(|| fail("the node is not in the file".into()))?;
         return Ok(json!({"ok": true, "at": place.source_of(&place.ptr), "node": node, "file": rel(project, &place.file), "templateOf": place.template_of, "instance": place.instance, "inList": in_list(&place.ptr).is_some(), "repeat": repeat_of(project, route, at)}));

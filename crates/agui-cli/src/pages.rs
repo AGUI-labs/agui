@@ -170,9 +170,25 @@ fn item_never_changes(diags: &mut Vec<Diagnostic>, state: &str) {
     diags.retain(|d| !(d.code == "UI3010" && d.pointer == format!("/state/{state}")));
 }
 
+/// Is `name` (a path or an address) a page made for each item of a list, like `blog/[slug].json`?
+pub fn is_made(name: &str) -> bool {
+    name.rsplit(['/', '\\']).next().and_then(|n| field_name(n.trim_end_matches(".json"))).is_some()
+}
+
+/// Such a page as it is checked on its own: `{"kind": "slot"}`, where an item's Markdown goes, is empty.
+pub fn without_body(src: &str) -> String {
+    match serde_json::from_str::<Value>(src) {
+        Ok(mut doc) if src.contains("\"slot\"") => {
+            crate::markdown::put_body(&mut doc["root"], None, &agui_compiler::CompileOptions::default());
+            serde_json::to_string_pretty(&doc).unwrap_or_else(|_| src.to_string())
+        }
+        _ => src.to_string(),
+    }
+}
+
 /// Checks the `meta.pages` of a file like `blog/[slug].json` (UI4011); `name` is its path or its address.
 pub fn check_made(name: &str, src: &str, diags: &mut Vec<Diagnostic>) {
-    if name.rsplit(['/', '\\']).next().and_then(|n| field_name(n.trim_end_matches(".json"))).is_none() {
+    if !is_made(name) {
         return;
     }
     let Ok(doc) = serde_json::from_str::<Value>(src) else { return };
@@ -194,6 +210,7 @@ fn made_pages(project: &Path, file: &Path, field: &str, folder: &[String], out: 
     let doc: Value = serde_json::from_str(&std::fs::read_to_string(file).map_err(|e| fail(e.to_string()))?).map_err(|e| fail(format!("not valid JSON: {e}")))?;
     let many = crate::baked::Many::of(&doc).map_err(fail)?;
     let all = many.items(project).map_err(fail)?;
+    let opts = host_options(project);
     for (i, item) in all.iter().enumerate() {
         let seg = match item.get(field) {
             Some(Value::String(s)) => s.clone(),
@@ -208,7 +225,9 @@ fn made_pages(project: &Path, file: &Path, field: &str, folder: &[String], out: 
             return Err(fail(format!("item {} of the list has a {field} of {} letters, which is the page's address: use at most 200", i + 1, seg.len())));
         }
         let at = folder.iter().cloned().chain([seg]).collect::<Vec<_>>().join("/");
-        let filled = many.fill(&doc, item, &all).map_err(|e| fail(format!("{e} (the page /{at})")))?;
+        let mut filled = many.fill(&doc, item, &all).map_err(|e| fail(format!("{e} (the page /{at})")))?;
+        // {"kind": "slot"} in the page: the item's body, written in Markdown
+        crate::markdown::put_body(&mut filled["root"], item.get("body").and_then(Value::as_str), &opts);
         out.push(Page { route: format!("/{at}"), file: file.to_path_buf(), artifact: format!("pages/{at}.artifact.json"), made: Some(Made { doc: filled, into: many.into.clone() }.into()) });
     }
     Ok(())

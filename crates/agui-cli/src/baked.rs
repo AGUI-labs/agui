@@ -30,7 +30,7 @@ pub fn get(project: &Path, url: &str) -> Result<String, String> {
         false => url.to_string(),
         true => match crate::web::proxy_target(project, path) {
             Some(server) => format!("{}{url}", server.trim_end_matches('/')),
-            None => return Err(format!("{url}: nothing answers this address while the site is built. Put the list in data/ (data/posts.json is /api/posts), or name its server in \"proxy\" in agui.json")),
+            None => return Err(format!("{url}: nothing answers this address while the site is built. Put the list in data/ (data/posts.json is /api/posts) or its Markdown files in content/ (content/blog/*.md is /api/blog), or name its server in \"proxy\" in agui.json")),
         },
     };
     if let Some(text) = SEEN.lock().unwrap().as_ref().and_then(|m| m.get(&whole).cloned()) {

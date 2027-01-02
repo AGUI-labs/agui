@@ -777,6 +777,10 @@ fn site_files(p: &Project) -> Vec<String> {
     // a page for each item of a list: a new item is a new page
     if crate::pages::any_made(Path::new(".")) {
         walk(&crate::data::dir(Path::new(".")), &mut v);
+        // and the Markdown files of content/
+        for list in std::fs::read_dir(crate::markdown::dir(Path::new("."))).into_iter().flatten().flatten().filter(|e| e.path().is_dir()) {
+            v.extend(std::fs::read_dir(list.path()).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "md")).map(|p| p.display().to_string()));
+        }
     }
     let styles = crate::pages::styles_file(Path::new("."));
     if styles.is_file() {
@@ -864,6 +868,8 @@ pub fn dev(args: &[String]) -> Result<ExitCode, String> {
     if p.pages {
         let pd = crate::pages::dir_name(Path::new("."));
         let what = if pd.starts_with("src/") { "src/".to_string() } else { format!("{pd}/") };
+        let md = crate::markdown::dir(Path::new("."));
+        let what = if md.is_dir() { format!("{what}, {}/", md.strip_prefix(".").unwrap_or(&md).display()) } else { what };
         eprintln!("\n  watching {what} and {}: the page updates on every save (Ctrl-C to stop)\n", p.registry);
     } else {
         eprintln!("\n  watching {}: the page updates on every save (Ctrl-C to stop)\n", watched.join(", "));

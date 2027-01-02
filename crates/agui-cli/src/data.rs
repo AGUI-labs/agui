@@ -39,7 +39,7 @@ pub fn lists(project: &Path) -> Vec<String> {
     out
 }
 
-fn valid_name(n: &str) -> bool {
+pub fn valid_name(n: &str) -> bool {
     !n.is_empty() && n.len() <= 64 && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
@@ -53,11 +53,11 @@ pub fn serves(project: &Path, path: &str) -> bool {
 /// An answer: status line, JSON body.
 pub type Answer = (&'static str, Vec<u8>);
 
-fn answer(status: &'static str, v: &Value) -> Answer {
+pub fn answer(status: &'static str, v: &Value) -> Answer {
     (status, serde_json::to_vec(v).unwrap_or_default())
 }
 
-fn fail(status: &'static str, msg: impl Into<String>) -> Answer {
+pub fn fail(status: &'static str, msg: impl Into<String>) -> Answer {
     answer(status, &json!({ "error": msg.into() }))
 }
 
@@ -76,11 +76,15 @@ pub fn handle(project: &Path, method: &str, target: &str, body: &[u8]) -> Option
         return None;
     }
     let file = dir(project).join(format!("{name}.json"));
-    if !file.is_file() {
-        return None;
-    }
-    if id.is_some_and(|i| i.is_empty() || i.contains('/')) {
+    if id.is_some_and(|i| i.is_empty() || i.contains('/')) && (file.is_file() || crate::markdown::serves(project, path)) {
         return Some(fail("404 Not Found", format!("no such address: {path}")));
+    }
+    // a folder of Markdown files (content/blog/) is a list too, read only
+    if !file.is_file() {
+        return crate::markdown::answer(project, method, name, id, query_text);
+    }
+    if crate::markdown::serves(project, path) {
+        return Some(fail("500 Internal Server Error", format!("{path} is both {} and a folder of content/: rename one", crate::pages::label(project, &file))));
     }
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut rows = match read(&file) {

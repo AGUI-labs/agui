@@ -14,6 +14,7 @@ To get the newest version run `agui update`; `agui update --check` only says if 
 ## Next version
 
 - Static sites from your data: one page for each item of a list (`src/pages/blog/[slug].json`), and `"build": true` on a resource writes its answer in the page when the site is built. See [Pages](tutorial-pages.md#a-static-site-from-your-data).
+- Markdown pages: write `content/blog/first-post.md` with a front matter, and `src/pages/blog/[slug].json` makes a page for each file. HTML in the Markdown is shown as text. See [Pages](tutorial-pages.md#markdown-pages).
 - A page that was deleted is taken out of `dist/` by the next `agui build`.
 - Your own icon: put `icon.svg`, `icon.png` or `favicon.ico` in `public/`, and the browser's tab shows it.
 - Your own scripts on every page, for visitor counts or a chat window: `"scripts": ["/chat.js"]` in `agui.json`. See [Pages](tutorial-pages.md#your-own-scripts).

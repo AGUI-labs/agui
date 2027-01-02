@@ -17,7 +17,7 @@ const MAX_NODES: usize = 100_000;
 const KINDS: &[&str] = &["element", "text", "component", "fragment", "each"];
 const ELEMENT_TAGS: &[&str] = &[
     "div", "section", "article", "header", "footer", "main", "nav", "aside", "span", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "a",
-    "img", "button", "label", "table", "thead", "tbody", "tr", "th", "td", "strong", "em", "code", "pre", "hr", "br",
+    "img", "button", "label", "table", "thead", "tbody", "tr", "th", "td", "strong", "em", "code", "pre", "hr", "br", "blockquote", "del",
 ];
 const ACTIONS: &[&str] = &["state.set", "state.update", "nav.go", "resource.refetch", "mutation.run", "list.append", "list.remove", "list.set", "list.replace", "list.clear", "set.add", "set.remove", "set.toggle", "set.replace", "set.clear", "theme.toggle"];
 const SET_ACTIONS: &[(&str, &[&str])] = &[
