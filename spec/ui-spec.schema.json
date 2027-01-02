@@ -114,6 +114,10 @@
           "auto": {
             "type": "boolean"
           },
+          "build": {
+            "type": "boolean",
+            "description": "true: agui build fetches it once and writes the answer in the page, so the page that is open asks for nothing. agui dev fetches it live."
+          },
           "keep": {
             "type": "string",
             "pattern": "^[0-9]{1,6}[smh]$",

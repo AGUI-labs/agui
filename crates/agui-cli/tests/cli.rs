@@ -603,6 +603,252 @@ fn a_built_page_says_its_words_and_the_site_has_a_map() {
     assert!(of("robots.txt").contains("Disallow: /cart") && std::fs::read(d.join("public/404.html")).unwrap() == b"caf\xe9");
 }
 
+#[test]
+fn a_site_has_its_own_icon_scripts_404_page_and_search_list() {
+    let d = project("extras");
+    let cfg: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("agui.json")).unwrap()).unwrap();
+    let set = |more: serde_json::Value| {
+        let mut c = cfg.clone();
+        c.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        std::fs::write(d.join("agui.json"), c.to_string()).unwrap();
+    };
+    let page = |f: &str| std::fs::read_to_string(d.join("dist").join(f)).unwrap();
+    // nothing of its own: as before
+    assert_eq!(agui_in(&d, &["build"]).0, 0);
+    let about = page("about/index.html");
+    assert!(about.contains("/icon.png\">") && about.contains("<link rel=\"icon\" href=\"/agui/v-") && !about.contains("<script defer"), "{about}");
+    // the icon: an svg before a png
+    std::fs::write(d.join("public/favicon.ico"), "ico").unwrap();
+    std::fs::write(d.join("public/icon.svg"), "<svg/>").unwrap();
+    std::fs::write(d.join("public/chat.js"), "1").unwrap();
+    std::fs::write(d.join("public/more.mjs"), "1").unwrap();
+    std::fs::write(d.join("src/pages/404.json"), r#"{"specVersion":"1","meta":{"title":"Lost"},"root":{"kind":"component","name":"Layout","children":[{"kind":"component","name":"Text","props":{"text":"Nothing lives here"}}]}}"#).unwrap();
+    let mut hosts = cfg["allowHosts"].as_array().unwrap().clone();
+    hosts.push("b.example".into());
+    set(serde_json::json!({"url": "https://a.example", "allowHosts": hosts, "scripts": ["/chat.js", "https://b.example/x.js?a=1&b=2", "/more.mjs", "/chat.js"]}));
+    // (a build of an older agui gave the 404 page an address of its own)
+    std::fs::create_dir_all(d.join("dist/404")).unwrap();
+    std::fs::copy(d.join("dist/index.html"), d.join("dist/404/index.html")).unwrap();
+    let mut before: serde_json::Value = serde_json::from_str(&page("routes.json")).unwrap();
+    before["routes"]["/404"] = "pages/404.artifact.json".into();
+    std::fs::write(d.join("dist/routes.json"), before.to_string()).unwrap();
+    let (code, out, err) = agui_in(&d, &["build"]);
+    assert_eq!(code, 0, "{out}{err}");
+    let about = page("about/index.html");
+    assert!(about.contains("<link rel=\"icon\" href=\"/icon.svg\">"), "{about}");
+    assert!(about.ends_with("</script>\n<script defer src=\"/chat.js\"></script>\n<script defer src=\"https://b.example/x.js?a=1&amp;b=2\"></script>\n<script type=\"module\" src=\"/more.mjs\"></script>\n</body>\n</html>\n"), "{about}");
+    // the 404 page, with the layout, and nowhere else
+    let none = page("404.html");
+    assert!(none.contains("<title>Lost</title>") && none.contains("noindex") && none.contains("Nothing lives here") && none.contains("data-first") && none.contains("href=\"/todos\"") && !none.contains("<link rel=\"canonical\""), "{none}");
+    assert!(!d.join("dist/404").exists() && !page("sitemap.xml").contains("404"));
+    // the search list: the words of each page, without the menu and the footer
+    let list: serde_json::Value = serde_json::from_str(&page("search.json")).unwrap();
+    let pages = list["pages"].as_array().unwrap();
+    assert_eq!(pages.iter().map(|p| p["url"].as_str().unwrap()).collect::<Vec<_>>(), ["/", "/about", "/todos", "/users"]);
+    let text = pages[1]["text"].as_str().unwrap();
+    assert!(text.starts_with("About This page is") && !text.contains("Made with AGUI") && !text.contains("Todos") && pages[1]["headings"][0] == "About" && pages[1]["title"] == "About | App", "{}", pages[1]);
+    // its own list wins
+    std::fs::write(d.join("public/search.json"), "[]").unwrap();
+    assert_eq!(agui_in(&d, &["build"]).0, 0);
+    assert_eq!(page("search.json"), "[]");
+    std::fs::remove_file(d.join("public/search.json")).unwrap();
+    // what a script may not be: nothing is written, in every command
+    let before = page("index.html");
+    for (v, why) in [(serde_json::json!("/chat.js"), "must be a list"), (serde_json::json!([1]), "each one is a text"), (serde_json::json!(["/no.js"]), "no such file"), (serde_json::json!(["/Chat.js"]), "capital and small letters"), (serde_json::json!(["http://b.example/x.js"]), "https://"), (serde_json::json!(["//b.example/x.js"]), "https://"), (serde_json::json!(["/../agui.json"]), "no '..'")] {
+        set(serde_json::json!({ "scripts": v }));
+        for cmd in [&["build"][..], &["test"], &["check", "src/pages/about.json"]] {
+            let (code, out, err) = agui_in(&d, cmd);
+            assert!(code != 0 && format!("{out}{err}").contains(why), "{v} {cmd:?}: {out}{err}");
+        }
+    }
+    assert_eq!(page("index.html"), before);
+    // with a list of servers, a script's server is in it
+    for (hosts, ok) in [(serde_json::json!(["a.example"]), false), (serde_json::json!(["*.example"]), true), (serde_json::json!(["https://B.example/"]), true)] {
+        set(serde_json::json!({ "scripts": ["https://b.example/x.js"], "allowHosts": hosts }));
+        let (_, out, err) = agui_in(&d, &["check", "src/pages/404.json"]);
+        assert_eq!(!format!("{out}{err}").contains("is on a server that is not allowed here"), ok, "{hosts}: {out}{err}");
+    }
+    // agui dev and agui start
+    set(serde_json::json!({ "scripts": ["/chat.js"] }));
+    assert_eq!(agui_in(&d, &["build"]).0, 0);
+    for cmd in ["dev", "start"] {
+        let port = free_port();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_agui")).args([cmd, "--port", &port.to_string()]).current_dir(&d).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+        let start = std::time::Instant::now();
+        while std::net::TcpStream::connect(("127.0.0.1", port)).is_err() && start.elapsed().as_secs() < 20 {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        let result = std::panic::catch_unwind(|| {
+            for at in ["/nowhere", "/404", "/deep/er"] {
+                let (status, html) = get(port, at);
+                assert!(status.contains("404") && html.contains("<title>Lost</title>") && html.contains("src=\"/chat.js\""), "{cmd} {at}: {status} {html}");
+            }
+            assert!(get(port, "/about").0.contains("200") && get(port, "/icon.svg").0.contains("200") && get(port, "/chat.js").0.contains("200"));
+            let list: serde_json::Value = serde_json::from_str(&get(port, "/search.json").1).unwrap();
+            assert!(list["pages"].as_array().unwrap().len() == 4 && list["pages"][1]["url"] == "/about", "{cmd}: {list}");
+        });
+        let _ = child.kill();
+        let _ = child.wait();
+        if let Err(e) = result {
+            std::panic::resume_unwind(e);
+        }
+    }
+}
+
+#[test]
+fn a_site_is_built_from_its_data() {
+    let d = project("static");
+    let w = |f: &str, v: serde_json::Value| {
+        std::fs::create_dir_all(d.join(f).parent().unwrap()).unwrap();
+        std::fs::write(d.join(f), v.to_string()).unwrap();
+    };
+    let text = |v: serde_json::Value| serde_json::json!({"kind": "component", "name": "Text", "props": {"text": v}});
+    let posts = |more: &[(&str, &str)]| {
+        let mut all = vec![serde_json::json!({"id": 1, "slug": "first", "title": "First post", "summary": "How it began", "body": "Long ago", "draft_note": "SECRET"}), serde_json::json!({"id": 2, "slug": "second", "title": "Second & last", "body": "Then", "tags": ["a"]})];
+        all.extend(more.iter().enumerate().map(|(i, (s, t))| serde_json::json!({"id": i + 3, "slug": s, "title": t})));
+        w("data/posts.json", serde_json::Value::from(all));
+    };
+    let post = |meta: serde_json::Value| w("src/pages/blog/[slug].json", serde_json::json!({
+        "specVersion": "1", "meta": meta,
+        "state": {"post": {"type": "object", "fields": {"title": "string", "body": "string"}, "initial": {}}},
+        "root": {"kind": "component", "name": "Layout", "children": [
+            {"kind": "component", "name": "Heading", "props": {"text": {"bind": "state.post.title"}, "level": 1}}, text(serde_json::json!({"bind": "state.post.body"}))]}}));
+    let meta = serde_json::json!({"title": "{title} | Blog", "description": "{summary}", "pages": {"from": "/api/posts", "into": "post"}});
+    posts(&[]);
+    post(meta.clone());
+    w("src/pages/blog/index.json", serde_json::json!({
+        "specVersion": "1", "meta": {"title": "Blog"},
+        "state": {"posts": {"type": "array", "items": {"fields": {"title": "string", "slug": "string"}}, "initial": []}, "busy": {"type": "boolean", "initial": true}},
+        "resources": {"posts": {"url": "/api/posts?sort=-id", "into": "posts", "loading": "busy", "build": true}},
+        "root": {"kind": "component", "name": "Layout", "children": [
+            {"kind": "component", "name": "Text", "props": {"text": "Loading"}, "visible": {"bind": "state.busy"}},
+            {"kind": "each", "of": {"bind": "state.posts"}, "as": "p", "children": [{"kind": "element", "tag": "a", "props": {"href": {"fn": "concat", "args": ["/blog/", {"bind": "p.slug"}]}}, "children": [{"kind": "text", "value": {"bind": "p.title"}}]}]},
+            {"kind": "component", "name": "Button", "props": {"label": "First"}, "on": {"press": [{"action": "nav.go", "to": "/blog/first"}]}}]}}));
+    let cfg = std::fs::read_to_string(d.join("agui.json")).unwrap();
+    std::fs::write(d.join("agui.json"), cfg.replacen('{', r#"{ "url": "https://a.example","#, 1)).unwrap();
+    let page = |f: &str| std::fs::read_to_string(d.join("dist").join(f)).unwrap();
+    for cmd in [&["test"][..], &["check", "src/pages/blog/[slug].json"], &["build"]] {
+        let (code, out, err) = agui_in(&d, cmd);
+        assert_eq!(code, 0, "{cmd:?}: {out}{err}");
+    }
+    // one page for each item, with its words, title and description in the HTML; a field the page does not name is nowhere
+    let first = page("blog/first/index.html");
+    assert!(first.contains("<title>First post | Blog</title>") && first.contains("content=\"How it began\"") && first.contains("Long ago") && first.contains("href=\"https://a.example/blog/first\""), "{first}");
+    assert!(page("blog/second/index.html").contains("<title>Second &amp; last | Blog</title>") && !page("blog/second/index.html").contains("<meta name=\"description\""));
+    assert!(page("sitemap.xml").contains("/blog/second<") && page("search.json").contains("Long ago"));
+    assert!(!["blog/first/index.html", "pages/blog/first.artifact.json", "routes.json", "search.json"].iter().any(|f| page(f).contains("SECRET")));
+    // the list is in the page, in the order asked for, and the page that is open asks for nothing
+    let blog = page("blog/index.html");
+    let (a, b) = (blog.find(">Second &amp; last<").expect("second"), blog.find(">First post<").expect("first"));
+    assert!(a < b && !blog.contains(">Loading<") && blog.contains("href=\"/blog/first\""), "{blog}");
+    let art: serde_json::Value = serde_json::from_str(&page("pages/blog.artifact.json")).unwrap();
+    assert!(art["resources"]["posts"]["auto"] == false && art["resources"]["posts"]["build"] == true && art["state"]["busy"]["initial"] == false && art["state"]["posts"]["initial"][0] == serde_json::json!({"title": "Second & last", "slug": "second"}), "{art}");
+    // an item that left the list, and a page that was deleted, are not left on the site
+    posts(&[("third", "Third")]);
+    assert_eq!(agui_in(&d, &["build"]).0, 0);
+    assert!(d.join("dist/blog/third/index.html").exists());
+    std::fs::write(d.join("dist/blog/third/mine.txt"), "mine").unwrap();
+    posts(&[]);
+    std::fs::remove_file(d.join("src/pages/blog/index.json")).unwrap();
+    assert_eq!(agui_in(&d, &["build"]).0, 0);
+    assert!(!d.join("dist/blog/third/index.html").exists() && !d.join("dist/pages/blog/third.artifact.json").exists() && d.join("dist/blog/third/mine.txt").exists());
+    assert!(!d.join("dist/blog/index.html").exists() && d.join("dist/blog/first/index.html").exists());
+    // what is wrong is said, and nothing is written
+    let fails = |why: &str| {
+        let before = page("routes.json");
+        let (code, out, err) = agui_in(&d, &["build"]);
+        assert!(code != 0 && format!("{out}{err}").contains(why), "{why}: {out}{err}");
+        assert_eq!(before, page("routes.json"));
+    };
+    posts(&[("first", "Again")]);
+    fails("two items of the list have the address /blog/first");
+    posts(&[("../up", "Bad")]);
+    fails("'../up'");
+    w("data/posts.json", serde_json::json!([{"id": 1, "title": "x"}]));
+    fails("has no 'slug'");
+    posts(&[(&"a".repeat(201), "Long")]);
+    fails("use at most 200");
+    // an item cannot take the place of the home page or of the page for a wrong address
+    let blog = d.join("src/pages/blog/[slug].json");
+    std::fs::copy(&blog, d.join("src/pages/[slug].json")).unwrap();
+    posts(&[("index", "Home?")]);
+    fails("cannot have the address /index");
+    posts(&[("404", "Lost?")]);
+    fails("the page for a wrong address");
+    std::fs::remove_file(d.join("src/pages/[slug].json")).unwrap();
+    w("data/posts.json", serde_json::json!([{"id": 1, "slug": "a", "title": 5, "summary": "s"}, {"id": 2, "slug": "b", "title": 6}]));
+    fails("1 error(s). Nothing written");
+    posts(&[]);
+    w("src/pages/blog/first.json", serde_json::json!({"specVersion": "1", "root": text("x".into())}));
+    fails("both make the page /blog/first");
+    std::fs::remove_file(d.join("src/pages/blog/first.json")).unwrap();
+    post(serde_json::json!({"title": "x"}));
+    fails("once for each item");
+    assert!(agui_in(&d, &["check", "src/pages/blog/[slug].json"]).1.contains("once for each item"));
+    post(serde_json::json!({"pages": {"from": "https://not-listed.example/p", "into": "post"}}));
+    fails("not allowed here");
+    post(serde_json::json!({"pages": {"from": "/api/none", "into": "post"}}));
+    fails("nothing answers this address");
+    // a list that cannot be read makes no link of another page wrong: it is said, without the commands' help
+    w("src/pages/linked.json", serde_json::json!({"specVersion": "1", "root": {"kind": "component", "name": "Layout", "children": [{"kind": "component", "name": "Button", "props": {"label": "Home"}, "on": {"press": [{"action": "nav.go", "to": "/"}]}}]}}));
+    let (code, out, err) = agui_in(&d, &["check", "src/pages/linked.json"]);
+    assert!(code == 0 && format!("{out}{err}").contains("nothing answers this address") && !format!("{out}{err}").contains("there is no page for it"), "{out}{err}");
+    assert!(!agui_in(&d, &["build"]).2.contains("USAGE:"));
+    // agui dev goes on with the other pages
+    let (code, out, err) = agui_in(&d, &["dev", "--once"]);
+    let linked = std::fs::read_to_string(d.join("dist/pages/linked.artifact.json")).unwrap_or_default();
+    assert!(code == 1 && linked.contains("Home") && format!("{out}{err}").contains("Its pages are left out"), "{out}{err}");
+    std::fs::remove_file(d.join("src/pages/linked.json")).unwrap();
+    post(meta);
+    let list = |res: serde_json::Value| w("src/pages/list.json", serde_json::json!({"specVersion": "1", "state": {"n": {"type": "number", "initial": 0}}, "resources": {"r": res}, "root": text(serde_json::json!({"fn": "concat", "args": ["n ", {"bind": "state.n"}]}))}));
+    list(serde_json::json!({"url": "/api/none", "into": "n", "build": true}));
+    fails("resource 'r'");
+    list(serde_json::json!({"url": "/api/posts", "into": "n", "path": "0.title", "build": true}));
+    fails("expected a number");
+    list(serde_json::json!({"url": "/api/posts", "into": "n", "path": "0.id", "build": true, "auto": false}));
+    fails("UI3014");
+    // a server that sends the build on to one that is not in allowHosts
+    let sends_on = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let first_port = sends_on.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        use std::io::Read;
+        for mut c in sends_on.incoming().flatten() {
+            let mut b = [0u8; 4096];
+            let n = c.read(&mut b).unwrap_or(0);
+            let (code, more) = if String::from_utf8_lossy(&b[..n]).contains("/there") { ("200 OK", String::new()) } else { ("302 Found", format!("Location: http://localhost:{first_port}/there\r\n")) };
+            let _ = write!(c, "HTTP/1.1 {code}\r\n{more}Connection: close\r\nContent-Length: 2\r\n\r\n[]");
+        }
+    });
+    let mut c: serde_json::Value = serde_json::from_str(&cfg).unwrap();
+    c["proxy"] = serde_json::json!({"/on": format!("http://127.0.0.1:{first_port}")});
+    w("agui.json", c);
+    list(serde_json::json!({"url": "/on/x", "into": "n", "build": true}));
+    fails("a server that is not in \"allowHosts\"");
+    // from a server of its own, asked once for all pages
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = server.local_addr().unwrap().port();
+    let asked = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let count = asked.clone();
+    std::thread::spawn(move || {
+        use std::io::Read;
+        for mut c in server.incoming().flatten() {
+            let _ = c.read(&mut [0u8; 4096]);
+            count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let body = r#"{"items":[{"slug":"far","title":"Far away","body":"b"}],"n":7}"#;
+            let _ = write!(c, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+        }
+    });
+    let mut c: serde_json::Value = serde_json::from_str(&cfg).unwrap();
+    c["proxy"] = serde_json::json!({"/cms": format!("http://127.0.0.1:{port}")});
+    w("agui.json", c);
+    post(serde_json::json!({"title": "{title}", "pages": {"from": "/cms/posts", "path": "items", "into": "post"}}));
+    list(serde_json::json!({"url": "/cms/posts", "into": "n", "path": "n", "build": true}));
+    let (code, out, err) = agui_in(&d, &["build"]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(page("blog/far/index.html").contains("Far away") && page("list/index.html").contains(">n 7<"));
+    assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 1);
+}
+
 /// GET on the dev server: (status line, body).
 /// The version folder of a built site: dist/agui/v-xxxxxxxxxx.
 fn asset_version(dist: &Path) -> String {

@@ -49,7 +49,7 @@ Every diagnostic has a `code`, a `severity` (error or warning), a `message`, a `
 | UI4003 | Inline event handler (`onclick`...) | Use `on` with actions |
 | UI4004 | URL scheme not allowed | Use `https:`, `mailto:`, `tel:`, `/relative` or `#anchor` |
 | UI4006 | Server not allowed by the host's policy | Use an address of the site, or add the server to `allowHosts` in `agui.json` (or `--allow-host`) |
-| UI4011 | A page's `meta.title`, `meta.description` or `meta.image` is not a text, or its picture is not in `public/`; a warning when the key looks misspelled | Write a plain text; put the picture in `public/` |
+| UI4011 | A page's `meta.title`, `meta.description` or `meta.image` is not a text, or its picture is not in `public/`; a page with `[a field]` in its name has no right `meta.pages`; a warning when the key looks misspelled | Write a plain text; put the picture in `public/`; give `meta.pages` its `from` and `into` |
 
 The complete table, with every hint field, is in `spec/diagnostics.md` in the repository. Open the [playground](#/playground) and cause each one on purpose: the fastest way to learn them.
 

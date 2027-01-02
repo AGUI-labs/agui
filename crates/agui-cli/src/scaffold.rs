@@ -488,6 +488,7 @@ pub fn config() -> Result<Project, String> {
     crate::theme::check(Path::new("."))?;
     crate::pages::site_url(Path::new("."))?;
     crate::pages::check_allow_hosts(Path::new("."))?;
+    crate::pages::scripts(Path::new("."))?;
     let get = |k: &str, d: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or(d).to_string();
     let hosts = v.get("allowHosts").and_then(|h| h.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
     let pages = crate::pages::active(Path::new("."));
@@ -568,6 +569,9 @@ impl Ready {
     }
 }
 
+/// The place of the error of a page whose list cannot be read.
+const UNREAD: &str = "/meta/pages/from";
+
 /// One compiled file of a site: the layout (route None) or a page.
 struct Compiled {
     label: String,
@@ -576,12 +580,22 @@ struct Compiled {
 }
 
 /// Compiles the layout and every page of a site: each page with the layout's components and state added, and every link
-/// checked against the routes (UI4010). Returns the files and `id@version` of the registry.
-fn compile_site(p: &Project) -> Result<(Vec<Compiled>, String, Vec<crate::pages::Page>), String> {
+/// checked against the routes (UI4010). Returns the files and `id@version` of the registry. With `some`, a page whose list cannot
+/// be read is one file with an error, and the others go on (links are not checked then: its pages are not known).
+fn compile_site(p: &Project, some: bool) -> Result<(Vec<Compiled>, String, Vec<crate::pages::Page>), String> {
     let here = Path::new(".");
-    let pages = crate::pages::discover(here)?;
+    let (pages, unread) = if some { crate::pages::discover_some(here)? } else { (crate::pages::discover(here)?, vec![]) };
     let routes: Vec<String> = pages.iter().map(|pg| pg.route.clone()).collect();
-    let mut out = vec![];
+    let known = unread.is_empty();
+    let links = |src: &str, pdir: &str| if known { crate::pages::check_links(src, &routes, pdir) } else { vec![] };
+    let mut out: Vec<Compiled> = unread
+        .into_iter()
+        .map(|(file, e)| {
+            let label = crate::pages::label(here, &file);
+            let why = format!("{}. Its pages are left out; save a file to try again", e.strip_prefix(&format!("{label}: ")).unwrap_or(&e));
+            Compiled { label, page: None, result: CompileResult { diagnostics: vec![agui_types::Diagnostic::error("UI4011", why, UNREAD)], artifact: None } }
+        })
+        .collect();
     // read once, not for every page again
     let (ready, shared) = (Ready::of(p)?, crate::pages::Shared::read(here));
     let pdir = crate::pages::dir_name(here);
@@ -591,19 +605,26 @@ fn compile_site(p: &Project) -> Result<(Vec<Compiled>, String, Vec<crate::pages:
         let merged = shared.merge(&src);
         let mut result = ready.compile(&merged.text);
         merged.explain(&mut result.diagnostics);
-        result.diagnostics.extend(crate::pages::check_links(&src, &routes, &pdir));
+        result.diagnostics.extend(links(&src, &pdir));
         result.diagnostics.extend(crate::pages::check_head(here, &src));
         out.push(Compiled { label: crate::pages::label(Path::new("."), &layout), page: None, result });
     }
+    // (pages of one file have the same mistakes: they are said once)
+    let mut broken: Option<&Path> = None;
     for pg in &pages {
-        let src = std::fs::read_to_string(&pg.file).map_err(|e| format!("cannot read {}: {e}", pg.file.display()))?;
+        if pg.made.is_some() && broken == Some(pg.file.as_path()) {
+            continue;
+        }
+        let src = pg.source()?;
         let merged = shared.merge(&src);
         let mut result = ready.compile(&merged.text);
         merged.explain(&mut result.diagnostics);
-        result.diagnostics.extend(crate::pages::check_links(&src, &routes, &pdir));
+        pg.explain(&mut result.diagnostics);
+        result.diagnostics.extend(links(&src, &pdir));
         result.diagnostics.extend(crate::pages::check_head(here, &src));
         if result.diagnostics.iter().any(|d| d.is_error()) {
             result.artifact = None;
+            broken = Some(&pg.file);
         }
         out.push(Compiled { label: format!("{} ({})", crate::pages::label(Path::new("."), &pg.file), pg.route), page: Some(pg.clone()), result });
     }
@@ -611,7 +632,7 @@ fn compile_site(p: &Project) -> Result<(Vec<Compiled>, String, Vec<crate::pages:
     for key in ["components", "api", "state"] {
         for f in crate::pages::json_files(&crate::pages::shared_dir(here, key)) {
             let src = std::fs::read_to_string(&f).unwrap_or_default();
-            let diagnostics = crate::pages::check_links(&src, &routes, &pdir);
+            let diagnostics = links(&src, &pdir);
             if !diagnostics.is_empty() {
                 out.push(Compiled { label: crate::pages::label(Path::new("."), &f), page: None, result: CompileResult { diagnostics, artifact: None } });
             }
@@ -629,7 +650,7 @@ pub static BUILD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 pub fn check_all() -> Result<(Vec<String>, String), String> {
     let p = config()?;
     let files: Vec<(String, CompileResult)> = if p.pages {
-        compile_site(&p)?.0.into_iter().map(|f| (f.label, f.result)).collect()
+        compile_site(&p, true)?.0.into_iter().map(|f| (f.label, f.result)).collect()
     } else {
         vec![(p.doc.clone(), compile_project(&p)?.0)]
     };
@@ -690,16 +711,17 @@ fn dev_build(p: &Project) -> (bool, String, Option<String>) {
 }
 
 /// One build of `agui dev` for a site: every page that compiles is written to dist/pages/. Returns (all ok, report for the
-/// page, the good artifacts by path, the routes table, the files to watch).
-fn dev_build_site(p: &Project) -> (bool, String, Vec<(String, String)>, Option<String>) {
-    let (files, _, pages) = match config().and_then(|_| compile_site(p)) {
+/// page, the good artifacts by path, the routes table, whether the list of every `[slug].json` was read).
+fn dev_build_site(p: &Project) -> (bool, String, Vec<(String, String)>, Option<String>, bool) {
+    let (files, _, pages) = match config().and_then(|_| compile_site(p, true)) {
         Ok(r) => r,
         Err(e) => {
             eprintln!("agui: {e}");
-            return (false, e, vec![], None);
+            return (false, e, vec![], None, true);
         }
     };
     let (mut ok, mut text, mut arts) = (true, String::new(), vec![]);
+    let complete = !files.iter().any(|f| f.result.diagnostics.iter().any(|d| d.pointer == UNREAD));
     for f in files {
         let errors = f.result.diagnostics.iter().filter(|d| d.is_error()).count();
         if !f.result.diagnostics.is_empty() {
@@ -722,9 +744,16 @@ fn dev_build_site(p: &Project) -> (bool, String, Vec<(String, String)>, Option<S
         }
     }
     if ok {
-        eprintln!("ok: {} page(s) -> {}/{}/ ({})", pages.len(), p.out_dir().display(), "pages", pages.iter().map(|pg| pg.route.as_str()).collect::<Vec<_>>().join(", "));
+        eprintln!("ok: {} page(s) -> {}/{}/ ({})", pages.len(), p.out_dir().display(), "pages", some_of(&pages.iter().map(|pg| pg.route.clone()).collect::<Vec<_>>()));
     }
-    (ok, text, arts, Some(crate::pages::routes_json(Path::new("."), &pages, &crate::pages::shared_state_names(Path::new(".")))))
+    (ok, text, arts, Some(crate::pages::routes_json(Path::new("."), &pages, &crate::pages::shared_state_names(Path::new(".")))), complete)
+}
+
+/// The first addresses of a long list, for the terminal.
+fn some_of(routes: &[String]) -> String {
+    const SHOWN: usize = 20;
+    let more = if routes.len() > SHOWN { format!(" and {} more", routes.len() - SHOWN) } else { String::new() };
+    format!("{}{more}", routes.iter().take(SHOWN).cloned().collect::<Vec<_>>().join(", "))
 }
 
 /// The files `agui dev` watches in a site: everything in pages/ (a new page shows at once) and a local registry file.
@@ -744,6 +773,10 @@ fn site_files(p: &Project) -> Vec<String> {
     walk(&crate::pages::dir(Path::new(".")), &mut v);
     for key in ["components", "api", "state"] {
         walk(&crate::pages::shared_dir(Path::new("."), key), &mut v);
+    }
+    // a page for each item of a list: a new item is a new page
+    if crate::pages::any_made(Path::new(".")) {
+        walk(&crate::data::dir(Path::new(".")), &mut v);
     }
     let styles = crate::pages::styles_file(Path::new("."));
     if styles.is_file() {
@@ -778,14 +811,15 @@ pub fn dev(args: &[String]) -> Result<ExitCode, String> {
     let state = Arc::new(Mutex::new(web::Status::default()));
     let rebuild = |state: &Mutex<web::Status>| {
         if p.pages {
-            let (ok, text, arts, routes) = dev_build_site(&p);
+            let (ok, text, arts, routes, complete) = dev_build_site(&p);
             let mut st = state.lock().unwrap();
             st.version += 1;
             st.ok = ok;
             st.report = text;
             // a page with errors keeps its last good version on the page
             st.pages.extend(arts);
-            if routes.is_some() {
+            // (the pages of a list that cannot be read now stay, as they were)
+            if routes.is_some() && (complete || st.routes.is_none()) {
                 st.routes = routes;
             }
             return;
@@ -846,7 +880,8 @@ pub fn dev(args: &[String]) -> Result<ExitCode, String> {
         // build again: the editor's themes are shown by the page itself)
         let conf = stamp("agui.json");
         let mut conf_changed = false;
-        if conf != conf_seen {
+        // (a mistake can also be mended elsewhere: the script it names is in public/ now)
+        if conf != conf_seen || conf_problem.is_some() {
             conf_seen = conf;
             let problem = config().err();
             conf_changed = problem != conf_problem;
@@ -932,6 +967,7 @@ pub fn build_site() -> Result<ExitCode, String> {
         return Ok(ExitCode::from(1));
     }
     let mut artifact = result.artifact.expect("artifact exists when there are no errors");
+    crate::baked::bake(Path::new("."), &mut artifact)?;
     artifact.strip();
     let text = serde_json::to_string(&artifact).unwrap();
     let dir = p.out_dir();
@@ -952,7 +988,9 @@ pub fn build_site() -> Result<ExitCode, String> {
 /// with their source pointers (for the editors' page, so a click finds its place in the files).
 pub fn build_for_edit() -> Result<Vec<(String, String)>, String> {
     let p = config()?;
-    let (files, _, pages) = compile_site(&p)?;
+    // what other servers say now, not at the last change
+    crate::baked::forget();
+    let (files, _, pages) = compile_site(&p, false)?;
     let mut report = String::new();
     for f in &files {
         let errors: Vec<&agui_types::Diagnostic> = f.result.diagnostics.iter().filter(|d| d.is_error()).collect();
@@ -969,6 +1007,7 @@ pub fn build_for_edit() -> Result<Vec<(String, String)>, String> {
         if let (Some(pg), Some(a)) = (f.page, f.result.artifact) {
             full.push((pg.artifact.clone(), serde_json::to_string(&a).unwrap()));
             let mut stripped = a;
+            crate::baked::bake(Path::new("."), &mut stripped).map_err(|e| format!("{}: {e}", f.label))?;
             stripped.strip();
             arts.push((pg.artifact.clone(), serde_json::to_string(&stripped).unwrap()));
         }
@@ -980,7 +1019,7 @@ pub fn build_for_edit() -> Result<Vec<(String, String)>, String> {
 
 /// `agui build` for a site: nothing is written unless every page and the layout compile and every link reaches a page.
 fn build_pages(p: &Project) -> Result<ExitCode, String> {
-    let (files, _, pages) = compile_site(p)?;
+    let (files, _, pages) = compile_site(p, false)?;
     let mut errors = 0;
     for f in &files {
         if !f.result.diagnostics.is_empty() {
@@ -996,6 +1035,7 @@ fn build_pages(p: &Project) -> Result<ExitCode, String> {
     let mut arts = vec![];
     for f in files {
         if let (Some(pg), Some(mut a)) = (f.page, f.result.artifact) {
+            crate::baked::bake(Path::new("."), &mut a).map_err(|e| format!("{}: {e}. Nothing written", f.label))?;
             a.strip();
             arts.push((pg.artifact.clone(), serde_json::to_string(&a).unwrap()));
         }
@@ -1007,7 +1047,7 @@ fn build_pages(p: &Project) -> Result<ExitCode, String> {
         "ok: built {d}/ ({n} page(s): {list}; {kb} KB): an index.html per page, routes.json, pages/ and agui/ (the runtime).\n    Host the folder on any static server, for example: npx serve {d}",
         d = dir.display(),
         n = pages.len(),
-        list = routes.join(", "),
+        list = some_of(&routes),
         kb = bytes.div_ceil(1024)
     );
     let mut named: Vec<std::path::PathBuf> = pages.iter().map(|pg| pg.file.clone()).collect();
@@ -1019,7 +1059,7 @@ fn build_pages(p: &Project) -> Result<ExitCode, String> {
 /// `agui test` for a site: the layout and every page compile with no errors and no warnings, every link reaches a page, and
 /// every page runs.
 fn test_pages(p: &Project) -> Result<ExitCode, String> {
-    let (files, label, _) = compile_site(p)?;
+    let (files, label, _) = compile_site(p, false)?;
     let (mut passed, mut failed) = (0, 0);
     for f in files {
         report(&f.result);

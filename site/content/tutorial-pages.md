@@ -290,6 +290,73 @@ To look right in both themes:
 
 Everything in `public/` is served at its own address and copied into `dist/` by `agui build`: `public/logo.png` is `/logo.png`, so a page writes `{ "kind": "component", "name": "Image", "props": { "src": "/logo.png", "alt": "Logo" } }`. Put pictures, icons and `robots.txt` there.
 
+**The site's icon** (in the browser's tab) is the first of these that is in `public/`: `icon.svg`, `icon.png`, `favicon.svg`, `favicon.png`, `favicon.ico`. With none of them it is AGUI's.
+
+## Your own scripts
+
+For visitor counts, a chat window or a few lines of your own, name the scripts in `agui.json`:
+
+```json
+{ "scripts": ["/chat.js", "https://plausible.io/js/script.js"] }
+```
+
+- Each one is a file of `public/` or an `https://` address. It is on every page, in this order. The page never waits for it, and it does not wait for the page: in `agui dev`, and for what comes from an API, the parts may not be there yet when it starts. Listen on `document` rather than on a part.
+- A file that is not there, or an `http://` address, is an error, and nothing is built. A script from another server also needs that server in `allowHosts` when the list is there, as it is in a project made by `agui init`: `"allowHosts": [..., "plausible.io"]`.
+- A script runs once for a visit, not again when the person moves to another page. The address changes with `history.pushState`, which most counters follow by themselves.
+- When a service gives you a `<script>` tag with more in it (`data-website-id="..."`), make that tag in a file of `public/`: `const s = document.createElement("script"); s.src = "https://..."; s.dataset.websiteId = "..."; document.head.append(s);`
+- A script can do anything on your pages, and AGUI does not check what is in it. Add only what you trust. It should not change the parts AGUI drew: they are drawn again when their data changes.
+
+After a change of `scripts` or of the icon, reload the page in `agui dev`.
+
+## The page for a wrong address
+
+Add `src/pages/404.json`, a page like any other, with the `Layout` if you want the top bar and the footer. It shows at every address that is no page. In `agui dev` open `/404` to see it and to change it.
+
+`agui build` writes it to `dist/404.html`, which Vercel, Netlify, GitHub Pages and `agui start` show with the status 404. It is not in `sitemap.xml`, and search engines are told to leave it out. Without this file AGUI's own short message is shown. A `404.html` in `public/` wins over both.
+
+## A search box for your site
+
+`agui build` writes `dist/search.json`, and `agui dev` answers it too: what every page says.
+
+```json
+{ "pages": [{ "url": "/about", "title": "About | App", "description": "...", "headings": ["About"], "text": "About This page is ..." }] }
+```
+
+Menus and footers are left out (Navbar, Sidebar, Breadcrumb, Footer, and the `nav` and `footer` tags), and so is what comes from an API (without `"build": true`) or is in a closed Modal. Every page is in the list, except the 404 page. A `search.json` in `public/` is used instead.
+
+AGUI JSON cannot search in a text by itself, so the box is a small script. Save this as `public/search.js`, add `"scripts": ["/search.js"]` to `agui.json`, and put a link to `#search` in your Navbar (`{ "label": "Search", "href": "#search" }`):
+
+```js
+const box = document.createElement("dialog"), input = document.createElement("input"), list = document.createElement("ul");
+input.type = "search"; input.placeholder = "Search"; input.setAttribute("aria-label", "Search");
+box.append(input, list); document.body.append(box);
+let pages;
+async function find() {
+  pages ??= (await (await fetch("/search.json")).json()).pages;
+  const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = words.length ? pages.filter((p) => words.every((w) => (p.title + " " + p.text).toLowerCase().includes(w))) : [];
+  list.replaceChildren(...hits.slice(0, 8).map((p) => {
+    const li = document.createElement("li"), a = document.createElement("a");
+    a.href = p.url; a.textContent = p.title; li.append(a); return li;
+  }));
+}
+input.addEventListener("input", find);
+list.addEventListener("click", () => box.close());
+// any link to "#search" opens it
+document.addEventListener("click", (e) => {
+  if (e.target.closest?.('a[href="#search"]')) { e.preventDefault(); box.showModal(); }
+}, true);
+```
+
+Its look is yours, in `src/styles.css`. To start with:
+
+```css
+dialog { margin: 12vh auto auto; width: min(32rem, 90vw); padding: 1rem; border: 1px solid var(--agui-border); border-radius: 4px; }
+dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+dialog input { width: 100%; padding: 0.5rem; }
+dialog li a { display: block; padding: 0.5rem; }
+```
+
 ## Title, description and picture of a page
 
 Each page says what it is in `meta`:
@@ -378,7 +445,8 @@ dist/
 ├── index.html               /
 ├── about/index.html         /about
 ├── docs/start/index.html    /docs/start
-├── 404.html                 an address that is no page
+├── 404.html                 an address that is no page (src/pages/404.json)
+├── search.json              what every page says, for a search box
 ├── sitemap.xml, robots.txt  for search engines, when agui.json has "url"
 ├── routes.json              {"routes": {"/": "pages/index.artifact.json", ...}, "sharedState": ["todos"]}
 ├── styles.css               src/styles.css
@@ -389,6 +457,63 @@ dist/
 
 The page reads `routes.json`, finds the page for the address and shows it. Each page is compiled on its own, so a broken page does not stop the others in `agui dev` (it keeps its last good version on screen), but `agui build` writes nothing until every page is clean.
 
+## A static site from your data
+
+`agui build` makes a static site: an HTML file for every page, which any host can serve. With two settings the data is in those files too, so a blog, a shop's catalogue or the docs of a product need no server at all.
+
+**One page for each item of a list.** Put the list in `data/posts.json`:
+
+```json
+[{ "id": 1, "slug": "first-post", "title": "First post", "summary": "How it began", "body": "Long ago..." }]
+```
+
+and make one page for all of them, with a field's name in square brackets as its file name, `src/pages/blog/[slug].json`:
+
+```json
+{
+  "specVersion": "1",
+  "meta": {
+    "title": "{title} | Blog",
+    "description": "{summary}",
+    "pages": { "from": "/api/posts", "into": "post" }
+  },
+  "state": {
+    "post": { "type": "object", "fields": { "title": "string", "body": "string" }, "initial": {} }
+  },
+  "root": {
+    "kind": "component", "name": "Layout",
+    "children": [
+      { "kind": "component", "name": "Heading", "props": { "text": { "bind": "state.post.title" }, "level": 1 } },
+      { "kind": "component", "name": "Text", "props": { "text": { "bind": "state.post.body" } } }
+    ]
+  }
+}
+```
+
+This gives `/blog/first-post`, and one more page for every item you add.
+
+- `from` is the list: `/api/posts` is `data/posts.json`, and a query works (`/api/posts?status=live`, see [the data API](tutorial-templates.md)). It can also be an `https://` address (in `allowHosts`, if `agui.json` has that list) or one of your `proxy`, with `path` when the list is inside the answer (`"path": "items"`).
+- `into` is the state that gets the item: an object with the fields the page shows. **Only these fields get into the site.** A field that an item does not have, or that is `null`, keeps the value you wrote in `initial`.
+- `{title}` in `title`, `description` and `image` is a field of the item.
+- The field in the file's name is the address: lower-case letters, digits and `-`, at most 200. Two items with the same one are an error.
+
+**Data in the page.** A resource with `"build": true` is fetched once, by `agui build`, and its answer is written in the page. The list of all posts:
+
+```json
+"resources": { "posts": { "url": "/api/posts?sort=-id", "into": "posts", "build": true } }
+```
+
+The page shows it at once, with no loading, and search engines, `search.json` and readers without JavaScript get it. The browser asks nothing when the page opens. `resource.refetch` still fetches it again. A page that changes this data itself (a form with a mutation) needs it in the mutation's `then`: an answer that was built in is not fetched again by itself.
+
+- The data is as old as the build: run `agui build` again when it changes. For what must be new at each visit (a stock, a price) leave `build` out.
+- What is in a page is public. Do not build in an answer that is not for everybody. The resource's address stays in the page too, so never write a key in it (`?key=...`). The address in `from` does not get into the site.
+- When a server does not answer, or the state cannot take the answer, the build stops and writes nothing. It waits 30 seconds and takes at most 20 MB.
+- `agui check` and `agui test` ask the server of a `[slug].json` list too, to know which pages there are. They do not fetch `"build": true` resources.
+- Every item needs each field its state declares; write `""` where there is nothing. (The page of one item, `[slug].json`, may lack some.)
+- `agui dev` fetches these resources live, and makes the pages of a list again when a file in `data/` changes. A list from an `https://` address is asked once: start `agui dev` again to get a new one.
+- `agui dev` writes its own, live pages into `dist/` too: run `agui build` last, before you upload the folder.
+- A page whose item or file is gone is taken out of `dist/` by the next build.
+
 ## The page is there before its script
 
 `agui build` runs the first screen of every page once, with the page's own components, and puts it in the page's HTML file. The browser shows it as soon as the HTML and the CSS are there. Then the script draws the live page out of sight and puts it in the same place in one step: nothing moves, and there is no empty moment.
@@ -397,7 +522,7 @@ What a visitor does before the script is ready is kept: text that was typed, a t
 
 A few things only the visitor's browser knows, so they can change when the script is ready:
 
-- What comes from an API. The page shows its loading state until the answer is there.
+- What comes from an API, unless the resource has `"build": true`. The page shows its loading state until the answer is there.
 - Dates and long numbers of the components that write them (DatePicker, AIContext, VirtualizedTable): the build writes them the American way, and the browser the visitor's way.
 - A Modal, Drawer or Toast that is open when the page starts: it comes with the script.
 
@@ -407,9 +532,9 @@ When a page cannot be drawn this way, its HTML has only its words, and the compo
 
 The HTML of every page has what its first screen says: headings, texts, links, pictures and tables. Search engines, AI crawlers and people with JavaScript off read that. When something on the screen is closed (an Accordion, the menu of a small screen), its words are not in the look, so the build adds all the words of the page once more in a `<noscript>`, for readers with no script.
 
-What comes from an API is not in it, because the build fetches nothing. A closed Modal or Drawer is left out too.
+What comes from an API is in it only when the resource has [`"build": true`](#a-static-site-from-your-data). A closed Modal or Drawer is left out too.
 
-With `"url"` in `agui.json` the build also writes `sitemap.xml` with every page and a `robots.txt` that names it. An address that is no page gets `404.html`, and `agui start` answers 404. Your own `404.html`, `sitemap.xml` or `robots.txt` in `public/` is used instead.
+With `"url"` in `agui.json` the build also writes `sitemap.xml` with every page and a `robots.txt` that names it. An address that is no page gets `404.html`, and `agui start` answers 404. Your own `sitemap.xml` or `robots.txt` in `public/` is used instead.
 
 To see what a search engine gets, open `dist/about/index.html` in an editor, or run `curl http://localhost:4400/about` while `agui start` runs.
 

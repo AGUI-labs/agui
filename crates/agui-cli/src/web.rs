@@ -120,7 +120,16 @@ pub fn page(artifact: &str, dev: bool) -> String {
     let theme = crate::theme::of(std::path::Path::new("."));
     let (preset, mode, html_class) = (&theme.preset, if theme.light { "light" } else { "dark" }, if theme.light { "" } else { " class=\"dark\"" });
     let theme_css = theme.css();
-    let (title, no_title) = (NO_HEAD, crate::pages::NO_TITLE);
+    let (title, no_title, missing) = (NO_HEAD, crate::pages::NO_TITLE, crate::pages::MISSING);
+    let here = std::path::Path::new(".");
+    // the project's own icon and scripts (files of public/, next to the page)
+    let near = |a: &str| if a.starts_with('/') { format!("{base}{}", &a[1..]) } else { a.to_string() };
+    let icon = crate::pages::icon(here).map(near).unwrap_or_else(|| format!("{ab}icon.png"));
+    // after the page's own script, which never waits for them (a slow server of a counter must not hold up the page)
+    let scripts: String = crate::pages::scripts(here).unwrap_or_default().iter().map(|s| {
+        let kind = if s.split('?').next().is_some_and(|p| p.ends_with(".mjs")) { " type=\"module\"" } else { " defer" };
+        format!("<script{kind} src=\"{}\"></script>\n", esc(&near(s)))
+    }).collect();
     let edit_meta = if dev { format!(r#"<meta name="agui-edit" content="{}">"#, crate::edit::token()) } else { String::new() };
     format!(
         r#"<!doctype html>
@@ -129,7 +138,7 @@ pub fn page(artifact: &str, dev: bool) -> String {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>/* the mode is agui.json's (dark when it says none); theme.toggle keeps the person's choice for the next visit */try{{const t=localStorage.getItem("agui-theme");if(t==="light"||t==="dark"){{const r=document.documentElement;r.dataset.theme=t;r.classList.toggle("dark",t==="dark")}}}}catch{{}}</script>
 {title}{edit_meta}
-<link rel="icon" href="{ab}icon.png">
+<link rel="icon" href="{icon}">
 <style>
 :root[data-theme=dark]{{--n-bg:#0e0a0c;--n-fill:#1b1519;--n-line:#2e262b}}
 :root[data-theme=dark]{{color-scheme:dark}}:root[data-theme=light]{{color-scheme:light}}html,body{{background:var(--color-bg-base,var(--n-bg));margin:0}}body{{padding:0}}
@@ -183,6 +192,8 @@ let cssTurn = Promise.resolve();
 const styles = () => (cssTurn = cssTurn.then(() => Promise.all([userCss(), twCss()])));
 // the page for an address: "/about/" and "/about/index.html" are "/about"
 const routeOf = (p) => {{ p = p.replace(/\/index\.html$/, "/"); return p.length > 1 ? p.replace(/\/+$/, "") : p; }};
+// the project's page for an address that is no page (src/pages/404.json), when it has one
+const NONE = "{missing}", here = () => routeOf(location.pathname), isPage = () => here() !== NONE && !!routes[here()];
 let routes = {{}}, META = {{}}, SITE, SHARED = [], kept = {{}}, base = {{}};
 // resource answers by URL for the whole visit: a page opened again shows its data at once (and fetches again behind it)
 const queryCache = createQueryCache();
@@ -194,7 +205,7 @@ async function artifactUrl() {{
   }}
   const site = await (await fetch("/routes.json", {{ cache: DEV ? "no-store" : "no-cache" }})).json();
   routes = site.routes || {{}}; SHARED = site.sharedState || []; META = site.meta || {{}}; SITE = site.url;
-  const a = routes[routeOf(location.pathname)];
+  const a = routes[here()] ?? routes[NONE];
   return a ? "/" + a : null;
 }}
 // the page's whole address, when agui.json says where the site is ("url")
@@ -202,13 +213,12 @@ const canon = document.querySelector('link[rel="canonical"]'), ogUrl = document.
 // the tab's title, the description and the page's address follow the page
 function head() {{
   if (!MULTI && !DEV) return;
-  const m = META[routeOf(location.pathname)] ?? {{}};
+  const m = META[here()] ?? META[NONE] ?? {{}};
   document.title = m.title || "{no_title}";
   if (canon && ogUrl && SITE) {{
-    const at = routeOf(location.pathname);
-    if (routes[at]) {{ canon.href = ogUrl.content = SITE + at; document.head.append(canon, ogUrl); }} else {{ canon.remove(); ogUrl.remove(); }}
+    if (isPage()) {{ canon.href = ogUrl.content = SITE + here(); document.head.append(canon, ogUrl); }} else {{ canon.remove(); ogUrl.remove(); }}
   }}
-  if (routes[routeOf(location.pathname)]) document.querySelector('meta[name="robots"][content="noindex"]')?.remove();
+  if (isPage()) document.querySelector('meta[name="robots"][content="noindex"]')?.remove();
   let d = document.querySelector('meta[name="description"]');
   if (!m.description) return d?.remove();
   if (!d) {{ d = document.createElement("meta"); d.name = "description"; document.head.append(d); }}
@@ -266,7 +276,10 @@ async function showNow() {{
   if (SHARED.length) {{
     const doc = JSON.parse(artifact);
     let put = false;
+    // a state agui build filled from its server ("build": true) has that value, as a page that fetches it would
+    const filled = new Set(DEV ? [] : Object.values(doc.resources || {{}}).filter((r) => r.build && r.auto === false).flatMap((r) => [r.into, r.loading, r.error, ...Object.keys(r.fields || {{}})]));
     for (const n of SHARED) if (doc.state?.[n]) {{
+      if (filled.has(n)) {{ delete kept[n]; continue; }}
       const now = JSON.stringify(doc.state[n].initial);
       if (base[n] !== undefined && base[n] !== now) delete kept[n];
       base[n] = now;
@@ -296,7 +309,7 @@ if (!window.aguiMoved) toPart();
 {{ const free = () => setTimeout(() => {{ document.documentElement.style.scrollPaddingTop = ""; }}, 300); if (document.readyState === "complete") free(); else addEventListener("load", free, {{ once: true }}); }}
 {dev_part}
 </script>
-</body>
+{scripts}</body>
 </html>
 "#
     )
@@ -336,14 +349,15 @@ pub fn with_head(html: &str, h: &crate::pages::Head, at: Option<(&str, &str)>) -
     html.replacen(NO_HEAD, &out, 1)
 }
 
-/// The head of the page at an address, from the text of routes.json, and its route. An address that is no page has the plain
-/// title and no route.
+/// The head of the page at an address, from the text of routes.json, and its route. An address that is no page has the head of
+/// the project's 404 page, else the plain title, and no route.
 fn head_at(routes_json: &str, path: &str) -> (crate::pages::Head, Option<String>) {
     let path = path.strip_suffix("/index.html").unwrap_or(path).trim_end_matches('/');
     let route = if path.is_empty() { "/" } else { path };
     let table: serde_json::Value = serde_json::from_str(routes_json).unwrap_or_default();
-    let meta = table["meta"].get(route);
-    (crate::pages::Head::from_json(meta.unwrap_or(&serde_json::Value::Null)), meta.map(|_| route.to_string()))
+    let meta = table["meta"].get(route).filter(|_| route != crate::pages::MISSING);
+    let head = meta.or_else(|| table["meta"].get(crate::pages::MISSING)).unwrap_or(&serde_json::Value::Null);
+    (crate::pages::Head::from_json(head), meta.map(|_| route.to_string()))
 }
 
 /// The page with its first screen inside `#app`. As its components draw it, it is on the screen at once and the script puts the live
@@ -387,9 +401,9 @@ fn written_before(bytes: &[u8]) -> bool {
     text.get(i + 1..i + 13).is_some_and(|h| short_hash(&format!("{}{}", &text[..i], &text[i + 13..])) == h)
 }
 
-/// The page for an address that is no page. Search engines leave it out.
-fn missing_page() -> String {
-    page(ROUTES, false).replacen(NO_HEAD, &format!("{NO_HEAD}\n<meta name=\"robots\" content=\"noindex\">\n<!-- {WRITTEN} -->"), 1)
+/// The page for an address that is no page, from `page`'s HTML or the project's own 404 page. Search engines leave it out.
+fn missing_page(html: &str) -> String {
+    html.replacen("</title>", &format!("</title>\n<meta name=\"robots\" content=\"noindex\">\n<!-- {WRITTEN} -->"), 1)
 }
 
 const DEV_SCRIPT: &str = r#"// agui dev: the developer tools (state, components, network, events, errors: the AGUI button at the bottom left), and live
@@ -625,6 +639,10 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, artifact_name: &str) -> std::
     if let Some(bytes) = public_file(&crate::pages::public_dir(here), path) {
         return send(&mut s, "200 OK", content_type(path), &bytes);
     }
+    if artifact_name == ROUTES && path == "/search.json" {
+        let (table, pages) = { let st = state.lock().unwrap(); (st.routes.clone().unwrap_or_default(), st.pages.clone()) };
+        return send(&mut s, "200 OK", "application/json", dev_search(&table, &pages).as_bytes());
+    }
     // any other address without a file extension is a page of the site: the page script picks it from the routes
     if artifact_name == ROUTES && !path.rsplit('/').next().unwrap_or("").contains('.') && !path.starts_with("/__agui/") {
         let known = head_at(state.lock().unwrap().routes.as_deref().unwrap_or("{}"), path).1.is_some();
@@ -633,13 +651,28 @@ fn answer(mut s: TcpStream, state: &Mutex<Status>, artifact_name: &str) -> std::
     send(&mut s, "404 Not Found", "text/plain; charset=utf-8", b"not found")
 }
 
+/// The text of /search.json (see search.rs).
+fn search_list(pages: &[serde_json::Value]) -> String {
+    stamped(&format!("{{\"note\":\"{WRITTEN}\",\"pages\":{}}}", serde_json::Value::from(pages)))
+}
+
+/// The same in `agui dev`, made when a page asks for it.
+fn dev_search(routes_json: &str, pages: &std::collections::BTreeMap<String, String>) -> String {
+    let table: serde_json::Value = serde_json::from_str(routes_json).unwrap_or_default();
+    let list: Vec<serde_json::Value> = table["routes"].as_object().into_iter().flatten().filter(|(r, _)| *r != crate::pages::MISSING).filter_map(|(r, a)| {
+        let said = agui_runtime::ssr::render_words(pages.get(a.as_str()?)?).ok()?.html;
+        Some(crate::search::entry(r, &crate::pages::Head::from_json(&table["meta"][r]), &said))
+    }).collect();
+    search_list(&list)
+}
+
 /// The file of the page at an address, for the developer tools: as it is, and in TextDSL.
 fn page_source(artifact_name: &str, path: &str) -> serde_json::Value {
     let here = std::path::Path::new(".");
     let no = |e: String| serde_json::json!({ "ok": false, "error": e });
     let file = if artifact_name == ROUTES {
         let route = if path == "/index.html" { "/".into() } else { format!("/{}", path.trim_matches('/')) };
-        match crate::pages::discover(here).map(|all| all.into_iter().find(|p| p.route == route)) {
+        match crate::pages::discover_some(here).map(|(all, _)| all.into_iter().find(|p| p.route == route)) {
             Ok(Some(p)) => p.file,
             Ok(None) => return no(format!("There is no page at {path}.")),
             Err(e) => return no(e),
@@ -730,12 +763,20 @@ fn page_edit(out: &std::path::Path, path: &str) -> String {
     let routes = std::fs::read_to_string(out.join("routes.json")).unwrap_or_default();
     let (head, route) = head_at(&routes, path);
     let built = route.as_deref().and_then(|r| std::fs::read_to_string(out.join(r.trim_start_matches('/')).join("index.html")).ok());
-    let html = built.unwrap_or_else(|| with_head(&page(ROUTES, false), &head, None));
-    match html.rfind("</script>\n</body>") {
+    with_editor(&built.unwrap_or_else(|| with_head(&page(ROUTES, false), &head, None)))
+}
+
+/// A page with the loader of the screen editor at the end of its own script.
+fn with_editor(html: &str) -> String {
+    // (the end of the page's own script: the project's scripts may come after it)
+    match html.find(PAGE_SCRIPT).and_then(|i| html[i..].find("</script>").map(|e| i + e)) {
         Some(i) => format!("{}{EDIT_SCRIPT}\n{}", &html[..i], &html[i..]),
-        None => html,
+        None => html.to_string(),
     }
 }
+
+/// How the page's own script starts.
+const PAGE_SCRIPT: &str = "<script type=\"module\">\nimport { mount,";
 
 const LOGIN_PAGE: &str = r#"<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Edit the site</title>
@@ -932,14 +973,17 @@ fn answer_one(mut s: TcpStream, project: &std::path::Path, out: &std::path::Path
                 } else {
                     match serde_json::from_slice::<serde_json::Value>(&body) {
                         Ok(req) => {
-                            let a = crate::edit::handle(project, &req);
+                            let mut a = crate::edit::handle(project, &req);
                             // a change was written: the site is built again, for every visitor
                             let changed = a.get("ok") == Some(&serde_json::Value::Bool(true)) && req.get("op").and_then(|o| o.as_str()) != Some("node");
                             if changed {
                                 let _build = crate::scaffold::BUILD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
                                 match crate::scaffold::build_for_edit() {
                                     Ok(arts) => set_edit_artifacts(arts),
-                                    Err(e) => eprintln!("agui: {e}"),
+                                    Err(e) => {
+                                        eprintln!("agui: {e}");
+                                        a["notBuilt"] = e.into();
+                                    }
                                 }
                             }
                             a
@@ -979,6 +1023,8 @@ fn answer_one(mut s: TcpStream, project: &std::path::Path, out: &std::path::Path
     if page.is_none() && !route.is_empty() {
         // no such page: the site's own 404.html (from public/, else the one agui build writes)
         let html = std::fs::read(out.join("404.html")).ok();
+        // (the editor is there too: this page is changed like any other, at /404)
+        let html = if edit { html.map(|h| String::from_utf8(h).map(|t| with_editor(&t).into_bytes()).unwrap_or_else(|e| e.into_bytes())) } else { html };
         let ctype = if html.is_some() { "text/html; charset=utf-8" } else { "text/plain; charset=utf-8" };
         return send(&mut s, "404 Not Found", ctype, html.as_deref().unwrap_or(b"not found"), "no-store");
     }
@@ -1225,6 +1271,28 @@ fn copy_public(base: &std::path::Path, from: &std::path::Path, to: &std::path::P
     Ok(total)
 }
 
+/// Takes the pages out of the site folder that the build before wrote and this one does not have: a page that was deleted, an item that
+/// left its list. Only files that are a build's own pages.
+fn remove_gone(dir: &std::path::Path, routes: &[String]) {
+    let before: serde_json::Value = std::fs::read_to_string(dir.join("routes.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    for (route, art) in before["routes"].as_object().into_iter().flatten() {
+        let segs: Vec<&str> = route.trim_start_matches('/').split('/').collect();
+        // (the 404 page has no address of its own; an agui before this one gave it one)
+        let gone = route == crate::pages::MISSING || !routes.contains(route);
+        if !gone || segs.iter().any(|s| s.is_empty() || !s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')) {
+            continue;
+        }
+        let folder = dir.join(segs.join("/"));
+        let page = folder.join("index.html");
+        if std::fs::read_to_string(&page).is_ok_and(|t| t.contains(PAGE_SCRIPT)) && std::fs::remove_file(&page).is_ok() {
+            let _ = std::fs::remove_dir(&folder); // (only when nothing else is in it)
+        }
+        if !routes.contains(route) && art.as_str() == Some(&format!("pages/{}.artifact.json", segs.join("/"))) {
+            let _ = std::fs::remove_file(dir.join(format!("pages/{}.artifact.json", segs.join("/"))));
+        }
+    }
+}
+
 /// `agui build` in a project with pages: the same page at every route (`index.html`, `about/index.html`, ...) so any static
 /// host serves /about without rewrite rules, the routes table, every page's artifact and the runtime. Returns bytes written.
 pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &str, artifacts: &[(String, String)]) -> Result<usize, String> {
@@ -1241,18 +1309,28 @@ pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &
     // public/ first, as it is, so the files AGUI writes win over one with the same name; the project's CSS at /styles.css
     // (empty when it has none, so the page's link is never a 404)
     let here = std::path::Path::new(".");
+    remove_gone(dir, routes);
     let mut total = add_public(here, dir)?;
     // each route's page asks at once for what it needs (see preload.rs): its artifact, the runtime, the components it draws
     let table: serde_json::Value = serde_json::from_str(routes_json).unwrap_or_default();
     let url = crate::pages::site_url(here)?;
     let text_of = |r: &String| table["routes"][r.as_str()].as_str().and_then(|a| artifacts.iter().find(|(n, _)| n == a)).map(|(_, t)| t.as_str());
     let mut first = crate::look::first_html(&routes.iter().map(|r| text_of(r).unwrap_or("")).collect::<Vec<_>>()).into_iter();
+    let (mut missing, mut found) = (None, vec![]);
     for r in routes {
+        let first = first.next().unwrap_or_default();
+        let head = crate::pages::Head::from_json(&table["meta"][r.as_str()]);
+        let none = r == crate::pages::MISSING;
         let rel = if r == "/" { "index.html".to_string() } else { format!("{}/index.html", r.trim_start_matches('/')) };
         let art_rel = table["routes"][r.as_str()].as_str();
         let art = text_of(r).and_then(|t| serde_json::from_str::<serde_json::Value>(t).ok());
-        let own = with_head(&html, &crate::pages::Head::from_json(&table["meta"][r.as_str()]), url.as_deref().map(|u| (u, r.as_str())));
-        let page_html = crate::preload::with_links(&with_first(&own, &first.next().unwrap_or_default()), &crate::preload::links(art_rel, art.as_ref()));
+        let own = with_head(&html, &head, url.as_deref().filter(|_| !none).map(|u| (u, r.as_str())));
+        let page_html = crate::preload::with_links(&with_first(&own, &first), &crate::preload::links(art_rel, art.as_ref()));
+        if none {
+            missing = Some(page_html);
+            continue;
+        }
+        found.push(crate::search::entry(r, &head, &first.said));
         total += w(&rel, page_html.as_bytes())?;
     }
     if !routes.iter().any(|r| r == "/") {
@@ -1267,11 +1345,16 @@ pub fn write_site_pages(dir: &std::path::Path, routes: &[String], routes_json: &
         std::fs::read(dir.join(f)).is_ok_and(|there| there == mine) && !(same && written_before(&mine))
     };
     if !own("404.html") {
-        total += w("404.html", stamped(&missing_page()).as_bytes())?;
+        total += w("404.html", stamped(&missing_page(missing.as_deref().unwrap_or(&html))).as_bytes())?;
+    } else if missing.is_some() {
+        eprintln!("note: the site has a 404.html in public/ and a 404.json among its pages: an address that is no page shows the first one");
+    }
+    if !own("search.json") {
+        total += w("search.json", search_list(&found).as_bytes())?;
     }
     if let Some(url) = &url {
         if !own("sitemap.xml") {
-            let urls: String = routes.iter().map(|r| format!("<url><loc>{}</loc></url>\n", esc(&format!("{url}{r}")))).collect();
+            let urls: String = routes.iter().filter(|r| *r != crate::pages::MISSING).map(|r| format!("<url><loc>{}</loc></url>\n", esc(&format!("{url}{r}")))).collect();
             total += w("sitemap.xml", stamped(&format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- {WRITTEN} -->\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{urls}</urlset>\n")).as_bytes())?;
         }
         if !own("robots.txt") {

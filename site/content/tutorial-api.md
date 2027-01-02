@@ -35,6 +35,7 @@ A document cannot run code, so it cannot call `fetch`. It declares a **resource*
 | `loading` | A boolean state that is `true` from the start of the request until the answer. |
 | `error` | A string state that stays empty, or holds a message when the request or the conversion fails. |
 | `auto` | Default `true`: fetch when the UI appears. `false` waits for `resource.refetch`. |
+| `build` | `true`: `agui build` fetches it once and writes the answer in the page; the open page asks for nothing. Not together with `"auto": false`. See [Pages](tutorial-pages.md#a-static-site-from-your-data) |
 | `mergeBy` | With `into` a list of rows: the rows' key field (`"id"`). The answer is merged with what the user did while it loaded, instead of replacing it. See below. |
 | `keep` | How long an answer stays fresh in the cache: `"30s"`, `"5m"`, `"1h"` (at most `"24h"`). Default `"0s"`. See [The cache](#the-cache). |
 
