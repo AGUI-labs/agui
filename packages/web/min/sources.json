@@ -2,7 +2,7 @@
   "index.mjs": "980cf0ba1af7d9e91f6a4079c5cf3a98bf64c9b79e6b46d3d8337a0d65e2e904",
   "mount.mjs": "b5f1ca70c18057103da6e99b49bbf5791cc30c0db5646d708e67f1a3c41154e1",
   "early.js": "c2c083412e69d7ac56aa439b2f41ebd7981398864cf447feca0b4bb06c1209eb",
-  "src/host.js": "c73e2a3f58fd431791e67d69a8f4f5c44c5541aa19e5fb1e558cb56e7bd411ff",
+  "src/host.js": "0a728013dc8cbb5826efcb78b132179c56a43919433ae809843719be64a9ff90",
   "src/impl-minimal.js": "fe8f67f31d6678013c3be6b6ce99148484a4759d6dae60a0e441ccd7da22be41",
   "src/impl-solidui.js": "f9af4021e9f03130f2c5a2c267d9641df06c55512601c9d481524c0ecae16fb2",
   "src/mapping.js": "37def4ec1084d2353164d917d4f43cabcb8f025c6aab7e1a2e1f6ac84d2ea07c",

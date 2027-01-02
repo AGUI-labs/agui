@@ -151,13 +151,15 @@
     // CSS animations go on where they are: one that is over does not play again
     /** @type {(root: Element) => Map<Element, Animation[]>} */
     const moving = (root) => { const m = new Map(); for (const a of root.getAnimations?.({ subtree: true }) || []) { const e = /** @type {any} */ (a.effect); if (e?.target && !e.pseudoElement && "animationName" in a) m.set(e.target, [...(m.get(e.target) || []), a]); } return m; };
-    const was = moving(target), now = moving(stage);
-    for (const [s, l] of same) for (const a of now.get(l) || []) {
-      const before = (was.get(s) || []).find((x) => /** @type {any} */ (x).animationName === /** @type {any} */ (a).animationName);
-      try { if (before) a.currentTime = before.currentTime; else if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); } catch { /* it plays from its start */ }
-    }
+    // (read before the swap: the server HTML leaves the page then; set after it: an element that is moved starts its animations again)
+    const was = new Map([...moving(target)].map(([e, l]) => [e, l.map((a) => [/** @type {any} */ (a).animationName, a.currentTime])]));
     const x = window.scrollX, y = window.scrollY;
     swap();
+    const now = moving(stage.isConnected ? stage : target); // agui ssr's hydrate moves the live elements into target
+    for (const [s, l] of same) for (const a of now.get(l) || []) {
+      const before = (was.get(s) || []).find((x) => x[0] === /** @type {any} */ (a).animationName);
+      try { if (before) a.currentTime = before[1]; else if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); } catch { /* it plays from its start */ }
+    }
     if (window.scrollX !== x || window.scrollY !== y) window.scrollTo({ left: x, top: y, behavior: "instant" });
     for (const f of after) f();
     if (focus) { try { focus[0].focus({ preventScroll: true }); if (focus[1] != null) focus[0].setSelectionRange(focus[1], focus[2]); else if (focus[0].isContentEditable) { const r = document.createRange(); r.selectNodeContents(focus[0]); r.collapse(false); getSelection()?.removeAllRanges(); getSelection()?.addRange(r); } } catch {} }

@@ -215,9 +215,9 @@ async function artifactUrl() {{
     if (DEV) {{ const d = new DOMParser().parseFromString(await (await fetch("/", {{ cache: "no-store" }})).text(), "text/html"); META[routeOf(location.pathname)] = {{ title: d.title, description: d.querySelector('meta[name="description"]')?.content }}; }}
     return "./{artifact}";
   }}
-  const site = await (await fetch("/routes.json", {{ cache: DEV ? "no-store" : "no-cache" }})).json();
+  const at = here(), site = await (await fetch("/routes.json", {{ cache: DEV ? "no-store" : "no-cache" }})).json();
   routes = site.routes || {{}}; SHARED = site.sharedState || []; META = site.meta || {{}}; SITE = site.url;
-  const a = routes[here()] ?? routes[NONE];
+  const a = routes[at] ?? routes[NONE];
   return a ? "/" + a : null;
 }}
 // the page's whole address, when agui.json says where the site is ("url")
@@ -255,7 +255,8 @@ function go(to) {{
   if (MULTI && to.startsWith("/") && !to.startsWith("//") && routes[routeOf(to.split(/[?#]/)[0])]) {{
     const u = new URL(to, location.href);
     if (u.href !== location.href) history.pushState(null, "", to); // the same address again is no new step back
-    if (u.hash && samePage(u)) toPart(); else show().then(() => {{ if (location.hash) toPart(); else scrollTo(0, 0); }});
+    // the page that is shown already (the same address, or only another part of it): a scroll, the page is not drawn again
+    if (samePage(u)) {{ if (u.hash) toPart(); else scrollTo(0, 0); }} else show().then(() => {{ if (location.hash) toPart(); else scrollTo(0, 0); }});
   }} else if (to.startsWith('#')) location.hash = to; else location.assign(to);
 }}
 if (MULTI) {{
@@ -275,6 +276,9 @@ let turn = Promise.resolve();
 const show = () => {{ const t = turn.then(showNow); turn = t.catch(() => {{}}); return t; }};
 // shows the artifact; the components follow the registry it was built for
 async function showNow() {{
+  // the address this page is drawn for; until it is drawn no page counts as shown (a link to it draws it, see samePage)
+  const page = routeOf(location.pathname) + location.search;
+  shown = undefined;
   const url = await artifactUrl();
   head();
   if (!url) {{ clear(); root.textContent = `No page for ${{location.pathname}}. The pages are: ${{Object.keys(routes).join(", ")}}`; return true; }}
@@ -309,7 +313,6 @@ async function showNow() {{
   const takeOver = drawn && !!kit;
   if (takeOver) drawn = false; else clear();
   if (!kit) {{ root.textContent = `This page has components for the registries solidui and minimal-ui; the document uses "${{reg}}". Mount the artifact in your own app with that registry's components (see packages/web in the AGUI repository).`; return true; }}
-  const page = routeOf(location.pathname) + location.search;
   app = await mount(root, artifact, kit, {{ onNavigate: go, queryCache, takeOver }});
   root = app.root; root.removeAttribute("data-first");
   shown = page;
