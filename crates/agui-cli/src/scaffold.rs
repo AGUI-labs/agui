@@ -594,8 +594,9 @@ fn compile_site(p: &Project, some: bool) -> Result<(Vec<Compiled>, String, Vec<c
             let label = crate::pages::label(here, &file);
             let e = e.strip_prefix(&format!("{label}: ")).unwrap_or(&e).to_string();
             // a page in Markdown is one page; a list's file makes many
-            let (code, why) = if file.extension().is_some_and(|x| x == "md") { ("UI1001", e) } else { ("UI4011", format!("{e}. Its pages are left out; save a file to try again")) };
-            Compiled { label, page: None, result: CompileResult { diagnostics: vec![agui_types::Diagnostic::error(code, why, UNREAD)], artifact: None } }
+            // (the error of a Markdown page is in its front matter, at no place in a document)
+            let (code, why, at) = if file.extension().is_some_and(|x| x == "md") { ("UI1001", e, "") } else { ("UI4011", format!("{e}. Its pages are left out; save a file to try again"), UNREAD) };
+            Compiled { label, page: None, result: CompileResult { diagnostics: vec![agui_types::Diagnostic::error(code, why, at)], artifact: None } }
         })
         .collect();
     // read once, not for every page again
@@ -723,7 +724,7 @@ fn dev_build_site(p: &Project) -> (bool, String, Vec<(String, String)>, Option<S
         }
     };
     let (mut ok, mut text, mut arts) = (true, String::new(), vec![]);
-    let complete = !files.iter().any(|f| f.result.diagnostics.iter().any(|d| d.pointer == UNREAD));
+    let complete = !files.iter().any(|f| f.page.is_none() && f.result.diagnostics.iter().any(|d| d.pointer == UNREAD || (d.code == "UI1001" && f.label.ends_with(".md"))));
     for f in files {
         let errors = f.result.diagnostics.iter().filter(|d| d.is_error()).count();
         if !f.result.diagnostics.is_empty() {
